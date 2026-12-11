@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="id"><head>@include('partials.head')</head>
+<body>@include('partials.notice')@include('partials.header')
+<main id="main" class="wrap inner-page">
+  <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Beranda</a><span>/</span><span>Katalog</span></nav>
+  <div class="page-heading"><div><p class="eyebrow">KOLEKSI PLANET SHOES</p><h1>Semua produk</h1><p class="muted">Temukan sepatu dan perlengkapan untuk aktivitasmu.</p></div><p id="catalog-count" class="muted" role="status"></p></div>
+  <div class="catalog-layout">
+    <details class="catalog-sidebar" id="catalog-sidebar" open><summary>Filter produk</summary>
+      <form id="catalog-filters">
+        <fieldset><legend>Kategori</legend><div id="catalog-categories"></div></fieldset>
+        <fieldset><legend>Brand</legend><div id="catalog-brands"></div></fieldset>
+        <fieldset><legend>Ukuran (contoh)</legend><div class="size-filter" id="catalog-sizes"></div></fieldset>
+        <fieldset><legend>Harga</legend><div class="price-range"><label><span class="sr-only">Harga minimum</span><input name="minimum" type="number" min="0" placeholder="Minimum"></label><label><span class="sr-only">Harga maksimum</span><input name="maximum" type="number" min="0" placeholder="Maksimum"></label></div></fieldset>
+        <button type="reset" class="text-button">Reset filter</button>
+      </form>
+    </details>
+    <section class="catalog-results" aria-label="Hasil katalog">
+      <div class="catalog-topline"><form id="catalog-search" class="catalog-search"><label class="sr-only" for="catalog-query">Cari koleksi</label><input id="catalog-query" type="search" placeholder="Cari nama produk atau merek"><button type="submit" aria-label="Cari">Cari</button></form><label class="sort"><span class="sr-only">Urutkan produk</span><select id="catalog-sort"><option value="featured">Pilihan kami</option><option value="low">Harga terendah</option><option value="high">Harga tertinggi</option></select></label></div>
+      <div id="catalog-active" class="active-filter" hidden><span></span><button type="button" id="catalog-clear-query">Hapus pencarian</button></div>
+      <div id="catalog-grid" class="product-grid"></div>
+      <div id="catalog-empty" class="empty" hidden><h2>Belum ada produk yang cocok.</h2><p>Coba kata kunci lain atau kurangi filter yang dipilih.</p><button class="button" type="button" id="catalog-reset">Lihat semua produk</button></div>
+    </section>
+  </div>
+</main>@include('partials.footer')@include('partials.dialogs')</body></html>

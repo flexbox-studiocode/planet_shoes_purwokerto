@@ -1,0 +1,66 @@
+# Planet Shoes Purwokerto
+
+Beranda Planet Shoes yang dipindahkan dari repository awal, dengan 106 aset ekspor Figma lokal. Repository tujuan sebelumnya hanya berisi dokumen perencanaan.
+
+Fondasi menargetkan **Laravel 13, PHP 8.4, Blade, Tailwind CSS, Alpine.js, Vite**, dan MySQL 8.4 sesuai panduan proyek. CSS storefront dipertahankan agar desain hasil pengerjaan sebelumnya tidak hilang; utilitas Tailwind tersedia melalui Vite. Alpine menangani penutupan informasi pratinjau.
+
+## Membuka frontend sekarang
+
+Frontend dapat dilihat tanpa Composer, PHP, atau node_modules:
+
+```powershell
+cd D:\planet_shoes\planet_shoes_purwokerto
+npm run preview
+```
+
+Buka http://127.0.0.1:4173. Server pratinjau hanya melayani tampilan dan aset lokal, hanya mendengarkan pada loopback, dan tidak menerima operasi transaksi. Ini alat pengembangan; runtime aplikasi utama tetap Laravel. Jika koneksi lokal diblokir lingkungan agent, jalankan perintah tersebut dari terminal Windows biasa.
+
+Halaman tersedia: `/`, `/katalog`, `/produk/morelia`, `/produk/zen`, `/produk/kogyuku`, `/produk/spark`, `/keranjang`, dan `/cabang`.
+
+## Menjalankan Laravel lokal
+
+Gunakan PHP 8.4, Composer, Node.js 22.12+ dan npm. PHP 8.2 dari XAMPP tidak dapat memasang dependency target proyek ini.
+
+```powershell
+composer install
+Copy-Item .env.example .env
+php artisan key:generate
+npm install
+npm run build
+php artisan serve
+```
+
+Buka http://127.0.0.1:8000. Beranda pratinjau menggunakan data contoh dan session/cache berbasis file, sehingga belum memerlukan database. Konfigurasi database ditargetkan ke MySQL; isi kredensial lokal sebelum pengembangan backend. Jangan menyalin environment produksi ke repository.
+
+## Batas implementasi
+
+- Beranda responsif dengan kampanye desktop/mobile, enam logo brand, kategori bergambar, komunitas, pencarian, kolase Instagram, dan footer.
+- Halaman katalog dengan kategori, brand, ukuran contoh, rentang harga, kata kunci, pengurutan, reset, dan kondisi hasil kosong.
+- Halaman detail dengan pilihan ukuran, validasi jumlah, status stok habis, dan panduan ukuran.
+- Keranjang menyimpan varian per ukuran, menghitung diskon/subtotal contoh, mengubah jumlah, dan menghapus item.
+- Halaman informasi dua cabang dengan kontak dari aset desain; tidak mengarang alamat atau jam operasional.
+- Gambar menggunakan file lokal di `public/assets/`; manifest dibuat oleh `HomeController` saat request.
+- Keranjang tersimpan di browser dan bukan sumber kebenaran harga atau stok transaksi.
+- Checkout, pembayaran, admin, stok server, ongkir, serta pesanan belum diimplementasikan.
+- Tidak ada akun pelanggan/member. Checkout berikutnya mengikuti baseline guest.
+- Area pencarian tidak diberi label layanan AI karena saat ini hanya mencari data contoh katalog.
+- Halaman menampilkan informasi bahwa data masih contoh dan pembayaran belum tersedia.
+- Rute Laravel tersedia untuk beranda, katalog, detail, keranjang, cabang, dan health check. Tidak ada endpoint transaksi.
+
+## Pengujian
+
+```powershell
+npm test
+npm run test:smoke
+composer test
+vendor/bin/pint --test
+npm run build
+```
+
+`npm test` memakai test runner bawaan Node.js dan dapat dijalankan tanpa node_modules. Sebelas tes aset, pencarian/filter, varian keranjang, total, render view, MIME, dan pembatasan akses lulus. `npm run test:smoke` menguji koneksi HTTP dan membutuhkan izin koneksi loopback; lingkungan agent memblokirnya dengan EACCES. Test Laravel memerlukan dependency Composer dan PHP 8.4.
+
+## Status migrasi
+
+Source frontend dan aset telah dipindahkan. Instalasi dependency, lockfile, PHPUnit, Pint, build Vite, dan render pada Laravel 13 harus diverifikasi pada runtime yang sesuai. Jangan memakai vendor atau composer.lock Laravel 12 dari repo lama untuk menjalankan repo ini.
+
+Folder `.docs/` dan `.planet_shoes-planning/` tidak diubah.

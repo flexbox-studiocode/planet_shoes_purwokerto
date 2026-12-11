@@ -1,0 +1,322 @@
+import { products, rupiah, findProduct, cartKey, sanitizeCart, cartTotals, filterProducts, cartStorageKey } from './catalog.js';
+
+const byId = id => document.getElementById(id);
+const manifest = JSON.parse(byId('asset-manifest').textContent);
+const money = value => rupiah.format(value);
+const safe = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+const productUrl = id => '/produk/' + encodeURIComponent(id);
+let cart = [];
+try { cart = sanitizeCart(JSON.parse(localStorage.getItem(cartStorageKey) || '[]')); } catch { /* Local storage may be restricted. */ }
+
+function image(file, alt = '', className = '') {
+  const img = document.createElement('img');
+  img.alt = alt;
+  img.className = className;
+  img.loading = 'lazy';
+  if (manifest[file]) img.src = manifest[file];
+  const loaded = () => { if (img.naturalWidth) img.classList.add('is-loaded'); };
+  img.addEventListener('load', loaded);
+  loaded();
+  return img;
+}
+
+function hydrateImages() {
+  for (const img of [...document.querySelectorAll('img[data-asset]')]) {
+    if (img.dataset.assetMobile && manifest[img.dataset.assetMobile]) {
+      const picture = document.createElement('picture');
+      const source = document.createElement('source');
+      picture.className = 'hero-art';
+      source.media = '(max-width: 650px)';
+      source.srcset = manifest[img.dataset.assetMobile];
+      img.before(picture);
+      picture.append(source, img);
+    }
+    if (manifest[img.dataset.asset]) img.src = manifest[img.dataset.asset];
+    const loaded = () => { if (img.naturalWidth) img.classList.add('is-loaded'); };
+    img.addEventListener('load', loaded);
+    loaded();
+  }
+}
+hydrateImages();
+
+function toast(message) {
+  const el = byId('toast');
+  el.textContent = message;
+  el.hidden = false;
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => { el.hidden = true; }, 3000);
+}
+function saveCart() {
+  cart = sanitizeCart(cart);
+  let persisted = true;
+  try { localStorage.setItem(cartStorageKey, JSON.stringify(cart)); } catch { persisted = false; toast('Browser memblokir penyimpanan keranjang. Aktifkan penyimpanan situs untuk melanjutkan.'); }
+  updateCartCount();
+  return persisted;
+}
+function updateCartCount() {
+  const count = cartTotals(cart).quantity;
+  byId('cart-count').textContent = count;
+  byId('open-cart').setAttribute('aria-label', 'Buka keranjang, ' + count + ' produk');
+}
+updateCartCount();
+window.addEventListener('storage', event => {
+  if (event.key !== cartStorageKey) return;
+  try { cart = sanitizeCart(JSON.parse(event.newValue || '[]')); } catch { cart = []; }
+  updateCartCount();
+  if (byId('cart-page')) renderCartPage();
+});
+
+const navigation = document.querySelector('.navigation');
+const narrow = matchMedia('(max-width: 940px)');
+const syncNavigation = () => { navigation.open = !narrow.matches; };
+syncNavigation();
+narrow.addEventListener('change', syncNavigation);
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && narrow.matches && navigation.open) { navigation.open = false; navigation.querySelector('summary').focus(); }
+});
+document.addEventListener('click', event => {
+  if (narrow.matches && navigation.open && !navigation.contains(event.target)) navigation.open = false;
+});
+navigation.addEventListener('click', event => {
+  if (narrow.matches && event.target.closest('a')) navigation.open = false;
+});
+for (const link of document.querySelectorAll('.navigation a, .mobile-bottom a')) {
+  const href = new URL(link.href);
+  if (href.pathname === location.pathname && !href.hash) link.setAttribute('aria-current', 'page');
+}
+document.querySelector('[data-dismiss-notice]')?.addEventListener('click', event => {
+  event.target.closest('.preview-notice').hidden = true;
+});
+document.addEventListener('click', event => {
+  if (event.target.closest('[data-size-guide]')) byId('size-dialog').showModal();
+});
+byId('open-search').addEventListener('click', () => byId('search-dialog').showModal());
+byId('search-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const query = byId('query').value.trim();
+  if (query) location.assign('/katalog?q=' + encodeURIComponent(query));
+});
+for (const dialog of document.querySelectorAll('dialog')) {
+  dialog.addEventListener('click', event => {
+    const rect = dialog.getBoundingClientRect();
+    if (event.target === dialog && (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom)) dialog.close();
+  });
+}
+
+function productCard(product) {
+  const card = document.createElement('article');
+  card.className = 'product-card' + (product.soldOut ? ' sold-out' : '');
+  card.dataset.product = product.id;
+  card.innerHTML = '<div class="product-media"><a class="product-image-link" href="' + productUrl(product.id) + '" aria-label="Lihat ' + safe(product.name) + '"></a>' +
+    (product.soldOut ? '<span class="stock">STOK<br>HABIS</span>' : '<span class="discount">' + safe(product.discount) + '</span>') +
+    '</div><div class="product-body"><div class="product-meta"><p>' + safe(product.brand) + ' · ' + safe(product.category) + '</p><div class="swatches" aria-hidden="true">' +
+    product.swatches.map(color => '<span style="--swatch:' + color + '"></span>').join('') +
+    '</div></div><h3><a href="' + productUrl(product.id) + '">' + safe(product.name) + '</a></h3><p class="prices"><del>' + money(product.oldPrice) + '</del><strong>' + money(product.price) + '</strong></p>' +
+    '<div class="product-actions"><a class="button" href="' + productUrl(product.id) + '">' + (product.soldOut ? 'Lihat Produk' : '+ Pilih Ukuran') + '</a><a class="button dark" href="' + productUrl(product.id) + '?action=buy">' + (product.soldOut ? 'Detail' : 'Beli Sekarang') + '</a></div></div>';
+  const media = card.querySelector('.product-media');
+  const img = image(product.image, product.name);
+  media.prepend(img);
+  return card;
+}
+
+const brands = [
+  ['Specs', '8a6900177834dcb3.png'], ['Ortuseight', 'dc488f30b0663d2f.png'], ['Mills', 'a9c5ba42a2c5a582.png'],
+  ['Nike', 'af8daa2917b5934f.png'], ['Adidas', '710d2ea6c4db68af.png'], ['Puma', '518416afb5191f1f.png'],
+];
+const categories = [
+  ['Sepatu Voli', 'Voli', '71a40f725e3abf6c.png', 'VOLLEYBALL'],
+  ['Sandal', 'Sandal', 'ecea12be31d20f09.png', 'SANDALS'],
+  ['Jersey', 'Jersey', '62d85aa9e5e3638c.png', 'APPAREL'],
+  ['Sepatu Running', 'Running', 'd29a61c785f8acb7.png', 'RUNNING'],
+  ['Sepatu Futsal', 'Futsal', 'c5e751cc96e980dd.png', 'FUTSAL'],
+  ['Sepatu Bola', 'Sepak Bola', '533897aa1596aabd.png', 'FOOTBALL'],
+  ['Sepatu Lifestyle', 'Lifestyle', '75d8fe35848a11ce.png', 'CASUAL'],
+  ['Sepatu Basket', 'Basket', '579e07a7a67d5918.png', 'BASKETBALL'],
+  ['Aksesoris', 'Aksesoris', '5e2bf9d7828b3461.png', 'ACCESSORIES'],
+  ['Sarung Tangan Kiper', 'Sarung Tangan', '112e49fe07da392d.png', 'GOALKEEPER'],
+];
+
+if (byId('product-grid')) {
+  const homeState = { category: '', brand: '', query: '' };
+  const categoryResize = new ResizeObserver(entries => {
+    for (const entry of entries) entry.target.style.setProperty('--category-scale', Math.min(1, entry.contentRect.width / 220));
+  });
+  for (const [brand, file] of brands) {
+    const link = document.createElement('a');
+    link.href = '/katalog?brand=' + encodeURIComponent(brand);
+    link.className = 'brand-tile brand-' + brand.toLowerCase();
+    link.setAttribute('aria-label', 'Lihat koleksi ' + brand);
+    link.append(image(file, brand));
+    byId('brand-list').append(link);
+  }
+  for (const [label, category, file, title] of categories) {
+    const link = document.createElement('a');
+    link.href = '/katalog?category=' + encodeURIComponent(category);
+    const tile = document.createElement('div');
+    tile.className = 'category-image';
+    tile.append(image(file));
+    const panel = document.createElement('span');
+    panel.className = 'category-glass';
+    panel.append(image('9c9ab18ddae9b115.svg'));
+    const text = document.createElement('strong');
+    text.textContent = title;
+    panel.append(text);
+    tile.append(panel);
+    const caption = document.createElement('span');
+    caption.textContent = label;
+    link.append(tile, caption);
+    byId('category-grid').append(link);
+    categoryResize.observe(tile);
+  }
+  const tabs = ['Semua Produk', 'Lifestyle', 'Running', 'Aksesoris', 'Sepak Bola', 'Futsal', 'Voli', 'Basket'];
+  tabs.forEach((label, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    button.dataset.filter = index ? label : '';
+    button.addEventListener('click', () => { homeState.category = button.dataset.filter; renderHome(); });
+    byId('filters').append(button);
+  });
+  function renderHome() {
+    let found = filterProducts({ ...homeState, sort: byId('sort').value });
+    if (!homeState.category && !homeState.query && byId('sort').value === 'featured') found = [products[0], products[1], products[2], products[3], products[0], products[1], products[0], products[1]];
+    byId('product-grid').replaceChildren(...found.map(productCard));
+    byId('product-empty').hidden = found.length > 0;
+    for (const button of byId('filters').children) button.setAttribute('aria-pressed', String(button.dataset.filter === homeState.category));
+    byId('active-filter').hidden = !homeState.category && !homeState.query;
+    byId('filter-text').textContent = [homeState.category, homeState.query].filter(Boolean).join(' · ');
+  }
+  const resetHome = () => { Object.assign(homeState, { category: '', brand: '', query: '' }); renderHome(); };
+  byId('clear-filter').addEventListener('click', resetHome);
+  byId('reset-products').addEventListener('click', resetHome);
+  byId('sort').addEventListener('change', renderHome);
+  byId('quick-search').addEventListener('submit', event => {
+    event.preventDefault();
+    location.assign('/katalog?q=' + encodeURIComponent(byId('quick-query').value.trim()));
+  });
+  renderHome();
+}
+
+if (byId('catalog-grid')) {
+  const params = new URLSearchParams(location.search);
+  const form = byId('catalog-filters');
+  function radios(target, name, options, selected) {
+    for (const value of options) {
+      const label = document.createElement('label');
+      label.className = 'filter-option';
+      const input = document.createElement('input');
+      input.type = 'radio'; input.name = name; input.value = value;
+      input.checked = value === selected;
+      label.append(input, document.createTextNode(value || ({ category: 'Semua produk', brand: 'Semua brand', size: 'Semua ukuran' }[name])));
+      target.append(label);
+    }
+  }
+  radios(byId('catalog-categories'), 'category', ['', ...new Set(products.map(p => p.category)), ...[params.get('category')].filter(Boolean)].filter((v,i,a) => a.indexOf(v) === i), params.get('category') || '');
+  radios(byId('catalog-brands'), 'brand', ['', ...new Set(products.map(p => p.brand)), ...[params.get('brand')].filter(Boolean)].filter((v,i,a) => a.indexOf(v) === i), params.get('brand') || '');
+  radios(byId('catalog-sizes'), 'size', ['', '38', '39', '40', '41', '42', '43', '44', 'One size'], params.get('size') || '');
+  byId('catalog-query').value = params.get('q') || '';
+  byId('catalog-sort').value = ['low', 'high'].includes(params.get('sort')) ? params.get('sort') : 'featured';
+  const screen = matchMedia('(max-width: 750px)');
+  const sidebar = byId('catalog-sidebar');
+  const sync = () => { sidebar.open = !screen.matches; }; sync(); screen.addEventListener('change', sync);
+  function renderCatalog() {
+    const fields = new FormData(form);
+    const query = byId('catalog-query').value.trim();
+    const category = fields.get('category') || '';
+    const brand = fields.get('brand') || '';
+    const size = fields.get('size') || '';
+    const minimum = fields.get('minimum') ? Math.max(0, Number(fields.get('minimum'))) : 0;
+    const maximum = fields.get('maximum') ? Math.max(0, Number(fields.get('maximum'))) : Infinity;
+    const sort = byId('catalog-sort').value;
+    const found = filterProducts({ category, brand, size, query, minimum, maximum, sort });
+    byId('catalog-grid').replaceChildren(...found.map(productCard));
+    byId('catalog-count').textContent = found.length + ' produk contoh';
+    byId('catalog-empty').hidden = found.length > 0;
+    byId('catalog-active').hidden = !query;
+    byId('catalog-active').querySelector('span').textContent = 'Pencarian: ' + query;
+    const next = new URLSearchParams();
+    for (const [key, value] of Object.entries({ category, brand, size, q: query, sort: sort === 'featured' ? '' : sort, minimum: minimum || '', maximum: Number.isFinite(maximum) ? maximum : '' })) if (value !== '') next.set(key, value);
+    if (location.protocol !== 'file:') history.replaceState(null, '', '/katalog' + (next.size ? '?' + next : ''));
+  }
+  for (const field of ['minimum', 'maximum']) if (params.has(field)) form.elements[field].value = params.get(field);
+  form.addEventListener('change', renderCatalog);
+  byId('catalog-sort').addEventListener('change', renderCatalog);
+  byId('catalog-search').addEventListener('submit', event => { event.preventDefault(); renderCatalog(); });
+  byId('catalog-query').addEventListener('search', renderCatalog);
+  byId('catalog-clear-query').addEventListener('click', () => { byId('catalog-query').value = ''; renderCatalog(); });
+  const reset = () => {
+    form.reset();
+    for (const name of ['category', 'brand', 'size']) form.querySelector('input[name="' + name + '"][value=""]').checked = true;
+    form.elements.minimum.value = ''; form.elements.maximum.value = '';
+    byId('catalog-query').value = ''; byId('catalog-sort').value = 'featured';
+    renderCatalog();
+  };
+  form.addEventListener('reset', event => { event.preventDefault(); for (const input of form.querySelectorAll('input[type="radio"]')) input.checked = input.value === ''; form.elements.minimum.value = ''; form.elements.maximum.value = ''; byId('catalog-query').value = ''; renderCatalog(); });
+  byId('catalog-reset').addEventListener('click', reset);
+  renderCatalog();
+}
+
+if (byId('product-page')) {
+  const id = decodeURIComponent(location.pathname.split('/').filter(Boolean).at(-1));
+  const product = findProduct(id);
+  const page = byId('product-page');
+  if (!product) {
+    page.innerHTML = '<div class="empty"><h1>Produk tidak ditemukan.</h1><p>Kembali ke katalog untuk melihat koleksi contoh yang tersedia.</p><a class="button" href="/katalog">Lihat katalog</a></div>';
+  } else {
+    byId('product-breadcrumb').textContent = product.name;
+    document.title = product.name + ' — Planet Shoes';
+    page.innerHTML = '<div class="product-detail-layout"><div><div class="detail-gallery"></div><p class="muted gallery-caption">' + safe(product.name) + '</p></div><section class="detail-info"><p class="eyebrow">' + safe(product.brand + ' / ' + product.category) + '</p><h1>' + safe(product.name) + '</h1><p class="detail-price"><strong>' + money(product.price) + '</strong><del>' + money(product.oldPrice) + '</del></p><p class="saving-note">Hemat ' + money(product.oldPrice-product.price) + ' dari harga retail contoh.</p><form id="detail-form"><fieldset class="size-options"><legend>Pilih ukuran contoh</legend><button class="text-button size-help" type="button" data-size-guide>Panduan ukuran</button><div class="size-buttons">' +
+      product.sizes.map(size => '<label><input type="radio" name="size" value="' + safe(size) + '" required ' + (product.soldOut ? 'disabled' : '') + '><span>' + safe(size) + '</span></label>').join('') +
+      '</div></fieldset><p class="muted detail-caption">Ukuran dan stok pada halaman ini adalah contoh.</p><div class="detail-buy"><label class="quantity-input">Jumlah<input id="detail-quantity" type="number" min="1" max="99" step="1" value="1" required ' + (product.soldOut ? 'disabled' : '') + '></label><button class="button" type="submit" ' + (product.soldOut ? 'disabled' : '') + '>' + (product.soldOut ? 'Stok Habis' : 'Tambah ke keranjang') + '</button></div></form><a class="button browse-brand" href="/katalog?brand=' + encodeURIComponent(product.brand) + '">Lihat produk dari ' + safe(product.brand) + '</a><div class="detail-service"><p>Pengiriman dihitung saat checkout tersedia.</p><p>Perlu bantuan memilih ukuran? <a class="text-link" href="https://wa.me/628981103354" target="_blank" rel="noopener noreferrer">Hubungi toko ↗</a></p></div></section></div><section class="detail-description"><h2>Tentang produk</h2><div><p>' + safe(product.description) + '</p><dl><div><dt>Brand</dt><dd>' + safe(product.brand) + '</dd></div><div><dt>Kategori</dt><dd>' + safe(product.category) + '</dd></div><div><dt>Status katalog</dt><dd>Data contoh</dd></div></dl></div></section>';
+    page.querySelector('.detail-gallery').append(image(product.image, product.name));
+    byId('detail-form').addEventListener('submit', event => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      if (!form.reportValidity() || product.soldOut) return;
+      const size = new FormData(form).get('size');
+      const quantity = Number(byId('detail-quantity').value);
+      if (!product.sizes.includes(size) || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 99) return;
+      const item = cart.find(item => cartKey(item.id,item.size) === cartKey(product.id,size));
+      if (item) item.quantity = Math.min(99, item.quantity + quantity);
+      else cart.push({ id: product.id, size, quantity });
+      if (!saveCart()) return;
+      toast(product.name + ' masuk keranjang.');
+      location.assign('/keranjang');
+    });
+  }
+}
+
+function renderCartPage() {
+  const page = byId('cart-page');
+  const totals = cartTotals(cart);
+  byId('cart-page-count').textContent = totals.quantity ? totals.quantity + ' item dalam keranjangmu.' : 'Keranjangmu masih kosong.';
+  if (!cart.length) {
+    page.innerHTML = '<div class="empty cart-empty"><span aria-hidden="true" class="empty-symbol">+</span><h2>Temukan langkahmu berikutnya.</h2><p>Pilih produk dan ukuran, lalu tambahkan ke keranjang.</p><a class="button" href="/katalog">Jelajahi koleksi</a></div>';
+    return;
+  }
+  page.innerHTML = '<div class="cart-layout"><section><div id="page-cart-items"></div><p class="cart-reminder">Periksa ukuran dan jumlah sebelum melanjutkan. Produk di keranjang belum dipesan.</p><button type="button" class="text-button" data-size-guide>Lihat panduan ukuran</button></section><aside class="cart-summary"><h2>Ringkasan belanja</h2><dl><div><dt>Harga retail (' + totals.quantity + ' item)</dt><dd>' + money(totals.retail) + '</dd></div><div class="cart-discount"><dt>Diskon produk</dt><dd>−' + money(totals.discount) + '</dd></div><div><dt>Subtotal</dt><dd>' + money(totals.subtotal) + '</dd></div><div><dt>Pengiriman</dt><dd>Dihitung saat checkout</dd></div><div class="cart-grand"><dt>Total sementara</dt><dd>' + money(totals.subtotal) + '</dd></div></dl><p class="checkout-unavailable">Checkout belum tersedia pada pratinjau ini.</p><a class="button" href="https://wa.me/628981103354" target="_blank" rel="noopener noreferrer">Tanya produk ke toko ↗</a><p class="muted">Keranjang ini tidak membuat pesanan atau mengurangi stok toko.</p></aside></div>';
+  for (const item of cart) {
+    const product = findProduct(item.id);
+    const row = document.createElement('article');
+    row.className = 'cart-item';
+    const key = cartKey(item.id,item.size);
+    row.innerHTML = '<a class="cart-item-image" href="' + productUrl(item.id) + '"></a><div class="cart-item-info"><h2><a href="' + productUrl(item.id) + '">' + safe(product.name) + '</a></h2><p class="muted">' + safe(product.brand) + ' · ' + (item.size === 'One size' ? 'One size' : 'EU ' + safe(item.size)) + '</p><div class="quantity"><button type="button" data-change="-1" aria-label="Kurangi ' + safe(product.name) + '">−</button><span>' + item.quantity + '</span><button type="button" data-change="1" aria-label="Tambah ' + safe(product.name) + '" ' + (item.quantity >= 99 ? 'disabled' : '') + '>+</button></div></div><div class="cart-item-price"><strong>' + money(product.price*item.quantity) + '</strong><del>' + money(product.oldPrice*item.quantity) + '</del><button type="button" class="text-button" data-remove>Hapus</button></div>';
+    row.querySelector('.cart-item-image').append(image(product.image, product.name));
+    row.addEventListener('click', event => {
+      const change = event.target.closest('[data-change]');
+      const remove = event.target.closest('[data-remove]');
+      if (!change && !remove) return;
+      const index = cart.findIndex(item => cartKey(item.id,item.size) === key);
+      if (index < 0) return;
+      if (remove || cart[index].quantity + Number(change.dataset.change) <= 0) cart.splice(index,1);
+      else cart[index].quantity = Math.min(99,cart[index].quantity+Number(change.dataset.change));
+      saveCart();
+      renderCartPage();
+      const focusTarget = page.querySelector('.quantity button') || page.querySelector('a');
+      focusTarget?.focus();
+    });
+    byId('page-cart-items').append(row);
+  }
+}
+if (byId('cart-page')) renderCartPage();
+
