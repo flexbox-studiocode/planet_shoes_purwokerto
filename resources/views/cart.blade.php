@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="id"><head>@include('partials.head')</head>
-<body>@include('partials.notice')@include('partials.header')
+<body data-page="cart">@include('partials.notice')@include('partials.header')
 <main id="main" class="wrap inner-page">
   <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Beranda</a><span>/</span><span>Keranjang</span></nav>
   <div class="page-heading"><div><h1>Keranjang belanja</h1><p id="cart-page-count" class="muted"></p></div><a class="text-link" href="/katalog">Lanjut belanja</a></div>

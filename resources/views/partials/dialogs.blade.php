@@ -8,4 +8,5 @@
   <p class="muted">Ukuran pada pratinjau adalah contoh. Konfirmasikan ukuran dan ketersediaan kepada toko sebelum membeli.</p>
   <a class="button dark" href="https://wa.me/628981103354" target="_blank" rel="noopener noreferrer">Tanya ukuran ke toko</a>
 </dialog>
+<dialog id="photo-dialog" aria-labelledby="photo-title"><div class="dialog-head"><h2 id="photo-title">Foto produk</h2><form method="dialog"><button class="icon-button" aria-label="Tutup foto">&times;</button></form></div><div id="photo-preview"></div></dialog>
 <p class="toast" id="toast" role="status" hidden></p>

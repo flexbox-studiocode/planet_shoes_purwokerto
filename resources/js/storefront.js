@@ -1,3 +1,4 @@
+import { initMotion } from './motion.js';
 import { products, rupiah, findProduct, cartKey, sanitizeCart, cartTotals, filterProducts, cartStorageKey } from './catalog.js';
 
 const byId = id => document.getElementById(id);
@@ -112,7 +113,7 @@ function productCard(product) {
     '</div><div class="product-body"><div class="product-meta"><p>' + safe(product.brand) + ' · ' + safe(product.category) + '</p><div class="swatches" aria-hidden="true">' +
     product.swatches.map(color => '<span style="--swatch:' + color + '"></span>').join('') +
     '</div></div><h3><a href="' + productUrl(product.id) + '">' + safe(product.name) + '</a></h3><p class="prices"><del>' + money(product.oldPrice) + '</del><strong>' + money(product.price) + '</strong></p>' +
-    '<div class="product-actions"><a class="button" href="' + productUrl(product.id) + '">' + (product.soldOut ? 'Lihat Produk' : '+ Pilih Ukuran') + '</a><a class="button dark" href="' + productUrl(product.id) + '?action=buy">' + (product.soldOut ? 'Detail' : 'Beli Sekarang') + '</a></div></div>';
+    '<div class="product-actions"><a class="button" href="' + productUrl(product.id) + '">' + (product.soldOut ? 'Lihat Produk' : '+ Tambah Keranjang') + '</a><a class="button dark" href="' + productUrl(product.id) + '?action=buy">' + (product.soldOut ? 'Detail' : 'Beli Sekarang') + '</a></div></div>';
   const media = card.querySelector('.product-media');
   const img = image(product.image, product.name);
   media.prepend(img);
@@ -168,7 +169,7 @@ if (byId('product-grid')) {
     byId('category-grid').append(link);
     categoryResize.observe(tile);
   }
-  const tabs = ['Semua Produk', 'Lifestyle', 'Running', 'Aksesoris', 'Sepak Bola', 'Futsal', 'Voli', 'Basket'];
+  const tabs = ['Semua Produk', 'Lifestyle', 'Running', 'Aksesoris', 'Sepak Bola', 'Futsal', 'Mini Soccer', 'Voli', 'Basket'];
   tabs.forEach((label, index) => {
     const button = document.createElement('button');
     button.type = 'button';
@@ -181,6 +182,7 @@ if (byId('product-grid')) {
     let found = filterProducts({ ...homeState, sort: byId('sort').value });
     if (!homeState.category && !homeState.query && byId('sort').value === 'featured') found = [products[0], products[1], products[2], products[3], products[0], products[1], products[0], products[1]];
     byId('product-grid').replaceChildren(...found.map(productCard));
+    document.dispatchEvent(new Event('storefront:products-rendered'));
     byId('product-empty').hidden = found.length > 0;
     for (const button of byId('filters').children) button.setAttribute('aria-pressed', String(button.dataset.filter === homeState.category));
     byId('active-filter').hidden = !homeState.category && !homeState.query;
@@ -230,6 +232,7 @@ if (byId('catalog-grid')) {
     const sort = byId('catalog-sort').value;
     const found = filterProducts({ category, brand, size, query, minimum, maximum, sort });
     byId('catalog-grid').replaceChildren(...found.map(productCard));
+    document.dispatchEvent(new Event('storefront:products-rendered'));
     byId('catalog-count').textContent = found.length + ' produk contoh';
     byId('catalog-empty').hidden = found.length > 0;
     byId('catalog-active').hidden = !query;
@@ -265,10 +268,45 @@ if (byId('product-page')) {
   } else {
     byId('product-breadcrumb').textContent = product.name;
     document.title = product.name + ' — Planet Shoes';
-    page.innerHTML = '<div class="product-detail-layout"><div><div class="detail-gallery"></div><p class="muted gallery-caption">' + safe(product.name) + '</p></div><section class="detail-info"><p class="eyebrow">' + safe(product.brand + ' / ' + product.category) + '</p><h1>' + safe(product.name) + '</h1><p class="detail-price"><strong>' + money(product.price) + '</strong><del>' + money(product.oldPrice) + '</del></p><p class="saving-note">Hemat ' + money(product.oldPrice-product.price) + ' dari harga retail contoh.</p><form id="detail-form"><fieldset class="size-options"><legend>Pilih ukuran contoh</legend><button class="text-button size-help" type="button" data-size-guide>Panduan ukuran</button><div class="size-buttons">' +
+    page.innerHTML = '<div class="product-detail-layout"><div><div class="detail-gallery"><span class="detail-sale">' + safe(product.discount || '') + '</span></div><div class="detail-thumbnails" role="group" aria-label="Foto produk"><button type="button" data-gallery-view="front" aria-pressed="true" aria-label="Tampilan utama"></button><button type="button" data-gallery-view="zoom" aria-label="Perbesar foto produk"></button></div><p class="muted gallery-caption">' + safe(product.name) + '</p></div><section class="detail-info"><p class="eyebrow">' + safe(product.brand + ' / ' + product.category) + '</p><h1>' + safe(product.name) + '</h1><p class="detail-price"><strong>' + money(product.price) + '</strong><del>' + money(product.oldPrice) + '</del></p><p class="saving-note">Hemat ' + money(product.oldPrice-product.price) + ' dari harga retail contoh.</p><form id="detail-form"><fieldset class="size-options"><legend>Pilih ukuran contoh</legend><button class="text-button size-help" type="button" data-size-guide>Panduan ukuran</button><div class="size-buttons">' +
       product.sizes.map(size => '<label><input type="radio" name="size" value="' + safe(size) + '" required ' + (product.soldOut ? 'disabled' : '') + '><span>' + safe(size) + '</span></label>').join('') +
-      '</div></fieldset><p class="muted detail-caption">Ukuran dan stok pada halaman ini adalah contoh.</p><div class="detail-buy"><label class="quantity-input">Jumlah<input id="detail-quantity" type="number" min="1" max="99" step="1" value="1" required ' + (product.soldOut ? 'disabled' : '') + '></label><button class="button" type="submit" ' + (product.soldOut ? 'disabled' : '') + '>' + (product.soldOut ? 'Stok Habis' : 'Tambah ke keranjang') + '</button></div></form><a class="button browse-brand" href="/katalog?brand=' + encodeURIComponent(product.brand) + '">Lihat produk dari ' + safe(product.brand) + '</a><div class="detail-service"><p>Pengiriman dihitung saat checkout tersedia.</p><p>Perlu bantuan memilih ukuran? <a class="text-link" href="https://wa.me/628981103354" target="_blank" rel="noopener noreferrer">Hubungi toko ↗</a></p></div></section></div><section class="detail-description"><h2>Tentang produk</h2><div><p>' + safe(product.description) + '</p><dl><div><dt>Brand</dt><dd>' + safe(product.brand) + '</dd></div><div><dt>Kategori</dt><dd>' + safe(product.category) + '</dd></div><div><dt>Status katalog</dt><dd>Data contoh</dd></div></dl></div></section>';
+      '</div></fieldset><p class="muted detail-caption">Ukuran dan stok pada halaman ini adalah contoh.</p><div class="detail-buy"><div class="detail-quantity"><button type="button" data-quantity-step="-1" aria-label="Kurangi jumlah">-</button><label class="sr-only" for="detail-quantity">Jumlah</label><input id="detail-quantity" type="number" min="1" max="99" step="1" value="1" required ' + (product.soldOut ? 'disabled' : '') + '><button type="button" data-quantity-step="1" aria-label="Tambah jumlah">+</button></div><button class="button" type="submit" ' + (product.soldOut ? 'disabled' : '') + '>' + (product.soldOut ? 'Stok Habis' : 'Tambah ke keranjang') + '</button></div></form><a class="button browse-brand" href="/katalog?brand=' + encodeURIComponent(product.brand) + '">Lihat produk dari ' + safe(product.brand) + '</a><div class="detail-service"><p>Pengiriman dihitung saat checkout tersedia.</p><p>Perlu bantuan memilih ukuran? <a class="text-link" href="https://wa.me/628981103354" target="_blank" rel="noopener noreferrer">Hubungi toko ↗</a></p></div></section></div><section class="detail-description"><div class="detail-tabs" role="tablist" aria-label="Informasi produk"><button type="button" role="tab" id="tab-description" aria-controls="panel-description" aria-selected="true" tabindex="0">Deskripsi</button><button type="button" role="tab" id="tab-details" aria-controls="panel-details" aria-selected="false" tabindex="-1">Detail produk</button><button type="button" role="tab" id="tab-shipping" aria-controls="panel-shipping" aria-selected="false" tabindex="-1">Pengiriman &amp; retur</button></div><div id="panel-description" class="detail-tab-panel" role="tabpanel" aria-labelledby="tab-description" tabindex="0"><div><h2>Tentang produk</h2><p>' + safe(product.description) + '</p></div><dl><div><dt>Brand</dt><dd>' + safe(product.brand) + '</dd></div><div><dt>Kategori</dt><dd>' + safe(product.category) + '</dd></div><div><dt>Status katalog</dt><dd>Data contoh</dd></div></dl></div><div id="panel-details" class="detail-tab-panel" role="tabpanel" aria-labelledby="tab-details" tabindex="0" hidden><p>Ukuran contoh: ' + safe(product.sizes.join(', ')) + '. Hubungi toko untuk spesifikasi dan ketersediaan terbaru.</p></div><div id="panel-shipping" class="detail-tab-panel" role="tabpanel" aria-labelledby="tab-shipping" tabindex="0" hidden><p>Checkout dan perhitungan ongkir belum tersedia. Kebijakan pengiriman dan retur mengikuti informasi resmi toko; hubungi toko sebelum memesan.</p></div></section>';
     page.querySelector('.detail-gallery').append(image(product.image, product.name));
+    for (const button of page.querySelectorAll('[data-gallery-view]')) {
+      button.append(image(product.image, ''));
+      button.addEventListener('click', () => {
+        if (button.dataset.galleryView === 'zoom') {
+          byId('photo-preview').replaceChildren(image(product.image, product.name));
+          byId('photo-dialog').showModal();
+        }
+      });
+    }
+    for (const button of page.querySelectorAll('[data-quantity-step]')) button.addEventListener('click', () => {
+      const input = byId('detail-quantity');
+      if (product.soldOut) return;
+      input.value = Math.min(99, Math.max(1, (Number(input.value) || 1) + Number(button.dataset.quantityStep)));
+    });
+    const tabs = [...page.querySelectorAll('[role="tab"]')];
+    function selectTab(tab) {
+      for (const item of tabs) {
+        const selected = item === tab;
+        item.setAttribute('aria-selected', String(selected));
+        item.tabIndex = selected ? 0 : -1;
+        byId(item.getAttribute('aria-controls')).hidden = !selected;
+      }
+    }
+    for (const tab of tabs) {
+      tab.addEventListener('click', () => selectTab(tab));
+      tab.addEventListener('keydown', event => {
+        let next;
+        if (event.key === 'ArrowRight') next = (tabs.indexOf(tab) + 1) % tabs.length;
+        else if (event.key === 'ArrowLeft') next = (tabs.indexOf(tab) + tabs.length - 1) % tabs.length;
+        else if (event.key === 'Home') next = 0;
+        else if (event.key === 'End') next = tabs.length - 1;
+        else return;
+        event.preventDefault(); selectTab(tabs[next]); tabs[next].focus();
+      });
+    }
     byId('detail-form').addEventListener('submit', event => {
       event.preventDefault();
       const form = event.currentTarget;
@@ -320,3 +358,5 @@ function renderCartPage() {
 }
 if (byId('cart-page')) renderCartPage();
 
+
+initMotion();

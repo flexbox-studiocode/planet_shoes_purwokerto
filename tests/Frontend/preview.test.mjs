@@ -28,7 +28,12 @@ test('preview serves assets and JavaScript with correct MIME types', async () =>
   assert.equal(image.status, 200);
   assert.equal(image.headers['content-type'], 'image/png');
   assert.equal(image.body, '');
-  assert.equal((await request('/resources/js/storefront.js')).headers['content-type'], 'text/javascript; charset=utf-8');
+  for (const module of ['storefront', 'catalog', 'motion']) {
+    const response = await request('/resources/js/' + module + '.js');
+    assert.equal(response.status, 200, module);
+    assert.equal(response.headers['content-type'], 'text/javascript; charset=utf-8');
+    assert.ok(response.body.length > 0);
+  }
   assert.equal((await request('/preview.css')).headers['content-type'], 'text/css; charset=utf-8');
 });
 test('preview rejects private paths, unknown products and mutation requests', async () => {

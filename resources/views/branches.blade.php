@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="id"><head>@include('partials.head')</head>
-<body>@include('partials.notice')@include('partials.header')
+<body data-page="branches">@include('partials.notice')@include('partials.header')
 <main id="main" class="wrap inner-page branches-page">
   <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Beranda</a><span>/</span><span>Cabang</span></nav>
   <div class="page-heading"><div><p class="eyebrow">DEKAT DENGAN LANGKAHMU</p><h1>Dua cabang. Satu tujuan.</h1><p class="muted">Temukan Planet Shoes di Purwokerto dan Purbalingga.</p></div></div>

@@ -47,6 +47,12 @@ Buka http://127.0.0.1:8000. Beranda pratinjau menggunakan data contoh dan sessio
 - Halaman menampilkan informasi bahwa data masih contoh dan pembayaran belum tersedia.
 - Rute Laravel tersedia untuk beranda, katalog, detail, keranjang, cabang, dan health check. Tidak ada endpoint transaksi.
 
+## Revisi visual dan interaksi
+
+Penyelarasan terbaru mengacu pada beranda Figma desktop `486:156` dan mobile `557:1179`. CSS khusus beranda berada di `resources/css/home.css`; ukuran kartu, grid kategori, tipografi, komunitas dan footer mengikuti geometri referensi. `resources/js/motion.js` menangani reveal saat masuk viewport, transisi hasil filter, dan feedback jumlah keranjang tanpa menyembunyikan konten saat JavaScript gagal. Gerakan mengikuti preferensi reduced motion. Detail produk memiliki tab yang dapat dinavigasi dengan keyboard, kontrol jumlah, dan dialog foto.
+
+Status audit dan batas yang belum terverifikasi: lihat `DESIGN-REVIEW.md`.
+
 ## Pengujian
 
 ```powershell

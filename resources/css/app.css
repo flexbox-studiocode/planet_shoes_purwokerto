@@ -3,4 +3,5 @@
 @import "tailwindcss/utilities.css" layer(utilities);
 @import "./storefront.css";
 @import "./pages.css";
+@import "./home.css";
 @source "../views/**/*.blade.php";
