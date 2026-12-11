@@ -18,7 +18,7 @@
       <div class="catalog-topline"><form id="catalog-search" class="catalog-search"><label class="sr-only" for="catalog-query">Cari koleksi</label><input id="catalog-query" type="search" placeholder="Cari nama produk atau merek"><button type="submit" aria-label="Cari">Cari</button></form><label class="sort"><span class="sr-only">Urutkan produk</span><select id="catalog-sort"><option value="featured">Pilihan kami</option><option value="low">Harga terendah</option><option value="high">Harga tertinggi</option></select></label></div>
       <div id="catalog-active" class="active-filter" hidden><span></span><button type="button" id="catalog-clear-query">Hapus pencarian</button></div>
       <div id="catalog-grid" class="product-grid"></div>
-      <div id="catalog-empty" class="empty" hidden><h2>Belum ada produk yang cocok.</h2><p>Coba kata kunci lain atau kurangi filter yang dipilih.</p><button class="button" type="button" id="catalog-reset">Lihat semua produk</button></div>
+      <div id="catalog-empty" class="empty" hidden><span class="catalog-placeholder-icon" aria-hidden="true">&#9633;</span><h2>Katalog sedang disiapkan</h2><p>Foto, harga, varian, dan ketersediaan produk akan tampil setelah katalog terhubung ke database.</p><button class="button" type="button" id="catalog-reset">Lihat semua produk</button></div>
     </section>
   </div>
 </main>@include('partials.footer')@include('partials.dialogs')</body></html>

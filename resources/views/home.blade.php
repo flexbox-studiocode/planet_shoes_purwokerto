@@ -23,7 +23,7 @@
       </div>
       <div id="active-filter" class="active-filter" hidden><span id="filter-text"></span><button id="clear-filter" type="button">Hapus filter</button></div>
       <div id="product-grid" class="product-grid"></div>
-      <div id="product-empty" class="empty" hidden><p>Belum ada produk yang cocok.</p><button type="button" class="button" id="reset-products">Lihat semua produk</button></div>
+      <div id="product-empty" class="empty" hidden><span class="catalog-placeholder-icon" aria-hidden="true">&#9633;</span><h2>Katalog sedang disiapkan</h2><p>Foto, harga, varian, dan ketersediaan produk akan tampil setelah katalog terhubung ke database.</p><button type="button" class="button" id="reset-products">Lihat semua produk</button></div>
     </section>
     <section id="kategori" class="wrap categories" aria-labelledby="category-title">
       <div class="section-title"><h2 id="category-title">BELANJA BERDASARKAN KATEGORI</h2><p>23 kategori untuk olahraga dan aktivitas sehari-hari</p></div>

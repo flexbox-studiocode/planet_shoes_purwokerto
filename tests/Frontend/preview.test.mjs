@@ -14,7 +14,7 @@ async function request(url, method = 'GET') {
 }
 
 test('all storefront routes render shared views without unresolved Blade directives', async () => {
-  for (const path of ['/', '/katalog?q=zen', '/produk/morelia', '/keranjang', '/cabang']) {
+  for (const path of ['/', '/katalog?q=zen', '/keranjang', '/cabang']) {
     const result = await request(path);
     assert.equal(result.status, 200, path);
     assert.match(result.body, /asset-manifest/);
@@ -28,7 +28,7 @@ test('preview serves assets and JavaScript with correct MIME types', async () =>
   assert.equal(image.status, 200);
   assert.equal(image.headers['content-type'], 'image/png');
   assert.equal(image.body, '');
-  for (const module of ['storefront', 'catalog', 'motion']) {
+  for (const module of ['storefront', 'catalog', 'motion', 'navigation']) {
     const response = await request('/resources/js/' + module + '.js');
     assert.equal(response.status, 200, module);
     assert.equal(response.headers['content-type'], 'text/javascript; charset=utf-8');
@@ -37,7 +37,7 @@ test('preview serves assets and JavaScript with correct MIME types', async () =>
   assert.equal((await request('/preview.css')).headers['content-type'], 'text/css; charset=utf-8');
 });
 test('preview rejects private paths, unknown products and mutation requests', async () => {
-  for (const path of ['/.env', '/composer.json', '/.git/config', '/.planet_shoes-planning/PRD.md', '/produk/unknown', '/resources/js/../../.env']) {
+  for (const path of ['/.env', '/composer.json', '/.git/config', '/.planet_shoes-planning/PRD.md', '/produk/unknown', '/produk/morelia', '/resources/js/../../.env']) {
     assert.equal((await request(path)).status, 404, path);
   }
   assert.equal((await request('/katalog', 'POST')).status, 405);

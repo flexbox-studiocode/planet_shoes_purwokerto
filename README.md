@@ -15,7 +15,7 @@ npm run preview
 
 Buka http://127.0.0.1:4173. Server pratinjau hanya melayani tampilan dan aset lokal, hanya mendengarkan pada loopback, dan tidak menerima operasi transaksi. Ini alat pengembangan; runtime aplikasi utama tetap Laravel. Jika koneksi lokal diblokir lingkungan agent, jalankan perintah tersebut dari terminal Windows biasa.
 
-Halaman tersedia: `/`, `/katalog`, `/produk/morelia`, `/produk/zen`, `/produk/kogyuku`, `/produk/spark`, `/keranjang`, dan `/cabang`.
+Halaman tersedia: `/`, `/katalog`, `/keranjang`, dan `/cabang`. Rute detail produk belum dibuka sampai katalog database terhubung.
 
 ## Menjalankan Laravel lokal
 
@@ -31,6 +31,12 @@ php artisan serve
 ```
 
 Buka http://127.0.0.1:8000. Beranda pratinjau menggunakan data contoh dan session/cache berbasis file, sehingga belum memerlukan database. Konfigurasi database ditargetkan ke MySQL; isi kredensial lokal sebelum pengembangan backend. Jangan menyalin environment produksi ke repository.
+
+## Status katalog terbaru
+
+Atas permintaan pengguna, empat produk contoh dan foto/harga/diskon/varian/stoknya dihapus dari tampilan. Katalog saat ini kosong dan menampilkan “Katalog sedang disiapkan”. Data pengujian hanya berada di `tests/Fixtures/`, tidak diimpor runtime. Logo brand, hero, dan gambar kategori tetap tersedia. Navbar memiliki dropdown kategori/cabang dan informasi guest. Brand mendukung drag mouse, swipe, scrollbar dan keyboard.
+
+Bagian di bawah menjelaskan struktur frontend yang disiapkan; fungsi produk/keranjang menunggu data server.
 
 ## Batas implementasi
 
@@ -63,7 +69,7 @@ vendor/bin/pint --test
 npm run build
 ```
 
-`npm test` memakai test runner bawaan Node.js dan dapat dijalankan tanpa node_modules. Sebelas tes aset, pencarian/filter, varian keranjang, total, render view, MIME, dan pembatasan akses lulus. `npm run test:smoke` menguji koneksi HTTP dan membutuhkan izin koneksi loopback; lingkungan agent memblokirnya dengan EACCES. Test Laravel memerlukan dependency Composer dan PHP 8.4.
+`npm test` memakai test runner bawaan Node.js dan dapat dijalankan tanpa node_modules. Dua belas tes aset, pencarian/filter, varian keranjang, total, render view, MIME, dan pembatasan akses lulus. `npm run test:smoke` menguji koneksi HTTP dan membutuhkan izin koneksi loopback; lingkungan agent memblokirnya dengan EACCES. Test Laravel memerlukan dependency Composer dan PHP 8.4.
 
 ## Status migrasi
 

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const views = path.join(root, 'resources/views');
 const routeViews = new Map([['/', 'home'], ['/katalog', 'catalog'], ['/keranjang', 'cart'], ['/cabang', 'branches']]);
-const productIds = new Set(['morelia', 'zen', 'kogyuku', 'spark']);
+const productIds = new Set();
 
 export async function renderPreview(view, depth = 0) {
   if (depth > 8 || !/^[a-z]+(?:\.[a-z]+)*$/.test(view)) throw new Error('Unsupported view');
@@ -35,11 +35,11 @@ export async function handlePreviewRequest(request, response) {
       else if (product && productIds.has(product[1])) content = await renderPreview('product');
       else if (pathname === '/preview.css') {
         type = 'text/css; charset=utf-8';
-        content = (await Promise.all(['storefront.css', 'pages.css', 'home.css'].map(file => readFile(path.join(root, 'resources/css', file), 'utf8')))).join('\n');
+        content = (await Promise.all(['storefront.css', 'pages.css', 'home.css', 'navigation.css'].map(file => readFile(path.join(root, 'resources/css', file), 'utf8')))).join('\n');
       } else if (pathname === '/preview-app.js') {
         type = 'text/javascript; charset=utf-8';
         content = "import '/resources/js/storefront.js';";
-      } else if (/^\/resources\/js\/(storefront|catalog|motion)\.js$/.test(pathname)) {
+      } else if (/^\/resources\/js\/(storefront|catalog|motion|navigation)\.js$/.test(pathname)) {
         type = 'text/javascript; charset=utf-8'; content = await readFile(path.join(root, pathname.slice(1)));
       } else if (/^\/assets\/[a-f0-9]{16}\.(png|svg)$/.test(pathname)) {
         type = pathname.endsWith('.svg') ? 'image/svg+xml' : 'image/png';

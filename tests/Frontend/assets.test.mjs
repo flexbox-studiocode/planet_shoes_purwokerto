@@ -26,7 +26,7 @@ test('runtime source does not load temporary Figma URLs', async () => {
 
 test('storefront advertises its preview status and uses the Vite entrypoints', async () => {
   const template = (await Promise.all(['resources/views/partials/head.blade.php', 'resources/views/partials/notice.blade.php'].map(file => readFile(path.join(root, file), 'utf8')))).join('\n');
-  assert.match(template, /Pratinjau katalog dengan data contoh/);
+  assert.match(template, /Pratinjau katalog/);
   assert.match(template, /@vite\(\['resources\/css\/app\.css', 'resources\/js\/app\.js'\]\)/);
   assert.doesNotMatch(template, /asset\('(?:app\.js|styles\.css)'\)/);
 });

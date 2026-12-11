@@ -9,7 +9,7 @@ test('preview serves shared storefront pages, assets and modules without exposin
   await once(server, 'listening');
   t.after(() => new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }));
   const base = 'http://127.0.0.1:' + server.address().port;
-  for (const path of ['/', '/katalog?q=zen', '/produk/morelia', '/keranjang', '/cabang']) {
+  for (const path of ['/', '/katalog?q=zen', '/keranjang', '/cabang']) {
     const response = await fetch(base + path);
     assert.equal(response.status, 200, path);
     const html = await response.text();
@@ -18,10 +18,10 @@ test('preview serves shared storefront pages, assets and modules without exposin
     assert.match(html, /preview-app.js/);
     assert.doesNotMatch(html, /@(?:include|vite|json)\b/);
   }
-  for (const path of ['/resources/js/storefront.js', '/resources/js/catalog.js', '/preview.css', '/assets/551d40425f15fd56.png']) {
+  for (const path of ['/resources/js/storefront.js', '/resources/js/catalog.js', '/resources/js/navigation.js', '/preview.css', '/assets/551d40425f15fd56.png']) {
     assert.equal((await fetch(base + path)).status, 200, path);
   }
-  for (const path of ['/.env', '/composer.json', '/.git/config', '/.planet_shoes-planning/PRD.md', '/produk/unknown', '/resources/js/../../.env']) {
+  for (const path of ['/.env', '/composer.json', '/.git/config', '/.planet_shoes-planning/PRD.md', '/produk/unknown', '/produk/morelia', '/resources/js/../../.env']) {
     assert.equal((await fetch(base + path)).status, 404, path);
   }
   assert.equal((await fetch(base + '/katalog', { method: 'POST' })).status, 405);

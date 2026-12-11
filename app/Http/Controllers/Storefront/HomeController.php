@@ -19,9 +19,8 @@ class HomeController extends Controller
 
     public function product(string $product): View
     {
-        abort_unless(in_array($product, ['morelia', 'zen', 'kogyuku', 'spark'], true), 404);
-
-        return $this->render('product');
+        // No product may be exposed until the database catalog is connected.
+        abort(404);
     }
 
     public function cart(): View

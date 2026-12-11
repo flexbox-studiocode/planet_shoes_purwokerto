@@ -1,3 +1,4 @@
+import { initNavigation, initBrandRail } from './navigation.js';
 import { initMotion } from './motion.js';
 import { products, rupiah, findProduct, cartKey, sanitizeCart, cartTotals, filterProducts, cartStorageKey } from './catalog.js';
 
@@ -83,7 +84,8 @@ navigation.addEventListener('click', event => {
 });
 for (const link of document.querySelectorAll('.navigation a, .mobile-bottom a')) {
   const href = new URL(link.href);
-  if (href.pathname === location.pathname && !href.hash) link.setAttribute('aria-current', 'page');
+  const currentPath = { home: '/', catalog: '/katalog', cart: '/keranjang', branches: '/cabang' }[document.body.dataset.page];
+  if ((href.pathname === location.pathname && !href.hash) || link.getAttribute('href') === currentPath) link.setAttribute('aria-current', 'page');
 }
 document.querySelector('[data-dismiss-notice]')?.addEventListener('click', event => {
   event.target.closest('.preview-notice').hidden = true;
@@ -91,6 +93,7 @@ document.querySelector('[data-dismiss-notice]')?.addEventListener('click', event
 document.addEventListener('click', event => {
   if (event.target.closest('[data-size-guide]')) byId('size-dialog').showModal();
 });
+byId('open-guest').addEventListener('click', () => byId('guest-dialog').showModal());
 byId('open-search').addEventListener('click', () => byId('search-dialog').showModal());
 byId('search-form').addEventListener('submit', event => {
   event.preventDefault();
@@ -180,10 +183,10 @@ if (byId('product-grid')) {
   });
   function renderHome() {
     let found = filterProducts({ ...homeState, sort: byId('sort').value });
-    if (!homeState.category && !homeState.query && byId('sort').value === 'featured') found = [products[0], products[1], products[2], products[3], products[0], products[1], products[0], products[1]];
     byId('product-grid').replaceChildren(...found.map(productCard));
     document.dispatchEvent(new Event('storefront:products-rendered'));
     byId('product-empty').hidden = found.length > 0;
+    byId('reset-products').hidden = products.length === 0;
     for (const button of byId('filters').children) button.setAttribute('aria-pressed', String(button.dataset.filter === homeState.category));
     byId('active-filter').hidden = !homeState.category && !homeState.query;
     byId('filter-text').textContent = [homeState.category, homeState.query].filter(Boolean).join(' · ');
@@ -233,7 +236,7 @@ if (byId('catalog-grid')) {
     const found = filterProducts({ category, brand, size, query, minimum, maximum, sort });
     byId('catalog-grid').replaceChildren(...found.map(productCard));
     document.dispatchEvent(new Event('storefront:products-rendered'));
-    byId('catalog-count').textContent = found.length + ' produk contoh';
+    byId('catalog-count').textContent = found.length ? found.length + ' produk' : 'Katalog sedang disiapkan';
     byId('catalog-empty').hidden = found.length > 0;
     byId('catalog-active').hidden = !query;
     byId('catalog-active').querySelector('span').textContent = 'Pencarian: ' + query;
@@ -255,6 +258,7 @@ if (byId('catalog-grid')) {
     renderCatalog();
   };
   form.addEventListener('reset', event => { event.preventDefault(); for (const input of form.querySelectorAll('input[type="radio"]')) input.checked = input.value === ''; form.elements.minimum.value = ''; form.elements.maximum.value = ''; byId('catalog-query').value = ''; renderCatalog(); });
+  byId('catalog-reset').hidden = products.length === 0;
   byId('catalog-reset').addEventListener('click', reset);
   renderCatalog();
 }
@@ -359,4 +363,6 @@ function renderCartPage() {
 if (byId('cart-page')) renderCartPage();
 
 
+initNavigation();
+initBrandRail(byId('brand-list'));
 initMotion();

@@ -1,6 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sanitizeCart, cartTotals, filterProducts, cartKey } from '../../resources/js/catalog.js';
+import { products, sanitizeCart as clean, cartTotals as totals, filterProducts as filter, cartKey } from '../../resources/js/catalog.js';
+import { catalogFixture } from '../Fixtures/catalog.mjs';
+const sanitizeCart = value => clean(value, catalogFixture);
+const cartTotals = value => totals(value, catalogFixture);
+const filterProducts = value => filter(value, catalogFixture);
+
+test('disconnected catalog exposes no demo products and drops old demo cart items', () => {
+  assert.deepEqual(products, []);
+  assert.deepEqual(clean([{ id: 'zen', size: '40', quantity: 2 }]), []);
+  assert.deepEqual(filter({}), []);
+});
 
 test('cart rejects unavailable products, unknown products and invalid sizes', () => {
   assert.deepEqual(sanitizeCart([
