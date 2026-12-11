@@ -14,7 +14,7 @@ test('preview serves shared storefront pages, assets and modules without exposin
     assert.equal(response.status, 200, path);
     const html = await response.text();
     assert.match(html, /asset-manifest/);
-    assert.match(html, /Pratinjau katalog/);
+    assert.match(html, /Info katalog/);
     assert.match(html, /preview-app.js/);
     assert.doesNotMatch(html, /@(?:include|vite|json)\b/);
   }

@@ -18,7 +18,7 @@ test('all storefront routes render shared views without unresolved Blade directi
     const result = await request(path);
     assert.equal(result.status, 200, path);
     assert.match(result.body, /asset-manifest/);
-    assert.match(result.body, /Pratinjau katalog/);
+    assert.match(result.body, /Info katalog/);
     assert.match(result.body, /preview-app.js/);
     assert.doesNotMatch(result.body, /@(?:include|vite|json)\b/);
   }
@@ -28,7 +28,7 @@ test('preview serves assets and JavaScript with correct MIME types', async () =>
   assert.equal(image.status, 200);
   assert.equal(image.headers['content-type'], 'image/png');
   assert.equal(image.body, '');
-  for (const module of ['storefront', 'catalog', 'motion', 'navigation']) {
+  for (const module of ['storefront', 'catalog', 'motion', 'navigation', 'taxonomy']) {
     const response = await request('/resources/js/' + module + '.js');
     assert.equal(response.status, 200, module);
     assert.equal(response.headers['content-type'], 'text/javascript; charset=utf-8');

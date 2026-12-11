@@ -39,7 +39,7 @@ export async function handlePreviewRequest(request, response) {
       } else if (pathname === '/preview-app.js') {
         type = 'text/javascript; charset=utf-8';
         content = "import '/resources/js/storefront.js';";
-      } else if (/^\/resources\/js\/(storefront|catalog|motion|navigation)\.js$/.test(pathname)) {
+      } else if (/^\/resources\/js\/(storefront|catalog|motion|navigation|taxonomy)\.js$/.test(pathname)) {
         type = 'text/javascript; charset=utf-8'; content = await readFile(path.join(root, pathname.slice(1)));
       } else if (/^\/assets\/[a-f0-9]{16}\.(png|svg)$/.test(pathname)) {
         type = pathname.endsWith('.svg') ? 'image/svg+xml' : 'image/png';

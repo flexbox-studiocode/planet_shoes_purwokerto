@@ -65,6 +65,10 @@ Bagian di bawah menjelaskan struktur frontend yang disiapkan; fungsi produk/kera
 - Halaman menampilkan informasi bahwa data masih contoh dan pembayaran belum tersedia.
 - Rute Laravel tersedia untuk beranda, katalog, detail, keranjang, cabang, dan health check. Tidak ada endpoint transaksi.
 
+## Navigasi brand dan kategori
+
+Menu memakai 49 merek dan 23 kategori dari `Daftar_Brand_&_kategori.xlsx`. Data navigasi ada di `resources/js/taxonomy.js`; snapshot sumber dan hash workbook disimpan untuk pengujian. Kategori dikelompokkan menjadi Sepatu, Apparel, dan Perlengkapan. Brand memakai pencarian merek dan panel kategori bertingkat; URL katalog membawa parameter brand dan category bersama. Workbook belum berisi relasi ketersediaan kategori per merek, sehingga daftar ini adalah opsi filter dan bukan klaim stok. Strip informasi memakai tampilan netral dan dapat ditutup sepanjang sesi browser.
+
 ## Revisi visual dan interaksi
 
 Penyelarasan terbaru mengacu pada beranda Figma desktop `486:156` dan mobile `557:1179`. CSS khusus beranda berada di `resources/css/home.css`; ukuran kartu, grid kategori, tipografi, komunitas dan footer mengikuti geometri referensi. `resources/js/motion.js` menangani reveal saat masuk viewport, transisi hasil filter, dan feedback jumlah keranjang tanpa menyembunyikan konten saat JavaScript gagal. Gerakan mengikuti preferensi reduced motion. Detail produk memiliki tab yang dapat dinavigasi dengan keyboard, kontrol jumlah, dan dialog foto.

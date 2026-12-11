@@ -1,4 +1,94 @@
+import { brandNames, categoryGroups, filterBrands, catalogLink } from './taxonomy.js';
+
+function categoryGroup(group, brand = '') {
+  const section = document.createElement('div');
+  section.className = 'menu-category-group';
+  const title = document.createElement('h3');
+  title.textContent = group.name;
+  const links = document.createElement('div');
+  links.className = 'menu-category-links';
+  for (const category of group.categories) {
+    const link = document.createElement('a');
+    link.href = catalogLink({ brand, category: category.value });
+    link.textContent = category.label;
+    links.append(link);
+  }
+  section.append(title, links);
+  return section;
+}
+
+function initTaxonomyMenus() {
+  const categoryMenu = document.getElementById('category-menu-groups');
+  const brandMenu = document.getElementById('brand-menu-list');
+  if (!categoryMenu || !brandMenu) return;
+  categoryMenu.replaceChildren(...categoryGroups.map(group => categoryGroup(group)));
+  const search = document.getElementById('brand-menu-query');
+  const detail = document.getElementById('brand-menu-categories');
+  const title = document.getElementById('brand-menu-title');
+  const hint = document.getElementById('brand-menu-hint');
+  const all = document.getElementById('brand-menu-all');
+  let selected = '';
+  function select(name) {
+    selected = name;
+    for (const button of brandMenu.querySelectorAll('button')) button.setAttribute('aria-pressed', String(button.dataset.brand === name));
+    title.textContent = name || 'Mulai dari merekmu.';
+    detail.hidden = !name;
+    hint.hidden = !!name;
+    all.hidden = !name;
+    if (name) {
+      all.href = catalogLink({ brand: name });
+      all.firstChild.textContent = 'Lihat semua ' + name + ' ';
+      detail.replaceChildren(...categoryGroups.map(group => categoryGroup(group, name)));
+    } else detail.replaceChildren();
+  }
+  function render() {
+    const names = filterBrands(search.value);
+    if (!names.includes(selected)) select('');
+    brandMenu.replaceChildren(...names.map(name => {
+      const item = document.createElement('li');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.brand = name;
+      button.setAttribute('aria-pressed', String(selected === name));
+      button.setAttribute('aria-controls', 'brand-menu-categories');
+      const label = document.createElement('span');
+      label.textContent = name;
+      const arrow = document.createElement('span');
+      arrow.className = 'brand-menu-arrow';
+      arrow.setAttribute('aria-hidden', 'true');
+      arrow.textContent = '›';
+      button.append(label, arrow);
+      button.addEventListener('click', () => select(name));
+      button.addEventListener('focus', () => select(name));
+      button.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') select(name); });
+      button.addEventListener('keydown', event => {
+        const buttons = [...brandMenu.querySelectorAll('button')];
+        const index = buttons.indexOf(button);
+        let next;
+        if (event.key === 'ArrowDown') next = (index + 1) % buttons.length;
+        else if (event.key === 'ArrowUp') next = (index + buttons.length - 1) % buttons.length;
+        else if (event.key === 'Home') next = 0;
+        else if (event.key === 'End') next = buttons.length - 1;
+        else if (event.key === 'ArrowRight') { event.preventDefault(); select(name); detail.querySelector('a')?.focus(); return; }
+        else return;
+        event.preventDefault(); buttons[next].focus();
+      });
+      item.append(button);
+      return item;
+    }));
+    document.getElementById('brand-menu-count').textContent = names.length + ' dari ' + brandNames.length + ' merek';
+    document.getElementById('brand-menu-empty').hidden = names.length > 0;
+  }
+  search.addEventListener('input', render);
+  search.addEventListener('keydown', event => { if (event.key === 'ArrowDown') { event.preventDefault(); brandMenu.querySelector('button')?.focus(); } });
+  detail.addEventListener('keydown', event => {
+    if (event.key === 'ArrowLeft') { event.preventDefault(); brandMenu.querySelector('[aria-pressed="true"]')?.focus(); }
+  });
+  render();
+}
+
 export function initNavigation() {
+  initTaxonomyMenus();
   const triggers = [...document.querySelectorAll('[data-nav-toggle]')];
   function close(except) {
     for (const button of triggers) {
@@ -18,7 +108,7 @@ export function initNavigation() {
     button.addEventListener('keydown', event => {
       if (event.key !== 'ArrowDown') return;
       event.preventDefault(); close(button); button.setAttribute('aria-expanded', 'true'); panel.hidden = false;
-      panel.querySelector('a')?.focus();
+      panel.querySelector('[data-autofocus],a,button')?.focus();
     });
   }
   document.addEventListener('click', event => { if (!event.target.closest('.nav-dropdown')) close(); });

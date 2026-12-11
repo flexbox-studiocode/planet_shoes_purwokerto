@@ -74,7 +74,7 @@ const syncNavigation = () => { navigation.open = !narrow.matches; };
 syncNavigation();
 narrow.addEventListener('change', syncNavigation);
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && narrow.matches && navigation.open) { navigation.open = false; navigation.querySelector('summary').focus(); }
+  if (event.key === 'Escape' && narrow.matches && navigation.open && !navigation.querySelector('[data-nav-toggle][aria-expanded="true"]')) { navigation.open = false; navigation.querySelector('summary').focus(); }
 });
 document.addEventListener('click', event => {
   if (narrow.matches && navigation.open && !navigation.contains(event.target)) navigation.open = false;
@@ -83,12 +83,16 @@ navigation.addEventListener('click', event => {
   if (narrow.matches && event.target.closest('a')) navigation.open = false;
 });
 for (const link of document.querySelectorAll('.navigation a, .mobile-bottom a')) {
+  if (!link.getAttribute('href')) continue;
   const href = new URL(link.href);
   const currentPath = { home: '/', catalog: '/katalog', cart: '/keranjang', branches: '/cabang' }[document.body.dataset.page];
   if ((href.pathname === location.pathname && !href.hash) || link.getAttribute('href') === currentPath) link.setAttribute('aria-current', 'page');
 }
-document.querySelector('[data-dismiss-notice]')?.addEventListener('click', event => {
-  event.target.closest('.preview-notice').hidden = true;
+const previewNotice = document.querySelector('.preview-notice');
+try { if (sessionStorage.getItem('planet-shoes:notice-dismissed') === '1') previewNotice.hidden = true; } catch { /* Notice remains visible when storage is unavailable. */ }
+document.querySelector('[data-dismiss-notice]')?.addEventListener('click', () => {
+  previewNotice.hidden = true;
+  try { sessionStorage.setItem('planet-shoes:notice-dismissed', '1'); } catch { /* Closing still works for this page. */ }
 });
 document.addEventListener('click', event => {
   if (event.target.closest('[data-size-guide]')) byId('size-dialog').showModal();

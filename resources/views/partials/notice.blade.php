@@ -1,4 +1,3 @@
-<aside class="preview-notice" role="note" x-data="{ visible: true }" x-show="visible">
-  <p>Pratinjau katalog. Data produk sedang disiapkan; checkout belum tersedia.</p>
-  <button type="button" data-dismiss-notice @click="visible = false" aria-label="Tutup informasi pratinjau">Tutup</button>
+<aside class="preview-notice" role="note" aria-label="Informasi katalog">
+  <div class="notice-inner"><span class="notice-badge"><span aria-hidden="true"></span>Info katalog</span><p>Koleksi sedang disiapkan.<span class="notice-extra"> Nantikan pilihan terbaru Planet Shoes.</span></p><button type="button" data-dismiss-notice aria-label="Tutup informasi katalog"><span aria-hidden="true">&times;</span></button></div>
 </aside>

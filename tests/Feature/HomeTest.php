@@ -13,7 +13,7 @@ class HomeTest extends TestCase
         $this->get('/')
             ->assertOk()
             ->assertSee('Temukan langkahmu.')
-            ->assertSee('Pratinjau katalog')
+            ->assertSee('Info katalog')
             ->assertViewHas('availableAssets', function (object $assets): bool {
                 $manifest = (array) $assets;
 
