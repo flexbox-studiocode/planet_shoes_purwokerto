@@ -17,6 +17,18 @@ Buka http://127.0.0.1:4173. Server pratinjau hanya melayani tampilan dan aset lo
 
 Halaman tersedia: `/`, `/katalog`, `/keranjang`, dan `/cabang`. Rute detail produk belum dibuka sampai katalog database terhubung.
 
+## Runtime lokal yang sudah disiapkan
+
+PHP 8.4.28 tersedia terpisah di `D:\planet_shoes\.runtime\php84`, tanpa mengganti XAMPP atau PATH Windows permanen. Dependency Composer/npm dan aset Vite sudah terpasang/dibangun. Dari terminal Windows biasa:
+
+```powershell
+cd D:\planet_shoes\planet_shoes_purwokerto
+$env:Path = "D:\planet_shoes\.runtime\php84;" + $env:Path
+php artisan serve --host=127.0.0.1 --port=8001
+```
+
+Port 8000 terpantau masih melayani repository lama dengan PHP 8.2. Server dari proses agent tidak dapat diakses browser karena koneksi loopback timeout; jalankan perintah di atas dari terminal Windows biasa. Tidak ada firewall atau pengaturan keamanan yang diubah.
+
 ## Menjalankan Laravel lokal
 
 Gunakan PHP 8.4, Composer, Node.js 22.12+ dan npm. PHP 8.2 dari XAMPP tidak dapat memasang dependency target proyek ini.
