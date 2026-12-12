@@ -1,7 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { brandNames, navigationCategories, filterBrands, catalogLink } from '../../resources/js/taxonomy.js';
+import { brandNames, navigationCategories, filterBrands, catalogLink, categoryContext } from '../../resources/js/taxonomy.js';
+
+test('category pages resolve the selected heading and copy without accepting unknown categories', () => {
+  for (const value of ['Lifestyle', 'Running', 'Aksesoris']) {
+    assert.equal(categoryContext(value).title, value);
+    assert.equal(categoryContext(value).category, value);
+    assert.ok(categoryContext(value).description.length > 20);
+  }
+  assert.equal(categoryContext('unknown').title, 'Semua produk');
+  assert.equal(categoryContext().category, '');
+});
 
 test('navigation preserves all brands and categories supplied in the workbook', async () => {
   const source = JSON.parse((await readFile(new URL('../Fixtures/navigation-source.json', import.meta.url), 'utf8')).replace(/^\uFEFF/, ''));

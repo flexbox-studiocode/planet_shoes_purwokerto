@@ -8,4 +8,5 @@
 @import "./interactions.css";
 @import "./account.css";
 @import "./language.css";
+@import "./categories.css";
 @source "../views/**/*.blade.php";

@@ -36,7 +36,7 @@
     </section>
     <section id="kategori" class="wrap categories" aria-labelledby="category-title">
       <div class="section-title"><h2 id="category-title">BELANJA BERDASARKAN KATEGORI</h2><p>23 kategori untuk olahraga dan aktivitas sehari-hari</p></div>
-      <div class="category-grid" id="category-grid"></div>
+      @include('partials.categoryrail')
     </section>
     <section id="kegiatan" class="wrap community" aria-labelledby="community-title">
       <div class="community-copy"><p class="eyebrow">PLANET SHOES COMMUNITY</p><h2 id="community-title">GOOD SHOES.<br>GREAT COMPANY.</h2><p>Ketemu teman baru. Temukan ritme baru.<br>Kenali event dan aktivitas Planet Shoes.</p><a class="button" href="#run-club">Lihat Event</a></div>

@@ -1,0 +1,48 @@
+/* The category artwork and glass labels use the existing local Figma exports. */
+.category-carousel{min-width:0}
+.category-carousel-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:30px}
+.category-carousel-heading>p{color:var(--muted);font-size:12px}
+.category-carousel-buttons{display:flex;gap:8px}
+.category-carousel-buttons button{display:grid;place-items:center;width:40px;height:40px;border:1px solid var(--line);background:#fff;border-radius:50%;font-size:20px}
+.category-carousel-buttons button:hover:not(:disabled){background:var(--yellow);border-color:var(--ink)}
+.category-carousel .category-rail,[data-page="home"] .category-carousel .category-rail{display:grid;grid-template-rows:auto;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:calc((100% - 84px)/5);gap:21px;margin-top:18px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:auto;scrollbar-color:#8e8e8e #f3f3f3;padding:4px 0 22px;cursor:grab;touch-action:pan-x pan-y}
+.category-rail::-webkit-scrollbar{height:8px}
+.category-rail::-webkit-scrollbar-track{background:#f3f3f3;border-radius:8px}
+.category-rail::-webkit-scrollbar-thumb{background:#8e8e8e;border-radius:8px}
+.category-rail>a{min-width:0;scroll-snap-align:start}
+.category-rail.is-dragging{cursor:grabbing;scroll-snap-type:none;user-select:none}
+.categories-page .category-image{aspect-ratio:1}
+.category-directory{margin:48px 0 32px}
+.category-directory>h2{font-size:24px;margin-bottom:24px}
+.category-directory-groups{display:grid;grid-template-columns:2fr 1fr 1fr;gap:28px}
+.category-directory-group{border-top:1px solid var(--line);padding-top:20px}
+.category-directory-group h3{font-size:18px;margin-bottom:14px}
+.category-directory-group .menu-category-links{display:grid;gap:6px}
+.category-directory-group:first-child .menu-category-links{grid-template-columns:1fr 1fr}
+.category-directory-group a{padding:9px 0;color:var(--muted);font-size:14px}
+.category-directory-group a:hover{text-decoration:underline;color:var(--ink)}
+.category-dropdown>.nav-category-link{display:inline-flex}
+.navigation .nav-category-link[aria-current="page"]{font-weight:700;color:#171717;text-decoration:none}
+.nav-category-link[aria-current="page"]>.nav-label::after{transform:scaleX(1)}
+.navigation .category-dropdown{display:flex;align-items:center;gap:2px}
+.catalog-sidebar #catalog-categories{max-height:330px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-right:8px}
+.category-carousel-buttons button:focus-visible{outline-offset:3px}
+.category-carousel-buttons button:disabled{opacity:.3}
+.category-rail:focus-visible{outline-offset:5px}
+.category-dropdown>.nav-category-toggle{padding-inline:6px;min-width:28px}
+@media(max-width:940px){
+ .category-carousel .category-rail,[data-page="home"] .category-carousel .category-rail{grid-auto-columns:calc((100% - 42px)/3)}
+ .navigation .category-dropdown{flex-wrap:wrap}
+ .navigation .category-dropdown>.category-nav-panel{flex:0 0 100%;order:3}
+}
+@media(max-width:650px){
+ .category-carousel .category-rail,[data-page="home"] .category-carousel .category-rail{grid-auto-columns:44%;gap:12px}
+ .category-carousel-heading>p{font-size:11px}
+ .category-carousel-buttons button{width:36px;height:36px}
+ .navigation .category-dropdown>.nav-category-link{flex:1;padding-block:10px}
+ .navigation .category-dropdown>.nav-category-toggle{min-width:44px;min-height:44px;justify-content:center}
+ .category-directory-groups{grid-template-columns:1fr;gap:24px}
+ .category-directory-group .menu-category-links{grid-template-columns:1fr 1fr}
+ .category-directory-group a{font-size:13px}
+ .category-directory>h2{font-size:21px}
+}

@@ -1,7 +1,8 @@
 import { initNavigation, initBrandRail } from './navigation.js';
 import { initMotion } from './motion.js';
 import { initHomeInteractions } from './home-interactions.js';
-import { brandNames } from './taxonomy.js';
+import { initCategoryRail, initCategoryDirectory } from './category-rail.js';
+import { brandNames, navigationCategories, categoryContext } from './taxonomy.js';
 import { additionalBrandLogos, croppedBrandLogos } from './brand-logos.js';
 import { initAccountForms } from './account.js';
 import { initLanguage } from './language.js';
@@ -90,8 +91,8 @@ navigation.addEventListener('click', event => {
 for (const link of document.querySelectorAll('.navigation a, .mobile-bottom a')) {
   if (!link.getAttribute('href')) continue;
   const href = new URL(link.href);
-  const currentPath = { home: '/', catalog: '/katalog', cart: '/keranjang', branches: '/cabang' }[document.body.dataset.page];
-  if ((href.pathname === location.pathname && !href.hash) || link.getAttribute('href') === currentPath) link.setAttribute('aria-current', 'page');
+  const currentPath = { home: '/', categories: '/kategori', catalog: '/katalog', cart: '/keranjang', branches: '/cabang' }[document.body.dataset.page];
+  if ((href.pathname === location.pathname && !href.hash) || link.getAttribute('href') === currentPath || (link.classList.contains('nav-category-link') && ['categories', 'catalog'].includes(document.body.dataset.page))) link.setAttribute('aria-current', 'page');
 }
 const previewNotice = document.querySelector('.preview-notice');
 try { if (sessionStorage.getItem('planet-shoes:notice-dismissed') === '1') previewNotice.hidden = true; } catch { /* Notice remains visible when storage is unavailable. */ }
@@ -151,12 +152,11 @@ const categories = [
   ['Sarung Tangan Kiper', 'Sarung Tangan', '112e49fe07da392d.png', 'GOALKEEPER'],
 ];
 
-if (byId('product-grid')) {
-  const homeState = { category: '', brand: '', query: '' };
+if (byId('category-grid')) {
   const categoryResize = new ResizeObserver(entries => {
     for (const entry of entries) entry.target.style.setProperty('--category-scale', Math.min(1, entry.contentRect.width / 220));
   });
-  for (const [brand, file] of brands) {
+  if (byId('brand-list')) for (const [brand, file] of brands) {
     const link = document.createElement('a');
     link.href = '/katalog?brand=' + encodeURIComponent(brand);
     link.className = 'brand-tile brand-' + brand.toLowerCase().replaceAll(' ', '-');
@@ -197,6 +197,10 @@ if (byId('product-grid')) {
     byId('category-grid').append(link);
     categoryResize.observe(tile);
   }
+}
+
+if (byId('product-grid')) {
+  const homeState = { category: '', brand: '', query: '' };
   const tabs = ['Semua Produk', 'Lifestyle', 'Running', 'Aksesoris', 'Sepak Bola', 'Futsal', 'Mini Soccer', 'Voli', 'Basket'];
   tabs.forEach((label, index) => {
     const button = document.createElement('button');
@@ -241,7 +245,7 @@ if (byId('catalog-grid')) {
       target.append(label);
     }
   }
-  radios(byId('catalog-categories'), 'category', ['', ...new Set(products.map(p => p.category)), ...[params.get('category')].filter(Boolean)].filter((v,i,a) => a.indexOf(v) === i), params.get('category') || '');
+  radios(byId('catalog-categories'), 'category', ['', ...navigationCategories.map(item => item.value), ...new Set(products.map(p => p.category)), ...[params.get('category')].filter(Boolean)].filter((v,i,a) => a.indexOf(v) === i), params.get('category') || '');
   radios(byId('catalog-brands'), 'brand', ['', ...new Set(products.map(p => p.brand)), ...[params.get('brand')].filter(Boolean)].filter((v,i,a) => a.indexOf(v) === i), params.get('brand') || '');
   radios(byId('catalog-sizes'), 'size', ['', '38', '39', '40', '41', '42', '43', '44', 'One size'], params.get('size') || '');
   byId('catalog-query').value = params.get('q') || '';
@@ -254,6 +258,13 @@ if (byId('catalog-grid')) {
     const query = byId('catalog-query').value.trim();
     const category = fields.get('category') || '';
     const brand = fields.get('brand') || '';
+    const context = categoryContext(category);
+    byId('catalog-title').textContent = context.title;
+    byId('catalog-description').textContent = context.description;
+    byId('catalog-category-breadcrumb').textContent = context.category;
+    byId('catalog-category-breadcrumb').hidden = !context.category;
+    byId('catalog-category-separator').hidden = !context.category;
+    document.title = context.title + ' — Planet Shoes';
     const size = fields.get('size') || '';
     const minimum = fields.get('minimum') ? Math.max(0, Number(fields.get('minimum'))) : 0;
     const maximum = fields.get('maximum') ? Math.max(0, Number(fields.get('maximum'))) : Infinity;
@@ -390,6 +401,8 @@ if (byId('cart-page')) renderCartPage();
 
 initNavigation();
 initBrandRail(byId('brand-list'));
+initCategoryRail();
+initCategoryDirectory();
 initHomeInteractions();
 initAccountForms();
 initMotion();

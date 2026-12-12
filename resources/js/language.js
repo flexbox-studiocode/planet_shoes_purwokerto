@@ -1,5 +1,9 @@
 // Curated interface copy. Brand names, URLs, form values and artwork stay intact.
 export const english = {
+  'Geser untuk menjelajahi kategori': 'Swipe to explore categories',
+  'Sepatu hitam untuk pemakaian sehari-hari.': 'Black shoes for everyday wear.',
+  'Sepatu untuk latihan lari dan aktivitas harian.': 'Shoes for running workouts and everyday activities.',
+  'Perlengkapan untuk melengkapi aktivitasmu.': 'Equipment for your everyday activities.',
   'Belanja berdasarkan kategori': 'Shop by category', 'Pilih kategori untuk melihat koleksinya.': 'Choose a category to explore the collection.', 'Semua kategori': 'All categories', 'Geser untuk menjelajahi kategori': 'Swipe to explore categories', 'Kategori sebelumnya': 'Previous categories', 'Kategori berikutnya': 'Next categories', 'Pilihan kategori, geser ke samping': 'Category selection, swipe sideways', 'Buka daftar kategori': 'Open category list', 'Daftar kategori': 'Category list',
 
   'Planet Shoes — Temukan langkahmu': 'Planet Shoes — Find your next step',

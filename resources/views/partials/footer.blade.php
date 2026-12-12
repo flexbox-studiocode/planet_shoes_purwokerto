@@ -10,7 +10,7 @@
         <p class="footer-summary">49 brand · 23 kategori</p>
       </div>
       <div><h2>Planet Shoes</h2><a href="/#tentang">Tentang Kami</a><a href="/katalog">Semua Produk</a><a href="/#brand">Daftar Brand</a><a href="/#kegiatan">Event &amp; Komunitas</a></div>
-      <div><h2>Kategori</h2><a href="/katalog?category=Sepak%20Bola">Sepatu Bola</a><a href="/katalog?category=Running">Sepatu Running</a><a href="/katalog?category=Lifestyle">Sepatu Lifestyle</a><a href="/katalog?category=Futsal">Sepatu Futsal</a><a href="/katalog?category=Aksesoris">Aksesoris</a><a href="/#kategori">Semua Kategori</a></div>
+      <div><h2>Kategori</h2><a href="/katalog?category=Sepak%20Bola">Sepatu Bola</a><a href="/katalog?category=Running">Sepatu Running</a><a href="/katalog?category=Lifestyle">Sepatu Lifestyle</a><a href="/katalog?category=Futsal">Sepatu Futsal</a><a href="/katalog?category=Aksesoris">Aksesoris</a><a href="/kategori">Semua Kategori</a></div>
       <div><h2>Bantuan</h2><a href="https://wa.me/628981103354" target="_blank" rel="noopener noreferrer">Hubungi Kami</a><button type="button" data-size-guide>Panduan Ukuran</button><a href="/keranjang">Keranjang Saya</a><a href="/cabang">Informasi Cabang</a></div>
     </div>
     <div class="copyright"><span>© 2026 Planet Shoes.</span><span>Katalog sedang disiapkan.</span></div>

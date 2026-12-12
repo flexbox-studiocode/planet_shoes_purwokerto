@@ -12,6 +12,11 @@ class HomeController extends Controller
         return $this->render('home');
     }
 
+    public function categories(): View
+    {
+        return $this->render('categories');
+    }
+
     public function catalog(): View
     {
         return $this->render('catalog');

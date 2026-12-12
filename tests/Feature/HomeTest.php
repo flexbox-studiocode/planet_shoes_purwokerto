@@ -23,6 +23,15 @@ class HomeTest extends TestCase
             });
     }
 
+    public function test_category_directory_is_a_separate_page(): void
+    {
+        $this->withoutVite();
+
+        $this->get('/kategori')->assertOk()->assertSee('Belanja berdasarkan kategori')->assertSee('category-directory-groups')->assertSee('data-category-next', false);
+        $this->get('/')->assertOk()->assertSee('href="/kategori"', false);
+        $this->get('/katalog?category=Running')->assertOk()->assertSee('catalog-filters');
+    }
+
     public function test_account_preview_pages_are_accessible_from_the_profile_link(): void
     {
         $this->withoutVite();

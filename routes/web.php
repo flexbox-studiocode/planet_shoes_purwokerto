@@ -4,6 +4,7 @@ use App\Http\Controllers\Storefront\HomeController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
+Route::get('/kategori', [HomeController::class, 'categories'])->name('categories');
 Route::get('/katalog', [HomeController::class, 'catalog'])->name('catalog');
 Route::get('/produk/{product}', [HomeController::class, 'product'])->name('product');
 Route::get('/keranjang', [HomeController::class, 'cart'])->name('cart');

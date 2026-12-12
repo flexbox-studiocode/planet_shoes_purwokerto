@@ -44,6 +44,20 @@ export const categoryGroups = [
 
 export const navigationCategories = categoryGroups.flatMap(group => group.categories);
 
+export function categoryContext(value = '') {
+  const category = navigationCategories.find(item => item.value === value);
+  const descriptions = {
+    Lifestyle: 'Sepatu hitam untuk pemakaian sehari-hari.',
+    Running: 'Sepatu untuk latihan lari dan aktivitas harian.',
+    Aksesoris: 'Perlengkapan untuk melengkapi aktivitasmu.',
+  };
+  return {
+    title: category?.value || 'Semua produk',
+    category: category?.value || '',
+    description: descriptions[category?.value] || 'Temukan sepatu dan perlengkapan untuk aktivitasmu.',
+  };
+}
+
 export function filterBrands(query = '') {
   const term = query.trim().toLocaleLowerCase('id');
   return brandNames.filter(name => name.toLocaleLowerCase('id').includes(term));
