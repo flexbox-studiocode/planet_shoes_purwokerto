@@ -1,10 +1,16 @@
 import { brandNames, categoryGroups, filterBrands, catalogLink } from './taxonomy.js';
 
-function categoryGroup(group, brand = '') {
-  const section = document.createElement('div');
+function categoryGroup(group, brand = '', collapsible = false) {
+  const section = document.createElement(collapsible ? 'details' : 'div');
   section.className = 'menu-category-group';
-  const title = document.createElement('h3');
+  const title = document.createElement(collapsible ? 'summary' : 'h3');
   title.textContent = group.name;
+  if (collapsible) {
+    const count = document.createElement('span');
+    count.className = 'category-group-count';
+    count.textContent = group.categories.length;
+    title.append(count);
+  }
   const links = document.createElement('div');
   links.className = 'menu-category-links';
   for (const category of group.categories) {
@@ -21,7 +27,15 @@ function initTaxonomyMenus() {
   const categoryMenu = document.getElementById('category-menu-groups');
   const brandMenu = document.getElementById('brand-menu-list');
   if (!categoryMenu || !brandMenu) return;
-  categoryMenu.replaceChildren(...categoryGroups.map(group => categoryGroup(group)));
+  categoryMenu.replaceChildren(...categoryGroups.map(group => categoryGroup(group, '', true)));
+  const desktop = matchMedia('(min-width: 941px)');
+  const syncGroups = () => {
+    [...categoryMenu.children].forEach((group, index) => {
+      group.open = desktop.matches || index === 0;
+    });
+  };
+  desktop.addEventListener('change', syncGroups);
+  syncGroups();
   const search = document.getElementById('brand-menu-query');
   const detail = document.getElementById('brand-menu-categories');
   const title = document.getElementById('brand-menu-title');

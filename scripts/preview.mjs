@@ -13,7 +13,7 @@ export async function renderPreview(view, depth = 0) {
   let html = await readFile(path.join(views, ...view.split('.')) + '.blade.php', 'utf8');
   const includes = [...html.matchAll(/@include\('([a-z.]+)'\)/g)];
   for (const match of includes) html = html.replace(match[0], await renderPreview(match[1], depth + 1));
-  const assets = Object.fromEntries((await readdir(path.join(root, 'public/assets'))).filter(name => /^[a-f0-9]{16}\.(png|svg)$/.test(name)).map(name => [name, '/assets/' + name]));
+  const assets = Object.fromEntries((await readdir(path.join(root, 'public/assets'))).filter(name => /^[a-f0-9]{16}\.(png|svg|webp)$/.test(name)).map(name => [name, '/assets/' + name]));
   html = html.replaceAll('@json($availableAssets)', JSON.stringify(assets))
     .replace(/@vite\(\['resources\/css\/app\.css', 'resources\/js\/app\.js'\]\)/g, '<link rel="stylesheet" href="/preview.css"><script type="module" src="/preview-app.js"></script>');
   if (/@(?:include|json|vite|extends|section|foreach|php)\b/.test(html)) throw new Error('Unsupported Blade directive in preview');
@@ -39,10 +39,10 @@ export async function handlePreviewRequest(request, response) {
       } else if (pathname === '/preview-app.js') {
         type = 'text/javascript; charset=utf-8';
         content = "import '/resources/js/storefront.js';";
-      } else if (/^\/resources\/js\/(storefront|catalog|motion|navigation|taxonomy|home-interactions)\.js$/.test(pathname)) {
+      } else if (/^\/resources\/js\/(storefront|catalog|motion|navigation|taxonomy|home-interactions|brand-logos)\.js$/.test(pathname)) {
         type = 'text/javascript; charset=utf-8'; content = await readFile(path.join(root, pathname.slice(1)));
-      } else if (/^\/assets\/[a-f0-9]{16}\.(png|svg)$/.test(pathname)) {
-        type = pathname.endsWith('.svg') ? 'image/svg+xml' : 'image/png';
+      } else if (/^\/assets\/[a-f0-9]{16}\.(png|svg|webp)$/.test(pathname)) {
+        type = pathname.endsWith('.svg') ? 'image/svg+xml' : pathname.endsWith('.webp') ? 'image/webp' : 'image/png';
         content = await readFile(path.join(root, 'public', pathname.slice(1)));
       } else {
         response.writeHead(404, { 'Content-Type': type }); response.end('<h1>Halaman tidak ditemukan</h1><a href="/">Kembali ke beranda</a>'); return;

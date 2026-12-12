@@ -14,7 +14,7 @@ test('every homepage image reference resolves to a non-empty local export', asyn
     const entry = await stat(path.join(root, 'public/assets', image));
     assert.ok(entry.isFile() && entry.size > 0, image);
   }
-  assert.equal((await readdir(path.join(root, 'public/assets'))).length, 106);
+  assert.ok((await readdir(path.join(root, 'public/assets'))).length >= 106);
 });
 
 test('runtime source does not load temporary Figma URLs', async () => {

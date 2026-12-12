@@ -8,9 +8,8 @@
         <a href="/" class="nav-home">Beranda</a>
         <div class="nav-dropdown category-dropdown"><button type="button" class="nav-trigger" data-nav-toggle="nav-categories" aria-expanded="false" aria-controls="nav-categories">Kategori<span class="nav-chevron" aria-hidden="true"></span></button>
           <div id="nav-categories" class="nav-panel category-nav-panel mega-panel" hidden>
-            <div class="mega-heading"><div><span class="mega-eyebrow">TEMUKAN PILIHANMU</span><h2>Belanja per kategori</h2></div><a class="mega-all" href="/katalog">Semua produk <span aria-hidden="true">&#8599;</span></a></div>
+            <div class="category-menu-heading"><h2>Kategori</h2><a href="/katalog">Semua produk <span aria-hidden="true">&#8594;</span></a></div>
             <div id="category-menu-groups" class="category-menu-groups"></div>
-            <div class="mega-footer"><span>Untuk olahraga dan aktivitas sehari-hari.</span><span>23 kategori</span></div>
           </div>
         </div>
         <div class="nav-dropdown brand-dropdown"><button type="button" class="nav-trigger" data-nav-toggle="nav-brands" aria-expanded="false" aria-controls="nav-brands">Brand<span class="nav-chevron" aria-hidden="true"></span></button>
