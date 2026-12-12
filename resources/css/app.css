@@ -5,4 +5,5 @@
 @import "./pages.css";
 @import "./home.css";
 @import "./navigation.css";
+@import "./interactions.css";
 @source "../views/**/*.blade.php";

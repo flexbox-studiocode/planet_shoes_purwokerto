@@ -152,7 +152,7 @@ export function initBrandRail(rail) {
     event.preventDefault(); event.stopPropagation(); dragged = false;
   }, true);
   rail.addEventListener('keydown', event => {
-    if (event.target !== rail || !['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
+    if (event.ctrlKey || event.metaKey || event.altKey || event.target !== rail || !['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
     event.preventDefault();
     const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
     if (event.key === 'Home' || event.key === 'End') rail.scrollTo({ left: event.key === 'Home' ? 0 : rail.scrollWidth, behavior });

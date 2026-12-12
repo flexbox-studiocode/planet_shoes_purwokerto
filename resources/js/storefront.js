@@ -1,5 +1,7 @@
 import { initNavigation, initBrandRail } from './navigation.js';
 import { initMotion } from './motion.js';
+import { initHomeInteractions } from './home-interactions.js';
+import { brandNames } from './taxonomy.js';
 import { products, rupiah, findProduct, cartKey, sanitizeCart, cartTotals, filterProducts, cartStorageKey } from './catalog.js';
 
 const byId = id => document.getElementById(id);
@@ -131,6 +133,9 @@ const brands = [
   ['Specs', '8a6900177834dcb3.png'], ['Ortuseight', 'dc488f30b0663d2f.png'], ['Mills', 'a9c5ba42a2c5a582.png'],
   ['Nike', 'af8daa2917b5934f.png'], ['Adidas', '710d2ea6c4db68af.png'], ['Puma', '518416afb5191f1f.png'],
 ];
+for (const name of brandNames) {
+  if (!brands.some(([brand]) => brand === name)) brands.push([name, null]);
+}
 const categories = [
   ['Sepatu Voli', 'Voli', '71a40f725e3abf6c.png', 'VOLLEYBALL'],
   ['Sandal', 'Sandal', 'ecea12be31d20f09.png', 'SANDALS'],
@@ -152,9 +157,15 @@ if (byId('product-grid')) {
   for (const [brand, file] of brands) {
     const link = document.createElement('a');
     link.href = '/katalog?brand=' + encodeURIComponent(brand);
-    link.className = 'brand-tile brand-' + brand.toLowerCase();
+    link.className = 'brand-tile brand-' + brand.toLowerCase().replaceAll(' ', '-');
     link.setAttribute('aria-label', 'Lihat koleksi ' + brand);
-    link.append(image(file, brand));
+    if (file) link.append(image(file, brand));
+    else {
+      const name = document.createElement('span');
+      name.className = 'brand-name';
+      name.textContent = brand;
+      link.append(name);
+    }
     byId('brand-list').append(link);
   }
   for (const [label, category, file, title] of categories) {
@@ -369,4 +380,5 @@ if (byId('cart-page')) renderCartPage();
 
 initNavigation();
 initBrandRail(byId('brand-list'));
+initHomeInteractions();
 initMotion();
