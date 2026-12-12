@@ -27,8 +27,8 @@ export function initHomeInteractions() {
       if (outgoing.contains(document.activeElement)) carousel.querySelector(direction > 0 ? '[data-hero-next]' : '[data-hero-prev]').focus({ preventScroll: true });
       outgoing.hidden = false;
       outgoing.classList.add('is-leaving');
-      const options = { duration: 520, easing: 'cubic-bezier(.22,.68,0,1)', fill: 'both' };
-      const leave = outgoing.animate([{ transform: 'translateX(0)', opacity: 1 }, { transform: `translateX(${-direction * 18}%)`, opacity: .4 }], options);
+      const options = { duration: 600, easing: 'cubic-bezier(.25,.8,.25,1)', fill: 'both' };
+      const leave = outgoing.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-direction * 100}%)` }], options);
       const enter = incoming.animate([{ transform: `translateX(${direction * 100}%)` }, { transform: 'translateX(0)' }], options);
       animations.add(leave); animations.add(enter);
       Promise.allSettled([leave.finished, enter.finished]).then(() => {

@@ -1,6 +1,6 @@
 /* Hero controls sit on the campaign, matching the supplied reference. */
-.hero-carousel{position:relative;isolation:isolate;max-width:1600px;margin-inline:auto;overflow:hidden;touch-action:pan-y}
-.hero-carousel .hero-slide{width:100%;aspect-ratio:1280/474;min-height:0}
+.hero-carousel{position:relative;isolation:isolate;width:100%;max-width:none;margin:0;overflow:hidden;touch-action:pan-y}
+.hero-carousel .hero-slide{width:100%;max-width:none;margin:0;aspect-ratio:1280/474;min-height:0}
 .hero-slide{position:relative}
 .hero-slide.is-leaving{position:absolute;inset:0;z-index:-1;pointer-events:none}
 .hero-arrow{position:absolute;z-index:3;top:46%;transform:translateY(-50%);display:grid;place-items:center;width:47px;height:47px;padding:0;border:0;border-radius:50%;background:transparent;color:#171717}
@@ -29,10 +29,11 @@
 
 /* These controls remain rectangular; only the reference hero arrows are circles. */
 .site-header .nav-trigger,.site-header .icon-button,.site-header .navigation summary{border-radius:0}
-.site-header .locale{border-radius:100px;box-shadow:0 1px 3px #0000000a;border:1px solid #e8e8e8;min-width:58px;min-height:34px;justify-content:center;gap:4px;padding:5px 9px;font-size:16px;line-height:20px}
+.site-header .locale{border-radius:100px;box-shadow:0 1px 3px #0000000a;border:1px solid #e8e8e8;min-width:66px;min-height:40px;justify-content:center;gap:6px;padding:7px 10px;font-size:18px;line-height:22px}
+.site-header .locale>img{transform:scale(1.1)}
 .site-header .header-actions{gap:8px}
-.site-header .header-actions .icon-button{width:44px;height:44px;min-width:44px;min-height:44px}
-.site-header .header-actions .icon-button>img{transform:scale(1.15)}
+.site-header .header-actions .icon-button{width:48px;height:48px;min-width:48px;min-height:48px}
+.site-header .header-actions .icon-button>img{transform:scale(1.4)}
 .site-header .header-actions .count{right:1px;top:0;min-width:18px;height:18px;font-size:11px}
 .navigation .mega-all,.navigation .brand-menu-search input,.navigation .brand-menu-list button,.navigation .menu-category-links a{border-radius:4px}
 
@@ -65,13 +66,14 @@
 }
 @media(max-width:650px){
  .site-header .header-actions{gap:2px}
- .site-header .header-actions .icon-button{width:40px;min-width:40px}
+ .site-header .header-actions .icon-button{width:44px;min-width:44px}
+ .site-header .header-actions .icon-button>img{transform:scale(1.25)}
  .header-inner .logo{width:112px}
 }
 @media(max-width:359px){
  .header-inner{gap:4px}
  .header-inner .logo{width:98px}
- .site-header .header-actions .icon-button{width:38px;min-width:38px}
+ .site-header .header-actions .icon-button{width:42px;min-width:42px}
 }
 
 /* Align the desktop header and community typography with frame 486:156. */
@@ -92,8 +94,8 @@
  .navigation nav{gap:12px}
  .navigation nav>a,.nav-trigger{font-size:13px}
  .site-header .header-actions{gap:2px}
- .site-header .header-actions .icon-button{width:40px;min-width:40px}
- .site-header .locale{min-width:54px;font-size:14px}
+ .site-header .header-actions .icon-button{width:44px;min-width:44px}
+ .site-header .locale{min-width:62px;font-size:16px}
 }
 .nav-trigger,.navigation nav>a,.header-actions .icon-button,.brand-tile,.button{touch-action:manipulation}
 .brand-list .brand-tile:hover{opacity:1}
@@ -105,6 +107,7 @@
  .navigation .menu-category-links a,.brand-menu-list button,.navigation .mega-all,.header-actions .icon-button{transition:background-color .18s,color .18s,box-shadow .18s}
  .button{transition:background-color .18s,filter .18s,box-shadow .18s}
  .button:active{filter:brightness(.88)}
+ .site-header .header-actions .icon-button>img{transition:transform .22s cubic-bezier(.2,.7,.2,1)}
  .brand-list{scroll-behavior:smooth}
  .brand-list.is-dragging{scroll-behavior:auto}
 }
@@ -112,7 +115,11 @@
  .category-grid a:hover .category-image>img{transform:scale(1.045)}
  .brand-tile:hover>img,.brand-tile:hover .brand-name{transform:translateY(-3px)}
  .header-actions .icon-button:hover{background:#f5f5f1}
+ .site-header .header-actions .icon-button:hover>img{transform:translateY(-1px) scale(1.4)}
  .button:hover:not(:disabled){box-shadow:0 3px 8px #00000014}
+}
+@media(max-width:650px) and (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ .site-header .header-actions .icon-button:hover>img{transform:translateY(-1px) scale(1.25)}
 }
 @keyframes menu-open{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 
