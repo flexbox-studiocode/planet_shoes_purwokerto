@@ -28,6 +28,7 @@ Branch `frontend/import-storefront`, working tree awal bersih, satu commit lokal
 - `tests/Fixtures/brand-logo-sources.json` (baru)
 - 22 file aset dalam `public/assets/`, seluruh nama dan hash tercantum pada fixture sumber.
 - `HEADER-REFINEMENT.md` (baru)
+- `.gitattributes`: mempertahankan byte aset original saat checkout Windows.
 
 # E. Database
 
@@ -40,7 +41,7 @@ Tidak ada perubahan migration, model, data produk, stok, atau transaksi.
 - Pemeriksaan native Edge: menu desktop; mobile 320/400 px; buka-tutup Sepatu dan Apparel; header tablet 960 px; contact sheet seluruh 22 logo tambahan.
 - Peringatan Edge terkait tabindex summary diselesaikan dengan mengandalkan fokus native. Review berikutnya menunjukkan nol page error; masih terdapat saran dimensi lazy-loaded images dari browser.
 - Halaman diagnostik memakai render Blade dan aset lokal. Tidak diklaim sebagai bukti artisan HTTP sedang berjalan.
-- `git diff --check`: lulus.
+- `git diff --check` pada source di luar SVG original: lulus. Dua baris SVG Mikasa original memiliki trailing whitespace; dipertahankan agar byte dan hash sumber asli tetap utuh, bukan mengubah artwork unduhan.
 
 # G. Build
 
