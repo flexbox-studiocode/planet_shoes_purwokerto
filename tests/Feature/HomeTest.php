@@ -23,9 +23,20 @@ class HomeTest extends TestCase
             });
     }
 
-    public function test_customer_authentication_is_not_exposed(): void
+    public function test_account_preview_pages_are_accessible_from_the_profile_link(): void
     {
-        $this->get('/register')->assertNotFound();
-        $this->get('/login')->assertNotFound();
+        $this->withoutVite();
+
+        $this->get('/masuk')->assertOk()->assertSee('Masuk akun')->assertSee('href="/daftar"', false)->assertSee('Masuk akun belum diaktifkan.');
+        $this->get('/daftar')->assertOk()->assertSee('Buat akun')->assertSee('Konfirmasi kata sandi')->assertSee('Pendaftaran belum diaktifkan.');
+        $this->get('/login')->assertRedirect('/masuk');
+        $this->get('/register')->assertRedirect('/daftar');
+    }
+
+    public function test_preview_does_not_expose_authentication_submission_endpoints(): void
+    {
+        foreach (['/masuk', '/daftar', '/login', '/register'] as $path) {
+            $this->post($path)->assertStatus(405);
+        }
     }
 }

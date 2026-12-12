@@ -33,6 +33,16 @@ class HomeController extends Controller
         return $this->render('branches');
     }
 
+    public function login(): View
+    {
+        return $this->render('login');
+    }
+
+    public function register(): View
+    {
+        return $this->render('register');
+    }
+
     private function render(string $view): View
     {
         $availableAssets = [];

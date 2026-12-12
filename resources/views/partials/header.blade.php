@@ -26,7 +26,7 @@
     <div class="header-actions">
       <span class="locale" aria-label="Bahasa Indonesia"><img data-asset="60195c9fab881f16.svg" alt="">ID</span>
       <button class="icon-button" id="open-search" type="button" aria-label="Cari produk"><img data-asset="b68fe5b32b495fa6.svg" alt=""></button>
-      <button class="icon-button" id="open-guest" type="button" aria-label="Informasi belanja tanpa akun"><img data-asset="d076221194476095.svg" alt=""></button>
+      <a class="icon-button" id="open-account" href="/masuk" aria-label="Masuk atau daftar akun"><img data-asset="d076221194476095.svg" alt=""></a>
       <a class="icon-button" id="open-cart" href="/keranjang" aria-label="Buka keranjang"><img data-asset="48bc52156e1e178e.svg" alt=""><span id="cart-count" class="count" aria-hidden="true">0</span></a>
     </div>
   </div>

@@ -3,6 +3,7 @@ import { initMotion } from './motion.js';
 import { initHomeInteractions } from './home-interactions.js';
 import { brandNames } from './taxonomy.js';
 import { additionalBrandLogos, croppedBrandLogos } from './brand-logos.js';
+import { initAccountForms } from './account.js';
 import { products, rupiah, findProduct, cartKey, sanitizeCart, cartTotals, filterProducts, cartStorageKey } from './catalog.js';
 
 const byId = id => document.getElementById(id);
@@ -100,7 +101,6 @@ document.querySelector('[data-dismiss-notice]')?.addEventListener('click', () =>
 document.addEventListener('click', event => {
   if (event.target.closest('[data-size-guide]')) byId('size-dialog').showModal();
 });
-byId('open-guest').addEventListener('click', () => byId('guest-dialog').showModal());
 byId('open-search').addEventListener('click', () => byId('search-dialog').showModal());
 byId('search-form').addEventListener('submit', event => {
   event.preventDefault();
@@ -390,4 +390,5 @@ if (byId('cart-page')) renderCartPage();
 initNavigation();
 initBrandRail(byId('brand-list'));
 initHomeInteractions();
+initAccountForms();
 initMotion();

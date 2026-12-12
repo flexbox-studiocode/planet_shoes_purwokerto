@@ -21,5 +21,5 @@
   <a href="/" data-path="/"><span class="bottom-icon" aria-hidden="true"><img data-asset="58eef2a5c2d498c1.svg" alt=""></span>Beranda</a>
   <a href="/katalog" data-path="/katalog"><span class="bottom-icon" aria-hidden="true"><img data-asset="c41b5cb0da77965d.svg" alt=""></span>Katalog</a>
   <a href="/keranjang" data-path="/keranjang"><span class="bottom-icon" aria-hidden="true"><img data-asset="48bc52156e1e178e.svg" alt=""></span>Keranjang</a>
-  <a href="/cabang" data-path="/cabang"><span aria-hidden="true">⌖</span>Cabang</a>
+  <a href="/masuk" data-path="/masuk"><span class="bottom-icon" aria-hidden="true"><img data-asset="d076221194476095.svg" alt=""></span>Akun</a>
 </nav>
