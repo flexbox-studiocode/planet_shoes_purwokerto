@@ -1,0 +1,32 @@
+.language-picker{position:relative;flex:none}
+.language-chevron{width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-2px) rotate(45deg);margin-left:1px}
+.locale[aria-expanded="true"] .language-chevron{transform:translateY(1px) rotate(225deg)}
+.site-header .locale:hover,.site-header .locale[aria-expanded="true"]{background:#f7f7f2;border-color:#c8c8be}
+.site-header .locale:focus-visible,.language-options button:focus-visible{outline:2px solid #191919;outline-offset:3px}
+.language-options{position:absolute;top:calc(100% + 10px);right:0;z-index:10;width:208px;padding:6px;border:1px solid #e6e6df;border-radius:8px;background:white;box-shadow:0 10px 30px #00000014}
+.language-options button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;padding:10px 12px;border:0;border-radius:4px;background:none;text-align:left;color:#4e4e46;font-size:13px;line-height:20px}
+.language-options button:hover{background:#f5f5ef}
+.language-options button[aria-pressed="true"]{background:#fffbd2;color:#191919;font-weight:600}
+.language-check{visibility:hidden}
+[aria-pressed="true"]>.language-check{visibility:visible}
+@media(max-width:650px){
+ .header-inner{gap:6px}
+ .header-inner>.logo{width:104px;flex-shrink:0}
+ .header-actions{flex-shrink:0}
+ .header-actions #open-account{display:none}
+ .site-header .navigation>summary{width:40px;min-width:40px}
+ .language-options{right:0;width:196px}
+}
+@media(max-width:359px){
+ .site-header .header-actions{gap:0}
+ .site-header .header-actions .icon-button{width:36px;min-width:36px;min-height:44px}
+ .site-header .locale{min-width:58px;padding-inline:4px}
+ .site-header .locale>img{width:18px;height:18px}
+ .header-inner>.logo{width:86px}
+ .site-header .navigation>summary{width:36px;min-width:36px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .locale{transition:background-color .18s,border-color .18s}
+ .language-chevron{transition:transform .18s}
+ .language-options:not([hidden]){animation:menu-open .18s ease-out}
+}

@@ -1,0 +1,210 @@
+// Curated interface copy. Brand names, URLs, form values and artwork stay intact.
+export const english = {
+  'Belanja berdasarkan kategori': 'Shop by category', 'Pilih kategori untuk melihat koleksinya.': 'Choose a category to explore the collection.', 'Semua kategori': 'All categories', 'Geser untuk menjelajahi kategori': 'Swipe to explore categories', 'Kategori sebelumnya': 'Previous categories', 'Kategori berikutnya': 'Next categories', 'Pilihan kategori, geser ke samping': 'Category selection, swipe sideways', 'Buka daftar kategori': 'Open category list', 'Daftar kategori': 'Category list',
+
+  'Planet Shoes — Temukan langkahmu': 'Planet Shoes — Find your next step',
+  'Lihat Cabang ›': 'Explore stores ›', '— buka Instagram di tab baru': '— open Instagram in a new tab',
+  'WhatsApp toko ↗': 'Store WhatsApp ↗', 'Instagram toko ↗': 'Store Instagram ↗', 'Cari cabang di Google Maps ↗': 'Find this store on Google Maps ↗',
+  'Belanja berdasarkan kategori': 'Shop by category', 'Pilih kategori untuk melihat koleksinya.': 'Choose a category to explore its collection.',
+  'Pilihan kategori, geser ke samping': 'Category selection, swipe to explore', 'Buka daftar kategori': 'Open category list', 'Daftar kategori': 'Category list',
+  'Kategori sebelumnya': 'Previous categories', 'Kategori berikutnya': 'Next categories',
+  'Stok Habis': 'Out of stock', 'Lihat Produk': 'View product', '+ Tambah Keranjang': '+ Add to bag', 'Beli Sekarang': 'Buy now',
+  'Tambah ke keranjang': 'Add to bag', 'Jumlah': 'Quantity', 'Kurangi jumlah': 'Decrease quantity', 'Tambah jumlah': 'Increase quantity',
+  'Deskripsi': 'Description', 'Pengiriman & retur': 'Shipping & returns', 'Tentang produk': 'About this product', 'Informasi produk': 'Product information',
+  'Status katalog': 'Catalog status', 'Data contoh': 'Sample data', 'Tampilan utama': 'Main view', 'Perbesar foto produk': 'Enlarge product photo',
+  'Pilih ukuran contoh': 'Choose a sample size', 'Ukuran dan stok pada halaman ini adalah contoh.': 'Sizes and stock on this page are examples.',
+  'Pengiriman dihitung saat checkout tersedia.': 'Shipping will be calculated when checkout becomes available.', 'Perlu bantuan memilih ukuran?': 'Need help finding your size?',
+  'Hubungi toko ↗': 'Contact the store ↗', 'Ringkasan belanja': 'Order summary', 'Diskon produk': 'Product discount', 'Pengiriman': 'Shipping',
+  'Dihitung saat checkout': 'Calculated at checkout', 'Total sementara': 'Estimated total', 'Hapus': 'Remove', 'Lihat panduan ukuran': 'View size guide',
+  'Checkout belum tersedia pada pratinjau ini.': 'Checkout is not available in this preview.', 'Tanya produk ke toko ↗': 'Ask the store about this product ↗',
+  'Keranjang ini tidak membuat pesanan atau mengurangi stok toko.': 'This bag does not place orders or change store stock.',
+  'Periksa ukuran dan jumlah sebelum melanjutkan. Produk di keranjang belum dipesan.': 'Check sizes and quantities before continuing. Items in your bag have not been ordered.',
+  'Browser memblokir penyimpanan keranjang. Aktifkan penyimpanan situs untuk melanjutkan.': 'Your browser blocked bag storage. Enable site storage to continue.',
+  'Beranda': 'Home', 'Kategori': 'Categories', 'Brand': 'Brands', 'Kegiatan': 'Events', 'Tentang Kami': 'About Us', 'Cabang': 'Stores',
+  'Lewati ke isi halaman': 'Skip to main content', 'Planet Shoes, beranda': 'Planet Shoes, home',
+  'Buka menu navigasi': 'Open navigation menu', 'Navigasi utama': 'Main navigation', 'Navigasi cepat': 'Quick navigation',
+  'Semua produk': 'All products', 'PILIH MEREK FAVORITMU': 'FIND YOUR FAVOURITE BRAND', 'Jelajahi brand': 'Explore brands',
+  'Lihat brand': 'View brands', 'Cari merek': 'Search brands', 'Cari merek...': 'Search brands...', 'Merek tidak ditemukan.': 'No brands found.',
+  'PILIH KATEGORI': 'CHOOSE A CATEGORY', 'Mulai dari merekmu.': 'Start with your brand.', 'Lihat semua produk': 'View all products',
+  'Pilih merek, lalu tentukan jenis produk yang ingin kamu lihat.': 'Choose a brand, then select a product category.',
+  'Cari produk': 'Search products', 'Masuk atau daftar akun': 'Sign in or create an account', 'Buka keranjang': 'Open bag',
+  'Informasi katalog': 'Catalog information', 'Info katalog': 'Catalog update', 'Koleksi sedang disiapkan.': 'Our collection is on its way.',
+  'Nantikan pilihan terbaru Planet Shoes.': 'Discover the latest arrivals at Planet Shoes soon.', 'Tutup informasi katalog': 'Dismiss catalog information',
+  'Sorotan Planet Shoes': 'Planet Shoes highlights', 'Dua cabang, satu tujuan': 'Two stores, one goal', 'DUA CABANG.': 'TWO STORES.', 'SATU TUJUAN.': 'ONE GOAL.',
+  'Temukan sepatu untuk aktivitasmu.': 'Find shoes for your next move.', 'Lihat cabang': 'Explore stores', 'Lihat Cabang >': 'Explore stores >',
+  'Lihat cabang Planet Shoes': 'Explore Planet Shoes stores', 'Koleksi sepatu hitam': 'Black shoe collection', 'PLANET SHOES / KOLEKSI': 'PLANET SHOES / COLLECTION',
+  'SEPATU': 'BLACK', 'HITAM.': 'SHOES.', 'Pilihan lifestyle dan running dalam satu katalog. Temukan koleksi untuk langkahmu.': 'Lifestyle and running, all in one collection. Find your next pair.',
+  'Belanja sepatu': 'Shop shoes', 'Sepatu hitam dalam koleksi Planet Shoes': 'Black shoes from the Planet Shoes collection',
+  'Banner sebelumnya': 'Previous banner', 'Banner berikutnya': 'Next banner', 'BELANJA BERDASARKAN BRAND': 'SHOP BY BRAND',
+  'Pilihan dari 49 brand dalam daftar koleksi': 'Explore 49 brands in our collection', 'Pilih brand': 'Choose a brand',
+  'Daftar brand. Geser atau gunakan tombol panah untuk melihat brand lainnya.': 'Brand list. Swipe or use the arrow keys to explore more brands.',
+  'PILIHAN PLANET SHOES': 'PLANET SHOES PICKS', 'Temukan langkahmu.': 'Find your next step.', 'Filter kategori': 'Filter categories',
+  'Urutkan produk': 'Sort products', 'Pilihan kami': 'Our picks', 'Harga terendah': 'Price: low to high', 'Harga tertinggi': 'Price: high to low',
+  'Hapus filter': 'Clear filters', 'Katalog sedang disiapkan': 'Our catalog is on its way',
+  'Foto, harga, varian, dan ketersediaan produk akan tampil setelah katalog terhubung ke database.': 'Product photos, prices, options and availability will appear once the catalog is connected.',
+  'BELANJA BERDASARKAN KATEGORI': 'SHOP BY CATEGORY', '23 kategori untuk olahraga dan aktivitas sehari-hari': '23 categories for sport and everyday life',
+  'Sepatu': 'Footwear', 'Perlengkapan': 'Equipment', 'Sepatu Voli': 'Volleyball Shoes', 'Sepatu Trail Run': 'Trail Running Shoes',
+  'Sepatu Tennis': 'Tennis Shoes', 'Sepatu Spike': 'Track Spikes', 'Sepatu Running': 'Running Shoes', 'Sepatu Padel': 'Padel Shoes',
+  'Sepatu Minisoccer': 'Mini Soccer Shoes', 'Sepatu Hyrox': 'Hyrox Shoes', 'Sepatu Lifestyle': 'Lifestyle Shoes',
+  'Sepatu Futsal': 'Futsal Shoes', 'Sepatu Bola': 'Football Boots', 'Sepatu Basket': 'Basketball Shoes', 'Sepatu Badminton': 'Badminton Shoes',
+  'Jaket': 'Jackets', 'Celana': 'Pants', 'Kaos Kaki': 'Socks', 'Tas': 'Bags', 'Sarung Tangan': 'Gloves', 'Sandal': 'Sandals', 'Bola': 'Balls',
+  'Aksesoris': 'Accessories', 'Sarung Tangan Kiper': 'Goalkeeper Gloves', 'Sepak Bola': 'Football', 'Voli': 'Volleyball', 'Basket': 'Basketball',
+  'Ketemu teman baru. Temukan ritme baru.': 'Meet new people. Find a new rhythm.', 'Kenali event dan aktivitas Planet Shoes.': 'Discover Planet Shoes events and activities.',
+  'Lihat Event': 'Explore events', 'Segera hadir': 'Coming soon', 'Temukan koleksi untuk langkahmu.': 'Find the collection for your next move.',
+  'Cari berdasarkan nama, brand, atau kategori': 'Search by name, brand or category', 'Cari produk, brand, atau kategori': 'Search products, brands or categories',
+  'Cari di katalog': 'Search catalog', 'PROFIL TOKO': 'OUR STORY', 'Kenali': 'Discover', 'Kenali Planet Shoes': 'Discover Planet Shoes',
+  'Planet Shoes menyediakan pilihan sepatu, apparel, dan perlengkapan olahraga dari beragam brand. Temukan kategori untuk kebutuhan olahraga dan aktivitas sehari-hari.': 'Planet Shoes brings together footwear, apparel and sports equipment from a range of brands. Find what you need for sport and everyday life.',
+  'Ada yang bisa kami bantu?': 'How can we help?', 'Pertanyaan, masukan, atau pengaduan. Kami siap mendengarkan.': 'Questions, feedback or concerns? We are here to listen.',
+  'Hubungi Kami': 'Contact Us', 'Pilih foto untuk melihat warnanya': 'Choose a photo to reveal its colours', 'Dapatkan Update Koleksi &': 'Get collection updates &',
+  'Penawaran Spesial Melalui:': 'special offers on:', '- buka Instagram di tab baru': '- open Instagram in a new tab',
+  'Lihat dua cabang kami': 'Visit our two stores', 'Pilihan sepatu, apparel, dan perlengkapan olahraga dari beragam brand untuk olahraga dan aktivitas sehari-hari.': 'Footwear, apparel and sports equipment from a range of brands, for sport and everyday life.',
+  'Daftar Brand': 'Our Brands', 'Event & Komunitas': 'Events & Community', 'Semua Kategori': 'All Categories', 'Bantuan': 'Help',
+  'Panduan Ukuran': 'Size Guide', 'Keranjang Saya': 'My Bag', 'Informasi Cabang': 'Store Information', 'Katalog sedang disiapkan.': 'Our catalog is on its way.',
+  'Katalog': 'Catalog', 'Keranjang': 'Bag', 'Akun': 'Account', 'Pemulihan kata sandi': 'Password recovery', 'Tutup informasi': 'Close information',
+  'Pemulihan kata sandi belum diaktifkan. Saat ini halaman masuk dan daftar merupakan pratinjau tampilan akun.': 'Password recovery is not available yet. Sign-in and registration are currently interface previews.',
+  'Tutup pencarian': 'Close search', 'Nama, kategori, atau brand': 'Name, category or brand', 'Cari': 'Search', 'Memilih ukuran sepatu': 'Finding your shoe size',
+  'Tutup panduan ukuran': 'Close size guide', 'Letakkan kaki di atas kertas dengan tumit menyentuh dinding.': 'Place your foot on a sheet of paper with your heel against a wall.',
+  'Tandai ujung jari terpanjang, lalu ukur jaraknya dari tumit.': 'Mark the tip of your longest toe, then measure the distance from your heel.',
+  'Bandingkan dengan tabel ukuran resmi merek dan model yang ingin dibeli.': 'Compare the measurement with the official size chart for your chosen brand and model.',
+  'Ukuran pada pratinjau adalah contoh. Konfirmasikan ukuran dan ketersediaan kepada toko sebelum membeli.': 'Preview sizes are examples. Confirm sizing and availability with the store before purchasing.',
+  'Tanya ukuran ke toko': 'Ask the store about sizing', 'Foto produk': 'Product photos', 'Tutup foto': 'Close photo',
+  'KOLEKSI PLANET SHOES': 'PLANET SHOES COLLECTION', 'Temukan sepatu dan perlengkapan untuk aktivitasmu.': 'Find footwear and equipment for your next move.',
+  'Filter produk': 'Filter products', 'Ukuran (contoh)': 'Size (sample)', 'Harga': 'Price', 'Harga minimum': 'Minimum price', 'Harga maksimum': 'Maximum price',
+  'Maksimum': 'Maximum', 'Reset filter': 'Reset filters', 'Hasil katalog': 'Catalog results', 'Cari koleksi': 'Search collection', 'Cari nama produk atau merek': 'Search products or brands',
+  'Hapus pencarian': 'Clear search', 'Semua brand': 'All brands', 'Semua ukuran': 'All sizes', 'Keranjang belanja': 'Shopping bag', 'Lanjut belanja': 'Continue shopping',
+  'Keranjangmu masih kosong.': 'Your bag is empty.', 'Temukan langkahmu berikutnya.': 'Find your next step.',
+  'Pilih produk dan ukuran, lalu tambahkan ke keranjang.': 'Choose a product and size, then add it to your bag.', 'Jelajahi koleksi': 'Explore collection',
+  'DEKAT DENGAN LANGKAHMU': 'CLOSER TO YOUR NEXT STEP', 'Dua cabang. Satu tujuan.': 'Two stores. One goal.',
+  'Temukan Planet Shoes di Purwokerto dan Purbalingga.': 'Find Planet Shoes in Purwokerto and Purbalingga.',
+  'Hubungi tim toko untuk informasi alamat, jam operasional, dan ketersediaan koleksi.': 'Contact our team for the store address, opening hours and collection availability.',
+  'WhatsApp toko ?': 'Store WhatsApp ↗', 'Instagram toko ?': 'Store Instagram ↗', 'Cari cabang di Google Maps ?': 'Find this store on Google Maps ↗',
+  'Kenali koleksi dan informasi cabang Purbalingga melalui akun resmi toko.': 'Discover collections and Purbalingga store updates through the official store account.',
+  'Informasi cabang membantu kamu menghubungi toko. Pilihan cabang tidak mengubah harga atau stok katalog.': 'Store information helps you contact our team. Choosing a store does not change catalog prices or stock.',
+  'Detail produk': 'Product details', 'Produk tidak ditemukan.': 'Product not found.', 'Kembali ke katalog untuk melihat koleksi contoh yang tersedia.': 'Return to the catalog to explore the available collection.',
+  'Lihat katalog': 'View catalog', 'Masuk akun': 'Sign in', 'Gunakan email yang terdaftar di Planet Shoes.': 'Use the email registered with Planet Shoes.',
+  'Kata sandi': 'Password', 'Tampilkan kata sandi': 'Show password', 'Sembunyikan kata sandi': 'Hide password', 'Lihat': 'Show', 'Sembunyikan': 'Hide',
+  'Ingat saya': 'Remember me', 'Lupa kata sandi?': 'Forgot password?', 'Masuk': 'Sign in', 'atau': 'or', 'Lanjut belanja tanpa akun': 'Continue as a guest',
+  'Belum punya akun?': 'New to Planet Shoes?', 'Daftar': 'Create account', 'Pratinjau formulir. Masuk akun belum diaktifkan.': 'Form preview. Sign-in is not available yet.',
+  'Jangan gunakan kata sandi asli.': 'Please do not use a real password.', 'Aktifkan JavaScript untuk mencoba interaksi formulir.': 'Enable JavaScript to try this form.',
+  'Buat akun': 'Create an account', 'Isi data berikut untuk membuat akun Planet Shoes.': 'Enter your details to create a Planet Shoes account.',
+  'Nama lengkap': 'Full name', 'Gunakan minimal 8 karakter, termasuk angka.': 'Use at least 8 characters, including a number.', 'Konfirmasi kata sandi': 'Confirm password',
+  'Tampilkan konfirmasi kata sandi': 'Show password confirmation', 'Sembunyikan konfirmasi kata sandi': 'Hide password confirmation',
+  'Saya menyetujui ketentuan belanja dan kebijakan privasi.': 'I agree to the shopping terms and privacy policy.', 'Kembali ke halaman masuk': 'Back to sign in',
+  'Pratinjau formulir. Pendaftaran belum diaktifkan.': 'Form preview. Registration is not available yet.', 'Planet Shoes, akun pelanggan': 'Planet Shoes, customer account',
+  'PESANANMU,': 'YOUR ORDERS,', 'LEBIH MUDAH': 'EASIER TO', 'DIPANTAU.': 'TRACK.', 'Simpan alamat, lihat riwayat belanja, dan hubungi bantuan dari satu akun.': 'Save addresses, view your orders and get help, all in one account.',
+  'PLANET SHOES / AKUN PELANGGAN': 'PLANET SHOES / YOUR ACCOUNT', 'Konfirmasi kata sandi belum cocok.': 'The passwords do not match.',
+  'Formulir sudah terisi. Pendaftaran belum diaktifkan; akun belum dibuat dan data tidak dikirim.': 'Form completed. Registration is not available yet; no account was created and no data was sent.',
+  'Formulir sudah terisi. Masuk akun belum diaktifkan; data tidak dikirim.': 'Form completed. Sign-in is not available yet; no data was sent.',
+  'Planet Shoes - Temukan langkahmu': 'Planet Shoes - Find your next step', 'Jelajahi sepatu, apparel, dan perlengkapan olahraga di Planet Shoes Purwokerto.': 'Explore footwear, apparel and sports equipment at Planet Shoes Purwokerto.',
+};
+
+const normalized = new Map(Object.entries(english).map(([key, value]) => [key.toLocaleLowerCase('id'), value]));
+export function translate(text, language = 'id') {
+  if (language !== 'en' || typeof text !== 'string') return text;
+  const source = text.trim().replace(/\s+/g, ' ');
+  let result = english[source] ?? normalized.get(source.toLocaleLowerCase('id'));
+  if (!result) {
+    let match;
+    if ((match = source.match(/^(\d+) dari (\d+) merek$/))) result = `${match[1]} of ${match[2]} brands`;
+    else if ((match = source.match(/^(\d+) merek$/))) result = `${match[1]} brands`;
+    else if ((match = source.match(/^(\d+) dari (\d+)(?:: (.+))?$/))) result = `${match[1]} of ${match[2]}${match[3] ? ': ' + translate(match[3], 'en') : ''}`;
+    else if ((match = source.match(/^Buka keranjang, (\d+) produk$/))) result = `Open bag, ${match[1]} products`;
+    else if ((match = source.match(/^Warnai foto koleksi (\d+)$/))) result = `Reveal colours in collection photo ${match[1]}`;
+    else if ((match = source.match(/^Lihat koleksi (.+)$/))) result = `Explore ${match[1]}`;
+    else if ((match = source.match(/^Lihat semua (.+)$/))) result = `View all ${match[1]}`;
+    else if ((match = source.match(/^Pencarian: (.*)$/))) result = `Search: ${match[1]}`;
+    else if ((match = source.match(/^(\d+) produk$/))) result = `${match[1]} products`;
+    else if ((match = source.match(/^(\d+) item dalam keranjangmu\.$/))) result = `${match[1]} items in your bag.`;
+    else if ((match = source.match(/^49 brand ([·�]) 23 kategori$/))) result = `49 brands ${match[1]} 23 categories`;
+    else if ((match = source.match(/^(.+) — Planet Shoes$/))) result = `${translate(match[1], 'en')} — Planet Shoes`;
+  }
+  if (!result) return text;
+  if (source === source.toUpperCase() && /[A-Z]/.test(source)) result = result.toUpperCase();
+  return text.match(/^\s*/)[0] + result + text.match(/\s*$/)[0];
+}
+
+export function initLanguage() {
+  const picker = document.querySelector('.language-picker');
+  if (!picker) return;
+  const toggle = document.getElementById('language-toggle');
+  const options = document.getElementById('language-options');
+  const choices = [...options.querySelectorAll('[data-language]')];
+  const records = new WeakMap();
+  const attributes = ['aria-label', 'aria-roledescription', 'placeholder', 'alt', 'title'];
+  const excluded = 'script,style,textarea,[translate="no"]';
+  let language = 'id';
+  try { if (localStorage.getItem('planet-shoes:language') === 'en') language = 'en'; } catch { /* Switching still works without persistence. */ }
+
+  function renderValue(node, key, value, write) {
+    let record = records.get(node);
+    if (!record) { record = {}; records.set(node, record); }
+    if (!record[key] || value !== record[key].last) record[key] = { original: value, last: value };
+    const next = translate(record[key].original, language);
+    record[key].last = next;
+    if (value !== next) write(next);
+  }
+  function renderNode(node) {
+    if (node.nodeType === 3) {
+      if (node.parentElement && !node.parentElement.closest(excluded)) renderValue(node, 'text', node.data, value => { node.data = value; });
+      return;
+    }
+    if (node.nodeType !== 1 || node.closest(excluded)) return;
+    for (const key of attributes) if (node.hasAttribute(key)) renderValue(node, key, node.getAttribute(key), value => node.setAttribute(key, value));
+    if (node.matches('meta[name="description"]')) renderValue(node, 'content', node.content, value => { node.content = value; });
+    for (const child of node.childNodes) renderNode(child);
+  }
+  const observer = new MutationObserver(mutations => {
+    observer.disconnect();
+    for (const mutation of mutations) {
+      if (mutation.type === 'childList') mutation.addedNodes.forEach(renderNode);
+      else renderNode(mutation.target);
+    }
+    observe();
+  });
+  const observe = () => observer.observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: [...attributes, 'content'] });
+  function close(focus = false) {
+    options.hidden = true;
+    toggle.setAttribute('aria-expanded', 'false');
+    if (focus) toggle.focus();
+  }
+  function setLanguage(next, persist = true) {
+    if (!['id', 'en'].includes(next)) return;
+    // Process the full current DOM before discarding queued mutations on a switch.
+    observer.disconnect();
+    language = next;
+    renderNode(document.documentElement);
+    document.documentElement.lang = next;
+    document.getElementById('language-code').textContent = next.toUpperCase();
+    toggle.setAttribute('aria-label', next === 'en' ? 'Choose language' : 'Pilih bahasa');
+    options.setAttribute('aria-label', next === 'en' ? 'Choose language' : 'Pilih bahasa');
+    choices.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.language === next)));
+    if (persist) try { localStorage.setItem('planet-shoes:language', next); } catch { /* Optional preference only. */ }
+    observe();
+    document.dispatchEvent(new CustomEvent('storefront:language-changed', { detail: { language: next } }));
+  }
+  toggle.addEventListener('click', () => {
+    const opening = options.hidden;
+    close();
+    options.hidden = !opening;
+    toggle.setAttribute('aria-expanded', String(opening));
+    if (opening) choices.find(button => button.dataset.language === language)?.focus();
+  });
+  toggle.addEventListener('keydown', event => {
+    if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+    event.preventDefault(); options.hidden = false; toggle.setAttribute('aria-expanded', 'true');
+    choices[event.key === 'ArrowUp' ? choices.length - 1 : 0].focus();
+  });
+  choices.forEach(button => button.addEventListener('click', () => { setLanguage(button.dataset.language); close(true); }));
+  picker.addEventListener('keydown', event => {
+    if (event.key === 'Escape') { event.preventDefault(); close(true); }
+    const index = choices.indexOf(document.activeElement);
+    if (index < 0 || !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? choices.length - 1 : (index + (event.key === 'ArrowDown' ? 1 : -1) + choices.length) % choices.length;
+    choices[next].focus();
+  });
+  document.addEventListener('click', event => { if (!picker.contains(event.target)) close(); });
+  document.addEventListener('focusin', event => { if (!picker.contains(event.target)) close(); });
+  window.addEventListener('storage', event => { if (event.key === 'planet-shoes:language') setLanguage(event.newValue === 'en' ? 'en' : 'id', false); });
+  setLanguage(language, false);
+}

@@ -4,6 +4,7 @@ import { initHomeInteractions } from './home-interactions.js';
 import { brandNames } from './taxonomy.js';
 import { additionalBrandLogos, croppedBrandLogos } from './brand-logos.js';
 import { initAccountForms } from './account.js';
+import { initLanguage } from './language.js';
 import { products, rupiah, findProduct, cartKey, sanitizeCart, cartTotals, filterProducts, cartStorageKey } from './catalog.js';
 
 const byId = id => document.getElementById(id);
@@ -392,3 +393,4 @@ initBrandRail(byId('brand-list'));
 initHomeInteractions();
 initAccountForms();
 initMotion();
+initLanguage();

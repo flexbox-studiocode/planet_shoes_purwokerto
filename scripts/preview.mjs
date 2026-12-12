@@ -35,11 +35,11 @@ export async function handlePreviewRequest(request, response) {
       else if (product && productIds.has(product[1])) content = await renderPreview('product');
       else if (pathname === '/preview.css') {
         type = 'text/css; charset=utf-8';
-        content = (await Promise.all(['storefront.css', 'pages.css', 'home.css', 'navigation.css', 'interactions.css', 'account.css'].map(file => readFile(path.join(root, 'resources/css', file), 'utf8')))).join('\n');
+        content = (await Promise.all(['storefront.css', 'pages.css', 'home.css', 'navigation.css', 'interactions.css', 'account.css', 'language.css'].map(file => readFile(path.join(root, 'resources/css', file), 'utf8')))).join('\n');
       } else if (pathname === '/preview-app.js') {
         type = 'text/javascript; charset=utf-8';
         content = "import '/resources/js/storefront.js';";
-      } else if (/^\/resources\/js\/(storefront|catalog|motion|navigation|taxonomy|home-interactions|brand-logos|account)\.js$/.test(pathname)) {
+      } else if (/^\/resources\/js\/(storefront|catalog|motion|navigation|taxonomy|home-interactions|brand-logos|account|language)\.js$/.test(pathname)) {
         type = 'text/javascript; charset=utf-8'; content = await readFile(path.join(root, pathname.slice(1)));
       } else if (/^\/assets\/[a-f0-9]{16}\.(png|svg|webp)$/.test(pathname)) {
         type = pathname.endsWith('.svg') ? 'image/svg+xml' : pathname.endsWith('.webp') ? 'image/webp' : 'image/png';

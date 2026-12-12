@@ -7,4 +7,5 @@
 @import "./navigation.css";
 @import "./interactions.css";
 @import "./account.css";
+@import "./language.css";
 @source "../views/**/*.blade.php";

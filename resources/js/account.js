@@ -1,3 +1,5 @@
+import { translate } from './language.js';
+
 export function initAccountForms() {
   const form = document.querySelector('[data-account-form]');
   if (!form) return;
@@ -17,9 +19,10 @@ export function initAccountForms() {
       button.textContent = visible ? 'Sembunyikan' : 'Lihat';
     });
   }
-  const validateConfirmation = () => confirm?.setCustomValidity(confirm.value && confirm.value !== password.value ? 'Konfirmasi kata sandi belum cocok.' : '');
+  const validateConfirmation = () => confirm?.setCustomValidity(confirm.value && confirm.value !== password.value ? translate('Konfirmasi kata sandi belum cocok.', document.documentElement.lang) : '');
   password.addEventListener('input', validateConfirmation);
   confirm?.addEventListener('input', validateConfirmation);
+  document.addEventListener('storefront:language-changed', validateConfirmation);
   const submit = event => {
     event.preventDefault();
     validateConfirmation();

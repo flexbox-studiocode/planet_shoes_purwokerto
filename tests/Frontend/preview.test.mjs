@@ -28,7 +28,7 @@ test('preview serves assets and JavaScript with correct MIME types', async () =>
   assert.equal(image.status, 200);
   assert.equal(image.headers['content-type'], 'image/png');
   assert.equal(image.body, '');
-  for (const module of ['storefront', 'catalog', 'motion', 'navigation', 'taxonomy', 'account']) {
+  for (const module of ['storefront', 'catalog', 'motion', 'navigation', 'taxonomy', 'account', 'language']) {
     const response = await request('/resources/js/' + module + '.js');
     assert.equal(response.status, 200, module);
     assert.equal(response.headers['content-type'], 'text/javascript; charset=utf-8');

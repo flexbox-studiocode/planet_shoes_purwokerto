@@ -29,11 +29,12 @@
 
 /* These controls remain rectangular; only the reference hero arrows are circles. */
 .site-header .nav-trigger,.site-header .icon-button,.site-header .navigation summary{border-radius:0}
-.site-header .locale{border-radius:100px;box-shadow:0 1px 3px #0000000a;border:1px solid #e8e8e8;min-width:66px;min-height:40px;justify-content:center;gap:6px;padding:7px 10px;font-size:18px;line-height:22px}
-.site-header .locale>img{transform:scale(1.1)}
+.site-header .locale{display:flex;align-items:center;border-radius:6px;box-shadow:none;border:1px solid #e8e8e8;background:white;color:#191919;min-width:76px;min-height:44px;justify-content:center;gap:6px;padding:8px;font-size:16px;line-height:22px}
+.site-header .locale>img{width:22px;height:22px;object-fit:contain;flex:none;transform:none}
 .site-header .header-actions{gap:8px}
 .site-header .header-actions .icon-button{width:48px;height:48px;min-width:48px;min-height:48px}
-.site-header .header-actions .icon-button>img{transform:scale(1.4)}
+.site-header .header-actions .header-icon{display:block;width:30px;height:30px;max-width:none;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;transform:none}
+.mobile-bottom .bottom-icon>.header-icon{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7}
 .site-header .header-actions .count{right:1px;top:0;min-width:18px;height:18px;font-size:11px}
 .navigation .mega-all,.navigation .brand-menu-search input,.navigation .brand-menu-list button,.navigation .menu-category-links a{border-radius:4px}
 
@@ -67,7 +68,9 @@
 @media(max-width:650px){
  .site-header .header-actions{gap:2px}
  .site-header .header-actions .icon-button{width:44px;min-width:44px}
- .site-header .header-actions .icon-button>img{transform:scale(1.25)}
+ .site-header .header-actions .header-icon{width:27px;height:27px}
+ .site-header .locale{min-width:64px;gap:4px;padding:7px 6px;font-size:14px}
+ .site-header .locale>img{width:20px;height:20px}
  .header-inner .logo{width:112px}
 }
 @media(max-width:359px){
@@ -107,7 +110,7 @@
  .navigation .menu-category-links a,.brand-menu-list button,.navigation .mega-all,.header-actions .icon-button{transition:background-color .18s,color .18s,box-shadow .18s}
  .button{transition:background-color .18s,filter .18s,box-shadow .18s}
  .button:active{filter:brightness(.88)}
- .site-header .header-actions .icon-button>img{transition:transform .22s cubic-bezier(.2,.7,.2,1)}
+ .site-header .header-actions .header-icon{transition:transform .22s cubic-bezier(.2,.7,.2,1)}
  .brand-list{scroll-behavior:smooth}
  .brand-list.is-dragging{scroll-behavior:auto}
 }
@@ -115,11 +118,8 @@
  .category-grid a:hover .category-image>img{transform:scale(1.045)}
  .brand-tile:hover>img,.brand-tile:hover .brand-name{transform:translateY(-3px)}
  .header-actions .icon-button:hover{background:#f5f5f1}
- .site-header .header-actions .icon-button:hover>img{transform:translateY(-1px) scale(1.4)}
+ .site-header .header-actions .icon-button:hover>.header-icon{transform:translateY(-1px)}
  .button:hover:not(:disabled){box-shadow:0 3px 8px #00000014}
-}
-@media(max-width:650px) and (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
- .site-header .header-actions .icon-button:hover>img{transform:translateY(-1px) scale(1.25)}
 }
 @keyframes menu-open{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 
