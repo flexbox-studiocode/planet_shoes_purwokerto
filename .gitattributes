@@ -1,0 +1,2 @@
+# Preserve original downloaded asset bytes and their provenance hashes.
+public/assets/* -text

@@ -1,0 +1,10 @@
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "./storefront.css";
+@import "./pages.css";
+@import "./home.css";
+@import "./navigation.css";
+@import "./interactions.css";
+@import "./account.css";
+@source "../views/**/*.blade.php";

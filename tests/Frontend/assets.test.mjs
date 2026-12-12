@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile, stat, readdir } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('../../', import.meta.url));
+test('every homepage image reference resolves to a non-empty local export', async () => {
+  const sources = await Promise.all(['resources/views/home.blade.php', 'resources/views/partials/header.blade.php', 'resources/views/partials/footer.blade.php', 'resources/js/storefront.js', 'resources/js/catalog.js']
+    .map(file => readFile(path.join(root, file), 'utf8')));
+  const images = new Set(sources.flatMap(source => [...source.matchAll(/[a-f0-9]{16}\.(?:png|svg)/g)].map(match => match[0])));
+  assert.ok(images.size > 0);
+  for (const image of images) {
+    const entry = await stat(path.join(root, 'public/assets', image));
+    assert.ok(entry.isFile() && entry.size > 0, image);
+  }
+  assert.ok((await readdir(path.join(root, 'public/assets'))).length >= 106);
+});
+
+test('runtime source does not load temporary Figma URLs', async () => {
+  for (const file of ['resources/views/home.blade.php', 'resources/js/storefront.js', 'resources/css/storefront.css']) {
+    const source = await readFile(path.join(root, file), 'utf8');
+    assert.doesNotMatch(source, /https:\/\/www\.figma\.com\/api\/mcp\/asset/);
+  }
+});
+
+test('storefront advertises its preview status and uses the Vite entrypoints', async () => {
+  const template = (await Promise.all(['resources/views/partials/head.blade.php', 'resources/views/partials/notice.blade.php'].map(file => readFile(path.join(root, file), 'utf8')))).join('\n');
+  assert.match(template, /Info katalog/);
+  assert.match(template, /@vite\(\['resources\/css\/app\.css', 'resources\/js\/app\.js'\]\)/);
+  assert.doesNotMatch(template, /asset\('(?:app\.js|styles\.css)'\)/);
+});
