@@ -2,7 +2,13 @@
 .header-inner{min-height:94px}
 .navigation nav{gap:clamp(18px,2.5vw,34px)}
 .navigation nav>a,.nav-trigger{font-size:18px;line-height:24px;font-weight:400;color:#555}
-.navigation nav>a[aria-current="page"]{font-weight:700;color:#171717;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:9px}
+.navigation nav>a[aria-current="page"]{font-weight:700;color:#171717;text-decoration:none}
+.navigation nav>a:hover{ text-decoration:none }
+.nav-label{position:relative;display:inline-block}
+.nav-label::after{content:'';position:absolute;left:0;right:0;bottom:-7px;height:2px;background:#171717;transform:scaleX(0);transform-origin:left;pointer-events:none}
+.navigation nav>a[aria-current="page"]>.nav-label::after,.nav-trigger[aria-expanded="true"]>.nav-label::after{transform:scaleX(1)}
+@media(hover:hover) and (pointer:fine){.navigation nav>a:hover>.nav-label::after,.nav-trigger:hover>.nav-label::after{transform:scaleX(1)}}
+@media(prefers-reduced-motion:no-preference){.nav-label::after{transition:transform .18s ease}}
 .nav-dropdown{position:relative}
 .nav-trigger{display:inline-flex;align-items:center;gap:5px;padding:8px 0;border:0;background:none;white-space:nowrap}
 .nav-trigger:hover,.nav-trigger[aria-expanded="true"]{color:#171717}
@@ -46,7 +52,7 @@
  .nav-trigger{width:100%;justify-content:space-between}
  .nav-panel,.category-nav-panel{position:static;width:100%;box-shadow:none;border:0;border-left:2px solid #e8e8e8;border-radius:0;padding:4px 10px;margin:0 0 8px}
  .navigation .nav-panel a{font-size:13px;padding:9px 10px}
- .navigation nav>a[aria-current="page"]{text-underline-offset:5px}
+ .nav-label::after{bottom:-5px}
 }
 @media(max-width:650px){
  .header-actions .icon-button{min-width:34px;min-height:44px}

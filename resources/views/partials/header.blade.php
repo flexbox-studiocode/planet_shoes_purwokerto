@@ -5,22 +5,22 @@
     <details class="navigation" open>
       <summary aria-label="Buka menu navigasi"><img data-asset="f825d6ce4984f221.svg" alt=""><span class="sr-only">Menu</span></summary>
       <nav aria-label="Navigasi utama">
-        <a href="/" class="nav-home">Beranda</a>
-        <div class="nav-dropdown category-dropdown"><button type="button" class="nav-trigger" data-nav-toggle="nav-categories" aria-expanded="false" aria-controls="nav-categories">Kategori<span class="nav-chevron" aria-hidden="true"></span></button>
+        <a href="/" class="nav-home"><span class="nav-label">Beranda</span></a>
+        <div class="nav-dropdown category-dropdown"><button type="button" class="nav-trigger" data-nav-toggle="nav-categories" aria-expanded="false" aria-controls="nav-categories"><span class="nav-label">Kategori</span><span class="nav-chevron" aria-hidden="true"></span></button>
           <div id="nav-categories" class="nav-panel category-nav-panel mega-panel" hidden>
             <div class="category-menu-heading"><h2>Kategori</h2><a href="/katalog">Semua produk <span aria-hidden="true">&#8594;</span></a></div>
             <div id="category-menu-groups" class="category-menu-groups"></div>
           </div>
         </div>
-        <div class="nav-dropdown brand-dropdown"><button type="button" class="nav-trigger" data-nav-toggle="nav-brands" aria-expanded="false" aria-controls="nav-brands">Brand<span class="nav-chevron" aria-hidden="true"></span></button>
+        <div class="nav-dropdown brand-dropdown"><button type="button" class="nav-trigger" data-nav-toggle="nav-brands" aria-expanded="false" aria-controls="nav-brands"><span class="nav-label">Brand</span><span class="nav-chevron" aria-hidden="true"></span></button>
           <div id="nav-brands" class="nav-panel brand-nav-panel mega-panel" hidden>
             <div class="mega-heading"><div><span class="mega-eyebrow">PILIH MEREK FAVORITMU</span><h2>Jelajahi brand</h2></div><a class="mega-all" href="/#brand">Lihat brand <span aria-hidden="true">&#8599;</span></a></div>
             <div class="brand-browser"><div class="brand-browser-sidebar"><label class="brand-menu-search"><span class="sr-only">Cari merek</span><input id="brand-menu-query" type="search" placeholder="Cari merek..." autocomplete="off" data-autofocus></label><p id="brand-menu-count" class="brand-menu-count" role="status">49 merek</p><ul id="brand-menu-list" class="brand-menu-list"></ul><p id="brand-menu-empty" class="brand-menu-empty" hidden>Merek tidak ditemukan.</p></div>
               <section class="brand-browser-detail" aria-labelledby="brand-menu-title"><div class="brand-detail-heading"><span class="mega-eyebrow">PILIH KATEGORI</span><h3 id="brand-menu-title">Mulai dari merekmu.</h3><a id="brand-menu-all" class="brand-menu-all" hidden>Lihat semua produk <span aria-hidden="true">&#8599;</span></a></div><p id="brand-menu-hint" class="brand-menu-hint">Pilih merek, lalu tentukan jenis produk yang ingin kamu lihat.</p><div id="brand-menu-categories" class="brand-menu-categories" hidden></div></section>
             </div>
           </div>
-        </div><a href="/#kegiatan">Kegiatan</a><a href="/#tentang">Tentang Kami</a>
-        <div class="nav-dropdown"><button type="button" class="nav-trigger" data-nav-toggle="nav-branches" aria-expanded="false" aria-controls="nav-branches">Cabang<span class="nav-chevron" aria-hidden="true"></span></button><div id="nav-branches" class="nav-panel" hidden><a href="/cabang#purwokerto">Planet Shoes Purwokerto</a><a href="/cabang#purbalingga">Planet Shoes Purbalingga</a></div></div>
+        </div><a href="/#kegiatan"><span class="nav-label">Kegiatan</span></a><a href="/#tentang"><span class="nav-label">Tentang Kami</span></a>
+        <div class="nav-dropdown"><button type="button" class="nav-trigger" data-nav-toggle="nav-branches" aria-expanded="false" aria-controls="nav-branches"><span class="nav-label">Cabang</span><span class="nav-chevron" aria-hidden="true"></span></button><div id="nav-branches" class="nav-panel" hidden><a href="/cabang#purwokerto">Planet Shoes Purwokerto</a><a href="/cabang#purbalingga">Planet Shoes Purbalingga</a></div></div>
       </nav>
     </details>
     <div class="header-actions">
