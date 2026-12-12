@@ -53,6 +53,7 @@ function initTaxonomyMenus() {
       all.href = catalogLink({ brand: name });
       all.firstChild.textContent = 'Lihat semua ' + name + ' ';
       detail.replaceChildren(...categoryGroups.map(group => categoryGroup(group, name)));
+      document.dispatchEvent(new CustomEvent('navigation:updated'));
     } else detail.replaceChildren();
   }
   function render() {
@@ -105,11 +106,13 @@ export function initNavigation() {
   initTaxonomyMenus();
   const triggers = [...document.querySelectorAll('[data-nav-toggle]')];
   const hoverMenus = matchMedia('(min-width: 941px) and (hover: hover) and (pointer: fine)');
+  const hoverOpened = new Set();
   let hoverTimer;
   function close(except) {
     clearTimeout(hoverTimer);
     for (const button of triggers) {
       if (button === except) continue;
+      hoverOpened.delete(button);
       button.setAttribute('aria-expanded', 'false');
       document.getElementById(button.getAttribute('aria-controls')).hidden = true;
     }
@@ -120,8 +123,10 @@ export function initNavigation() {
     dropdown.addEventListener('pointerenter', event => {
       if (!hoverMenus.matches || event.pointerType !== 'mouse') return;
       clearTimeout(hoverTimer);
+      if (button.getAttribute('aria-expanded') === 'true') return;
       hoverTimer = setTimeout(() => {
         close(button);
+        hoverOpened.add(button);
         button.setAttribute('aria-expanded', 'true');
         panel.hidden = false;
       }, 110);
@@ -129,11 +134,17 @@ export function initNavigation() {
     dropdown.addEventListener('pointerleave', event => {
       if (!hoverMenus.matches || event.pointerType !== 'mouse') return;
       clearTimeout(hoverTimer);
+      if (!hoverOpened.has(button)) return;
       hoverTimer = setTimeout(() => {
-        if (!dropdown.contains(document.activeElement)) close();
+        if (hoverOpened.has(button) && !dropdown.contains(document.activeElement)) close();
       }, 220);
     });
     button.addEventListener('click', () => {
+      clearTimeout(hoverTimer);
+      if (hoverOpened.has(button) && button.getAttribute('aria-expanded') === 'true') {
+        hoverOpened.delete(button);
+        return;
+      }
       const open = button.getAttribute('aria-expanded') !== 'true';
       close();
       button.setAttribute('aria-expanded', String(open));
@@ -141,8 +152,13 @@ export function initNavigation() {
     });
     button.addEventListener('keydown', event => {
       if (event.key !== 'ArrowDown') return;
-      event.preventDefault(); close(button); button.setAttribute('aria-expanded', 'true'); panel.hidden = false;
+      event.preventDefault(); close(button); hoverOpened.delete(button); button.setAttribute('aria-expanded', 'true'); panel.hidden = false;
       panel.querySelector('[data-autofocus],a,button')?.focus();
+    });
+    panel.addEventListener('click', event => {
+      const link = event.target.closest('a[href]');
+      if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+      setTimeout(() => close(), 0);
     });
   }
   hoverMenus.addEventListener('change', () => close());
@@ -154,6 +170,8 @@ export function initNavigation() {
   });
   document.querySelector('.navigation')?.addEventListener('toggle', event => { if (!event.target.open) close(); });
   document.addEventListener('focusin', event => { if (!event.target.closest('.nav-dropdown')) close(); });
+  addEventListener('pagehide', () => close());
+  addEventListener('pageshow', event => { if (event.persisted) close(); });
 }
 
 export function initBrandRail(rail) {
