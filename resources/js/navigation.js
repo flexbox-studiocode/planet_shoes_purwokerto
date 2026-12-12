@@ -90,7 +90,10 @@ function initTaxonomyMenus() {
 export function initNavigation() {
   initTaxonomyMenus();
   const triggers = [...document.querySelectorAll('[data-nav-toggle]')];
+  const hoverMenus = matchMedia('(min-width: 941px) and (hover: hover) and (pointer: fine)');
+  let hoverTimer;
   function close(except) {
+    clearTimeout(hoverTimer);
     for (const button of triggers) {
       if (button === except) continue;
       button.setAttribute('aria-expanded', 'false');
@@ -99,6 +102,23 @@ export function initNavigation() {
   }
   for (const button of triggers) {
     const panel = document.getElementById(button.getAttribute('aria-controls'));
+    const dropdown = button.closest('.nav-dropdown');
+    dropdown.addEventListener('pointerenter', event => {
+      if (!hoverMenus.matches || event.pointerType !== 'mouse') return;
+      clearTimeout(hoverTimer);
+      hoverTimer = setTimeout(() => {
+        close(button);
+        button.setAttribute('aria-expanded', 'true');
+        panel.hidden = false;
+      }, 110);
+    });
+    dropdown.addEventListener('pointerleave', event => {
+      if (!hoverMenus.matches || event.pointerType !== 'mouse') return;
+      clearTimeout(hoverTimer);
+      hoverTimer = setTimeout(() => {
+        if (!dropdown.contains(document.activeElement)) close();
+      }, 220);
+    });
     button.addEventListener('click', () => {
       const open = button.getAttribute('aria-expanded') !== 'true';
       close();
@@ -111,6 +131,7 @@ export function initNavigation() {
       panel.querySelector('[data-autofocus],a,button')?.focus();
     });
   }
+  hoverMenus.addEventListener('change', () => close());
   document.addEventListener('click', event => { if (!event.target.closest('.nav-dropdown')) close(); });
   document.addEventListener('keydown', event => {
     if (event.key !== 'Escape') return;

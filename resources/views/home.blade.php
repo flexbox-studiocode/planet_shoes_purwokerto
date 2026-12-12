@@ -7,7 +7,7 @@
 <main id="main">
     <section class="hero-carousel" data-hero-carousel aria-label="Sorotan Planet Shoes" aria-roledescription="carousel">
     <div class="hero hero-slide" data-hero-slide data-title="Dua cabang, satu tujuan" role="group" aria-roledescription="slide" aria-label="1 dari 2">
-      <div class="wrap hero-copy"><p>BANYUMAS · PURWOKERTO</p><h1 id="hero-title">DUA CABANG.<br>SATU TUJUAN.</h1><p>Temukan sepatu untuk aktivitasmu.</p><a class="button dark" href="/cabang">Lihat cabang</a></div>
+      <div class="wrap hero-copy"><p>BANYUMAS &middot; PURBALINGGA</p><h1 id="hero-title">DUA CABANG.<br>SATU TUJUAN.</h1><p>Temukan sepatu untuk aktivitasmu.</p><a class="button dark" href="/cabang">Lihat cabang</a></div>
       <img data-asset="6f5515a5e2a7de21.png" data-asset-mobile="3a00c57e38c5087c.png" alt="" fetchpriority="high">
       <a class="hero-mobile-cta button" href="/cabang">Lihat Cabang ›</a>
       <a class="hero-link" href="/cabang" aria-label="Lihat cabang Planet Shoes"></a>
@@ -16,8 +16,8 @@
       <div class="collection-copy"><p class="eyebrow">PLANET SHOES / KOLEKSI</p><h2>SEPATU<br>HITAM.</h2><p>Pilihan lifestyle dan running dalam satu katalog. Temukan koleksi untuk langkahmu.</p><a class="button" href="/katalog">Belanja sepatu</a></div>
       <div class="collection-art"><img class="collection-backdrop" data-asset="81b47f3775978d62.png" alt="" loading="lazy"><img class="collection-shoe" data-asset="14d14f2678ff9b79.png" alt="Sepatu hitam dalam koleksi Planet Shoes" loading="lazy"></div>
     </div>
-    <button class="hero-arrow hero-prev" type="button" data-hero-prev aria-label="Banner sebelumnya"><span aria-hidden="true">&#8592;</span></button>
-    <button class="hero-arrow hero-next" type="button" data-hero-next aria-label="Banner berikutnya"><span aria-hidden="true">&#8594;</span></button>
+    <button class="hero-arrow hero-prev" type="button" data-hero-prev aria-label="Banner sebelumnya"><img class="hero-arrow-disc" data-asset="a23206a75f43421d.svg" alt=""><img class="hero-arrow-icon" data-asset="484f1131466584c9.svg" alt=""></button>
+    <button class="hero-arrow hero-next" type="button" data-hero-next aria-label="Banner berikutnya"><img class="hero-arrow-disc" data-asset="4e365035d4d7ba50.svg" alt=""><img class="hero-arrow-icon" data-asset="6e9b461beb92d822.svg" alt=""></button>
     <p class="sr-only" data-hero-status aria-live="polite" aria-atomic="true"></p>
     </section>
     <section id="brand" class="wrap brands" aria-labelledby="brand-title">

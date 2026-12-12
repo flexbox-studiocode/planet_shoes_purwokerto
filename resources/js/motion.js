@@ -15,12 +15,12 @@ export function initMotion() {
       if (!isIntersecting) continue;
       observer.unobserve(target);
       const siblings = [...target.parentElement.children];
-      const order = siblings.indexOf(target) % (innerWidth <= 650 ? 2 : 4);
-      animate(target, [{ opacity: .25, transform: 'translateY(14px)' }, { opacity: 1, transform: 'translateY(0)' }], { delay: order * 35 });
+      const order = siblings.indexOf(target) % (innerWidth <= 650 ? 2 : 5);
+      animate(target, [{ opacity: .35, transform: 'translateY(18px)' }, { opacity: 1, transform: 'translateY(0)' }], { delay: order * 45 });
     }
   }, { threshold: .12 });
   function watch(root = document) {
-    for (const element of root.querySelectorAll('.section-title,.product-card,.category-grid>a,.community,.about,.branch-card')) {
+    for (const element of root.querySelectorAll('.section-title,.product-card,.category-grid>a,.community-copy,.run-club,.about>div,.branch-card')) {
       if (seen.has(element)) continue;
       seen.add(element);
       observer.observe(element);
