@@ -429,10 +429,12 @@ if (byId('product-page')) {
 
 function renderCartPage() {
   const page = byId('cart-page');
+  const heading = document.querySelector('[data-page="cart"] .page-heading');
   const totals = cartTotals(cart);
   byId('cart-page-count').textContent = totals.quantity ? totals.quantity + ' item dalam keranjangmu.' : 'Keranjangmu masih kosong.';
+  if (heading) heading.hidden = !cart.length;
   if (!cart.length) {
-    page.innerHTML = '<div class="empty cart-empty"><span aria-hidden="true" class="empty-symbol">+</span><h2>Temukan langkahmu berikutnya.</h2><p>Pilih produk dan ukuran, lalu tambahkan ke keranjang.</p><a class="button" href="/katalog">Jelajahi koleksi</a></div>';
+    page.innerHTML = '<div class="cart-empty"><svg class="cart-empty-icon" viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7.5h14l1 13H4l1-13Z"/><path d="M8.5 8V6a3.5 3.5 0 0 1 7 0v2"/></svg><h1>Keranjang masih kosong</h1><p>Pilih produk dan ukuran yang kamu perlukan, lalu tambahkan ke keranjang.</p><a class="button cart-empty-cta" href="/katalog">Mulai belanja</a></div>';
     return;
   }
   page.innerHTML = '<div class="cart-layout"><section><div id="page-cart-items"></div><p class="cart-reminder">Periksa ukuran dan jumlah sebelum melanjutkan. Produk di keranjang belum dipesan.</p><button type="button" class="text-button" data-size-guide>Lihat panduan ukuran</button></section><aside class="cart-summary"><h2>Ringkasan belanja</h2><dl><div><dt>Harga retail (' + totals.quantity + ' item)</dt><dd>' + money(totals.retail) + '</dd></div><div class="cart-discount"><dt>Diskon produk</dt><dd>−' + money(totals.discount) + '</dd></div><div><dt>Subtotal</dt><dd>' + money(totals.subtotal) + '</dd></div><div><dt>Pengiriman</dt><dd>Dihitung saat checkout</dd></div><div class="cart-grand"><dt>Total sementara</dt><dd>' + money(totals.subtotal) + '</dd></div></dl><p class="checkout-unavailable">Checkout belum tersedia pada pratinjau ini.</p><a class="button" href="https://wa.me/628981103354" target="_blank" rel="noopener noreferrer">Tanya produk ke toko ↗</a><p class="muted">Keranjang ini tidak membuat pesanan atau mengurangi stok toko.</p></aside></div>';

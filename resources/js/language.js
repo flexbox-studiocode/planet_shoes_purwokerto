@@ -126,6 +126,7 @@ export const english = {
   'Planet Shoes tersedia di dua cabang, yaitu Purwokerto dan Purbalingga. Lihat detail kedua cabang di halaman Cabang.': 'Planet Shoes operates two stores in Purwokerto and Purbalingga. View both locations on the Stores page.',
   'Bagaimana cara menanyakan stok atau bantuan pesanan?': 'How can I check stock or ask about an order?',
   'Hubungi layanan pelanggan melalui WhatsApp resmi toko dan sertakan nama produk atau rincian pertanyaanmu.': 'Reach our customer service team via official store WhatsApp and include the product name or details.',
+  'Keranjang masih kosong': 'Your bag is empty', 'Mulai belanja': 'Start shopping',
 };
 
 const normalized = new Map(Object.entries(english).map(([key, value]) => [key.toLocaleLowerCase('id'), value]));
