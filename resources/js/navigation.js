@@ -182,6 +182,8 @@ export function initBrandRail(rail) {
   let dragged = false;
   rail.addEventListener('pointerdown', event => {
     if (event.pointerType !== 'mouse' || event.button !== 0) return;
+    const bounds = rail.getBoundingClientRect();
+    if (event.clientY >= bounds.top + rail.clientHeight) return;
     drag = { id: event.pointerId, x: event.clientX, scroll: rail.scrollLeft };
     dragged = false;
   });
