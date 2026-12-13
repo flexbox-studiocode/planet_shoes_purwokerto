@@ -171,3 +171,12 @@
  .brand-menu-categories{max-height:270px;gap:15px 10px}
  .navigation .brand-menu-categories a{font-size:10px;line-height:16px;padding:5px}
 }
+
+/* Search stays in the header flow so it never masks the page. */
+.header-search{border-top:1px solid var(--line);background:#fff}
+.header-search-form{display:flex;align-items:center;gap:12px;padding-block:12px}
+.header-search-form input{flex:1;min-width:0;width:100%;min-height:44px;border:1px solid #d7d7d7;border-radius:6px;padding:10px 14px;font:inherit;font-size:14px;background:#fafafa;color:var(--ink)}
+.header-search-form .button{min-height:44px;min-width:78px;border-radius:6px}
+.header-search-form .icon-button{width:44px;height:44px;flex:0 0 44px;font-size:26px}
+#open-search[aria-expanded="true"]{background:#fffbd2;border-radius:6px}
+@media(max-width:650px){.header-search-form{gap:8px;padding-block:10px}.header-search-form input{font-size:16px;padding-inline:10px}.header-search-form .button{min-width:60px;padding-inline:10px}.header-search-form .icon-button{width:36px;flex-basis:36px}}

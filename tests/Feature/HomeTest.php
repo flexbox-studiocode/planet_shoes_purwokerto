@@ -25,6 +25,8 @@ class HomeTest extends TestCase
         $this->assertSame(1, $xpath->query('//header//a[@id="open-account"]')->length);
         $this->assertSame(1, $xpath->query('//header//a[@id="open-cart"]')->length);
         $this->assertSame(0, $xpath->query('//header//main | //header//footer')->length);
+        $this->assertSame(1, $xpath->query('//header//form[@id="search-form" and @role="search" and @method="get" and @action="/katalog"]')->length);
+        $this->assertSame(0, $xpath->query('//dialog//*[@id="search-form"]')->length);
     }
 
     public function test_home_renders_with_the_downloaded_asset_manifest(): void

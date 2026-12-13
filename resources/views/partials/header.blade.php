@@ -28,9 +28,17 @@
         <button class="locale" id="language-toggle" type="button" aria-label="Ubah bahasa ke Inggris" title="Ubah bahasa ke Inggris"><img data-asset="60195c9fab881f16.svg" alt=""><span id="language-code">ID</span></button>
         <span class="sr-only" id="language-status" role="status" aria-live="polite" aria-atomic="true"></span>
       </div>
-      <button class="icon-button" id="open-search" type="button" aria-label="Cari produk">@include('partials.iconsearch')</button>
+      <button class="icon-button" id="open-search" type="button" aria-label="Cari produk" aria-expanded="false" aria-controls="header-search">@include('partials.iconsearch')</button>
       <a class="icon-button" id="open-account" href="/masuk" aria-label="Masuk atau daftar akun">@include('partials.iconaccount')</a>
       <a class="icon-button" id="open-cart" href="/keranjang" aria-label="Buka keranjang">@include('partials.iconbag')<span id="cart-count" class="count" aria-hidden="true">0</span></a>
     </div>
+  </div>
+  <div id="header-search" class="header-search" hidden>
+    <form id="search-form" class="wrap header-search-form" role="search" action="/katalog" method="get">
+      <label class="sr-only" for="query">Nama, kategori, atau brand</label>
+      <input id="query" name="q" type="search" placeholder="Nama, kategori, atau brand" required>
+      <button type="submit" class="button">Cari</button>
+      <button id="close-search" class="icon-button" type="button" aria-label="Tutup pencarian">&times;</button>
+    </form>
   </div>
 </header>

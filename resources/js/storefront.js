@@ -138,7 +138,29 @@ document.querySelector('[data-dismiss-notice]')?.addEventListener('click', () =>
 document.addEventListener('click', event => {
   if (event.target.closest('[data-size-guide]')) byId('size-dialog').showModal();
 });
-byId('open-search').addEventListener('click', () => byId('search-dialog').showModal());
+const searchToggle = byId('open-search');
+const searchPanel = byId('header-search');
+function closeSearch(restoreFocus = false) {
+  searchPanel.hidden = true;
+  searchToggle.setAttribute('aria-expanded', 'false');
+  if (restoreFocus) searchToggle.focus({ preventScroll: true });
+}
+searchToggle.addEventListener('click', () => {
+  if (!searchPanel.hidden) { closeSearch(); return; }
+  searchPanel.hidden = false;
+  searchToggle.setAttribute('aria-expanded', 'true');
+  byId('query').focus({ preventScroll: true });
+});
+byId('close-search').addEventListener('click', () => closeSearch(true));
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !searchPanel.hidden) {
+    event.preventDefault();
+    closeSearch(true);
+  }
+});
+document.addEventListener('click', event => {
+  if (!searchPanel.hidden && !searchPanel.contains(event.target) && !searchToggle.contains(event.target)) closeSearch();
+});
 byId('search-form').addEventListener('submit', event => {
   event.preventDefault();
   const query = byId('query').value.trim();
