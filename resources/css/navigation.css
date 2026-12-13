@@ -1,5 +1,9 @@
 /* Shared header follows the supplied desktop navigation reference. */
-.site-header{z-index:20}
+.site-header{position:sticky;top:0;z-index:20;transition:box-shadow .25s ease}
+.site-header.is-scrolled{box-shadow:0 8px 24px #17171712}
+:root{scroll-padding-top:110px}
+@media(max-width:650px){:root{scroll-padding-top:88px}}
+@media(prefers-reduced-motion:reduce){.site-header{transition:none}}
 .header-inner{min-height:94px}
 .navigation nav{gap:clamp(18px,2.5vw,34px)}
 .navigation nav>a,.nav-trigger{font-size:18px;line-height:24px;font-weight:400;color:#555}

@@ -1,5 +1,20 @@
 // Content stays visible if animation APIs are unavailable or reduced motion is enabled.
 export function initMotion() {
+  const header = document.querySelector('.site-header');
+  if (header) {
+    let pending = false;
+    const updateHeader = () => {
+      header.classList.toggle('is-scrolled', window.scrollY > 8);
+      pending = false;
+    };
+    window.addEventListener('scroll', () => {
+      if (pending) return;
+      pending = true;
+      requestAnimationFrame(updateHeader);
+    }, { passive: true });
+    window.addEventListener('pageshow', updateHeader);
+    updateHeader();
+  }
   const preference = matchMedia('(prefers-reduced-motion: reduce)');
   if (!('IntersectionObserver' in window) || !Element.prototype.animate) return;
   const active = new Set();
