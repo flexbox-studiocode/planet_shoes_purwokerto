@@ -6,6 +6,27 @@ use Tests\TestCase;
 
 class HomeTest extends TestCase
 {
+    public function test_language_control_is_a_button_inside_a_complete_header(): void
+    {
+        $this->withoutVite();
+        $response = $this->get('/')->assertOk();
+        $document = new \DOMDocument;
+        $previousErrors = libxml_use_internal_errors(true);
+        try {
+            $document->loadHTML($response->getContent());
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($previousErrors);
+        }
+        $xpath = new \DOMXPath($document);
+
+        $this->assertSame(1, $xpath->query('//header//button[@id="language-toggle" and @type="button"]')->length);
+        $this->assertSame(1, $xpath->query('//header//button[@id="open-search"]')->length);
+        $this->assertSame(1, $xpath->query('//header//a[@id="open-account"]')->length);
+        $this->assertSame(1, $xpath->query('//header//a[@id="open-cart"]')->length);
+        $this->assertSame(0, $xpath->query('//header//main | //header//footer')->length);
+    }
+
     public function test_home_renders_with_the_downloaded_asset_manifest(): void
     {
         $this->withoutVite();

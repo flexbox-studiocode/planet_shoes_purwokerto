@@ -147,8 +147,7 @@ export function initLanguage() {
   const picker = document.querySelector('.language-picker');
   if (!picker) return;
   const toggle = document.getElementById('language-toggle');
-  const options = document.getElementById('language-options');
-  const choices = [...options.querySelectorAll('[data-language]')];
+  const status = document.getElementById('language-status');
   const records = new WeakMap();
   const attributes = ['aria-label', 'aria-roledescription', 'placeholder', 'alt', 'title'];
   const excluded = 'script,style,textarea,[translate="no"]';
@@ -182,11 +181,6 @@ export function initLanguage() {
     observe();
   });
   const observe = () => observer.observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: [...attributes, 'content'] });
-  function close(focus = false) {
-    options.hidden = true;
-    toggle.setAttribute('aria-expanded', 'false');
-    if (focus) toggle.focus();
-  }
   function setLanguage(next, persist = true) {
     if (!['id', 'en'].includes(next)) return;
     // Process the full current DOM before discarding queued mutations on a switch.
@@ -195,37 +189,22 @@ export function initLanguage() {
     renderNode(document.documentElement);
     document.documentElement.lang = next;
     document.getElementById('language-code').textContent = next.toUpperCase();
-    toggle.setAttribute('aria-label', next === 'en' ? 'Choose language' : 'Pilih bahasa');
-    options.setAttribute('aria-label', next === 'en' ? 'Choose language' : 'Pilih bahasa');
-    choices.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.language === next)));
+    picker.lang = next;
+    const action = next === 'en' ? 'Switch to Indonesian' : 'Ubah bahasa ke Inggris';
+    toggle.setAttribute('aria-label', action);
+    toggle.title = action;
     if (persist) try { localStorage.setItem('planet-shoes:language', next); } catch { /* Optional preference only. */ }
     observe();
     document.dispatchEvent(new CustomEvent('storefront:language-changed', { detail: { language: next } }));
   }
   toggle.addEventListener('click', () => {
-    const opening = options.hidden;
-    close();
-    options.hidden = !opening;
-    toggle.setAttribute('aria-expanded', String(opening));
-    // Pointer users keep focus on the toggle; Arrow keys move into the options.
-    // Moving focus during a touch click can dismiss the panel before selection.
+    const position = { left: window.scrollX, top: window.scrollY, behavior: 'instant' };
+    setLanguage(language === 'id' ? 'en' : 'id');
+    // Translation updates this DOM only. Keep the viewport stable through reflow.
+    window.scrollTo(position);
+    requestAnimationFrame(() => window.scrollTo(position));
+    if (status) status.textContent = language === 'en' ? 'Language changed to English.' : 'Bahasa diubah ke Indonesia.';
   });
-  toggle.addEventListener('keydown', event => {
-    if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return;
-    event.preventDefault(); options.hidden = false; toggle.setAttribute('aria-expanded', 'true');
-    choices[event.key === 'ArrowUp' ? choices.length - 1 : 0].focus();
-  });
-  choices.forEach(button => button.addEventListener('click', () => { setLanguage(button.dataset.language); close(true); }));
-  picker.addEventListener('keydown', event => {
-    if (event.key === 'Escape') { event.preventDefault(); close(true); }
-    const index = choices.indexOf(document.activeElement);
-    if (index < 0 || !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
-    event.preventDefault();
-    const next = event.key === 'Home' ? 0 : event.key === 'End' ? choices.length - 1 : (index + (event.key === 'ArrowDown' ? 1 : -1) + choices.length) % choices.length;
-    choices[next].focus();
-  });
-  document.addEventListener('click', event => { if (!picker.contains(event.target)) close(); });
-  document.addEventListener('focusin', event => { if (!picker.contains(event.target)) close(); });
   window.addEventListener('storage', event => { if (event.key === 'planet-shoes:language') setLanguage(event.newValue === 'en' ? 'en' : 'id', false); });
   setLanguage(language, false);
 }
