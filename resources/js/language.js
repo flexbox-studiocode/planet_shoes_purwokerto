@@ -1,6 +1,6 @@
 // Curated interface copy. Brand names, URLs, form values and artwork stay intact.
 export const english = {
-  'Kenali Planet Shoes.': 'Discover Planet Shoes.',
+  'Semua produk →': 'All products →',
   'Event Planet Shoes': 'Planet Shoes Events', 'Kegiatan toko dan komunitas. Jadwal akan diumumkan setelah terkonfirmasi.': 'Store and community events. Schedules will be announced once confirmed.',
   'Lihat detail Sunday 5K Run': 'View Sunday 5K Run details', 'LARI BERSAMA': 'RUN TOGETHER', 'SEMUA PACE': 'ALL PACES', 'COBA': 'FIND', 'UKURAN.': 'YOUR FIT.',
   'Lari santai 5 km bersama komunitas Planet Shoes.': 'An easy 5 km run with the Planet Shoes community.', 'Jadwal dan lokasi: akan diumumkan.': 'Date and location: to be announced.',
@@ -128,14 +128,14 @@ export function translate(text, language = 'id') {
     if ((match = source.match(/^(\d+) dari (\d+) merek$/))) result = `${match[1]} of ${match[2]} brands`;
     else if ((match = source.match(/^(\d+) merek$/))) result = `${match[1]} brands`;
     else if ((match = source.match(/^(\d+) dari (\d+)(?:: (.+))?$/))) result = `${match[1]} of ${match[2]}${match[3] ? ': ' + translate(match[3], 'en') : ''}`;
-    else if ((match = source.match(/^Buka keranjang, (\d+) produk$/))) result = `Open bag, ${match[1]} products`;
+    else if ((match = source.match(/^Buka keranjang, (\d+) produk$/))) result = `Open bag, ${match[1]} ${match[1] === '1' ? 'product' : 'products'}`;
     else if ((match = source.match(/^Warnai foto koleksi (\d+)$/))) result = `Reveal colours in collection photo ${match[1]}`;
     else if ((match = source.match(/^Lihat koleksi (.+)$/))) result = `Explore ${match[1]}`;
     else if ((match = source.match(/^Lihat semua (.+)$/))) result = `View all ${match[1]}`;
     else if ((match = source.match(/^Pencarian: (.*)$/))) result = `Search: ${match[1]}`;
-    else if ((match = source.match(/^(\d+) produk$/))) result = `${match[1]} products`;
-    else if ((match = source.match(/^(\d+) item dalam keranjangmu\.$/))) result = `${match[1]} items in your bag.`;
-    else if ((match = source.match(/^49 brand ([·�]) 23 kategori$/))) result = `49 brands ${match[1]} 23 categories`;
+    else if ((match = source.match(/^(\d+) produk$/))) result = `${match[1]} ${match[1] === '1' ? 'product' : 'products'}`;
+    else if ((match = source.match(/^(\d+) item dalam keranjangmu\.$/))) result = `${match[1]} ${match[1] === '1' ? 'item' : 'items'} in your bag.`;
+    else if ((match = source.match(/^(\d+) brand\s*([\u00b7\u2022|—-])\s*(\d+) kategori$/i))) result = `${match[1]} brands ${match[2]} ${match[3]} categories`;
     else if ((match = source.match(/^(.+) — Planet Shoes$/))) result = `${translate(match[1], 'en')} — Planet Shoes`;
   }
   if (!result) return text;
@@ -207,7 +207,8 @@ export function initLanguage() {
     close();
     options.hidden = !opening;
     toggle.setAttribute('aria-expanded', String(opening));
-    if (opening) choices.find(button => button.dataset.language === language)?.focus();
+    // Pointer users keep focus on the toggle; Arrow keys move into the options.
+    // Moving focus during a touch click can dismiss the panel before selection.
   });
   toggle.addEventListener('keydown', event => {
     if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return;

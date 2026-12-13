@@ -25,7 +25,7 @@
     </details>
     <div class="header-actions">
       <div class="language-picker" translate="no">
-        <button class="locale" id="language-toggle" type="button" aria-label="Pilih bahasa" aria-expanded="false" aria-controls="language-options"><img data-asset="60195c9fab881f16.svg" alt=""><span id="language-code">ID</span><span class="language-chevron" aria-hidden="true"></span></button>
+        <button class="locale" id="language-toggle" type="button" aria-label="Pilih bahasa" aria-expanded="false" aria-controls="language-options"><img data-asset="60195c9fab881f16.svg" alt=""><span id="language-code">ID</span></button>
         <div class="language-options" id="language-options" role="group" aria-label="Pilih bahasa" hidden>
           <button type="button" data-language="id" lang="id" aria-pressed="true"><span>Bahasa Indonesia</span><span class="language-check" aria-hidden="true">✓</span></button>
           <button type="button" data-language="en" lang="en" aria-pressed="false"><span>English</span><span class="language-check" aria-hidden="true">✓</span></button>

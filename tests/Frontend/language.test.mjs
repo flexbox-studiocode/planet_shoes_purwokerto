@@ -29,3 +29,13 @@ test('translation preserves whitespace and uppercase headings', () => {
   assert.equal(translate('SEMUA PRODUK', 'en'), 'ALL PRODUCTS');
   assert.equal(translate('BELANJA BERDASARKAN BRAND', 'en'), 'SHOP BY BRAND');
 });
+
+test('category links, collection counts and singular products use complete English copy', () => {
+  assert.equal(translate('Semua produk →', 'en'), 'All products →');
+  assert.equal(translate('49 brand · 23 kategori', 'en'), '49 brands · 23 categories');
+  assert.equal(translate('49 brand • 23 kategori', 'en'), '49 brands • 23 categories');
+  assert.equal(translate('Buka keranjang, 1 produk', 'en'), 'Open bag, 1 product');
+  assert.equal(translate('1 produk', 'en'), '1 product');
+  assert.equal(translate('1 item dalam keranjangmu.', 'en'), '1 item in your bag.');
+  assert.equal(translate('Semua produk →', 'id'), 'Semua produk →');
+});
