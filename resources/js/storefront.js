@@ -140,6 +140,16 @@ document.addEventListener('click', event => {
 });
 const searchToggle = byId('open-search');
 const searchPanel = byId('header-search');
+function positionSearch() {
+  if (searchPanel.hidden) return;
+  const anchor = searchToggle.getBoundingClientRect();
+  const left = Math.max(12, Math.min(anchor.right - searchPanel.offsetWidth, window.innerWidth - searchPanel.offsetWidth - 12));
+  const top = Math.max(12, Math.min(anchor.bottom + 8, window.innerHeight - searchPanel.offsetHeight - 12));
+  searchPanel.style.left = left + 'px';
+  searchPanel.style.top = top + 'px';
+}
+window.addEventListener('resize', positionSearch, { passive: true });
+window.addEventListener('scroll', positionSearch, { passive: true });
 function closeSearch(restoreFocus = false) {
   searchPanel.hidden = true;
   searchToggle.setAttribute('aria-expanded', 'false');
@@ -148,6 +158,7 @@ function closeSearch(restoreFocus = false) {
 searchToggle.addEventListener('click', () => {
   if (!searchPanel.hidden) { closeSearch(); return; }
   searchPanel.hidden = false;
+  positionSearch();
   searchToggle.setAttribute('aria-expanded', 'true');
   byId('query').focus({ preventScroll: true });
 });

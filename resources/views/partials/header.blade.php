@@ -34,7 +34,7 @@
     </div>
   </div>
   <div id="header-search" class="header-search" hidden>
-    <form id="search-form" class="wrap header-search-form" role="search" action="/katalog" method="get">
+    <form id="search-form" class="header-search-form" role="search" action="/katalog" method="get">
       <label class="sr-only" for="query">Nama, kategori, atau brand</label>
       <input id="query" name="q" type="search" placeholder="Nama, kategori, atau brand" required>
       <button type="submit" class="button">Cari</button>
