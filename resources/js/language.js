@@ -72,7 +72,7 @@ export const english = {
   'Ketemu teman baru. Temukan ritme baru.': 'Meet new people. Find a new rhythm.', 'Kenali event dan aktivitas Planet Shoes.': 'Discover Planet Shoes events and activities.',
   'Lihat Event': 'Explore events', 'Segera hadir': 'Coming soon', 'Temukan koleksi untuk langkahmu.': 'Find the collection for your next move.',
   'Cari berdasarkan nama, brand, atau kategori': 'Search by name, brand or category', 'Cari produk, brand, atau kategori': 'Search products, brands or categories',
-  'Cari di katalog': 'Search catalog', 'PROFIL TOKO': 'OUR STORY', 'Kenali': 'Discover', 'Kenali Planet Shoes': 'Discover Planet Shoes',
+  'Cari di katalog': 'Search catalog', 'Bagian depan toko Planet Shoes dengan papan nama hitam dan kuning': 'Planet Shoes storefront with its black and yellow sign', 'PROFIL TOKO': 'OUR STORY', 'Kenali Planet Shoes.': 'Discover Planet Shoes.', 'Kenali': 'Discover', 'Kenali Planet Shoes': 'Discover Planet Shoes',
   'Planet Shoes menyediakan pilihan sepatu, apparel, dan perlengkapan olahraga dari beragam brand. Temukan kategori untuk kebutuhan olahraga dan aktivitas sehari-hari.': 'Planet Shoes brings together footwear, apparel and sports equipment from a range of brands. Find what you need for sport and everyday life.',
   'Ada yang bisa kami bantu?': 'How can we help?', 'Pertanyaan, masukan, atau pengaduan. Kami siap mendengarkan.': 'Questions, feedback or concerns? We are here to listen.',
   'Hubungi Kami': 'Contact Us', 'Pilih foto untuk melihat warnanya': 'Choose a photo to reveal its colours', 'Dapatkan Update Koleksi &': 'Get collection updates &',
