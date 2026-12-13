@@ -173,10 +173,25 @@
 }
 
 /* Compact search is anchored to its icon without changing header height. */
-.header-search{position:fixed;z-index:30;width:min(360px,calc(100vw - 24px));padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff;box-shadow:0 10px 28px #00000016}
-.header-search-form{display:flex;align-items:center;gap:8px}
+.header-search{position:fixed;z-index:30;width:min(300px,calc(100vw - 24px));padding:8px;border:1px solid var(--line);border-radius:10px;background:#fff;box-shadow:0 10px 28px #00000016}
+.header-search-form{display:flex;align-items:center;gap:6px}
 .header-search-form input{flex:1;min-width:0;width:100%;min-height:40px;border:1px solid #d7d7d7;border-radius:6px;padding:9px 10px;font:inherit;font-size:14px;background:#fafafa;color:var(--ink)}
 .header-search-form .button{min-height:40px;min-width:56px;padding:8px 10px;border-radius:6px;font-size:12px}
 .header-search-form .icon-button{width:28px;height:40px;min-width:28px;min-height:40px;flex:0 0 28px;font-size:23px}
 #open-search[aria-expanded="true"]{background:#fffbd2;border-radius:6px}
-@media(max-width:650px){.header-search{padding:10px}.header-search-form input{font-size:16px}.header-search-form .button{min-height:44px}.header-search-form .icon-button{height:44px}}
+@media(max-width:650px){.header-search{width:min(280px,calc(100vw - 24px));padding:6px}.header-search-form input{font-size:16px}.header-search-form .button{min-height:44px}.header-search-form .icon-button{height:44px}}
+
+.mobile-account-link{display:none}
+@media(max-width:940px){.navigation nav>.mobile-account-link{display:block;border-top:1px solid var(--line);margin-top:8px;padding-top:16px}}
+@media(max-width:650px){
+ .header-inner{min-height:64px}
+ .site-header .header-actions{gap:2px}
+ .site-header .header-actions .icon-button{width:40px;min-width:40px;height:44px;min-height:44px}
+ .site-header .header-actions .header-icon{width:25px;height:25px}
+ .site-header .navigation>summary{width:36px;min-width:36px;min-height:44px}
+ .navigation nav{padding:12px 16px;max-height:calc(100dvh - 116px)}
+ .navigation nav>a,.navigation .nav-page-link{font-size:14px}
+ .header-search-form input{min-height:40px;padding:8px;font-size:16px}
+ .header-search-form .button{min-width:46px;min-height:44px;padding:8px;font-size:11px}
+ .header-search-form .icon-button{width:24px;min-width:24px;flex-basis:24px}
+}

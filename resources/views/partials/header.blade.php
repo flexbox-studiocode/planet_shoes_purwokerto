@@ -21,6 +21,7 @@
           </div>
         </div><a href="/kegiatan"><span class="nav-label">Kegiatan</span></a><a href="/tentang"><span class="nav-label">Tentang Kami</span></a>
         <div class="nav-dropdown has-page-link"><a href="/cabang" class="nav-page-link"><span class="nav-label">Cabang</span></a><button type="button" class="nav-trigger" data-nav-toggle="nav-branches" aria-label="Buka daftar cabang" aria-expanded="false" aria-controls="nav-branches"><span class="sr-only">Cabang</span><span class="nav-chevron" aria-hidden="true"></span></button><div id="nav-branches" class="nav-panel" hidden><a href="/cabang#purwokerto">Planet Shoes Purwokerto</a><a href="/cabang#purbalingga">Planet Shoes Purbalingga</a></div></div>
+        <a class="mobile-account-link" href="/masuk"><span class="nav-label">Masuk atau daftar akun</span></a>
       </nav>
     </details>
     <div class="header-actions">
@@ -36,7 +37,7 @@
   <div id="header-search" class="header-search" hidden>
     <form id="search-form" class="header-search-form" role="search" action="/katalog" method="get">
       <label class="sr-only" for="query">Nama, kategori, atau brand</label>
-      <input id="query" name="q" type="search" placeholder="Nama, kategori, atau brand" required>
+      <input id="query" name="q" type="search" placeholder="Cari produk" required>
       <button type="submit" class="button">Cari</button>
       <button id="close-search" class="icon-button" type="button" aria-label="Tutup pencarian">&times;</button>
     </form>

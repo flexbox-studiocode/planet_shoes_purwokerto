@@ -118,13 +118,7 @@ function syncActiveNav() {
     if (active) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
-  for (const link of document.querySelectorAll('.mobile-bottom a')) {
-    if (!link.getAttribute('href')) continue;
-    const href = new URL(link.href);
-    const isAccount = (currentPath === '/masuk' || currentPath === '/daftar') && href.pathname === '/masuk';
-    if (href.pathname === currentPath || isAccount) link.setAttribute('aria-current', 'page');
-    else link.removeAttribute('aria-current');
-  }
+
   document.querySelector('[data-nav-toggle="nav-categories"]')?.classList.toggle('is-active', currentPath === '/katalog' && !currentParams.get('brand'));
   document.querySelector('[data-nav-toggle="nav-brands"]')?.classList.toggle('is-active', currentPath === '/katalog' && Boolean(currentParams.get('brand')));
   document.querySelector('[data-nav-toggle="nav-branches"]')?.classList.toggle('is-active', currentPath === '/cabang');

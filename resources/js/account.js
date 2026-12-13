@@ -4,7 +4,7 @@ export function initAccountForms() {
   const form = document.querySelector('[data-account-form]');
   if (!form) return;
   document.getElementById('open-account')?.setAttribute('aria-current', 'page');
-  document.querySelector('.mobile-bottom a[href="/masuk"]')?.setAttribute('aria-current', 'page');
+  document.querySelector('.mobile-account-link')?.setAttribute('aria-current', 'page');
   const password = document.getElementById('account-password');
   const confirm = document.getElementById('account-confirm');
   const status = document.getElementById('account-status');

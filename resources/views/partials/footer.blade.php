@@ -17,9 +17,3 @@
     <p class="footer-wordmark" aria-hidden="true">PlanetShoes</p>
   </div>
 </footer>
-<nav class="mobile-bottom" aria-label="Navigasi cepat">
-  <a href="/" data-path="/"><span class="bottom-icon" aria-hidden="true"><img data-asset="58eef2a5c2d498c1.svg" alt=""></span>Beranda</a>
-  <a href="/katalog" data-path="/katalog"><span class="bottom-icon" aria-hidden="true"><img data-asset="c41b5cb0da77965d.svg" alt=""></span>Katalog</a>
-  <a href="/keranjang" data-path="/keranjang"><span class="bottom-icon" aria-hidden="true">@include('partials.iconbag')</span>Keranjang</a>
-  <a href="/masuk" data-path="/masuk"><span class="bottom-icon" aria-hidden="true">@include('partials.iconaccount')</span>Akun</a>
-</nav>

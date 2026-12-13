@@ -34,7 +34,6 @@
 .site-header .header-actions{gap:8px}
 .site-header .header-actions .icon-button{width:48px;height:48px;min-width:48px;min-height:48px}
 .site-header .header-actions .header-icon{display:block;width:30px;height:30px;max-width:none;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;transform:none}
-.mobile-bottom .bottom-icon>.header-icon{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7}
 .site-header .header-actions .count{right:1px;top:0;min-width:18px;height:18px;font-size:11px}
 .navigation .mega-all,.navigation .brand-menu-search input,.navigation .brand-menu-list button,.navigation .menu-category-links a{border-radius:4px}
 

@@ -156,8 +156,6 @@ body:not([data-page="home"]) .footer-grid{padding-bottom:64px}
  [data-page="home"] .footer-grid a:not(.logo),[data-page="home"] .footer-grid button{font-size:12px;margin-bottom:9px;line-height:18px}
  [data-page="home"] .copyright{font-size:10px;gap:12px;padding-top:20px;padding-bottom:24px}
  [data-page="home"] .footer-wordmark{display:none}
- .mobile-bottom{min-height:68px;padding-top:10px;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
- .mobile-bottom a{font-size:9px;gap:4px}
  .detail-gallery::before,.detail-gallery::after{height:20px}
  .detail-description>.detail-tabs{gap:18px}
  .detail-tabs button{font-size:12px}
@@ -208,3 +206,15 @@ body:not([data-page="home"]) .footer-grid{padding-bottom:64px}
 .about-storefront::after{right:-18px;bottom:-18px;clip-path:polygon(90% 0,100% 0,100% 100%,0 100%,0 90%,90% 90%)}
 @media(max-width:940px){[data-page="home"] .about{gap:30px}.about-motto{font-size:clamp(40px,6.7vw,72px)}}
 @media(max-width:650px){[data-page="home"] .about{grid-template-columns:1fr;gap:30px;padding-bottom:48px}[data-page="home"] .about h2{font-size:25px;line-height:1.3}[data-page="home"] .about-copy>p:not(.eyebrow){font-size:13px;margin-top:14px}.about-motto{max-width:360px;margin-top:24px;font-size:clamp(44px,16vw,66px)}.about-storefront{width:calc(100% - 24px);margin:12px 12px 12px;max-width:540px;justify-self:center}.about-storefront::before{top:-12px;left:-12px}.about-storefront::after{right:-12px;bottom:-12px}}
+
+/* Keep the mobile catalog controls compact and horizontally browsable. */
+@media(max-width:650px){
+ [data-page="home"] .filters{flex-wrap:nowrap;overflow-x:auto;min-height:0;gap:6px;padding-bottom:8px;scrollbar-width:thin;overscroll-behavior-x:contain}
+ [data-page="home"] .filters button{flex:0 0 auto;white-space:nowrap;min-height:40px}
+ [data-page="home"] .catalog-toolbar{margin-bottom:16px}
+ [data-page="home"] .assistant-panel{display:block;min-height:0;padding:10px;background:#f6f6f4;border:1px solid #e8e8e6;border-radius:8px}
+ [data-page="home"] .assistant-panel::before,[data-page="home"] .assistant-panel>div{display:none}
+ [data-page="home"] .assistant-panel form{padding:0;background:transparent}
+ [data-page="home"] .assistant-panel input{min-height:44px;padding:8px;font-size:16px;background:#fff;border:1px solid #ddd}
+ [data-page="home"] .assistant-panel button{width:44px;min-height:44px}
+}
