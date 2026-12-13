@@ -63,6 +63,17 @@ export function filterBrands(query = '') {
   return brandNames.filter(name => name.toLocaleLowerCase('id').includes(term));
 }
 
+export function catalogContext({ category = '', brand = '' } = {}) {
+  const context = categoryContext(category);
+  const name = brandNames.includes(brand) ? brand : '';
+  return {
+    ...context,
+    title: name ? name + (context.category ? ' · ' + context.category : '') : context.title,
+    breadcrumb: name ? name + (context.category ? ' · ' + context.category : '') : context.category,
+    description: name && !context.category ? 'Jelajahi koleksi berdasarkan brand.' : context.description,
+  };
+}
+
 export function catalogLink({ brand = '', category = '' } = {}) {
   if (brand && !brandNames.includes(brand)) throw new RangeError('Unknown navigation brand');
   if (category && !navigationCategories.some(item => item.value === category)) throw new RangeError('Unknown navigation category');

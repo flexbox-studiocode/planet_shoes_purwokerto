@@ -6,6 +6,7 @@ test('English covers navigation, categories, account forms and empty states', ()
   for (const [id, en] of [
     ['Beranda', 'Home'], ['Tentang Kami', 'About Us'], ['Sepatu Running', 'Running Shoes'],
     ['Konfirmasi kata sandi', 'Confirm password'], ['Katalog sedang disiapkan', 'Our catalog is on its way'],
+    ['Kenali Planet Shoes.', 'Discover Planet Shoes.'], ['Event Planet Shoes', 'Planet Shoes Events'],
     ['Cari produk, brand, atau kategori', 'Search products, brands or categories'],
   ]) {
     assert.equal(translate(id, 'en'), en);

@@ -42,6 +42,26 @@ class HomeTest extends TestCase
         $this->get('/register')->assertRedirect('/daftar');
     }
 
+    public function test_main_navigation_has_separate_content_pages(): void
+    {
+        $this->withoutVite();
+
+        $this->get('/brand')->assertOk()->assertSee('brand-directory')->assertSee('brand-feature-title');
+        $this->get('/tentang')->assertOk()->assertSee('Kenali Planet Shoes.');
+        $this->get('/kegiatan')->assertOk()->assertSee('Event Planet Shoes')->assertSee('href="/kegiatan/sunday-5k-run"', false);
+        $this->get('/kegiatan/sunday-5k-run')->assertOk()->assertSee('Pendaftaran belum dibuka')->assertSee('disabled', false);
+        $this->get('/kegiatan/tidak-ada')->assertNotFound();
+        $this->post('/kegiatan/sunday-5k-run')->assertStatus(405);
+
+        $response = $this->get('/')->assertOk();
+        foreach (['/kategori', '/brand', '/kegiatan', '/tentang', '/cabang'] as $path) {
+            $response->assertSee('href="'.$path.'"', false);
+        }
+        foreach (['/#brand', '/#kegiatan', '/#tentang'] as $anchor) {
+            $response->assertDontSee('href="'.$anchor.'"', false);
+        }
+    }
+
     public function test_preview_does_not_expose_authentication_submission_endpoints(): void
     {
         foreach (['/masuk', '/daftar', '/login', '/register'] as $path) {

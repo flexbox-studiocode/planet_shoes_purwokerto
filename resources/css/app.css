@@ -9,4 +9,5 @@
 @import "./account.css";
 @import "./language.css";
 @import "./categories.css";
+@import "./editorial.css";
 @source "../views/**/*.blade.php";

@@ -9,7 +9,7 @@ test('preview serves shared storefront pages, assets and modules without exposin
   await once(server, 'listening');
   t.after(() => new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }));
   const base = 'http://127.0.0.1:' + server.address().port;
-  for (const path of ['/', '/kategori', '/katalog?category=Running', '/katalog?q=zen', '/keranjang', '/cabang']) {
+  for (const path of ['/', '/kategori', '/brand', '/tentang', '/kegiatan', '/kegiatan/sunday-5k-run', '/katalog?category=Running', '/katalog?q=zen', '/keranjang', '/cabang']) {
     const response = await fetch(base + path);
     assert.equal(response.status, 200, path);
     const html = await response.text();

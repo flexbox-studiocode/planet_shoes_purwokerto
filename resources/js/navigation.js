@@ -50,7 +50,7 @@ function initTaxonomyMenus() {
     hint.hidden = !!name;
     all.hidden = !name;
     if (name) {
-      all.href = catalogLink({ brand: name });
+      all.href = '/brand?brand=' + encodeURIComponent(name);
       all.firstChild.textContent = 'Lihat semua ' + name + ' ';
       detail.replaceChildren(...categoryGroups.map(group => categoryGroup(group, name)));
       document.dispatchEvent(new CustomEvent('navigation:updated'));

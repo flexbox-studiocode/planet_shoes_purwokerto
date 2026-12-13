@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 test('every homepage image reference resolves to a non-empty local export', async () => {
-  const sources = await Promise.all(['resources/views/home.blade.php', 'resources/views/partials/header.blade.php', 'resources/views/partials/footer.blade.php', 'resources/js/storefront.js', 'resources/js/catalog.js']
+  const sources = await Promise.all(['resources/views/home.blade.php', 'resources/views/events.blade.php', 'resources/views/event.blade.php', 'resources/views/partials/eventposter.blade.php', 'resources/css/editorial.css', 'resources/views/partials/header.blade.php', 'resources/views/partials/footer.blade.php', 'resources/js/storefront.js', 'resources/js/catalog.js']
     .map(file => readFile(path.join(root, file), 'utf8')));
   const images = new Set(sources.flatMap(source => [...source.matchAll(/[a-f0-9]{16}\.(?:png|svg)/g)].map(match => match[0])));
   assert.ok(images.size > 0);

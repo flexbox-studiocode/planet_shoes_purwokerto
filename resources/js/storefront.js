@@ -2,7 +2,8 @@ import { initNavigation, initBrandRail } from './navigation.js';
 import { initMotion } from './motion.js';
 import { initHomeInteractions } from './home-interactions.js';
 import { initCategoryRail, initCategoryDirectory } from './category-rail.js';
-import { brandNames, navigationCategories, categoryContext } from './taxonomy.js';
+import { brandNames, navigationCategories, catalogContext } from './taxonomy.js';
+import { initBrands } from './brands.js';
 import { additionalBrandLogos, croppedBrandLogos } from './brand-logos.js';
 import { initAccountForms } from './account.js';
 import { initLanguage } from './language.js';
@@ -91,7 +92,7 @@ navigation.addEventListener('click', event => {
   }
 });
 function syncActiveNav() {
-  const currentPath = { home: '/', categories: '/kategori', catalog: '/katalog', cart: '/keranjang', branches: '/cabang', login: '/masuk', register: '/daftar' }[document.body.dataset.page] || location.pathname;
+  const currentPath = { home: '/', categories: '/kategori', brands: '/brand', events: '/kegiatan', event: '/kegiatan', about: '/tentang', catalog: '/katalog', cart: '/keranjang', branches: '/cabang', login: '/masuk', register: '/daftar' }[document.body.dataset.page] || location.pathname;
   const currentParams = new URLSearchParams(location.search);
   const topHashLinks = [...document.querySelectorAll('.navigation nav > a[href*="#"]')];
   const hasMatchingTopHash = topHashLinks.some(link => {
@@ -103,7 +104,9 @@ function syncActiveNav() {
     const href = new URL(link.href);
     let active = false;
     if (link.classList.contains('nav-category-link')) active = currentPath === '/kategori' || (currentPath === '/katalog' && !currentParams.get('brand'));
+    else if (link.classList.contains('nav-brand-link')) active = currentPath === '/brand' || (currentPath === '/katalog' && Boolean(currentParams.get('brand')));
     else if (href.hash) active = href.pathname === currentPath && location.hash === href.hash;
+    else if (href.pathname === '/brand') active = currentPath === '/brand' && (!href.searchParams.get('brand') || href.searchParams.get('brand') === (currentParams.get('brand') || 'Adidas'));
     else if (href.pathname === '/katalog') {
       if (currentPath === '/katalog') {
         const lp = href.searchParams;
@@ -190,7 +193,7 @@ if (byId('category-grid')) {
   });
   if (byId('brand-list')) for (const [brand, file] of brands) {
     const link = document.createElement('a');
-    link.href = '/katalog?brand=' + encodeURIComponent(brand);
+    link.href = '/brand?brand=' + encodeURIComponent(brand);
     link.className = 'brand-tile brand-' + brand.toLowerCase().replaceAll(' ', '-');
     link.setAttribute('aria-label', 'Lihat koleksi ' + brand);
     if (file) {
@@ -290,12 +293,12 @@ if (byId('catalog-grid')) {
     const query = byId('catalog-query').value.trim();
     const category = fields.get('category') || '';
     const brand = fields.get('brand') || '';
-    const context = categoryContext(category);
+    const context = catalogContext({ category, brand });
     byId('catalog-title').textContent = context.title;
     byId('catalog-description').textContent = context.description;
-    byId('catalog-category-breadcrumb').textContent = context.category;
-    byId('catalog-category-breadcrumb').hidden = !context.category;
-    byId('catalog-category-separator').hidden = !context.category;
+    byId('catalog-category-breadcrumb').textContent = context.breadcrumb;
+    byId('catalog-category-breadcrumb').hidden = !context.breadcrumb;
+    byId('catalog-category-separator').hidden = !context.breadcrumb;
     document.title = context.title + ' — Planet Shoes';
     const size = fields.get('size') || '';
     const minimum = fields.get('minimum') ? Math.max(0, Number(fields.get('minimum'))) : 0;
@@ -445,4 +448,7 @@ initCategoryDirectory();
 initHomeInteractions();
 initAccountForms();
 initMotion();
+const editorialTitle = { about: 'Tentang Kami — Planet Shoes', events: 'Event — Planet Shoes', event: 'Sunday 5K Run — Planet Shoes' }[document.body.dataset.page];
+if (editorialTitle) document.title = editorialTitle;
+initBrands({ image, brands });
 initLanguage();

@@ -1,7 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { brandNames, navigationCategories, filterBrands, catalogLink, categoryContext } from '../../resources/js/taxonomy.js';
+import { brandNames, navigationCategories, filterBrands, catalogLink, categoryContext, catalogContext } from '../../resources/js/taxonomy.js';
+
+test('brand catalog pages retain the selected brand and category in their heading', () => {
+  assert.equal(catalogContext({ brand: 'Adidas' }).title, 'Adidas');
+  assert.equal(catalogContext({ brand: 'Adidas', category: 'Running' }).title, 'Adidas · Running');
+  assert.equal(catalogContext({ brand: 'Adidas', category: 'Running' }).breadcrumb, 'Adidas · Running');
+  assert.equal(catalogContext({ brand: 'unknown', category: 'Running' }).title, 'Running');
+});
 
 test('category pages resolve the selected heading and copy without accepting unknown categories', () => {
   for (const value of ['Lifestyle', 'Running', 'Aksesoris']) {
