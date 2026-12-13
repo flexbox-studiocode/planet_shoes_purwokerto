@@ -116,6 +116,16 @@ export const english = {
   'Formulir sudah terisi. Pendaftaran belum diaktifkan; akun belum dibuat dan data tidak dikirim.': 'Form completed. Registration is not available yet; no account was created and no data was sent.',
   'Formulir sudah terisi. Masuk akun belum diaktifkan; data tidak dikirim.': 'Form completed. Sign-in is not available yet; no data was sent.',
   'Planet Shoes - Temukan langkahmu': 'Planet Shoes - Find your next step', 'Jelajahi sepatu, apparel, dan perlengkapan olahraga di Planet Shoes Purwokerto.': 'Explore footwear, apparel and sports equipment at Planet Shoes Purwokerto.',
+  'Ringkasan toko Planet Shoes': 'Planet Shoes store overview', 'Koleksi': 'Collection', 'Layanan': 'Services', 'Informasi toko': 'Store information',
+  'Sepatu lifestyle': 'Lifestyle shoes', 'Sepatu running': 'Running shoes', 'Apparel & perlengkapan': 'Apparel & equipment',
+  'Bantuan ukuran produk': 'Product sizing help', 'Informasi dua cabang': 'Two branch details', 'Konsultasi via WhatsApp': 'WhatsApp consultation',
+  'Dua cabang di Purwokerto dan Purbalingga siap membantu kebutuhan olahragamu.': 'Our two stores in Purwokerto and Purbalingga are ready to help with your sports gear.', 'Hubungi toko': 'Contact store',
+  'Pertanyaan umum': 'Frequently asked questions', 'Bagaimana cara memilih ukuran?': 'How do I choose my size?',
+  'Ukur panjang kaki, lalu bandingkan dengan panduan ukuran pada halaman produk.': 'Measure your foot length and compare it with the size guide on each product page.',
+  'Di mana lokasi toko Planet Shoes?': 'Where are Planet Shoes stores located?',
+  'Planet Shoes tersedia di dua cabang, yaitu Purwokerto dan Purbalingga. Lihat detail kedua cabang di halaman Cabang.': 'Planet Shoes operates two stores in Purwokerto and Purbalingga. View both locations on the Stores page.',
+  'Bagaimana cara menanyakan stok atau bantuan pesanan?': 'How can I check stock or ask about an order?',
+  'Hubungi layanan pelanggan melalui WhatsApp resmi toko dan sertakan nama produk atau rincian pertanyaanmu.': 'Reach our customer service team via official store WhatsApp and include the product name or details.',
 };
 
 const normalized = new Map(Object.entries(english).map(([key, value]) => [key.toLocaleLowerCase('id'), value]));
