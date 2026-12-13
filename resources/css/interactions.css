@@ -32,9 +32,9 @@
 .site-header .locale{display:flex;align-items:center;border-radius:6px;box-shadow:none;border:1px solid #e8e8e8;background:white;color:#191919;min-width:76px;min-height:44px;justify-content:center;gap:6px;padding:8px;font-size:16px;line-height:22px}
 .site-header .locale>img{width:22px;height:22px;object-fit:contain;flex:none;transform:none}
 .site-header .header-actions{gap:8px}
-.site-header .header-actions .icon-button{width:48px;height:48px;min-width:48px;min-height:48px}
-.site-header .header-actions .header-icon{display:block;width:30px;height:30px;max-width:none;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;transform:none}
-.site-header .header-actions .count{right:1px;top:0;min-width:18px;height:18px;font-size:11px}
+.site-header .header-actions .icon-button{width:44px;height:44px;min-width:44px;min-height:44px}
+.site-header .header-actions .header-icon{display:block;width:23px;height:23px;max-width:none;flex:none;fill:none;stroke:currentColor;stroke-width:1.65;transform:none}
+.site-header .header-actions .count{right:3px;top:3px;min-width:17px;height:17px;font-size:10px}
 .navigation .mega-all,.navigation .brand-menu-search input,.navigation .brand-menu-list button,.navigation .menu-category-links a{border-radius:4px}
 
 /* A compact retail category list: clear headings, generous links, no extra chrome. */

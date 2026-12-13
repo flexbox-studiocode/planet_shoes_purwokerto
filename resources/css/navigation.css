@@ -187,7 +187,8 @@
  .header-inner{min-height:64px}
  .site-header .header-actions{gap:2px}
  .site-header .header-actions .icon-button{width:40px;min-width:40px;height:44px;min-height:44px}
- .site-header .header-actions .header-icon{width:25px;height:25px}
+ .site-header .header-actions .header-icon{width:22px;height:22px}
+ .site-header .header-actions .count{top:4px;right:2px}
  .site-header .navigation>summary{width:36px;min-width:36px;min-height:44px}
  .navigation nav{padding:12px 16px;max-height:calc(100dvh - 116px)}
  .navigation nav>a,.navigation .nav-page-link{font-size:14px}

@@ -7,8 +7,9 @@
 body{min-width:280px}
 .antialiased{-webkit-font-smoothing:antialiased}
 .inner-page{padding-top:32px;padding-bottom:96px;min-height:62vh}
-.breadcrumbs{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:42px;color:#737373;font-size:12px;line-height:1.6}
+.breadcrumbs{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:42px;color:#727272;font-size:12px;line-height:1.6}
 .breadcrumbs a:hover{text-decoration:underline}
+.breadcrumbs>[aria-current="page"],.breadcrumbs>:last-child{color:#111}
 .page-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:32px}
 .page-heading h1,.detail-info h1{font-size:clamp(28px,3.2vw,40px);line-height:1.2;letter-spacing:-1px;margin:8px 0 14px}
 .muted{color:var(--muted);font-size:14px;line-height:1.75}
