@@ -32,9 +32,9 @@
 .site-header .locale{display:flex;align-items:center;border-radius:6px;box-shadow:none;border:1px solid #e8e8e8;background:white;color:#191919;min-width:76px;min-height:44px;justify-content:center;gap:6px;padding:8px;font-size:16px;line-height:22px}
 .site-header .locale>img{width:22px;height:22px;object-fit:contain;flex:none;transform:none}
 .site-header .header-actions{gap:8px}
-.site-header .header-actions .icon-button{width:48px;height:48px;min-width:48px;min-height:48px}
-.site-header .header-actions .header-icon{display:block;width:30px;height:30px;max-width:none;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;transform:none}
-.site-header .header-actions .count{right:1px;top:0;min-width:18px;height:18px;font-size:11px}
+.site-header .header-actions .icon-button{width:44px;height:44px;min-width:44px;min-height:44px}
+.site-header .header-actions .header-icon{display:block;width:23px;height:23px;max-width:none;flex:none;fill:none;stroke:currentColor;stroke-width:1.65;transform:none}
+.site-header .header-actions .count{right:3px;top:3px;min-width:17px;height:17px;font-size:10px}
 .navigation .mega-all,.navigation .brand-menu-search input,.navigation .brand-menu-list button,.navigation .menu-category-links a{border-radius:4px}
 
 /* A compact retail category list: clear headings, generous links, no extra chrome. */
@@ -130,10 +130,10 @@
 .social-grid .social-tile[aria-pressed="true"] img{filter:grayscale(0) brightness(1)}
 .social-tile[aria-pressed="true"]::after{content:'';position:absolute;inset:0;border:3px solid #ffea00;pointer-events:none}
 .social-tile:focus-visible{outline:3px solid white;outline-offset:-6px;z-index:1}
-.social-panel{position:absolute;z-index:2;top:50%;left:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:44%;min-height:59%;padding:24px;background:#fff;color:#111;border-radius:6px;text-align:center;pointer-events:none}
+.social-panel{position:absolute;z-index:2;top:50%;left:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:44%;min-height:59%;padding:24px;background:#fff;color:#111;border-radius:10px;text-align:center;pointer-events:none}
 .social-panel>p{font-size:clamp(14px,2.5vw,32px);font-weight:400;line-height:1.5;letter-spacing:-.7px}
 [data-page="home"] .social-panel .social-link{position:static;transform:none;display:inline-flex;align-items:center;justify-content:center;width:auto;max-width:100%;min-height:0;margin:0;padding:0;gap:12px;background:none;border:0;border-radius:0;font-size:clamp(14px,2.5vw,32px);line-height:1.4;font-weight:700;letter-spacing:-.7px;pointer-events:auto}
-.social-panel .social-link img{width:44px;height:44px;object-fit:contain;border-radius:0;flex:none}
+.social-panel .social-link img{width:65px;height:65px;object-fit:contain;border-radius:0;flex:none}
 @media(prefers-reduced-motion:no-preference){
  .social-tile img{transition:filter .35s ease}
  .hero-arrow{transition:background .18s,transform .18s}
@@ -153,9 +153,10 @@
  .navigation nav{max-height:calc(100dvh - 184px)}
  body:has(.preview-notice[hidden]) .navigation nav{max-height:calc(100dvh - 144px)}
  .hero-carousel .hero-slide{aspect-ratio:390/366}
- .hero-arrow{top:46%;width:36px;height:36px;font-size:24px}
+ .hero-arrow{top:12px;transform:none;width:36px;height:36px;font-size:24px}
+ .hero-arrow:active{transform:scale(.95)}
  .hero-arrow-disc{left:-9.5px;top:-9.5px;transform:scale(.77)}
- .hero-prev{left:8px}.hero-next{right:8px}
+ .hero-prev{left:auto;right:54px}.hero-next{right:12px}
  .hero-collection{grid-template-columns:1fr;grid-template-rows:48% 52%}
  .collection-copy{padding:18px 50px;position:relative;z-index:1}
  .collection-copy h2{font-size:34px;line-height:.95;margin:8px 0}

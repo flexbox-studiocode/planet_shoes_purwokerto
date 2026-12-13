@@ -8,6 +8,8 @@ test('English covers navigation, categories, account forms and empty states', ()
     ['Konfirmasi kata sandi', 'Confirm password'], ['Katalog sedang disiapkan', 'Our catalog is on its way'],
     ['Kenali Planet Shoes.', 'Discover Planet Shoes.'], ['Event Planet Shoes', 'Planet Shoes Events'],
     ['Cari produk, brand, atau kategori', 'Search products, brands or categories'],
+    ['Pertanyaan umum', 'Frequently asked questions'], ['Hubungi toko', 'Contact store'],
+    ['Keranjang masih kosong', 'Your bag is empty'], ['Mulai belanja', 'Start shopping'],
   ]) {
     assert.equal(translate(id, 'en'), en);
     assert.equal(translate(id, 'id'), id);
