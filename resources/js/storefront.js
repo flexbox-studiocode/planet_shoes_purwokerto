@@ -86,13 +86,45 @@ document.addEventListener('click', event => {
   if (narrow.matches && navigation.open && !navigation.contains(event.target)) navigation.open = false;
 });
 navigation.addEventListener('click', event => {
-  if (narrow.matches && event.target.closest('a')) navigation.open = false;
+  if (narrow.matches && event.target.closest('a[href]') && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && event.button === 0) {
+    setTimeout(() => { navigation.open = false; }, 0);
+  }
 });
-for (const link of document.querySelectorAll('.navigation a, .mobile-bottom a')) {
-  if (!link.getAttribute('href')) continue;
-  const href = new URL(link.href);
-  const currentPath = { home: '/', categories: '/kategori', catalog: '/katalog', cart: '/keranjang', branches: '/cabang' }[document.body.dataset.page];
-  if ((href.pathname === location.pathname && !href.hash) || link.getAttribute('href') === currentPath || (link.classList.contains('nav-category-link') && ['categories', 'catalog'].includes(document.body.dataset.page))) link.setAttribute('aria-current', 'page');
+function syncActiveNav() {
+  const currentPath = { home: '/', categories: '/kategori', catalog: '/katalog', cart: '/keranjang', branches: '/cabang', login: '/masuk', register: '/daftar' }[document.body.dataset.page] || location.pathname;
+  const currentParams = new URLSearchParams(location.search);
+  const topHashLinks = [...document.querySelectorAll('.navigation nav > a[href*="#"]')];
+  const hasMatchingTopHash = topHashLinks.some(link => {
+    const url = new URL(link.href);
+    return url.pathname === currentPath && url.hash && url.hash === location.hash;
+  });
+  for (const link of document.querySelectorAll('.navigation a')) {
+    if (!link.getAttribute('href')) { link.removeAttribute('aria-current'); continue; }
+    const href = new URL(link.href);
+    let active = false;
+    if (link.classList.contains('nav-category-link')) active = currentPath === '/kategori' || (currentPath === '/katalog' && !currentParams.get('brand'));
+    else if (href.hash) active = href.pathname === currentPath && location.hash === href.hash;
+    else if (href.pathname === '/katalog') {
+      if (currentPath === '/katalog') {
+        const lp = href.searchParams;
+        active = lp.size === 0
+          ? !currentParams.get('brand') && !currentParams.get('category') && !currentParams.get('q')
+          : (lp.get('brand') || '') === (currentParams.get('brand') || '') && (lp.get('category') || '') === (currentParams.get('category') || '');
+      }
+    } else active = href.pathname === currentPath && !hasMatchingTopHash;
+    if (active) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  for (const link of document.querySelectorAll('.mobile-bottom a')) {
+    if (!link.getAttribute('href')) continue;
+    const href = new URL(link.href);
+    const isAccount = (currentPath === '/masuk' || currentPath === '/daftar') && href.pathname === '/masuk';
+    if (href.pathname === currentPath || isAccount) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  document.querySelector('[data-nav-toggle="nav-categories"]')?.classList.toggle('is-active', currentPath === '/katalog' && !currentParams.get('brand'));
+  document.querySelector('[data-nav-toggle="nav-brands"]')?.classList.toggle('is-active', currentPath === '/katalog' && Boolean(currentParams.get('brand')));
+  document.querySelector('[data-nav-toggle="nav-branches"]')?.classList.toggle('is-active', currentPath === '/cabang');
 }
 const previewNotice = document.querySelector('.preview-notice');
 try { if (sessionStorage.getItem('planet-shoes:notice-dismissed') === '1') previewNotice.hidden = true; } catch { /* Notice remains visible when storage is unavailable. */ }
@@ -279,6 +311,7 @@ if (byId('catalog-grid')) {
     const next = new URLSearchParams();
     for (const [key, value] of Object.entries({ category, brand, size, q: query, sort: sort === 'featured' ? '' : sort, minimum: minimum || '', maximum: Number.isFinite(maximum) ? maximum : '' })) if (value !== '') next.set(key, value);
     if (location.protocol !== 'file:') history.replaceState(null, '', '/katalog' + (next.size ? '?' + next : ''));
+    document.dispatchEvent(new CustomEvent('storefront:catalog-updated'));
   }
   for (const field of ['minimum', 'maximum']) if (params.has(field)) form.elements[field].value = params.get(field);
   form.addEventListener('change', renderCatalog);
@@ -400,6 +433,12 @@ if (byId('cart-page')) renderCartPage();
 
 
 initNavigation();
+syncActiveNav();
+window.addEventListener('hashchange', syncActiveNav);
+window.addEventListener('popstate', syncActiveNav);
+window.addEventListener('pageshow', () => { syncNavigation(); syncActiveNav(); });
+document.addEventListener('navigation:updated', syncActiveNav);
+document.addEventListener('storefront:catalog-updated', syncActiveNav);
 initBrandRail(byId('brand-list'));
 initCategoryRail();
 initCategoryDirectory();
