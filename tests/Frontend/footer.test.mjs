@@ -28,11 +28,13 @@ test('all storefront routes render the shared footer outside header and after ma
     const footerStart = body.indexOf('<footer class="site-footer">');
     assert.ok(headerEnd !== -1 && mainEnd > headerEnd, route);
     assert.ok(footerStart > mainEnd, `${route} footer must follow main`);
+    assert.match(body, /<div class="footer-accent footer-accent-left"/);
     assert.match(body, /<a class="store-map" href="\/cabang"><span class="sr-only">Lihat dua cabang kami<\/span><img data-asset="0eb47fd59dd6e384\.png"/);
+    assert.match(body, /<p class="footer-wordmark" aria-hidden="true">PlanetShoes<\/p>/);
   }
 });
 
-test('footer CSS enforces sticky bottom layout and edge-anchored accents without calc(50%) drift', async () => {
+test('footer CSS enforces sticky bottom layout, edge-anchored accents, and global canonical rules', async () => {
   const [storefront, pages, home, editorial] = await Promise.all([
     readFile(path.join(root, 'resources/css/storefront.css'), 'utf8'),
     readFile(path.join(root, 'resources/css/pages.css'), 'utf8'),
@@ -44,6 +46,7 @@ test('footer CSS enforces sticky bottom layout and edge-anchored accents without
   assert.doesNotMatch(pages, /\.footer-accent[^{]*\{[^}]*calc\(50%/);
   assert.match(pages, /\.footer-accent\{[^}]*right:-503px;top:84px;width:767px;height:539px/);
   assert.match(pages, /\.footer-accent-left\{left:-578px;right:auto;top:31px/);
-  assert.match(home, /\[data-page="home"\] \.footer-grid \.logo\{width:min\(310px,100%\);aspect-ratio:310\/90/);
-  assert.match(editorial, /body:not\(\[data-page="home"\]\) \.footer-wordmark[^{]*\{display:none\}/);
+  assert.match(home, /\.footer-grid \.logo\{width:min\(310px,100%\);aspect-ratio:310\/90/);
+  assert.doesNotMatch(home, /body:not\(\[data-page="home"\]\)\s*\.(?:store-map|footer-wordmark|footer-accent)/);
+  assert.doesNotMatch(editorial, /body:not\(\[data-page="home"\]\)\s*\.(?:store-map|footer-wordmark|footer-accent|site-footer|footer-grid|copyright)/);
 });

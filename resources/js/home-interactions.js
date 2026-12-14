@@ -78,20 +78,4 @@ export function initHomeInteractions() {
     }, true);
     show(0);
   }
-
-  const tiles = [...document.querySelectorAll('[data-social-tile]')];
-  function select(index) {
-    tiles.forEach((tile, i) => tile.setAttribute('aria-pressed', String(i === index)));
-  }
-  tiles.forEach((tile, index) => {
-    tile.addEventListener('click', () => select(index));
-    tile.addEventListener('keydown', event => {
-      const steps = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 6, ArrowUp: -6, Home: -index, End: tiles.length - index - 1 };
-      if (!(event.key in steps)) return;
-      event.preventDefault();
-      const next = (index + steps[event.key] + tiles.length) % tiles.length;
-      select(next);
-      tiles[next].focus();
-    });
-  });
 }
