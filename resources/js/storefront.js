@@ -1,12 +1,6 @@
 import { initNavigation, initBrandRail } from './navigation.js';
 import { initMotion } from './motion.js';
-import { initHomeInteractions } from './home-interactions.js';
-import { initCategoryRail, initCategoryDirectory } from './category-rail.js';
 import { brandNames, navigationCategories, catalogContext } from './taxonomy.js';
-import { initBrands } from './brands.js';
-import { additionalBrandLogos, croppedBrandLogos } from './brand-logos.js';
-import { initAccountForms } from './account.js';
-import { initLanguage } from './language.js';
 import { products, rupiah, findProduct, cartKey, sanitizeCart, cartTotals, filterProducts, cartStorageKey } from './catalog.js';
 
 const byId = id => document.getElementById(id);
@@ -25,6 +19,16 @@ const productUrl = id => '/produk/' + encodeURIComponent(id);
 let cart = [];
 try { cart = sanitizeCart(JSON.parse(localStorage.getItem(cartStorageKey) || '[]')); } catch { /* Local storage may be restricted. */ }
 
+function markLoadedOnReady(img) {
+  if (img.complete && img.naturalWidth) {
+    img.classList.add('is-loaded');
+    return;
+  }
+  img.addEventListener('load', () => {
+    if (img.naturalWidth) img.classList.add('is-loaded');
+  }, { once: true });
+}
+
 function image(file, alt = '', className = '') {
   const img = document.createElement('img');
   img.alt = alt;
@@ -33,14 +37,13 @@ function image(file, alt = '', className = '') {
   img.decoding = 'async';
   const src = preferredAsset(file);
   if (src) img.src = src;
-  const loaded = () => { if (img.naturalWidth) img.classList.add('is-loaded'); };
-  img.addEventListener('load', loaded);
-  loaded();
+  markLoadedOnReady(img);
   return img;
 }
 
 function hydrateImages() {
-  for (const img of [...document.querySelectorAll('img[data-asset]')]) {
+  for (const img of document.querySelectorAll('img[data-asset]')) {
+    if (!img.hasAttribute('decoding')) img.decoding = 'async';
     if (img.dataset.assetMobile && !img.parentElement?.matches('picture.hero-art')) {
       const mobileSrc = preferredAsset(img.dataset.assetMobile);
       if (mobileSrc) {
@@ -55,9 +58,7 @@ function hydrateImages() {
     }
     const src = preferredAsset(img.dataset.asset);
     if (src && img.getAttribute('src') !== src) img.src = src;
-    const loaded = () => { if (img.naturalWidth) img.classList.add('is-loaded'); };
-    img.addEventListener('load', loaded);
-    loaded();
+    markLoadedOnReady(img);
   }
 }
 hydrateImages();
@@ -94,17 +95,12 @@ const narrow = matchMedia('(max-width: 940px)');
 const syncNavigation = () => { navigation.open = !narrow.matches; };
 syncNavigation();
 narrow.addEventListener('change', syncNavigation);
-document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && narrow.matches && navigation.open && !navigation.querySelector('[data-nav-toggle][aria-expanded="true"]')) { navigation.open = false; navigation.querySelector('summary').focus(); }
-});
-document.addEventListener('click', event => {
-  if (narrow.matches && navigation.open && !navigation.contains(event.target)) navigation.open = false;
-});
 navigation.addEventListener('click', event => {
   if (narrow.matches && event.target.closest('a[href]') && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && event.button === 0) {
     setTimeout(() => { navigation.open = false; }, 0);
   }
 });
+
 function syncActiveNav() {
   const currentPath = { home: '/', categories: '/kategori', brands: '/brand', events: '/kegiatan', event: '/kegiatan', about: '/tentang', catalog: '/katalog', cart: '/keranjang', branches: '/cabang', login: '/masuk', register: '/daftar' }[document.body.dataset.page] || location.pathname;
   const currentParams = new URLSearchParams(location.search);
@@ -137,17 +133,17 @@ function syncActiveNav() {
   document.querySelector('[data-nav-toggle="nav-brands"]')?.classList.toggle('is-active', currentPath === '/katalog' && Boolean(currentParams.get('brand')));
   document.querySelector('[data-nav-toggle="nav-branches"]')?.classList.toggle('is-active', currentPath === '/cabang');
 }
+
 const previewNotice = document.querySelector('.preview-notice');
 try { if (sessionStorage.getItem('planet-shoes:notice-dismissed') === '1') previewNotice.hidden = true; } catch { /* Notice remains visible when storage is unavailable. */ }
 document.querySelector('[data-dismiss-notice]')?.addEventListener('click', () => {
   previewNotice.hidden = true;
   try { sessionStorage.setItem('planet-shoes:notice-dismissed', '1'); } catch { /* Closing still works for this page. */ }
 });
-document.addEventListener('click', event => {
-  if (event.target.closest('[data-size-guide]')) byId('size-dialog').showModal();
-});
+
 const searchToggle = byId('open-search');
 const searchPanel = byId('header-search');
+let searchRaf = 0;
 function positionSearch() {
   if (searchPanel.hidden) return;
   const anchor = searchToggle.getBoundingClientRect();
@@ -156,11 +152,18 @@ function positionSearch() {
   searchPanel.style.left = left + 'px';
   searchPanel.style.top = top + 'px';
 }
-window.addEventListener('resize', positionSearch, { passive: true });
-window.addEventListener('scroll', positionSearch, { passive: true });
+function schedulePositionSearch() {
+  if (searchRaf || searchPanel.hidden) return;
+  searchRaf = requestAnimationFrame(() => {
+    searchRaf = 0;
+    positionSearch();
+  });
+}
 function closeSearch(restoreFocus = false) {
   searchPanel.hidden = true;
   searchToggle.setAttribute('aria-expanded', 'false');
+  window.removeEventListener('resize', schedulePositionSearch);
+  window.removeEventListener('scroll', schedulePositionSearch);
   if (restoreFocus) searchToggle.focus({ preventScroll: true });
 }
 searchToggle.addEventListener('click', () => {
@@ -168,23 +171,35 @@ searchToggle.addEventListener('click', () => {
   searchPanel.hidden = false;
   positionSearch();
   searchToggle.setAttribute('aria-expanded', 'true');
+  window.addEventListener('resize', schedulePositionSearch, { passive: true });
+  window.addEventListener('scroll', schedulePositionSearch, { passive: true });
   byId('query').focus({ preventScroll: true });
 });
 byId('close-search').addEventListener('click', () => closeSearch(true));
-document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && !searchPanel.hidden) {
-    event.preventDefault();
-    closeSearch(true);
-  }
-});
-document.addEventListener('click', event => {
-  if (!searchPanel.hidden && !searchPanel.contains(event.target) && !searchToggle.contains(event.target)) closeSearch();
-});
 byId('search-form').addEventListener('submit', event => {
   event.preventDefault();
   const query = byId('query').value.trim();
   if (query) location.assign('/katalog?q=' + encodeURIComponent(query));
 });
+
+document.addEventListener('click', event => {
+  if (event.target.closest('[data-size-guide]')) byId('size-dialog').showModal();
+  if (narrow.matches && navigation.open && !navigation.contains(event.target)) navigation.open = false;
+  if (!searchPanel.hidden && !searchPanel.contains(event.target) && !searchToggle.contains(event.target)) closeSearch();
+});
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape') return;
+  if (!searchPanel.hidden) {
+    event.preventDefault();
+    closeSearch(true);
+    return;
+  }
+  if (narrow.matches && navigation.open && !navigation.querySelector('[data-nav-toggle][aria-expanded="true"]')) {
+    navigation.open = false;
+    navigation.querySelector('summary').focus();
+  }
+});
+
 for (const dialog of document.querySelectorAll('dialog')) {
   dialog.addEventListener('click', event => {
     const rect = dialog.getBoundingClientRect();
@@ -208,13 +223,18 @@ function productCard(product) {
   return card;
 }
 
-const brands = [
+const baseBrands = [
   ['Specs', '8a6900177834dcb3.png'], ['Ortuseight', 'dc488f30b0663d2f.png'], ['Mills', 'a9c5ba42a2c5a582.png'],
   ['Nike', 'af8daa2917b5934f.png'], ['Adidas', '710d2ea6c4db68af.png'], ['Puma', '518416afb5191f1f.png'],
 ];
-for (const name of brandNames) {
-  if (!brands.some(([brand]) => brand === name)) brands.push([name, additionalBrandLogos[name] || null]);
+function buildBrandsList(additionalBrandLogos = {}) {
+  const result = baseBrands.map(item => [...item]);
+  for (const name of brandNames) {
+    if (!result.some(([brand]) => brand === name)) result.push([name, additionalBrandLogos[name] || null]);
+  }
+  return result;
 }
+
 const categories = [
   ['Sepatu Voli', 'Voli', '71a40f725e3abf6c.png', 'VOLLEYBALL'],
   ['Sandal', 'Sandal', 'ecea12be31d20f09.png', 'SANDALS'],
@@ -228,32 +248,54 @@ const categories = [
   ['Sarung Tangan Kiper', 'Sarung Tangan', '112e49fe07da392d.png', 'GOALKEEPER'],
 ];
 
-if (byId('category-grid')) {
-  const categoryResize = new ResizeObserver(entries => {
-    for (const entry of entries) entry.target.style.setProperty('--category-scale', Math.min(1, entry.contentRect.width / 220));
+if (byId('brand-list') || byId('brand-directory')) {
+  import('./brand-logos.js').then(({ additionalBrandLogos, croppedBrandLogos }) => {
+    const brands = buildBrandsList(additionalBrandLogos);
+    const brandList = byId('brand-list');
+    if (brandList) {
+      const fragment = document.createDocumentFragment();
+      for (const [brand, file] of brands) {
+        const link = document.createElement('a');
+        link.href = '/brand?brand=' + encodeURIComponent(brand);
+        link.className = 'brand-tile brand-' + brand.toLowerCase().replaceAll(' ', '-');
+        link.setAttribute('aria-label', 'Lihat koleksi ' + brand);
+        if (file) {
+          const logo = image(file, brand, additionalBrandLogos[brand] ? 'brand-logo' : '');
+          if (croppedBrandLogos.includes(brand)) {
+            const logoWindow = document.createElement('span');
+            logoWindow.className = 'brand-logo-window';
+            logoWindow.append(logo);
+            link.append(logoWindow);
+          } else link.append(logo);
+        } else {
+          const name = document.createElement('span');
+          name.className = 'brand-name';
+          name.textContent = brand;
+          link.append(name);
+        }
+        fragment.append(link);
+      }
+      brandList.replaceChildren(fragment);
+      initBrandRail(brandList);
+    }
+    if (byId('brand-directory')) {
+      import('./brands.js').then(({ initBrands }) => initBrands({ image, brands }));
+    }
   });
-  if (byId('brand-list')) for (const [brand, file] of brands) {
-    const link = document.createElement('a');
-    link.href = '/brand?brand=' + encodeURIComponent(brand);
-    link.className = 'brand-tile brand-' + brand.toLowerCase().replaceAll(' ', '-');
-    link.setAttribute('aria-label', 'Lihat koleksi ' + brand);
-    if (file) {
-      const logo = image(file, brand, additionalBrandLogos[brand] ? 'brand-logo' : '');
-      if (croppedBrandLogos.includes(brand)) {
-        const window = document.createElement('span');
-        window.className = 'brand-logo-window';
-        window.append(logo);
-        link.append(window);
-      } else link.append(logo);
+}
+
+if (byId('category-grid')) {
+  const tileScales = new WeakMap();
+  const categoryResize = new ResizeObserver(entries => {
+    for (const entry of entries) {
+      const scale = String(Math.round(Math.min(1, entry.contentRect.width / 220) * 1000) / 1000);
+      if (tileScales.get(entry.target) === scale) continue;
+      tileScales.set(entry.target, scale);
+      entry.target.style.setProperty('--category-scale', scale);
     }
-    else {
-      const name = document.createElement('span');
-      name.className = 'brand-name';
-      name.textContent = brand;
-      link.append(name);
-    }
-    byId('brand-list').append(link);
-  }
+  });
+  const grid = byId('category-grid');
+  const fragment = document.createDocumentFragment();
   for (const [label, category, file, title] of categories) {
     const link = document.createElement('a');
     link.href = '/katalog?category=' + encodeURIComponent(category);
@@ -270,29 +312,40 @@ if (byId('category-grid')) {
     const caption = document.createElement('span');
     caption.textContent = label;
     link.append(tile, caption);
-    byId('category-grid').append(link);
+    fragment.append(link);
     categoryResize.observe(tile);
   }
+  grid.replaceChildren(fragment);
+}
+
+if (byId('category-grid') || byId('category-directory-groups')) {
+  import('./category-rail.js').then(({ initCategoryRail, initCategoryDirectory }) => {
+    initCategoryRail();
+    initCategoryDirectory();
+  });
 }
 
 if (byId('product-grid')) {
   const homeState = { category: '', brand: '', query: '' };
   const tabs = ['Semua Produk', 'Lifestyle', 'Running', 'Aksesoris', 'Sepak Bola', 'Futsal', 'Mini Soccer', 'Voli', 'Basket'];
+  const filtersEl = byId('filters');
+  const tabFragment = document.createDocumentFragment();
   tabs.forEach((label, index) => {
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = label;
     button.dataset.filter = index ? label : '';
     button.addEventListener('click', () => { homeState.category = button.dataset.filter; renderHome(); });
-    byId('filters').append(button);
+    tabFragment.append(button);
   });
+  filtersEl.append(tabFragment);
   function renderHome() {
-    let found = filterProducts({ ...homeState, sort: byId('sort').value });
+    const found = filterProducts({ ...homeState, sort: byId('sort').value });
     byId('product-grid').replaceChildren(...found.map(productCard));
     document.dispatchEvent(new Event('storefront:products-rendered'));
     byId('product-empty').hidden = found.length > 0;
     byId('reset-products').hidden = products.length === 0;
-    for (const button of byId('filters').children) button.setAttribute('aria-pressed', String(button.dataset.filter === homeState.category));
+    for (const button of filtersEl.children) button.setAttribute('aria-pressed', String(button.dataset.filter === homeState.category));
     byId('active-filter').hidden = !homeState.category && !homeState.query;
     byId('filter-text').textContent = [homeState.category, homeState.query].filter(Boolean).join(' · ');
   }
@@ -311,6 +364,7 @@ if (byId('catalog-grid')) {
   const params = new URLSearchParams(location.search);
   const form = byId('catalog-filters');
   function radios(target, name, options, selected) {
+    const fragment = document.createDocumentFragment();
     for (const value of options) {
       const label = document.createElement('label');
       label.className = 'filter-option';
@@ -318,11 +372,12 @@ if (byId('catalog-grid')) {
       input.type = 'radio'; input.name = name; input.value = value;
       input.checked = value === selected;
       label.append(input, document.createTextNode(value || ({ category: 'Semua produk', brand: 'Semua brand', size: 'Semua ukuran' }[name])));
-      target.append(label);
+      fragment.append(label);
     }
+    target.append(fragment);
   }
-  radios(byId('catalog-categories'), 'category', ['', ...navigationCategories.map(item => item.value), ...new Set(products.map(p => p.category)), ...[params.get('category')].filter(Boolean)].filter((v,i,a) => a.indexOf(v) === i), params.get('category') || '');
-  radios(byId('catalog-brands'), 'brand', ['', ...new Set(products.map(p => p.brand)), ...[params.get('brand')].filter(Boolean)].filter((v,i,a) => a.indexOf(v) === i), params.get('brand') || '');
+  radios(byId('catalog-categories'), 'category', ['', ...navigationCategories.map(item => item.value), ...new Set(products.map(p => p.category)), ...[params.get('category')].filter(Boolean)].filter((v, i, a) => a.indexOf(v) === i), params.get('category') || '');
+  radios(byId('catalog-brands'), 'brand', ['', ...new Set(products.map(p => p.brand)), ...[params.get('brand')].filter(Boolean)].filter((v, i, a) => a.indexOf(v) === i), params.get('brand') || '');
   radios(byId('catalog-sizes'), 'size', ['', '38', '39', '40', '41', '42', '43', '44', 'One size'], params.get('size') || '');
   byId('catalog-query').value = params.get('q') || '';
   byId('catalog-sort').value = ['low', 'high'].includes(params.get('sort')) ? params.get('sort') : 'featured';
@@ -334,6 +389,10 @@ if (byId('catalog-grid')) {
     const query = byId('catalog-query').value.trim();
     const category = fields.get('category') || '';
     const brand = fields.get('brand') || '';
+    const size = fields.get('size') || '';
+    const minimum = fields.get('minimum') ? Math.max(0, Number(fields.get('minimum'))) : 0;
+    const maximum = fields.get('maximum') ? Math.max(0, Number(fields.get('maximum'))) : Infinity;
+    const sort = byId('catalog-sort').value;
     const context = catalogContext({ category, brand });
     byId('catalog-title').textContent = context.title;
     byId('catalog-description').textContent = context.description;
@@ -346,10 +405,6 @@ if (byId('catalog-grid')) {
     if (query || brand || category || sort !== 'featured' || minimum > 0 || Number.isFinite(maximum)) {
       document.title = searchTitle;
     }
-    const size = fields.get('size') || '';
-    const minimum = fields.get('minimum') ? Math.max(0, Number(fields.get('minimum'))) : 0;
-    const maximum = fields.get('maximum') ? Math.max(0, Number(fields.get('maximum'))) : Infinity;
-    const sort = byId('catalog-sort').value;
     const found = filterProducts({ category, brand, size, query, minimum, maximum, sort });
     byId('catalog-grid').replaceChildren(...found.map(productCard));
     document.dispatchEvent(new Event('storefront:products-rendered'));
@@ -390,7 +445,7 @@ if (byId('product-page')) {
   } else {
     byId('product-breadcrumb').textContent = product.name;
     document.title = product.name + ' — Planet Shoes';
-    page.innerHTML = '<div class="product-detail-layout"><div><div class="detail-gallery"><span class="detail-sale">' + safe(product.discount || '') + '</span></div><div class="detail-thumbnails" role="group" aria-label="Foto produk"><button type="button" data-gallery-view="front" aria-pressed="true" aria-label="Tampilan utama"></button><button type="button" data-gallery-view="zoom" aria-label="Perbesar foto produk"></button></div><p class="muted gallery-caption">' + safe(product.name) + '</p></div><section class="detail-info"><p class="eyebrow">' + safe(product.brand + ' / ' + product.category) + '</p><h1>' + safe(product.name) + '</h1><p class="detail-price"><strong>' + money(product.price) + '</strong><del>' + money(product.oldPrice) + '</del></p><p class="saving-note">Hemat ' + money(product.oldPrice-product.price) + ' dari harga retail contoh.</p><form id="detail-form"><fieldset class="size-options"><legend>Pilih ukuran contoh</legend><button class="text-button size-help" type="button" data-size-guide>Panduan ukuran</button><div class="size-buttons">' +
+    page.innerHTML = '<div class="product-detail-layout"><div><div class="detail-gallery"><span class="detail-sale">' + safe(product.discount || '') + '</span></div><div class="detail-thumbnails" role="group" aria-label="Foto produk"><button type="button" data-gallery-view="front" aria-pressed="true" aria-label="Tampilan utama"></button><button type="button" data-gallery-view="zoom" aria-label="Perbesar foto produk"></button></div><p class="muted gallery-caption">' + safe(product.name) + '</p></div><section class="detail-info"><p class="eyebrow">' + safe(product.brand + ' / ' + product.category) + '</p><h1>' + safe(product.name) + '</h1><p class="detail-price"><strong>' + money(product.price) + '</strong><del>' + money(product.oldPrice) + '</del></p><p class="saving-note">Hemat ' + money(product.oldPrice - product.price) + ' dari harga retail contoh.</p><form id="detail-form"><fieldset class="size-options"><legend>Pilih ukuran contoh</legend><button class="text-button size-help" type="button" data-size-guide>Panduan ukuran</button><div class="size-buttons">' +
       product.sizes.map(size => '<label><input type="radio" name="size" value="' + safe(size) + '" required ' + (product.soldOut ? 'disabled' : '') + '><span>' + safe(size) + '</span></label>').join('') +
       '</div></fieldset><p class="muted detail-caption">Ukuran dan stok pada halaman ini adalah contoh.</p><div class="detail-buy"><div class="detail-quantity"><button type="button" data-quantity-step="-1" aria-label="Kurangi jumlah">-</button><label class="sr-only" for="detail-quantity">Jumlah</label><input id="detail-quantity" type="number" min="1" max="99" step="1" value="1" required ' + (product.soldOut ? 'disabled' : '') + '><button type="button" data-quantity-step="1" aria-label="Tambah jumlah">+</button></div><button class="button" type="submit" ' + (product.soldOut ? 'disabled' : '') + '>' + (product.soldOut ? 'Stok Habis' : 'Tambah ke keranjang') + '</button></div></form><a class="button browse-brand" href="/katalog?brand=' + encodeURIComponent(product.brand) + '">Lihat produk dari ' + safe(product.brand) + '</a><div class="detail-service"><p>Pengiriman dihitung saat checkout tersedia.</p><p>Perlu bantuan memilih ukuran? <a class="text-link" href="https://wa.me/628981103354" target="_blank" rel="noopener noreferrer">Hubungi toko ↗</a></p></div></section></div><section class="detail-description"><div class="detail-tabs" role="tablist" aria-label="Informasi produk"><button type="button" role="tab" id="tab-description" aria-controls="panel-description" aria-selected="true" tabindex="0">Deskripsi</button><button type="button" role="tab" id="tab-details" aria-controls="panel-details" aria-selected="false" tabindex="-1">Detail produk</button><button type="button" role="tab" id="tab-shipping" aria-controls="panel-shipping" aria-selected="false" tabindex="-1">Pengiriman &amp; retur</button></div><div id="panel-description" class="detail-tab-panel" role="tabpanel" aria-labelledby="tab-description" tabindex="0"><div><h2>Tentang produk</h2><p>' + safe(product.description) + '</p></div><dl><div><dt>Brand</dt><dd>' + safe(product.brand) + '</dd></div><div><dt>Kategori</dt><dd>' + safe(product.category) + '</dd></div><div><dt>Status katalog</dt><dd>Data contoh</dd></div></dl></div><div id="panel-details" class="detail-tab-panel" role="tabpanel" aria-labelledby="tab-details" tabindex="0" hidden><p>Ukuran contoh: ' + safe(product.sizes.join(', ')) + '. Hubungi toko untuk spesifikasi dan ketersediaan terbaru.</p></div><div id="panel-shipping" class="detail-tab-panel" role="tabpanel" aria-labelledby="tab-shipping" tabindex="0" hidden><p>Checkout dan perhitungan ongkir belum tersedia. Kebijakan pengiriman dan retur mengikuti informasi resmi toko; hubungi toko sebelum memesan.</p></div></section>';
     page.querySelector('.detail-gallery').append(image(product.image, product.name));
@@ -436,7 +491,7 @@ if (byId('product-page')) {
       const size = new FormData(form).get('size');
       const quantity = Number(byId('detail-quantity').value);
       if (!product.sizes.includes(size) || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 99) return;
-      const item = cart.find(item => cartKey(item.id,item.size) === cartKey(product.id,size));
+      const item = cart.find(item => cartKey(item.id, item.size) === cartKey(product.id, size));
       if (item) item.quantity = Math.min(99, item.quantity + quantity);
       else cart.push({ id: product.id, size, quantity });
       if (!saveCart()) return;
@@ -453,7 +508,9 @@ function renderCartPage() {
   byId('cart-page-count').textContent = totals.quantity ? totals.quantity + ' item dalam keranjangmu.' : 'Keranjangmu masih kosong.';
   if (heading) heading.hidden = !cart.length;
   if (!cart.length) {
-    page.innerHTML = '<div class="cart-empty"><svg class="cart-empty-icon" viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7.5h14l1 13H4l1-13Z"/><path d="M8.5 8V6a3.5 3.5 0 0 1 7 0v2"/></svg><h1>Keranjang masih kosong</h1><p>Pilih produk dan ukuran yang kamu perlukan, lalu tambahkan ke keranjang.</p><a class="button cart-empty-cta" href="/katalog">Mulai belanja</a></div>';
+    if (!page.querySelector('.cart-empty')) {
+      page.innerHTML = '<div class="cart-empty"><svg class="cart-empty-icon" viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7.5h14l1 13H4l1-13Z"/><path d="M8.5 8V6a3.5 3.5 0 0 1 7 0v2"/></svg><h1>Keranjang masih kosong</h1><p>Pilih produk dan ukuran yang kamu perlukan, lalu tambahkan ke keranjang.</p><a class="button cart-empty-cta" href="/katalog">Mulai belanja</a></div>';
+    }
     return;
   }
   page.innerHTML = '<div class="cart-layout"><section><div id="page-cart-items"></div><p class="cart-reminder">Periksa ukuran dan jumlah sebelum melanjutkan. Produk di keranjang belum dipesan.</p><button type="button" class="text-button" data-size-guide>Lihat panduan ukuran</button></section><aside class="cart-summary"><h2>Ringkasan belanja</h2><dl><div><dt>Harga retail (' + totals.quantity + ' item)</dt><dd>' + money(totals.retail) + '</dd></div><div class="cart-discount"><dt>Diskon produk</dt><dd>−' + money(totals.discount) + '</dd></div><div><dt>Subtotal</dt><dd>' + money(totals.subtotal) + '</dd></div><div><dt>Pengiriman</dt><dd>Dihitung saat checkout</dd></div><div class="cart-grand"><dt>Total sementara</dt><dd>' + money(totals.subtotal) + '</dd></div></dl><p class="checkout-unavailable">Checkout belum tersedia pada pratinjau ini.</p><a class="button" href="https://wa.me/628981103354" target="_blank" rel="noopener noreferrer">Tanya produk ke toko ↗</a><p class="muted">Keranjang ini tidak membuat pesanan atau mengurangi stok toko.</p></aside></div>';
@@ -461,17 +518,17 @@ function renderCartPage() {
     const product = findProduct(item.id);
     const row = document.createElement('article');
     row.className = 'cart-item';
-    const key = cartKey(item.id,item.size);
-    row.innerHTML = '<a class="cart-item-image" href="' + productUrl(item.id) + '"></a><div class="cart-item-info"><h2><a href="' + productUrl(item.id) + '">' + safe(product.name) + '</a></h2><p class="muted">' + safe(product.brand) + ' · ' + (item.size === 'One size' ? 'One size' : 'EU ' + safe(item.size)) + '</p><div class="quantity"><button type="button" data-change="-1" aria-label="Kurangi ' + safe(product.name) + '">−</button><span>' + item.quantity + '</span><button type="button" data-change="1" aria-label="Tambah ' + safe(product.name) + '" ' + (item.quantity >= 99 ? 'disabled' : '') + '>+</button></div></div><div class="cart-item-price"><strong>' + money(product.price*item.quantity) + '</strong><del>' + money(product.oldPrice*item.quantity) + '</del><button type="button" class="text-button" data-remove>Hapus</button></div>';
+    const key = cartKey(item.id, item.size);
+    row.innerHTML = '<a class="cart-item-image" href="' + productUrl(item.id) + '"></a><div class="cart-item-info"><h2><a href="' + productUrl(item.id) + '">' + safe(product.name) + '</a></h2><p class="muted">' + safe(product.brand) + ' · ' + (item.size === 'One size' ? 'One size' : 'EU ' + safe(item.size)) + '</p><div class="quantity"><button type="button" data-change="-1" aria-label="Kurangi ' + safe(product.name) + '">−</button><span>' + item.quantity + '</span><button type="button" data-change="1" aria-label="Tambah ' + safe(product.name) + '" ' + (item.quantity >= 99 ? 'disabled' : '') + '>+</button></div></div><div class="cart-item-price"><strong>' + money(product.price * item.quantity) + '</strong><del>' + money(product.oldPrice * item.quantity) + '</del><button type="button" class="text-button" data-remove>Hapus</button></div>';
     row.querySelector('.cart-item-image').append(image(product.image, product.name));
     row.addEventListener('click', event => {
       const change = event.target.closest('[data-change]');
       const remove = event.target.closest('[data-remove]');
       if (!change && !remove) return;
-      const index = cart.findIndex(item => cartKey(item.id,item.size) === key);
+      const index = cart.findIndex(item => cartKey(item.id, item.size) === key);
       if (index < 0) return;
-      if (remove || cart[index].quantity + Number(change.dataset.change) <= 0) cart.splice(index,1);
-      else cart[index].quantity = Math.min(99,cart[index].quantity+Number(change.dataset.change));
+      if (remove || cart[index].quantity + Number(change.dataset.change) <= 0) cart.splice(index, 1);
+      else cart[index].quantity = Math.min(99, cart[index].quantity + Number(change.dataset.change));
       saveCart();
       renderCartPage();
       const focusTarget = page.querySelector('.quantity button') || page.querySelector('a');
@@ -482,7 +539,6 @@ function renderCartPage() {
 }
 if (byId('cart-page')) renderCartPage();
 
-
 initNavigation();
 syncActiveNav();
 window.addEventListener('hashchange', syncActiveNav);
@@ -490,11 +546,25 @@ window.addEventListener('popstate', syncActiveNav);
 window.addEventListener('pageshow', () => { syncNavigation(); syncActiveNav(); });
 document.addEventListener('navigation:updated', syncActiveNav);
 document.addEventListener('storefront:catalog-updated', syncActiveNav);
-initBrandRail(byId('brand-list'));
-initCategoryRail();
-initCategoryDirectory();
-initHomeInteractions();
-initAccountForms();
+
+if (document.querySelector('[data-hero-carousel], [data-social-tile]')) {
+  import('./home-interactions.js').then(({ initHomeInteractions }) => initHomeInteractions());
+}
+if (document.querySelector('[data-account-form]')) {
+  import('./account.js').then(({ initAccountForms }) => initAccountForms());
+}
+
 initMotion();
-initBrands({ image, brands });
-initLanguage();
+
+let languagePromise;
+const loadLanguage = opts => (languagePromise ||= import('./language.js')).then(m => m.initLanguage(opts));
+let initialLang = 'id';
+try { initialLang = localStorage.getItem('planet-shoes:language') || 'id'; } catch { /* Optional preference only. */ }
+if (initialLang === 'en') {
+  loadLanguage();
+} else {
+  byId('language-toggle')?.addEventListener('click', () => loadLanguage({ switchNow: true }), { once: true });
+  window.addEventListener('storage', event => {
+    if (event.key === 'planet-shoes:language' && event.newValue === 'en') loadLanguage();
+  });
+}
