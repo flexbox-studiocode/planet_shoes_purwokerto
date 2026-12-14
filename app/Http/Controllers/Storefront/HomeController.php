@@ -12,9 +12,34 @@ class HomeController extends Controller
         return $this->render('home');
     }
 
+    public function categories(): View
+    {
+        return $this->render('categories');
+    }
+
     public function catalog(): View
     {
         return $this->render('catalog');
+    }
+
+    public function brands(): View
+    {
+        return $this->render('brands');
+    }
+
+    public function about(): View
+    {
+        return $this->render('about');
+    }
+
+    public function events(): View
+    {
+        return $this->render('events');
+    }
+
+    public function event(): View
+    {
+        return $this->render('event');
     }
 
     public function product(string $product): View

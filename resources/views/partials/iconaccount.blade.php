@@ -1,0 +1,1 @@
+<svg class="header-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="9.25" r="3"/><path d="M5.8 18.5a6.5 6.5 0 0 1 12.4 0"/></svg>

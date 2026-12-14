@@ -1,0 +1,14 @@
+| Bagian | Hasil |
+|---|---|
+| A. Ringkasan | Menu Kategori membuka /kategori. Kartu dan submenu kategori membuka /katalog?category=... sebagai halaman katalog tersaring. Carousel kategori mendukung panah kiri/kanan, drag, swipe, dan keyboard. |
+| B. Audit awal | Branch frontend/import-storefront memuat draft halaman kategori dan carousel yang belum di-commit. Draft diperiksa dan diselesaikan dalam ruang lingkup permintaan ini. |
+| C. Implementasi | Route/controller direktori kategori, tautan navbar/footer, direktori 23 kategori dari workbook, carousel dengan aset kategori lokal yang sudah ada, status panah sesuai posisi, menu aktif, serta judul/deskripsi/breadcrumb katalog mengikuti kategori. Figma dibaca melalui metadata halaman 295:2 dan design context beserta screenshot frame 498:3194 (Lifestyle desktop) serta 583:516 (Running mobile). Struktur katalog tetap memakai sidebar/filter komponen proyek. |
+| D. File | app/Http/Controllers/Storefront/HomeController.php; routes/web.php; resources/css/app.css, categories.css; resources/js/storefront.js, taxonomy.js, category-rail.js, language.js; resources/views/catalog.blade.php, categories.blade.php, home.blade.php, partials/categoryrail.blade.php, partials/header.blade.php, partials/footer.blade.php; scripts/preview.mjs; tests/Feature/HomeTest.php; tests/Frontend/preview.test.mjs, taxonomy.test.mjs; tests/Smoke/preview-http.mjs; laporan ini. |
+| E. Database | Tidak berubah. Katalog tetap kosong menunggu database sesuai arahan sebelumnya; gambar/harga/stok contoh dari Figma tidak diaktifkan. |
+| F. Testing | npm test: 20 lulus. PHPUnit melalui bootstrap TEMP: 4 test / 28 assertion lulus. npm run test:smoke: 1 lulus. Pint --test pada controller, routes, dan feature test lulus. git diff --check lulus. Browser memverifikasi carousel bergeser pada desktop/tablet dan viewport 390 px; katalog Running menampilkan heading, deskripsi, breadcrumb, dan filter terpilih. |
+| G. Build | npm run build berhasil, 13 modul. |
+| H. Keamanan | Teks kategori ditulis melalui textContent; nilai URL filter dipertahankan. Tanpa dependency baru, secret, perubahan pembayaran, atau aktivasi autentikasi/transaksi. |
+| I. Git | Branch frontend/import-storefront; identitas commit adityanurarif9-ai. Commit dan hasil push dilaporkan di chat. |
+| J. Batas | Pemeriksaan browser memakai pratinjau file lokal dari Blade dan bundle produksi karena server 8001 tidak dapat dijangkau dari browser sesi ini meskipun artisan melaporkan mulai berjalan. Route HTTP diperiksa melalui PHPUnit serta smoke test. Tidak mengklaim semua halaman atau seluruh UI Figma sudah identik; filter mobile yang lama berada di luar perubahan carousel/navigasi ini. |
+| K. Folder terlindungi | Folder .docs/ dan .planet_shoes-planning/ tidak diubah. |
+| L. Status | SELESAI DAN TERVERIFIKASI untuk alur kategori, carousel, pengujian otomatis, dan pratinjau browser; batas runtime ada pada J. |

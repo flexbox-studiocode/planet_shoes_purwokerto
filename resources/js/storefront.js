@@ -1,9 +1,12 @@
 import { initNavigation, initBrandRail } from './navigation.js';
 import { initMotion } from './motion.js';
 import { initHomeInteractions } from './home-interactions.js';
-import { brandNames } from './taxonomy.js';
+import { initCategoryRail, initCategoryDirectory } from './category-rail.js';
+import { brandNames, navigationCategories, catalogContext } from './taxonomy.js';
+import { initBrands } from './brands.js';
 import { additionalBrandLogos, croppedBrandLogos } from './brand-logos.js';
 import { initAccountForms } from './account.js';
+import { initLanguage } from './language.js';
 import { products, rupiah, findProduct, cartKey, sanitizeCart, cartTotals, filterProducts, cartStorageKey } from './catalog.js';
 
 const byId = id => document.getElementById(id);
@@ -89,7 +92,7 @@ navigation.addEventListener('click', event => {
   }
 });
 function syncActiveNav() {
-  const currentPath = { home: '/', catalog: '/katalog', cart: '/keranjang', branches: '/cabang', login: '/masuk', register: '/daftar' }[document.body.dataset.page] || location.pathname;
+  const currentPath = { home: '/', categories: '/kategori', brands: '/brand', events: '/kegiatan', event: '/kegiatan', about: '/tentang', catalog: '/katalog', cart: '/keranjang', branches: '/cabang', login: '/masuk', register: '/daftar' }[document.body.dataset.page] || location.pathname;
   const currentParams = new URLSearchParams(location.search);
   const topHashLinks = [...document.querySelectorAll('.navigation nav > a[href*="#"]')];
   const hasMatchingTopHash = topHashLinks.some(link => {
@@ -100,7 +103,10 @@ function syncActiveNav() {
     if (!link.getAttribute('href')) { link.removeAttribute('aria-current'); continue; }
     const href = new URL(link.href);
     let active = false;
-    if (href.hash) active = href.pathname === currentPath && location.hash === href.hash;
+    if (link.classList.contains('nav-category-link')) active = currentPath === '/kategori' || (currentPath === '/katalog' && !currentParams.get('brand'));
+    else if (link.classList.contains('nav-brand-link')) active = currentPath === '/brand' || (currentPath === '/katalog' && Boolean(currentParams.get('brand')));
+    else if (href.hash) active = href.pathname === currentPath && location.hash === href.hash;
+    else if (href.pathname === '/brand') active = currentPath === '/brand' && (!href.searchParams.get('brand') || href.searchParams.get('brand') === (currentParams.get('brand') || 'Adidas'));
     else if (href.pathname === '/katalog') {
       if (currentPath === '/katalog') {
         const lp = href.searchParams;
@@ -112,13 +118,7 @@ function syncActiveNav() {
     if (active) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
-  for (const link of document.querySelectorAll('.mobile-bottom a')) {
-    if (!link.getAttribute('href')) continue;
-    const href = new URL(link.href);
-    const isAccount = (currentPath === '/masuk' || currentPath === '/daftar') && href.pathname === '/masuk';
-    if (href.pathname === currentPath || isAccount) link.setAttribute('aria-current', 'page');
-    else link.removeAttribute('aria-current');
-  }
+
   document.querySelector('[data-nav-toggle="nav-categories"]')?.classList.toggle('is-active', currentPath === '/katalog' && !currentParams.get('brand'));
   document.querySelector('[data-nav-toggle="nav-brands"]')?.classList.toggle('is-active', currentPath === '/katalog' && Boolean(currentParams.get('brand')));
   document.querySelector('[data-nav-toggle="nav-branches"]')?.classList.toggle('is-active', currentPath === '/cabang');
@@ -132,7 +132,40 @@ document.querySelector('[data-dismiss-notice]')?.addEventListener('click', () =>
 document.addEventListener('click', event => {
   if (event.target.closest('[data-size-guide]')) byId('size-dialog').showModal();
 });
-byId('open-search').addEventListener('click', () => byId('search-dialog').showModal());
+const searchToggle = byId('open-search');
+const searchPanel = byId('header-search');
+function positionSearch() {
+  if (searchPanel.hidden) return;
+  const anchor = searchToggle.getBoundingClientRect();
+  const left = Math.max(12, Math.min(anchor.right - searchPanel.offsetWidth, window.innerWidth - searchPanel.offsetWidth - 12));
+  const top = Math.max(12, Math.min(anchor.bottom + 8, window.innerHeight - searchPanel.offsetHeight - 12));
+  searchPanel.style.left = left + 'px';
+  searchPanel.style.top = top + 'px';
+}
+window.addEventListener('resize', positionSearch, { passive: true });
+window.addEventListener('scroll', positionSearch, { passive: true });
+function closeSearch(restoreFocus = false) {
+  searchPanel.hidden = true;
+  searchToggle.setAttribute('aria-expanded', 'false');
+  if (restoreFocus) searchToggle.focus({ preventScroll: true });
+}
+searchToggle.addEventListener('click', () => {
+  if (!searchPanel.hidden) { closeSearch(); return; }
+  searchPanel.hidden = false;
+  positionSearch();
+  searchToggle.setAttribute('aria-expanded', 'true');
+  byId('query').focus({ preventScroll: true });
+});
+byId('close-search').addEventListener('click', () => closeSearch(true));
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !searchPanel.hidden) {
+    event.preventDefault();
+    closeSearch(true);
+  }
+});
+document.addEventListener('click', event => {
+  if (!searchPanel.hidden && !searchPanel.contains(event.target) && !searchToggle.contains(event.target)) closeSearch();
+});
 byId('search-form').addEventListener('submit', event => {
   event.preventDefault();
   const query = byId('query').value.trim();
@@ -181,14 +214,13 @@ const categories = [
   ['Sarung Tangan Kiper', 'Sarung Tangan', '112e49fe07da392d.png', 'GOALKEEPER'],
 ];
 
-if (byId('product-grid')) {
-  const homeState = { category: '', brand: '', query: '' };
+if (byId('category-grid')) {
   const categoryResize = new ResizeObserver(entries => {
     for (const entry of entries) entry.target.style.setProperty('--category-scale', Math.min(1, entry.contentRect.width / 220));
   });
-  for (const [brand, file] of brands) {
+  if (byId('brand-list')) for (const [brand, file] of brands) {
     const link = document.createElement('a');
-    link.href = '/katalog?brand=' + encodeURIComponent(brand);
+    link.href = '/brand?brand=' + encodeURIComponent(brand);
     link.className = 'brand-tile brand-' + brand.toLowerCase().replaceAll(' ', '-');
     link.setAttribute('aria-label', 'Lihat koleksi ' + brand);
     if (file) {
@@ -227,6 +259,10 @@ if (byId('product-grid')) {
     byId('category-grid').append(link);
     categoryResize.observe(tile);
   }
+}
+
+if (byId('product-grid')) {
+  const homeState = { category: '', brand: '', query: '' };
   const tabs = ['Semua Produk', 'Lifestyle', 'Running', 'Aksesoris', 'Sepak Bola', 'Futsal', 'Mini Soccer', 'Voli', 'Basket'];
   tabs.forEach((label, index) => {
     const button = document.createElement('button');
@@ -271,7 +307,7 @@ if (byId('catalog-grid')) {
       target.append(label);
     }
   }
-  radios(byId('catalog-categories'), 'category', ['', ...new Set(products.map(p => p.category)), ...[params.get('category')].filter(Boolean)].filter((v,i,a) => a.indexOf(v) === i), params.get('category') || '');
+  radios(byId('catalog-categories'), 'category', ['', ...navigationCategories.map(item => item.value), ...new Set(products.map(p => p.category)), ...[params.get('category')].filter(Boolean)].filter((v,i,a) => a.indexOf(v) === i), params.get('category') || '');
   radios(byId('catalog-brands'), 'brand', ['', ...new Set(products.map(p => p.brand)), ...[params.get('brand')].filter(Boolean)].filter((v,i,a) => a.indexOf(v) === i), params.get('brand') || '');
   radios(byId('catalog-sizes'), 'size', ['', '38', '39', '40', '41', '42', '43', '44', 'One size'], params.get('size') || '');
   byId('catalog-query').value = params.get('q') || '';
@@ -284,6 +320,13 @@ if (byId('catalog-grid')) {
     const query = byId('catalog-query').value.trim();
     const category = fields.get('category') || '';
     const brand = fields.get('brand') || '';
+    const context = catalogContext({ category, brand });
+    byId('catalog-title').textContent = context.title;
+    byId('catalog-description').textContent = context.description;
+    byId('catalog-category-breadcrumb').textContent = context.breadcrumb;
+    byId('catalog-category-breadcrumb').hidden = !context.breadcrumb;
+    byId('catalog-category-separator').hidden = !context.breadcrumb;
+    document.title = context.title + ' — Planet Shoes';
     const size = fields.get('size') || '';
     const minimum = fields.get('minimum') ? Math.max(0, Number(fields.get('minimum'))) : 0;
     const maximum = fields.get('maximum') ? Math.max(0, Number(fields.get('maximum'))) : Infinity;
@@ -386,10 +429,12 @@ if (byId('product-page')) {
 
 function renderCartPage() {
   const page = byId('cart-page');
+  const heading = document.querySelector('[data-page="cart"] .page-heading');
   const totals = cartTotals(cart);
   byId('cart-page-count').textContent = totals.quantity ? totals.quantity + ' item dalam keranjangmu.' : 'Keranjangmu masih kosong.';
+  if (heading) heading.hidden = !cart.length;
   if (!cart.length) {
-    page.innerHTML = '<div class="empty cart-empty"><span aria-hidden="true" class="empty-symbol">+</span><h2>Temukan langkahmu berikutnya.</h2><p>Pilih produk dan ukuran, lalu tambahkan ke keranjang.</p><a class="button" href="/katalog">Jelajahi koleksi</a></div>';
+    page.innerHTML = '<div class="cart-empty"><svg class="cart-empty-icon" viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7.5h14l1 13H4l1-13Z"/><path d="M8.5 8V6a3.5 3.5 0 0 1 7 0v2"/></svg><h1>Keranjang masih kosong</h1><p>Pilih produk dan ukuran yang kamu perlukan, lalu tambahkan ke keranjang.</p><a class="button cart-empty-cta" href="/katalog">Mulai belanja</a></div>';
     return;
   }
   page.innerHTML = '<div class="cart-layout"><section><div id="page-cart-items"></div><p class="cart-reminder">Periksa ukuran dan jumlah sebelum melanjutkan. Produk di keranjang belum dipesan.</p><button type="button" class="text-button" data-size-guide>Lihat panduan ukuran</button></section><aside class="cart-summary"><h2>Ringkasan belanja</h2><dl><div><dt>Harga retail (' + totals.quantity + ' item)</dt><dd>' + money(totals.retail) + '</dd></div><div class="cart-discount"><dt>Diskon produk</dt><dd>−' + money(totals.discount) + '</dd></div><div><dt>Subtotal</dt><dd>' + money(totals.subtotal) + '</dd></div><div><dt>Pengiriman</dt><dd>Dihitung saat checkout</dd></div><div class="cart-grand"><dt>Total sementara</dt><dd>' + money(totals.subtotal) + '</dd></div></dl><p class="checkout-unavailable">Checkout belum tersedia pada pratinjau ini.</p><a class="button" href="https://wa.me/628981103354" target="_blank" rel="noopener noreferrer">Tanya produk ke toko ↗</a><p class="muted">Keranjang ini tidak membuat pesanan atau mengurangi stok toko.</p></aside></div>';
@@ -427,6 +472,12 @@ window.addEventListener('pageshow', () => { syncNavigation(); syncActiveNav(); }
 document.addEventListener('navigation:updated', syncActiveNav);
 document.addEventListener('storefront:catalog-updated', syncActiveNav);
 initBrandRail(byId('brand-list'));
+initCategoryRail();
+initCategoryDirectory();
 initHomeInteractions();
 initAccountForms();
 initMotion();
+const editorialTitle = { about: 'Tentang Kami — Planet Shoes', events: 'Event — Planet Shoes', event: 'Sunday 5K Run — Planet Shoes' }[document.body.dataset.page];
+if (editorialTitle) document.title = editorialTitle;
+initBrands({ image, brands });
+initLanguage();

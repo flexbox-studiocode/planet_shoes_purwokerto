@@ -27,7 +27,9 @@ $env:Path = "D:\planet_shoes\.runtime\php84;" + $env:Path
 php artisan serve --host=127.0.0.1 --port=8001
 ```
 
-Port 8000 terpantau masih melayani repository lama dengan PHP 8.2. Server dari proses agent tidak dapat diakses browser karena koneksi loopback timeout; jalankan perintah di atas dari terminal Windows biasa. Tidak ada firewall atau pengaturan keamanan yang diubah.
+Satu-satunya folder proyek aktif adalah `D:\planet_shoes\planet_shoes_purwokerto`. Jalankan seluruh perintah Git, Composer, npm, dan Artisan dari folder ini. Source lama sudah diperiksa saat konsolidasi; arsip cadangan lokal disimpan terpisah dan tidak digunakan untuk menjalankan website.
+
+Untuk pengembangan Vite, buka terminal kedua di folder yang sama lalu jalankan `npm run dev`. Biarkan terminal Laravel dan Vite tetap berjalan. Buka `http://127.0.0.1:8001`, bukan port Vite 5173.
 
 ## Menjalankan Laravel lokal
 
@@ -39,10 +41,10 @@ Copy-Item .env.example .env
 php artisan key:generate
 npm install
 npm run build
-php artisan serve
+php artisan serve --host=127.0.0.1 --port=8001
 ```
 
-Buka http://127.0.0.1:8000. Beranda pratinjau menggunakan data contoh dan session/cache berbasis file, sehingga belum memerlukan database. Konfigurasi database ditargetkan ke MySQL; isi kredensial lokal sebelum pengembangan backend. Jangan menyalin environment produksi ke repository.
+Buka http://127.0.0.1:8001. Katalog menunggu data server; session/cache lokal menggunakan file. Konfigurasi database ditargetkan ke MySQL; isi kredensial lokal sebelum pengembangan backend. Jangan menyalin environment produksi ke repository.
 
 ## Status katalog terbaru
 

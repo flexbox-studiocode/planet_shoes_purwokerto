@@ -19,7 +19,7 @@
 [data-page="home"] .prices{font-size:14px;line-height:17px;gap:0;margin-top:auto;margin-bottom:16px}
 [data-page="home"] .prices strong{line-height:20px}
 [data-page="home"] .product-actions{gap:6px;grid-template-columns:1.32fr 1fr}
-[data-page="home"] .product-actions .button{font-size:11px;font-weight:400;min-height:29px;padding:3px 4px;white-space:nowrap}
+[data-page="home"] .product-actions .button{font-size:clamp(10px,.94vw,12px);font-weight:400;min-height:29px;padding:3px 4px;white-space:nowrap}
 [data-page="home"] .categories{padding-top:126px;padding-bottom:223px}
 [data-page="home"] .categories h2{font-size:36px;line-height:43px;font-weight:700}
 [data-page="home"] .categories .section-title p{font-size:20px;line-height:30px;margin-top:2px}
@@ -156,8 +156,6 @@ body:not([data-page="home"]) .footer-grid{padding-bottom:64px}
  [data-page="home"] .footer-grid a:not(.logo),[data-page="home"] .footer-grid button{font-size:12px;margin-bottom:9px;line-height:18px}
  [data-page="home"] .copyright{font-size:10px;gap:12px;padding-top:20px;padding-bottom:24px}
  [data-page="home"] .footer-wordmark{display:none}
- .mobile-bottom{min-height:68px;padding-top:10px;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
- .mobile-bottom a{font-size:9px;gap:4px}
  .detail-gallery::before,.detail-gallery::after{height:20px}
  .detail-description>.detail-tabs{gap:18px}
  .detail-tabs button{font-size:12px}
@@ -185,4 +183,48 @@ body:not([data-page="home"]) .footer-grid{padding-bottom:64px}
  @keyframes backdrop-enter{from{opacity:0}to{opacity:1}}
  @keyframes nav-enter{from{opacity:.3;transform:translateY(-5px)}to{opacity:1;transform:none}}
  @keyframes toast-enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+}
+
+/* Homepage profile, matched to the supplied screenshot and Figma image 41 (644:112). */
+[data-page="home"] .about{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:48px;align-items:start;padding:0 0 100px}
+[data-page="home"] .about .about-copy{padding-top:0}
+[data-page="home"] .about-copy>.eyebrow{font-size:clamp(13px,1.4vw,18px);font-weight:600;color:#646464}
+[data-page="home"] .about h2{font-size:clamp(24px,2.7vw,36px);font-weight:700;line-height:1.25;margin-top:12px;letter-spacing:-.035em}
+[data-page="home"] .about h2 mark{background:var(--yellow);color:var(--ink);padding:0 7px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+[data-page="home"] .about-copy>p:not(.eyebrow){font-size:16px;line-height:28px;margin-top:18px}
+[data-page="home"] .about-copy>a{font-size:14px;margin-top:18px}
+[data-page="home"] .contact-inner{min-height:154px}
+[data-page="home"] .contact h2{font-size:clamp(24px,3.125vw,40px);line-height:1.15;font-weight:700}
+[data-page="home"] .contact p{font-size:clamp(14px,1.5625vw,20px);line-height:1.35;color:#646464;margin-top:10px}
+[data-page="home"] .contact .button{min-width:157px;min-height:48px;font-size:14px;font-weight:700;border-radius:10px}
+.about-motto{position:relative;width:100%;max-width:500px;aspect-ratio:2.95;margin-top:28px;font-family:'Bebas Neue',Impact,'Arial Narrow',sans-serif;font-size:clamp(40px,7vw,91px);line-height:1;letter-spacing:-.02em;color:#171717}
+.about-motto-first,.about-motto-last{position:absolute;z-index:1;white-space:nowrap}
+.about-motto-first{left:0;top:0}.about-motto-last{right:0;bottom:-3px}
+.about-motto::before,.about-motto::after{content:'';background:var(--yellow);position:absolute;z-index:0;height:42%;width:38%}
+.about-motto::before{top:4%;right:0}.about-motto::after{bottom:3%;left:0;width:29%}
+.about-motto img{position:absolute;object-fit:contain;z-index:1}
+.about-motto-black{right:0;top:-6%;width:40%;height:58%}.about-motto-white{left:-3%;bottom:-3%;width:29%;height:48%}
+.about-storefront{position:relative;isolation:isolate;min-width:0;margin:16px 12px 12px 0;aspect-ratio:598/379.34}
+.about-storefront>img{width:100%;height:100%;object-fit:cover}
+.about-storefront::before,.about-storefront::after{content:'';position:absolute;z-index:-1;width:19%;height:30%;background:repeating-linear-gradient(45deg,var(--yellow) 0 17px,#fff 18px 21px,var(--yellow) 22px 38px);pointer-events:none}
+.about-storefront::before{top:-18px;left:-18px;clip-path:polygon(0 0,100% 0,100% 10%,10% 10%,10% 100%,0 100%)}
+.about-storefront::after{right:-18px;bottom:-18px;clip-path:polygon(90% 0,100% 0,100% 100%,0 100%,0 90%,90% 90%)}
+@media(max-width:940px){[data-page="home"] .about{gap:30px}.about-motto{font-size:clamp(40px,6.7vw,72px)}}
+@media(max-width:650px){[data-page="home"] .about{grid-template-columns:1fr;gap:30px;padding-bottom:48px}[data-page="home"] .about h2{font-size:25px;line-height:1.3}[data-page="home"] .about-copy>p:not(.eyebrow){font-size:13px;margin-top:14px}.about-motto{max-width:360px;margin-top:24px;font-size:clamp(44px,16vw,66px)}.about-storefront{width:calc(100% - 24px);margin:12px 12px 12px;max-width:540px;justify-self:center}.about-storefront::before{top:-12px;left:-12px}.about-storefront::after{right:-12px;bottom:-12px}}
+
+/* Keep the mobile catalog controls compact and horizontally browsable. */
+@media(max-width:650px){
+ [data-page="home"] .filters{flex-wrap:nowrap;overflow-x:auto;min-height:0;gap:6px;padding-bottom:8px;scrollbar-width:thin;overscroll-behavior-x:contain}
+ [data-page="home"] .filters button{flex:0 0 auto;white-space:nowrap;min-height:40px}
+ [data-page="home"] .catalog-toolbar{margin-bottom:16px}
+ [data-page="home"] .sort{align-self:flex-end;margin-top:2px}
+ [data-page="home"] .about-copy>.eyebrow{font-size:12px;line-height:15px}
+ [data-page="home"] .contact h2{font-size:20px;line-height:27px}
+ [data-page="home"] .contact p{font-size:12px;line-height:18px;color:#171717;margin-top:6px}
+ [data-page="home"] .contact .button{min-width:124px;min-height:42px;border-radius:7px;font-size:12px;font-weight:600}
+ [data-page="home"] .assistant-panel{display:block;min-height:0;padding:10px;background:#f6f6f4;border:1px solid #e8e8e6;border-radius:8px}
+ [data-page="home"] .assistant-panel::before,[data-page="home"] .assistant-panel>div{display:none}
+ [data-page="home"] .assistant-panel form{padding:0;background:transparent}
+ [data-page="home"] .assistant-panel input{min-height:44px;padding:8px;font-size:16px;background:#fff;border:1px solid #ddd}
+ [data-page="home"] .assistant-panel button{width:44px;min-height:44px}
 }

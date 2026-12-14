@@ -1,0 +1,30 @@
+import { categoryGroups, catalogLink } from './taxonomy.js';
+import { initBrandRail } from './navigation.js';
+
+export function initCategoryRail() {
+  const rail = document.getElementById('category-grid');
+  if (!rail) return;
+  initBrandRail(rail);
+  rail.setAttribute('aria-label', 'Pilihan kategori, geser ke samping');
+}
+
+export function initCategoryDirectory() {
+  const target = document.getElementById('category-directory-groups');
+  if (!target) return;
+  target.replaceChildren(...categoryGroups.map(group => {
+    const section = document.createElement('section');
+    section.className = 'category-directory-group';
+    const heading = document.createElement('h3');
+    heading.textContent = group.name;
+    const links = document.createElement('div');
+    links.className = 'menu-category-links';
+    for (const category of group.categories) {
+      const link = document.createElement('a');
+      link.href = catalogLink({ category: category.value });
+      link.textContent = category.label;
+      links.append(link);
+    }
+    section.append(heading, links);
+    return section;
+  }));
+}

@@ -50,7 +50,7 @@ function initTaxonomyMenus() {
     hint.hidden = !!name;
     all.hidden = !name;
     if (name) {
-      all.href = catalogLink({ brand: name });
+      all.href = '/brand?brand=' + encodeURIComponent(name);
       all.firstChild.textContent = 'Lihat semua ' + name + ' ';
       detail.replaceChildren(...categoryGroups.map(group => categoryGroup(group, name)));
       document.dispatchEvent(new CustomEvent('navigation:updated'));
@@ -182,6 +182,8 @@ export function initBrandRail(rail) {
   let dragged = false;
   rail.addEventListener('pointerdown', event => {
     if (event.pointerType !== 'mouse' || event.button !== 0) return;
+    const bounds = rail.getBoundingClientRect();
+    if (event.clientY >= bounds.top + rail.clientHeight) return;
     drag = { id: event.pointerId, x: event.clientX, scroll: rail.scrollLeft };
     dragged = false;
   });

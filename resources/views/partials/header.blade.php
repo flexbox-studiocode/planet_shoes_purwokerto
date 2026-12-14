@@ -5,29 +5,41 @@
     <details class="navigation" open>
       <summary aria-label="Buka menu navigasi"><img data-asset="f825d6ce4984f221.svg" alt=""><span class="sr-only">Menu</span></summary>
       <nav aria-label="Navigasi utama">
-        <a href="/" class="nav-home">Beranda</a>
-        <div class="nav-dropdown category-dropdown"><button type="button" class="nav-trigger" data-nav-toggle="nav-categories" aria-expanded="false" aria-controls="nav-categories">Kategori<span class="nav-chevron" aria-hidden="true"></span></button>
+        <a href="/" class="nav-home"><span class="nav-label">Beranda</span></a>
+        <div class="nav-dropdown category-dropdown has-page-link"><a href="/kategori" class="nav-page-link nav-category-link"><span class="nav-label">Kategori</span></a><button type="button" class="nav-trigger nav-category-toggle" data-nav-toggle="nav-categories" aria-label="Buka daftar kategori" aria-expanded="false" aria-controls="nav-categories"><span class="sr-only">Daftar kategori</span><span class="nav-chevron" aria-hidden="true"></span></button>
           <div id="nav-categories" class="nav-panel category-nav-panel mega-panel" hidden>
-            <div class="category-menu-heading"><h2>Kategori</h2><a href="/katalog">Semua produk <span aria-hidden="true">&#8594;</span></a></div>
+            <div class="category-menu-heading"><h2>Kategori</h2><a href="/kategori">Semua kategori <span aria-hidden="true">&#8594;</span></a></div>
             <div id="category-menu-groups" class="category-menu-groups"></div>
           </div>
         </div>
-        <div class="nav-dropdown brand-dropdown"><button type="button" class="nav-trigger" data-nav-toggle="nav-brands" aria-expanded="false" aria-controls="nav-brands">Brand<span class="nav-chevron" aria-hidden="true"></span></button>
+        <div class="nav-dropdown brand-dropdown has-page-link"><a href="/brand" class="nav-page-link nav-brand-link"><span class="nav-label">Brand</span></a><button type="button" class="nav-trigger" data-nav-toggle="nav-brands" aria-label="Buka daftar brand" aria-expanded="false" aria-controls="nav-brands"><span class="sr-only">Daftar Brand</span><span class="nav-chevron" aria-hidden="true"></span></button>
           <div id="nav-brands" class="nav-panel brand-nav-panel mega-panel" hidden>
-            <div class="mega-heading"><div><span class="mega-eyebrow">PILIH MEREK FAVORITMU</span><h2>Jelajahi brand</h2></div><a class="mega-all" href="/#brand">Lihat brand <span aria-hidden="true">&#8599;</span></a></div>
+            <div class="mega-heading"><div><span class="mega-eyebrow">PILIH MEREK FAVORITMU</span><h2>Jelajahi brand</h2></div><a class="mega-all" href="/brand">Lihat brand <span aria-hidden="true">&#8599;</span></a></div>
             <div class="brand-browser"><div class="brand-browser-sidebar"><label class="brand-menu-search"><span class="sr-only">Cari merek</span><input id="brand-menu-query" type="search" placeholder="Cari merek..." autocomplete="off" data-autofocus></label><p id="brand-menu-count" class="brand-menu-count" role="status">49 merek</p><ul id="brand-menu-list" class="brand-menu-list"></ul><p id="brand-menu-empty" class="brand-menu-empty" hidden>Merek tidak ditemukan.</p></div>
               <section class="brand-browser-detail" aria-labelledby="brand-menu-title"><div class="brand-detail-heading"><span class="mega-eyebrow">PILIH KATEGORI</span><h3 id="brand-menu-title">Mulai dari merekmu.</h3><a id="brand-menu-all" class="brand-menu-all" hidden>Lihat semua produk <span aria-hidden="true">&#8599;</span></a></div><p id="brand-menu-hint" class="brand-menu-hint">Pilih merek, lalu tentukan jenis produk yang ingin kamu lihat.</p><div id="brand-menu-categories" class="brand-menu-categories" hidden></div></section>
             </div>
           </div>
-        </div><a href="/#kegiatan">Kegiatan</a><a href="/#tentang">Tentang Kami</a>
-        <div class="nav-dropdown"><button type="button" class="nav-trigger" data-nav-toggle="nav-branches" aria-expanded="false" aria-controls="nav-branches">Cabang<span class="nav-chevron" aria-hidden="true"></span></button><div id="nav-branches" class="nav-panel" hidden><a href="/cabang#purwokerto">Planet Shoes Purwokerto</a><a href="/cabang#purbalingga">Planet Shoes Purbalingga</a></div></div>
+        </div><a href="/kegiatan"><span class="nav-label">Kegiatan</span></a><a href="/tentang"><span class="nav-label">Tentang Kami</span></a>
+        <div class="nav-dropdown has-page-link"><a href="/cabang" class="nav-page-link"><span class="nav-label">Cabang</span></a><button type="button" class="nav-trigger" data-nav-toggle="nav-branches" aria-label="Buka daftar cabang" aria-expanded="false" aria-controls="nav-branches"><span class="sr-only">Cabang</span><span class="nav-chevron" aria-hidden="true"></span></button><div id="nav-branches" class="nav-panel" hidden><a href="/cabang#purwokerto">Planet Shoes Purwokerto</a><a href="/cabang#purbalingga">Planet Shoes Purbalingga</a></div></div>
+        <a class="mobile-account-link" href="/masuk"><span class="nav-label">Masuk atau daftar akun</span></a>
       </nav>
     </details>
     <div class="header-actions">
-      <span class="locale" aria-label="Bahasa Indonesia"><img data-asset="60195c9fab881f16.svg" alt="">ID</span>
-      <button class="icon-button" id="open-search" type="button" aria-label="Cari produk"><img data-asset="b68fe5b32b495fa6.svg" alt=""></button>
-      <a class="icon-button" id="open-account" href="/masuk" aria-label="Masuk atau daftar akun"><img data-asset="d076221194476095.svg" alt=""></a>
-      <a class="icon-button" id="open-cart" href="/keranjang" aria-label="Buka keranjang"><img data-asset="48bc52156e1e178e.svg" alt=""><span id="cart-count" class="count" aria-hidden="true">0</span></a>
+      <div class="language-picker" translate="no">
+        <button class="locale" id="language-toggle" type="button" aria-label="Ubah bahasa ke Inggris" title="Ubah bahasa ke Inggris"><img data-asset="60195c9fab881f16.svg" alt=""><span id="language-code">ID</span></button>
+        <span class="sr-only" id="language-status" role="status" aria-live="polite" aria-atomic="true"></span>
+      </div>
+      <button class="icon-button" id="open-search" type="button" aria-label="Cari produk" aria-expanded="false" aria-controls="header-search">@include('partials.iconsearch')</button>
+      <a class="icon-button" id="open-account" href="/masuk" aria-label="Masuk atau daftar akun">@include('partials.iconaccount')</a>
+      <a class="icon-button" id="open-cart" href="/keranjang" aria-label="Buka keranjang">@include('partials.iconbag')<span id="cart-count" class="count" aria-hidden="true">0</span></a>
     </div>
+  </div>
+  <div id="header-search" class="header-search" hidden>
+    <form id="search-form" class="header-search-form" role="search" action="/katalog" method="get">
+      <label class="sr-only" for="query">Nama, kategori, atau brand</label>
+      <input id="query" name="q" type="search" placeholder="Cari produk" required>
+      <button type="submit" class="button">Cari</button>
+      <button id="close-search" class="icon-button" type="button" aria-label="Tutup pencarian">&times;</button>
+    </form>
   </div>
 </header>
