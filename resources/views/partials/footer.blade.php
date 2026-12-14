@@ -5,7 +5,7 @@
     <div class="footer-grid">
       <div>
         <a class="logo" href="/" aria-label="Planet Shoes, beranda"><span>planet<span>shoes</span></span><img data-asset="551d40425f15fd56.png" alt="" loading="lazy"></a>
-        <a class="store-map" href="/cabang"><span>Lihat dua cabang kami</span><img data-asset="0eb47fd59dd6e384.png" alt="" loading="lazy"></a>
+        <a class="store-map" href="/cabang"><span class="sr-only">Lihat dua cabang kami</span><img data-asset="0eb47fd59dd6e384.png" alt="" loading="lazy"></a>
         <p>Pilihan sepatu, apparel, dan perlengkapan olahraga dari beragam brand untuk olahraga dan aktivitas sehari-hari.</p>
         <p class="footer-summary">49 brand · 23 kategori</p>
       </div>
