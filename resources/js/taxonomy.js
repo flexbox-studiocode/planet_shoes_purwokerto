@@ -50,11 +50,22 @@ export function categoryContext(value = '') {
     Lifestyle: 'Sepatu hitam untuk pemakaian sehari-hari.',
     Running: 'Sepatu untuk latihan lari dan aktivitas harian.',
     Aksesoris: 'Perlengkapan untuk melengkapi aktivitasmu.',
+    'Sepak Bola': 'Koleksi sepatu sepak bola berbagai brand untuk lapangan rumput alami maupun sintetis.',
+    Futsal: 'Pilihan sepatu futsal dengan kontrol bola dan traksi lapangan indoor yang optimal.',
+    'Mini Soccer': 'Koleksi sepatu mini soccer yang nyaman untuk lapangan rumput sintetis.',
+    Basket: 'Pilihan sepatu basket dengan bantalan dan dukungan pergelangan kaki stabil.',
+    Voli: 'Sepatu voli dengan daya cengkeram tinggi untuk lapangan indoor.',
+    Badminton: 'Sepatu badminton ringan dengan outsole non-marking untuk kelincahan di lapangan.',
+    'Trail Run': 'Sepatu trail running dengan grip tangguh untuk jalur alam dan medan menanjak.',
+    Tennis: 'Sepatu tennis yang stabil untuk pergerakan lateral cepat di lapangan.',
+    Spike: 'Sepatu spike lintasan untuk latihan dan kompetisi atletik.',
+    Padel: 'Sepatu padel dengan respons cepat dan kontrol cengkeram optimal.',
+    Hyrox: 'Sepatu hybrid training untuk kombinasi lari dan latihan fungsional.',
   };
   return {
     title: category?.value || 'Semua produk',
     category: category?.value || '',
-    description: descriptions[category?.value] || 'Temukan sepatu dan perlengkapan untuk aktivitasmu.',
+    description: descriptions[category?.value] || 'Temukan sepatu dan perlengkapan olahraga untuk aktivitasmu di Planet Shoes Purwokerto.',
   };
 }
 
