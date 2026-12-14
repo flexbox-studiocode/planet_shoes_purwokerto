@@ -6,6 +6,10 @@ use Illuminate\Http\Request;
 
 class SeoManager
 {
+    private static ?array $metadataCache = null;
+
+    private static ?string $metadataPathCache = null;
+
     private array $metadata;
 
     private array $config;
@@ -15,8 +19,13 @@ class SeoManager
         if ($metadata !== null) {
             $this->metadata = $metadata;
         } else {
-            $json = file_get_contents(resource_path('seo/metadata.json'));
-            $this->metadata = json_decode($json ?: '{}', true) ?: [];
+            $path = resource_path('seo/metadata.json');
+            if (self::$metadataCache === null || self::$metadataPathCache !== $path) {
+                $json = file_get_contents($path);
+                self::$metadataCache = json_decode($json ?: '{}', true) ?: [];
+                self::$metadataPathCache = $path;
+            }
+            $this->metadata = self::$metadataCache;
         }
 
         $this->config = $config ?? config('seo', []);
@@ -737,7 +746,7 @@ class SeoManager
         }
 
         if ($data['page'] === 'home') {
-            $lines[] = '<link rel="preload" as="image" href="/assets/6f5515a5e2a7de21.webp" media="(min-width: 651px)" fetchpriority="high">';
+            $lines[] = '<link rel="preload" as="image" href="/assets/6f5515a5e2a7de21.webp" imagesrcset="/assets/6f5515a5e2a7de21-1280.webp 1280w, /assets/6f5515a5e2a7de21.webp 1920w" imagesizes="100vw" media="(min-width: 651px)" fetchpriority="high">';
             $lines[] = '<link rel="preload" as="image" href="/assets/3a00c57e38c5087c.webp" media="(max-width: 650px)" fetchpriority="high">';
         }
 

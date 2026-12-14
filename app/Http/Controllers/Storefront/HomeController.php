@@ -4,11 +4,15 @@ namespace App\Http\Controllers\Storefront;
 
 use App\Http\Controllers\Controller;
 use App\Services\SeoManager;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 class HomeController extends Controller
 {
+    private static ?array $assetsCache = null;
+
+    private static ?int $assetsMtime = null;
     public function __invoke(Request $request, SeoManager $seo): Response
     {
         return $this->render('home', $request, $seo);
@@ -74,15 +78,19 @@ class HomeController extends Controller
         return $this->render('register', $request, $seo);
     }
 
+    public function redirectToLogin(): RedirectResponse
+    {
+        return to_route('login', [], 301);
+    }
+
+    public function redirectToRegister(): RedirectResponse
+    {
+        return to_route('register', [], 301);
+    }
+
     private function render(string $view, Request $request, SeoManager $seo, array $extra = []): Response
     {
-        $availableAssets = [];
-
-        foreach (glob(public_path('assets/*')) ?: [] as $path) {
-            if (is_file($path) && preg_match('/\.(?:png|jpe?g|webp|avif|gif|svg)$/i', $path)) {
-                $availableAssets[basename($path)] = asset('assets/'.basename($path));
-            }
-        }
+        $availableAssets = $this->availableAssets();
 
         $seoData = $seo->resolveForRequest($view, $request);
         $response = response()->view($view, array_merge([
@@ -95,5 +103,28 @@ class HomeController extends Controller
         }
 
         return $response;
+    }
+
+    private function availableAssets(): array
+    {
+        $dir = public_path('assets');
+        $mtime = @filemtime($dir) ?: 0;
+
+        if (self::$assetsCache !== null && self::$assetsMtime === $mtime) {
+            return self::$assetsCache;
+        }
+
+        $availableAssets = [];
+        foreach (glob($dir.'/*') ?: [] as $path) {
+            if (is_file($path) && preg_match('/\.(?:png|jpe?g|webp|avif|gif|svg)$/i', $path)) {
+                $name = basename($path);
+                $availableAssets[$name] = asset('assets/'.$name);
+            }
+        }
+
+        self::$assetsMtime = $mtime;
+        self::$assetsCache = $availableAssets;
+
+        return $availableAssets;
     }
 }
