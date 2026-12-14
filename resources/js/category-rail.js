@@ -10,7 +10,7 @@ export function initCategoryRail() {
 
 export function initCategoryDirectory() {
   const target = document.getElementById('category-directory-groups');
-  if (!target) return;
+  if (!target || target.querySelector('.category-directory-group')) return;
   target.replaceChildren(...categoryGroups.map(group => {
     const section = document.createElement('section');
     section.className = 'category-directory-group';

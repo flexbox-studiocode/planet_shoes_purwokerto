@@ -4,7 +4,7 @@
 <main id="main" class="wrap inner-page editorial-page about-page">
   <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Beranda</a><span>/</span><span aria-current="page">Tentang Kami</span></nav>
   <section class="about-profile-hero" aria-labelledby="about-profile-title">
-    <div class="about-profile-media"><span class="logo" aria-hidden="true"><span>planet<span>shoes</span></span><img data-asset="551d40425f15fd56.png" alt=""></span></div>
+    <div class="about-profile-media"><span class="logo" aria-hidden="true"><span>planet<span>shoes</span></span><img data-asset="551d40425f15fd56.png" alt="" decoding="async"></span></div>
     <div class="about-profile-copy">
       <p class="eyebrow">PROFIL TOKO</p>
       <h1 id="about-profile-title">Kenali Planet Shoes.</h1>

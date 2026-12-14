@@ -7,4 +7,10 @@ export default defineConfig({
     laravel({ input: ['resources/css/app.css', 'resources/js/app.js'], refresh: true }),
     tailwindcss(),
   ],
+  build: {
+    target: 'es2022',
+    minify: 'esbuild',
+    cssMinify: true,
+    sourcemap: false,
+  },
 });

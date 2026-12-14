@@ -1,0 +1,154 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { handlePreviewRequest } from '../../scripts/preview.mjs';
+import {
+  BRANCH_STORAGE_KEY,
+  BRANCH_DISMISS_SESSION_KEY,
+  BRANCHES,
+  VALID_BRANCH_IDS,
+  isValidBranchId,
+  readPreferredBranch,
+  savePreferredBranch,
+  isModalDismissedInSession,
+  markModalDismissedInSession,
+  clearModalDismissedInSession,
+  shouldShowFirstVisitModal,
+} from '../../resources/js/branch.js';
+import { translate } from '../../resources/js/language.js';
+
+const root = fileURLToPath(new URL('../../', import.meta.url));
+const routes = ['/', '/katalog', '/kategori', '/brand', '/kegiatan', '/kegiatan/sunday-5k-run', '/tentang', '/cabang', '/keranjang', '/masuk', '/daftar'];
+
+function createMemoryStorage(initial = {}) {
+  const store = new Map(Object.entries(initial));
+  return {
+    getItem(key) { return store.has(key) ? store.get(key) : null; },
+    setItem(key, value) { store.set(key, String(value)); },
+    removeItem(key) { store.delete(key); },
+    clear() { store.clear(); },
+  };
+}
+
+function createBrokenStorage() {
+  return {
+    getItem() { throw new Error('SecurityError'); },
+    setItem() { throw new Error('QuotaExceededError'); },
+    removeItem() { throw new Error('SecurityError'); },
+  };
+}
+
+async function request(url, method = 'GET') {
+  const result = { status: 200, headers: {}, body: '' };
+  await handlePreviewRequest({ url, method }, {
+    setHeader(name, value) { result.headers[name.toLowerCase()] = value; },
+    writeHead(status, headers = {}) {
+      result.status = status;
+      for (const [name, value] of Object.entries(headers)) this.setHeader(name, value);
+    },
+    end(chunk) { result.body = chunk === undefined ? '' : chunk.toString(); },
+  });
+  return result;
+}
+
+test('all public storefront routes share identical canonical footer markup', async () => {
+  let canonicalFooter = null;
+  for (const route of routes) {
+    const res = await request(route);
+    assert.equal(res.status, 200, route);
+    const match = res.body.match(/<footer class="site-footer">[\s\S]*?<\/footer>/);
+    assert.ok(match, `${route} must render <footer class="site-footer">`);
+    if (!canonicalFooter) canonicalFooter = match[0];
+    else assert.equal(match[0], canonicalFooter, `${route} footer markup must match homepage footer`);
+  }
+});
+
+test('Instagram social grid uses direct external links with hover/focus CSS instead of click highlight state', async () => {
+  const homeRes = await request('/');
+  assert.equal(homeRes.status, 200);
+  const tiles = [...homeRes.body.matchAll(/<a class="social-tile" href="https:\/\/www\.instagram\.com\/planetshoespwt\.id\/" target="_blank" rel="noopener noreferrer" aria-label="[^"]+">/g)];
+  assert.equal(tiles.length, 12);
+  assert.doesNotMatch(homeRes.body, /data-social-tile/);
+  assert.doesNotMatch(homeRes.body, /class="social-tile"[^>]*aria-pressed/);
+
+  const [interactionsCss, pagesCss, homeJs] = await Promise.all([
+    readFile(path.join(root, 'resources/css/interactions.css'), 'utf8'),
+    readFile(path.join(root, 'resources/css/pages.css'), 'utf8'),
+    readFile(path.join(root, 'resources/js/home-interactions.js'), 'utf8'),
+  ]);
+  assert.match(interactionsCss, /@media\(hover:hover\) and \(pointer:fine\)\{\s*\.social-grid \.social-tile:hover img\{filter:grayscale\(0\) brightness\(1\)\}\s*\.social-tile:hover::after\{opacity:1\}/);
+  assert.match(interactionsCss, /\.social-grid \.social-tile:focus-visible img\{filter:grayscale\(0\) brightness\(1\)\}/);
+  assert.doesNotMatch(interactionsCss, /\.social-tile\[aria-pressed="true"\]/);
+  assert.doesNotMatch(pagesCss, /\.social-grid img:first-child/);
+  assert.doesNotMatch(homeJs, /data-social-tile/);
+});
+
+test('branch persistence validates Purwokerto/Purbalingga, handles invalid/cleared/unavailable storage, and tracks session dismissal', () => {
+  assert.deepEqual(VALID_BRANCH_IDS, ['purwokerto', 'purbalingga']);
+  assert.equal(BRANCH_STORAGE_KEY, 'planet_shoes_preferred_branch');
+  assert.equal(isValidBranchId('purwokerto'), true);
+  assert.equal(isValidBranchId('purbalingga'), true);
+  assert.equal(isValidBranchId('jakarta'), false);
+
+  const local = createMemoryStorage();
+  const session = createMemoryStorage();
+  assert.equal(shouldShowFirstVisitModal({ local, session }), true);
+
+  assert.equal(markModalDismissedInSession(session), true);
+  assert.equal(isModalDismissedInSession(session), true);
+  assert.equal(shouldShowFirstVisitModal({ local, session }), false);
+  assert.equal(readPreferredBranch(local), null);
+
+  assert.deepEqual(savePreferredBranch('invalid_city', local), { ok: false, persisted: false, branch: null });
+  assert.deepEqual(savePreferredBranch('purwokerto', local), { ok: true, persisted: true, branch: 'purwokerto' });
+  assert.equal(local.getItem(BRANCH_STORAGE_KEY), 'purwokerto');
+  assert.equal(shouldShowFirstVisitModal({ local, session }), false);
+
+  assert.equal(clearModalDismissedInSession(session), true);
+  assert.equal(savePreferredBranch('purbalingga', local).branch, 'purbalingga');
+  assert.equal(readPreferredBranch(local), 'purbalingga');
+  assert.equal(shouldShowFirstVisitModal({ local, session }), false);
+
+  local.setItem(BRANCH_STORAGE_KEY, 'outdated-branch');
+  assert.equal(readPreferredBranch(local), null);
+  assert.equal(local.getItem(BRANCH_STORAGE_KEY), null);
+  assert.equal(shouldShowFirstVisitModal({ local, session }), true);
+
+  local.setItem(BRANCH_STORAGE_KEY, BRANCHES.purwokerto.id);
+  local.clear();
+  session.clear();
+  assert.equal(shouldShowFirstVisitModal({ local, session }), true);
+
+  const broken = createBrokenStorage();
+  assert.equal(readPreferredBranch(broken), null);
+  assert.deepEqual(savePreferredBranch('purwokerto', broken), { ok: true, persisted: false, branch: 'purwokerto' });
+  assert.equal(markModalDismissedInSession(broken), false);
+  assert.equal(shouldShowFirstVisitModal({ local: broken, session: broken }), true);
+});
+
+test('branch modal, navbar switcher, preview JS module, and English translations are wired across all routes', async () => {
+  for (const route of routes) {
+    const res = await request(route);
+    assert.equal(res.status, 200, route);
+    assert.match(res.body, /<dialog id="branch-dialog" class="branch-dialog"/, route);
+    assert.match(res.body, /data-branch-select="purwokerto"/, route);
+    assert.match(res.body, /data-branch-select="purbalingga"/, route);
+    assert.match(res.body, /data-branch-link="purwokerto"/, route);
+    assert.match(res.body, /data-branch-link="purbalingga"/, route);
+    assert.match(res.body, /data-branch-open/, route);
+  }
+
+  const branchJs = await request('/resources/js/branch.js');
+  assert.equal(branchJs.status, 200);
+  assert.equal(branchJs.headers['content-type'], 'text/javascript; charset=utf-8');
+
+  assert.equal(translate('Pilih Cabang Planet Shoes', 'en'), 'Choose Your Planet Shoes Store');
+  assert.equal(translate('Lanjutkan tanpa memilih cabang', 'en'), 'Continue without selecting a store');
+  assert.equal(translate('Cabang pilihan: Planet Shoes Purwokerto.', 'en'), 'Preferred store: Planet Shoes Purwokerto.');
+  assert.equal(
+    translate('Buka Instagram Planet Shoes (@planetshoespwt.id) — foto koleksi 3', 'en'),
+    'Open Planet Shoes Instagram (@planetshoespwt.id) — collection photo 3',
+  );
+});

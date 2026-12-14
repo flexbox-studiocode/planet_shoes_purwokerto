@@ -20,7 +20,7 @@
             </div>
           </div>
         </div><a href="/kegiatan"><span class="nav-label">Kegiatan</span></a><a href="/tentang"><span class="nav-label">Tentang Kami</span></a>
-        <div class="nav-dropdown has-page-link"><a href="/cabang" class="nav-page-link"><span class="nav-label">Cabang</span></a><button type="button" class="nav-trigger" data-nav-toggle="nav-branches" aria-label="Buka daftar cabang" aria-expanded="false" aria-controls="nav-branches"><span class="sr-only">Cabang</span><span class="nav-chevron" aria-hidden="true"></span></button><div id="nav-branches" class="nav-panel" hidden><a href="/cabang#purwokerto">Planet Shoes Purwokerto</a><a href="/cabang#purbalingga">Planet Shoes Purbalingga</a></div></div>
+        <div class="nav-dropdown has-page-link"><a href="/cabang" class="nav-page-link"><span class="nav-label">Cabang</span></a><button type="button" class="nav-trigger" data-nav-toggle="nav-branches" aria-label="Buka daftar cabang" aria-expanded="false" aria-controls="nav-branches"><span class="sr-only">Cabang</span><span class="nav-chevron" aria-hidden="true"></span></button><div id="nav-branches" class="nav-panel branch-nav-panel" hidden><a href="/cabang#purwokerto" data-branch-link="purwokerto"><span>Planet Shoes Purwokerto</span><span class="branch-nav-badge" hidden>Aktif</span></a><a href="/cabang#purbalingga" data-branch-link="purbalingga"><span>Planet Shoes Purbalingga</span><span class="branch-nav-badge" hidden>Aktif</span></a><button type="button" class="nav-panel-action" data-branch-open>Ganti cabang pilihan</button></div></div>
         <a class="mobile-account-link" href="/masuk"><span class="nav-label">Masuk atau daftar akun</span></a>
       </nav>
     </details>

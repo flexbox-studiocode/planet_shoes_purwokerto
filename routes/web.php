@@ -16,8 +16,8 @@ Route::get('/keranjang', [HomeController::class, 'cart'])->name('cart');
 Route::get('/cabang', [HomeController::class, 'branches'])->name('branches');
 Route::get('/masuk', [HomeController::class, 'login'])->name('login');
 Route::get('/daftar', [HomeController::class, 'register'])->name('register');
-Route::get('/login', fn () => to_route('login', [], 301));
-Route::get('/register', fn () => to_route('register', [], 301));
+Route::get('/login', [HomeController::class, 'redirectToLogin']);
+Route::get('/register', [HomeController::class, 'redirectToRegister']);
 
 Route::get('/robots.txt', [SeoController::class, 'robots'])->name('seo.robots');
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('seo.sitemap');

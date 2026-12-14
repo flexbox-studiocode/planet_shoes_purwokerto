@@ -135,13 +135,34 @@ export const english = {
   'Bagaimana cara menanyakan stok atau bantuan pesanan?': 'How can I check stock or ask about an order?',
   'Hubungi layanan pelanggan melalui WhatsApp resmi toko dan sertakan nama produk atau rincian pertanyaanmu.': 'Reach our customer service team via official store WhatsApp and include the product name or details.',
   'Keranjang masih kosong': 'Your bag is empty', 'Mulai belanja': 'Start shopping',
+  'Pilih Cabang Planet Shoes': 'Choose Your Planet Shoes Store',
+  'Pilih cabang Planet Shoes yang ingin Anda kunjungi untuk mendapatkan pengalaman yang sesuai.': 'Choose the Planet Shoes branch you would like to visit for a tailored experience.',
+  'Tutup pilihan cabang': 'Close store selection',
+  'Daftar cabang Planet Shoes': 'Planet Shoes store list',
+  'Dipilih': 'Selected',
+  'Pilih cabang ini →': 'Choose this store →',
+  'Pilih cabang ini': 'Choose this store',
+  'Lanjutkan tanpa memilih cabang': 'Continue without selecting a store',
+  'Lihat detail cabang': 'View store details',
+  'Aktif': 'Active',
+  'Ganti cabang pilihan': 'Switch preferred store',
+  'Cabang pilihan': 'Preferred store',
+  'Jadikan cabang pilihan': 'Set as preferred store',
+  'Purwokerto · Jawa Tengah': 'Purwokerto · Central Java',
+  'Purbalingga · Jawa Tengah': 'Purbalingga · Central Java',
 };
 
-const normalized = new Map(Object.entries(english).map(([key, value]) => [key.toLocaleLowerCase('id'), value]));
+let normalized;
+function getNormalized() {
+  if (!normalized) {
+    normalized = new Map(Object.entries(english).map(([key, value]) => [key.toLocaleLowerCase('id'), value]));
+  }
+  return normalized;
+}
 export function translate(text, language = 'id') {
   if (language !== 'en' || typeof text !== 'string') return text;
   const source = text.trim().replace(/\s+/g, ' ');
-  let result = english[source] ?? normalized.get(source.toLocaleLowerCase('id'));
+  let result = english[source] ?? getNormalized().get(source.toLocaleLowerCase('id'));
   if (!result) {
     let match;
     if ((match = source.match(/^(\d+) dari (\d+) merek$/))) result = `${match[1]} of ${match[2]} brands`;
@@ -149,12 +170,14 @@ export function translate(text, language = 'id') {
     else if ((match = source.match(/^(\d+) dari (\d+)(?:: (.+))?$/))) result = `${match[1]} of ${match[2]}${match[3] ? ': ' + translate(match[3], 'en') : ''}`;
     else if ((match = source.match(/^Buka keranjang, (\d+) produk$/))) result = `Open bag, ${match[1]} ${match[1] === '1' ? 'product' : 'products'}`;
     else if ((match = source.match(/^Warnai foto koleksi (\d+)$/))) result = `Reveal colours in collection photo ${match[1]}`;
+    else if ((match = source.match(/^Buka Instagram Planet Shoes \(@planetshoespwt\.id\) — foto koleksi (\d+)$/))) result = `Open Planet Shoes Instagram (@planetshoespwt.id) — collection photo ${match[1]}`;
     else if ((match = source.match(/^Lihat koleksi (.+)$/))) result = `Explore ${match[1]}`;
     else if ((match = source.match(/^Lihat semua (.+)$/))) result = `View all ${match[1]}`;
     else if ((match = source.match(/^Pencarian: (.*)$/))) result = `Search: ${match[1]}`;
     else if ((match = source.match(/^(\d+) produk$/))) result = `${match[1]} ${match[1] === '1' ? 'product' : 'products'}`;
     else if ((match = source.match(/^(\d+) item dalam keranjangmu\.$/))) result = `${match[1]} ${match[1] === '1' ? 'item' : 'items'} in your bag.`;
     else if ((match = source.match(/^(\d+) brand\s*([\u00b7\u2022|—-])\s*(\d+) kategori$/i))) result = `${match[1]} brands ${match[2]} ${match[3]} categories`;
+    else if ((match = source.match(/^Cabang pilihan: (.+)\.$/))) result = `Preferred store: ${match[1]}.`;
     else if ((match = source.match(/^(.+) — Planet Shoes$/))) result = `${translate(match[1], 'en')} — Planet Shoes`;
   }
   if (!result) return text;
@@ -162,15 +185,20 @@ export function translate(text, language = 'id') {
   return text.match(/^\s*/)[0] + result + text.match(/\s*$/)[0];
 }
 
-export function initLanguage() {
+let initialized = false;
+
+export function initLanguage({ switchNow = false } = {}) {
+  if (initialized) return;
   const picker = document.querySelector('.language-picker');
   if (!picker) return;
+  initialized = true;
   const toggle = document.getElementById('language-toggle');
   const status = document.getElementById('language-status');
   const records = new WeakMap();
   const attributes = ['aria-label', 'aria-roledescription', 'placeholder', 'alt', 'title'];
   const excluded = 'script,style,textarea,[translate="no"]';
   let language = 'id';
+  let hasTranslatedDom = false;
   try { if (localStorage.getItem('planet-shoes:language') === 'en') language = 'en'; } catch { /* Switching still works without persistence. */ }
 
   function renderValue(node, key, value, write) {
@@ -197,7 +225,7 @@ export function initLanguage() {
       if (mutation.type === 'childList') mutation.addedNodes.forEach(renderNode);
       else renderNode(mutation.target);
     }
-    observe();
+    if (language === 'en') observe();
   });
   const observe = () => observer.observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: [...attributes, 'content'] });
   function setLanguage(next, persist = true) {
@@ -205,7 +233,10 @@ export function initLanguage() {
     // Process the full current DOM before discarding queued mutations on a switch.
     observer.disconnect();
     language = next;
-    renderNode(document.documentElement);
+    if (language === 'en' || hasTranslatedDom) {
+      renderNode(document.documentElement);
+      if (language === 'en') hasTranslatedDom = true;
+    }
     document.documentElement.lang = next;
     document.getElementById('language-code').textContent = next.toUpperCase();
     picker.lang = next;
@@ -213,17 +244,19 @@ export function initLanguage() {
     toggle.setAttribute('aria-label', action);
     toggle.title = action;
     if (persist) try { localStorage.setItem('planet-shoes:language', next); } catch { /* Optional preference only. */ }
-    observe();
+    if (language === 'en') observe();
     document.dispatchEvent(new CustomEvent('storefront:language-changed', { detail: { language: next } }));
   }
-  toggle.addEventListener('click', () => {
+  const handleToggleClick = () => {
     const position = { left: window.scrollX, top: window.scrollY, behavior: 'instant' };
     setLanguage(language === 'id' ? 'en' : 'id');
     // Translation updates this DOM only. Keep the viewport stable through reflow.
     window.scrollTo(position);
     requestAnimationFrame(() => window.scrollTo(position));
     if (status) status.textContent = language === 'en' ? 'Language changed to English.' : 'Bahasa diubah ke Indonesia.';
-  });
+  };
+  toggle.addEventListener('click', handleToggleClick);
   window.addEventListener('storage', event => { if (event.key === 'planet-shoes:language') setLanguage(event.newValue === 'en' ? 'en' : 'id', false); });
-  setLanguage(language, false);
+  if (switchNow && language === 'id') handleToggleClick();
+  else setLanguage(language, false);
 }
