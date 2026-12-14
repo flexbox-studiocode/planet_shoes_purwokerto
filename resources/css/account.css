@@ -1,5 +1,5 @@
 /* Customer account views: Figma 315:32921 / 315:32997, mobile 557:2450 / 557:5996. */
-.account-layout{display:grid;grid-template-columns:1fr 1fr;max-width:1600px;margin-inline:auto;min-height:808px}
+.account-layout{display:grid;grid-template-columns:1fr 1fr;width:100%;max-width:1600px;margin-inline:auto;min-height:808px}
 .account-art{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;background:#111;color:#fff;padding:61px 45px 62px;min-width:0}
 .account-backdrop{position:absolute;z-index:-2;top:-.87%;left:0;width:133.77%;height:153.64%;max-width:none;object-fit:fill;pointer-events:none}
 .account-art::after{content:'';position:absolute;inset:0;z-index:-1;background:#0009;pointer-events:none}
