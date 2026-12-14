@@ -1,9 +1,9 @@
 <a class="skip" href="#main">Lewati ke isi halaman</a>
 <header class="site-header">
   <div class="wrap header-inner">
-    <a class="logo" href="/" aria-label="Planet Shoes, beranda"><span>planet<span>shoes</span></span><img data-asset="551d40425f15fd56.png" alt=""></a>
+    <a class="logo" href="/" aria-label="Planet Shoes, beranda"><span>planet<span>shoes</span></span><img src="/assets/551d40425f15fd56.webp" data-asset="551d40425f15fd56.png" alt="" width="146" height="50" decoding="async"></a>
     <details class="navigation" open>
-      <summary aria-label="Buka menu navigasi"><img data-asset="f825d6ce4984f221.svg" alt=""><span class="sr-only">Menu</span></summary>
+      <summary aria-label="Buka menu navigasi"><img src="/assets/f825d6ce4984f221.svg" data-asset="f825d6ce4984f221.svg" alt="" width="22" height="22"><span class="sr-only">Menu</span></summary>
       <nav aria-label="Navigasi utama">
         <a href="/" class="nav-home"><span class="nav-label">Beranda</span></a>
         <div class="nav-dropdown category-dropdown has-page-link"><a href="/kategori" class="nav-page-link nav-category-link"><span class="nav-label">Kategori</span></a><button type="button" class="nav-trigger nav-category-toggle" data-nav-toggle="nav-categories" aria-label="Buka daftar kategori" aria-expanded="false" aria-controls="nav-categories"><span class="sr-only">Daftar kategori</span><span class="nav-chevron" aria-hidden="true"></span></button>
@@ -26,7 +26,7 @@
     </details>
     <div class="header-actions">
       <div class="language-picker" translate="no">
-        <button class="locale" id="language-toggle" type="button" aria-label="Ubah bahasa ke Inggris" title="Ubah bahasa ke Inggris"><img data-asset="60195c9fab881f16.svg" alt=""><span id="language-code">ID</span></button>
+        <button class="locale" id="language-toggle" type="button" aria-label="Ubah bahasa ke Inggris" title="Ubah bahasa ke Inggris"><img src="/assets/60195c9fab881f16.svg" data-asset="60195c9fab881f16.svg" alt="" width="19" height="19"><span id="language-code">ID</span></button>
         <span class="sr-only" id="language-status" role="status" aria-live="polite" aria-atomic="true"></span>
       </div>
       <button class="icon-button" id="open-search" type="button" aria-label="Cari produk" aria-expanded="false" aria-controls="header-search">@include('partials.iconsearch')</button>

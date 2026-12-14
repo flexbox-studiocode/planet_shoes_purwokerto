@@ -11,6 +11,14 @@ import { products, rupiah, findProduct, cartKey, sanitizeCart, cartTotals, filte
 
 const byId = id => document.getElementById(id);
 const manifest = JSON.parse(byId('asset-manifest').textContent);
+const preferredAsset = file => {
+  if (!file) return '';
+  if (file.endsWith('.png')) {
+    const webp = file.slice(0, -4) + '.webp';
+    if (manifest[webp]) return manifest[webp];
+  }
+  return manifest[file] || '';
+};
 const money = value => rupiah.format(value);
 const safe = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 const productUrl = id => '/produk/' + encodeURIComponent(id);
@@ -22,7 +30,9 @@ function image(file, alt = '', className = '') {
   img.alt = alt;
   img.className = className;
   img.loading = 'lazy';
-  if (manifest[file]) img.src = manifest[file];
+  img.decoding = 'async';
+  const src = preferredAsset(file);
+  if (src) img.src = src;
   const loaded = () => { if (img.naturalWidth) img.classList.add('is-loaded'); };
   img.addEventListener('load', loaded);
   loaded();
@@ -31,16 +41,20 @@ function image(file, alt = '', className = '') {
 
 function hydrateImages() {
   for (const img of [...document.querySelectorAll('img[data-asset]')]) {
-    if (img.dataset.assetMobile && manifest[img.dataset.assetMobile]) {
-      const picture = document.createElement('picture');
-      const source = document.createElement('source');
-      picture.className = 'hero-art';
-      source.media = '(max-width: 650px)';
-      source.srcset = manifest[img.dataset.assetMobile];
-      img.before(picture);
-      picture.append(source, img);
+    if (img.dataset.assetMobile && !img.parentElement?.matches('picture.hero-art')) {
+      const mobileSrc = preferredAsset(img.dataset.assetMobile);
+      if (mobileSrc) {
+        const picture = document.createElement('picture');
+        const source = document.createElement('source');
+        picture.className = 'hero-art';
+        source.media = '(max-width: 650px)';
+        source.srcset = mobileSrc;
+        img.before(picture);
+        picture.append(source, img);
+      }
     }
-    if (manifest[img.dataset.asset]) img.src = manifest[img.dataset.asset];
+    const src = preferredAsset(img.dataset.asset);
+    if (src && img.getAttribute('src') !== src) img.src = src;
     const loaded = () => { if (img.naturalWidth) img.classList.add('is-loaded'); };
     img.addEventListener('load', loaded);
     loaded();
@@ -326,7 +340,12 @@ if (byId('catalog-grid')) {
     byId('catalog-category-breadcrumb').textContent = context.breadcrumb;
     byId('catalog-category-breadcrumb').hidden = !context.breadcrumb;
     byId('catalog-category-separator').hidden = !context.breadcrumb;
-    document.title = context.title + ' — Planet Shoes';
+    const searchTitle = query ? `Pencarian: ${query} — Katalog Planet Shoes Purwokerto`
+      : category && !brand ? `${category} — Koleksi di Planet Shoes Purwokerto`
+      : `${context.title} — Katalog Planet Shoes Purwokerto`;
+    if (query || brand || category || sort !== 'featured' || minimum > 0 || Number.isFinite(maximum)) {
+      document.title = searchTitle;
+    }
     const size = fields.get('size') || '';
     const minimum = fields.get('minimum') ? Math.max(0, Number(fields.get('minimum'))) : 0;
     const maximum = fields.get('maximum') ? Math.max(0, Number(fields.get('maximum'))) : Infinity;
@@ -477,7 +496,5 @@ initCategoryDirectory();
 initHomeInteractions();
 initAccountForms();
 initMotion();
-const editorialTitle = { about: 'Tentang Kami — Planet Shoes', events: 'Event — Planet Shoes', event: 'Sunday 5K Run — Planet Shoes' }[document.body.dataset.page];
-if (editorialTitle) document.title = editorialTitle;
 initBrands({ image, brands });
 initLanguage();
