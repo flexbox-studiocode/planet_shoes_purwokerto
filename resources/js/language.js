@@ -155,6 +155,7 @@ export function translate(text, language = 'id') {
     else if ((match = source.match(/^(\d+) dari (\d+)(?:: (.+))?$/))) result = `${match[1]} of ${match[2]}${match[3] ? ': ' + translate(match[3], 'en') : ''}`;
     else if ((match = source.match(/^Buka keranjang, (\d+) produk$/))) result = `Open bag, ${match[1]} ${match[1] === '1' ? 'product' : 'products'}`;
     else if ((match = source.match(/^Warnai foto koleksi (\d+)$/))) result = `Reveal colours in collection photo ${match[1]}`;
+    else if ((match = source.match(/^Buka Instagram Planet Shoes \(@planetshoespwt\.id\) — foto koleksi (\d+)$/))) result = `Open Planet Shoes Instagram (@planetshoespwt.id) — collection photo ${match[1]}`;
     else if ((match = source.match(/^Lihat koleksi (.+)$/))) result = `Explore ${match[1]}`;
     else if ((match = source.match(/^Lihat semua (.+)$/))) result = `View all ${match[1]}`;
     else if ((match = source.match(/^Pencarian: (.*)$/))) result = `Search: ${match[1]}`;

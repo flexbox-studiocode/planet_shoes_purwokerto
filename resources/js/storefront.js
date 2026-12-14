@@ -547,7 +547,7 @@ window.addEventListener('pageshow', () => { syncNavigation(); syncActiveNav(); }
 document.addEventListener('navigation:updated', syncActiveNav);
 document.addEventListener('storefront:catalog-updated', syncActiveNav);
 
-if (document.querySelector('[data-hero-carousel], [data-social-tile]')) {
+if (document.querySelector('[data-hero-carousel]')) {
   import('./home-interactions.js').then(({ initHomeInteractions }) => initHomeInteractions());
 }
 if (document.querySelector('[data-account-form]')) {
