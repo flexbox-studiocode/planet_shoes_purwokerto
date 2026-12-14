@@ -554,6 +554,23 @@ if (document.querySelector('[data-account-form]')) {
   import('./account.js').then(({ initAccountForms }) => initAccountForms());
 }
 
+function closeHeaderOverlays() {
+  for (const button of document.querySelectorAll('[data-nav-toggle][aria-expanded="true"]')) {
+    button.setAttribute('aria-expanded', 'false');
+    const panel = byId(button.getAttribute('aria-controls'));
+    if (panel) panel.hidden = true;
+  }
+  if (!searchPanel.hidden) closeSearch();
+  if (narrow.matches && navigation.open) navigation.open = false;
+}
+
+if (byId('branch-dialog')) {
+  import('./branch.js').then(({ initBranchSelection }) => initBranchSelection({
+    toast,
+    closeOverlays: closeHeaderOverlays,
+  }));
+}
+
 initMotion();
 
 let languagePromise;

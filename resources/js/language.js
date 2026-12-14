@@ -135,6 +135,21 @@ export const english = {
   'Bagaimana cara menanyakan stok atau bantuan pesanan?': 'How can I check stock or ask about an order?',
   'Hubungi layanan pelanggan melalui WhatsApp resmi toko dan sertakan nama produk atau rincian pertanyaanmu.': 'Reach our customer service team via official store WhatsApp and include the product name or details.',
   'Keranjang masih kosong': 'Your bag is empty', 'Mulai belanja': 'Start shopping',
+  'Pilih Cabang Planet Shoes': 'Choose Your Planet Shoes Store',
+  'Pilih cabang Planet Shoes yang ingin Anda kunjungi untuk mendapatkan pengalaman yang sesuai.': 'Choose the Planet Shoes branch you would like to visit for a tailored experience.',
+  'Tutup pilihan cabang': 'Close store selection',
+  'Daftar cabang Planet Shoes': 'Planet Shoes store list',
+  'Dipilih': 'Selected',
+  'Pilih cabang ini →': 'Choose this store →',
+  'Pilih cabang ini': 'Choose this store',
+  'Lanjutkan tanpa memilih cabang': 'Continue without selecting a store',
+  'Lihat detail cabang': 'View store details',
+  'Aktif': 'Active',
+  'Ganti cabang pilihan': 'Switch preferred store',
+  'Cabang pilihan': 'Preferred store',
+  'Jadikan cabang pilihan': 'Set as preferred store',
+  'Purwokerto · Jawa Tengah': 'Purwokerto · Central Java',
+  'Purbalingga · Jawa Tengah': 'Purbalingga · Central Java',
 };
 
 let normalized;
@@ -162,6 +177,7 @@ export function translate(text, language = 'id') {
     else if ((match = source.match(/^(\d+) produk$/))) result = `${match[1]} ${match[1] === '1' ? 'product' : 'products'}`;
     else if ((match = source.match(/^(\d+) item dalam keranjangmu\.$/))) result = `${match[1]} ${match[1] === '1' ? 'item' : 'items'} in your bag.`;
     else if ((match = source.match(/^(\d+) brand\s*([\u00b7\u2022|—-])\s*(\d+) kategori$/i))) result = `${match[1]} brands ${match[2]} ${match[3]} categories`;
+    else if ((match = source.match(/^Cabang pilihan: (.+)\.$/))) result = `Preferred store: ${match[1]}.`;
     else if ((match = source.match(/^(.+) — Planet Shoes$/))) result = `${translate(match[1], 'en')} — Planet Shoes`;
   }
   if (!result) return text;
