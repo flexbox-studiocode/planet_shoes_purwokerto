@@ -1,0 +1,49 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { handlePreviewRequest } from '../../scripts/preview.mjs';
+
+const root = fileURLToPath(new URL('../../', import.meta.url));
+const routes = ['/', '/katalog', '/kategori', '/brand', '/kegiatan', '/kegiatan/sunday-5k-run', '/tentang', '/cabang', '/keranjang', '/masuk', '/daftar'];
+
+async function getHtml(url) {
+  let body = '';
+  let status = 200;
+  await handlePreviewRequest({ url, method: 'GET' }, {
+    setHeader() {},
+    writeHead(code) { status = code; },
+    end(chunk) { body = chunk === undefined ? '' : chunk.toString(); },
+  });
+  return { status, body };
+}
+
+test('all storefront routes render the shared footer outside header and after main', async () => {
+  for (const route of routes) {
+    const { status, body } = await getHtml(route);
+    assert.equal(status, 200, route);
+    const headerEnd = body.indexOf('</header>');
+    const mainEnd = body.indexOf('</main>');
+    const footerStart = body.indexOf('<footer class="site-footer">');
+    assert.ok(headerEnd !== -1 && mainEnd > headerEnd, route);
+    assert.ok(footerStart > mainEnd, `${route} footer must follow main`);
+    assert.match(body, /<a class="store-map" href="\/cabang"><span class="sr-only">Lihat dua cabang kami<\/span><img data-asset="0eb47fd59dd6e384\.png"/);
+  }
+});
+
+test('footer CSS enforces sticky bottom layout and edge-anchored accents without calc(50%) drift', async () => {
+  const [storefront, pages, home, editorial] = await Promise.all([
+    readFile(path.join(root, 'resources/css/storefront.css'), 'utf8'),
+    readFile(path.join(root, 'resources/css/pages.css'), 'utf8'),
+    readFile(path.join(root, 'resources/css/home.css'), 'utf8'),
+    readFile(path.join(root, 'resources/css/editorial.css'), 'utf8'),
+  ]);
+  assert.match(storefront, /body\{[^}]*display:flex;flex-direction:column/);
+  assert.match(storefront, /body>main\{[^}]*flex:1 0 auto/);
+  assert.doesNotMatch(pages, /\.footer-accent[^{]*\{[^}]*calc\(50%/);
+  assert.match(pages, /\.footer-accent\{[^}]*right:-503px;top:84px;width:767px;height:539px/);
+  assert.match(pages, /\.footer-accent-left\{left:-578px;right:auto;top:31px/);
+  assert.match(home, /\[data-page="home"\] \.footer-grid \.logo\{width:min\(310px,100%\);aspect-ratio:310\/90/);
+  assert.match(editorial, /body:not\(\[data-page="home"\]\) \.footer-wordmark[^{]*\{display:none\}/);
+});
