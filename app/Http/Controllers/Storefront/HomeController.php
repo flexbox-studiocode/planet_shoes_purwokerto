@@ -3,72 +3,78 @@
 namespace App\Http\Controllers\Storefront;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Contracts\View\View;
+use App\Services\SeoManager;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class HomeController extends Controller
 {
-    public function __invoke(): View
+    public function __invoke(Request $request, SeoManager $seo): Response
     {
-        return $this->render('home');
+        return $this->render('home', $request, $seo);
     }
 
-    public function categories(): View
+    public function categories(Request $request, SeoManager $seo): Response
     {
-        return $this->render('categories');
+        return $this->render('categories', $request, $seo, [
+            'seoCategoryDirectory' => $seo->renderCategoryDirectoryHtml(),
+        ]);
     }
 
-    public function catalog(): View
+    public function catalog(Request $request, SeoManager $seo): Response
     {
-        return $this->render('catalog');
+        return $this->render('catalog', $request, $seo);
     }
 
-    public function brands(): View
+    public function brands(Request $request, SeoManager $seo): Response
     {
-        return $this->render('brands');
+        return $this->render('brands', $request, $seo, [
+            'seoBrandDirectory' => $seo->renderBrandDirectoryHtml(),
+        ]);
     }
 
-    public function about(): View
+    public function about(Request $request, SeoManager $seo): Response
     {
-        return $this->render('about');
+        return $this->render('about', $request, $seo);
     }
 
-    public function events(): View
+    public function events(Request $request, SeoManager $seo): Response
     {
-        return $this->render('events');
+        return $this->render('events', $request, $seo);
     }
 
-    public function event(): View
+    public function event(Request $request, SeoManager $seo): Response
     {
-        return $this->render('event');
+        return $this->render('event', $request, $seo);
     }
 
-    public function product(string $product): View
+    public function product(string $product): Response
     {
         // No product may be exposed until the database catalog is connected.
         abort(404);
     }
 
-    public function cart(): View
+    public function cart(Request $request, SeoManager $seo): Response
     {
-        return $this->render('cart');
+        return $this->render('cart', $request, $seo);
     }
 
-    public function branches(): View
+    public function branches(Request $request, SeoManager $seo): Response
     {
-        return $this->render('branches');
+        return $this->render('branches', $request, $seo);
     }
 
-    public function login(): View
+    public function login(Request $request, SeoManager $seo): Response
     {
-        return $this->render('login');
+        return $this->render('login', $request, $seo);
     }
 
-    public function register(): View
+    public function register(Request $request, SeoManager $seo): Response
     {
-        return $this->render('register');
+        return $this->render('register', $request, $seo);
     }
 
-    private function render(string $view): View
+    private function render(string $view, Request $request, SeoManager $seo, array $extra = []): Response
     {
         $availableAssets = [];
 
@@ -78,6 +84,16 @@ class HomeController extends Controller
             }
         }
 
-        return view($view, ['availableAssets' => (object) $availableAssets]);
+        $seoData = $seo->resolveForRequest($view, $request);
+        $response = response()->view($view, array_merge([
+            'availableAssets' => (object) $availableAssets,
+            'seoHead' => $seoData['headHtml'],
+        ], $extra));
+
+        if (! $seoData['indexable']) {
+            $response->header('X-Robots-Tag', $seoData['robots']);
+        }
+
+        return $response;
     }
 }

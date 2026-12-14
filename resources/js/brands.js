@@ -31,7 +31,9 @@ export function initBrands({ image, brands }) {
   const collection = document.getElementById('brand-feature-link');
   collection.href = catalogLink({ brand: selected });
   collection.textContent = 'Lihat koleksi ' + selected;
-  document.title = selected + ' — Planet Shoes';
+  if (selectedParam && brandNames.includes(selectedParam)) {
+    document.title = selected + ' — Koleksi Brand di Planet Shoes Purwokerto';
+  }
   [...document.getElementById('brand-collection-links').children].forEach((link, index) => {
     link.href = catalogLink({ brand: selected, category: ['', 'Lifestyle', 'Running'][index] });
   });

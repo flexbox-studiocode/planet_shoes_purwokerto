@@ -1,11 +1,11 @@
 <footer class="site-footer">
-  <div class="footer-accent footer-accent-left" aria-hidden="true"><img data-asset="b7915770d5f246e6.png" alt="" loading="lazy"></div>
-  <div class="footer-accent" aria-hidden="true"><img data-asset="b7915770d5f246e6.png" alt="" loading="lazy"></div>
+  <div class="footer-accent footer-accent-left" aria-hidden="true"><img data-asset="b7915770d5f246e6.png" src="/assets/b7915770d5f246e6.webp" alt="" width="864" height="1152" loading="lazy" decoding="async"></div>
+  <div class="footer-accent" aria-hidden="true"><img data-asset="b7915770d5f246e6.png" src="/assets/b7915770d5f246e6.webp" alt="" width="864" height="1152" loading="lazy" decoding="async"></div>
   <div class="wrap">
     <div class="footer-grid">
       <div>
-        <a class="logo" href="/" aria-label="Planet Shoes, beranda"><span>planet<span>shoes</span></span><img data-asset="551d40425f15fd56.png" alt="" loading="lazy"></a>
-        <a class="store-map" href="/cabang"><span class="sr-only">Lihat dua cabang kami</span><img data-asset="0eb47fd59dd6e384.png" alt="" loading="lazy"></a>
+        <a class="logo" href="/" aria-label="Planet Shoes, beranda"><span>planet<span>shoes</span></span><img data-asset="551d40425f15fd56.png" src="/assets/551d40425f15fd56.webp" alt="" width="310" height="90" loading="lazy" decoding="async"></a>
+        <a class="store-map" href="/cabang"><span class="sr-only">Lihat dua cabang kami</span><img data-asset="0eb47fd59dd6e384.png" src="/assets/0eb47fd59dd6e384.webp" alt="" width="687" height="425" loading="lazy" decoding="async"></a>
         <p>Pilihan sepatu, apparel, dan perlengkapan olahraga dari beragam brand untuk olahraga dan aktivitas sehari-hari.</p>
         <p class="footer-summary">49 brand · 23 kategori</p>
       </div>

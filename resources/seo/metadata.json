@@ -1,0 +1,242 @@
+{
+  "site": {
+    "name": "Planet Shoes",
+    "legalName": "Planet Shoes Purwokerto",
+    "locale": "id_ID",
+    "language": "id",
+    "description": "Toko sepatu, apparel, dan perlengkapan olahraga di Purwokerto dan Purbalingga dengan pilihan 49 brand dan 23 kategori.",
+    "telephone": "+62-898-1103-354",
+    "whatsappUrl": "https://wa.me/628981103354",
+    "sameAs": [
+      "https://www.instagram.com/planetshoespwt.id/",
+      "https://www.instagram.com/planetshoespurbalingga/"
+    ],
+    "logoPath": "/assets/551d40425f15fd56.png",
+    "ogImagePath": "/assets/og-planet-shoes.jpg",
+    "ogImageWidth": 1200,
+    "ogImageHeight": 630,
+    "ogImageAlt": "Planet Shoes Purwokerto dan Purbalingga — Toko Sepatu & Perlengkapan Olahraga"
+  },
+  "branches": [
+    {
+      "id": "purwokerto",
+      "name": "Planet Shoes Purwokerto",
+      "locality": "Purwokerto",
+      "subRegion": "Banyumas",
+      "region": "Jawa Tengah",
+      "country": "ID",
+      "telephone": "+62-898-1103-354",
+      "whatsappUrl": "https://wa.me/628981103354",
+      "instagram": "https://www.instagram.com/planetshoespwt.id/",
+      "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Planet+Shoes+Purwokerto",
+      "areaServed": ["Purwokerto", "Kabupaten Banyumas", "Jawa Tengah"]
+    },
+    {
+      "id": "purbalingga",
+      "name": "Planet Shoes Purbalingga",
+      "locality": "Purbalingga",
+      "subRegion": "Purbalingga",
+      "region": "Jawa Tengah",
+      "country": "ID",
+      "instagram": "https://www.instagram.com/planetshoespurbalingga/",
+      "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Planet+Shoes+Purbalingga",
+      "areaServed": ["Purbalingga", "Banyumas Raya", "Jawa Tengah"]
+    }
+  ],
+  "pages": {
+    "home": {
+      "path": "/",
+      "title": "Planet Shoes Purwokerto — Toko Sepatu & Perlengkapan Olahraga",
+      "description": "Planet Shoes Purwokerto & Purbalingga menyediakan sepatu olahraga, running, bola, futsal, sneakers, dan apparel dari 49 brand dalam 23 kategori pilihan.",
+      "robots": "index, follow, max-image-preview:large",
+      "ogType": "website",
+      "indexable": true,
+      "sitemap": true,
+      "changefreq": "weekly",
+      "priority": "1.0"
+    },
+    "categories": {
+      "path": "/kategori",
+      "title": "Kategori Sepatu & Perlengkapan Olahraga — Planet Shoes Purwokerto",
+      "description": "Jelajahi 23 kategori sepatu olahraga, apparel, dan perlengkapan di Planet Shoes Purwokerto: sepatu bola, futsal, running, basket, voli, lifestyle, hingga aksesoris.",
+      "robots": "index, follow, max-image-preview:large",
+      "ogType": "website",
+      "indexable": true,
+      "sitemap": true,
+      "changefreq": "weekly",
+      "priority": "0.9"
+    },
+    "brands": {
+      "path": "/brand",
+      "title": "Daftar 49 Brand Sepatu & Olahraga — Planet Shoes Purwokerto",
+      "description": "Temukan 49 brand sepatu dan perlengkapan olahraga di Planet Shoes Purwokerto & Purbalingga, mulai dari Specs, Ortuseight, Mills, Nike, Adidas, Puma, hingga Mizuno.",
+      "robots": "index, follow, max-image-preview:large",
+      "ogType": "website",
+      "indexable": true,
+      "sitemap": true,
+      "changefreq": "weekly",
+      "priority": "0.9"
+    },
+    "catalog": {
+      "path": "/katalog",
+      "title": "Katalog Sepatu & Perlengkapan Olahraga — Planet Shoes Purwokerto",
+      "description": "Telusuri katalog sepatu bola, futsal, running, lifestyle, apparel, dan perlengkapan olahraga dari berbagai brand di Planet Shoes Purwokerto & Purbalingga.",
+      "robots": "index, follow, max-image-preview:large",
+      "ogType": "website",
+      "indexable": true,
+      "sitemap": true,
+      "changefreq": "daily",
+      "priority": "0.9"
+    },
+    "branches": {
+      "path": "/cabang",
+      "title": "Cabang Planet Shoes Purwokerto & Purbalingga — Lokasi & Kontak",
+      "description": "Temukan informasi dua cabang Planet Shoes di Purwokerto (Banyumas) dan Purbalingga, lengkap dengan tautan Google Maps, WhatsApp resmi, dan Instagram toko.",
+      "robots": "index, follow, max-image-preview:large",
+      "ogType": "website",
+      "indexable": true,
+      "sitemap": true,
+      "changefreq": "monthly",
+      "priority": "0.9"
+    },
+    "about": {
+      "path": "/tentang",
+      "title": "Tentang Planet Shoes Purwokerto — Profil Toko, Layanan & FAQ",
+      "description": "Kenali Planet Shoes, toko sepatu dan perlengkapan olahraga di Purwokerto dan Purbalingga. Lihat layanan bantuan ukuran, info cabang, dan pertanyaan umum.",
+      "robots": "index, follow, max-image-preview:large",
+      "ogType": "website",
+      "indexable": true,
+      "sitemap": true,
+      "changefreq": "monthly",
+      "priority": "0.8"
+    },
+    "events": {
+      "path": "/kegiatan",
+      "title": "Event & Komunitas Lari Purwokerto — Planet Shoes",
+      "description": "Ikuti kegiatan komunitas dan event olahraga Planet Shoes di Purwokerto, termasuk Sunday 5K Run dan sesi fitting sepatu. Jadwal resmi diumumkan di sini.",
+      "robots": "index, follow, max-image-preview:large",
+      "ogType": "website",
+      "indexable": true,
+      "sitemap": true,
+      "changefreq": "weekly",
+      "priority": "0.7"
+    },
+    "event": {
+      "path": "/kegiatan/sunday-5k-run",
+      "title": "Sunday 5K Run — Komunitas Lari Planet Shoes Purwokerto",
+      "description": "Informasi kegiatan komunitas Sunday 5K Run 5 km bersama Planet Shoes Purwokerto untuk pelari pemula maupun rutin. Jadwal dan lokasi segera diumumkan.",
+      "robots": "index, follow, max-image-preview:large",
+      "ogType": "website",
+      "indexable": true,
+      "sitemap": true,
+      "changefreq": "weekly",
+      "priority": "0.6"
+    },
+    "product": {
+      "path": "/produk",
+      "title": "Detail Produk — Planet Shoes Purwokerto",
+      "description": "Lihat informasi detail produk, pilihan ukuran, dan bantuan konsultasi ukuran Planet Shoes Purwokerto.",
+      "robots": "index, follow, max-image-preview:large",
+      "ogType": "product",
+      "indexable": false,
+      "sitemap": false,
+      "changefreq": "daily",
+      "priority": "0.8"
+    },
+    "cart": {
+      "path": "/keranjang",
+      "title": "Keranjang Belanja — Planet Shoes",
+      "description": "Periksa pilihan produk dan ukuran pada keranjang belanja Planet Shoes sebelum melanjutkan pemesanan.",
+      "robots": "noindex, follow",
+      "ogType": "website",
+      "indexable": false,
+      "sitemap": false,
+      "changefreq": "never",
+      "priority": "0.1"
+    },
+    "login": {
+      "path": "/masuk",
+      "title": "Masuk Akun — Planet Shoes",
+      "description": "Halaman masuk akun pelanggan Planet Shoes Purwokerto.",
+      "robots": "noindex, nofollow",
+      "ogType": "website",
+      "indexable": false,
+      "sitemap": false,
+      "changefreq": "never",
+      "priority": "0.1"
+    },
+    "register": {
+      "path": "/daftar",
+      "title": "Buat Akun — Planet Shoes",
+      "description": "Halaman pendaftaran akun pelanggan Planet Shoes Purwokerto.",
+      "robots": "noindex, nofollow",
+      "ogType": "website",
+      "indexable": false,
+      "sitemap": false,
+      "changefreq": "never",
+      "priority": "0.1"
+    }
+  },
+  "categoryGroups": [
+    {
+      "name": "Sepatu",
+      "categories": [
+        { "label": "Sepatu Voli", "value": "Voli", "title": "Sepatu Voli Purwokerto — Koleksi Voli | Planet Shoes", "description": "Temukan koleksi sepatu voli dengan grip dan bantalan stabil untuk lapangan indoor di Planet Shoes Purwokerto & Purbalingga." },
+        { "label": "Sepatu Trail Run", "value": "Trail Run", "title": "Sepatu Trail Run Purwokerto — Koleksi Trail | Planet Shoes", "description": "Jelajahi sepatu trail running dengan traksi tangguh untuk jalur alam dan medan menanjak di Planet Shoes Purwokerto & Purbalingga." },
+        { "label": "Sepatu Tennis", "value": "Tennis", "title": "Sepatu Tennis Purwokerto — Koleksi Tenis | Planet Shoes", "description": "Lihat pilihan sepatu tennis untuk pergerakan lateral cepat di lapangan keras maupun tanah liat di Planet Shoes Purwokerto." },
+        { "label": "Sepatu Spike", "value": "Spike", "title": "Sepatu Spike Atletik Purwokerto — Planet Shoes", "description": "Temukan sepatu spike lintasan untuk latihan dan lomba atletik di katalog Planet Shoes Purwokerto & Purbalingga." },
+        { "label": "Sepatu Running", "value": "Running", "title": "Sepatu Running Purwokerto — Koleksi Lari | Planet Shoes", "description": "Belanja sepatu running untuk latihan harian hingga lomba lari di Planet Shoes Purwokerto & Purbalingga dari berbagai brand olahraga." },
+        { "label": "Sepatu Padel", "value": "Padel", "title": "Sepatu Padel Purwokerto — Koleksi Padel | Planet Shoes", "description": "Jelajahi sepatu padel dengan outsole responsif dan penyangga kaki stabil di Planet Shoes Purwokerto & Purbalingga." },
+        { "label": "Sepatu Minisoccer", "value": "Mini Soccer", "title": "Sepatu Mini Soccer Purwokerto — Planet Shoes", "description": "Temukan sepatu mini soccer khusus rumput sintetis dengan kenyamanan optimal di katalog Planet Shoes Purwokerto & Purbalingga." },
+        { "label": "Sepatu Hyrox", "value": "Hyrox", "title": "Sepatu Hyrox & Training Purwokerto — Planet Shoes", "description": "Pilihan sepatu hybrid training dan Hyrox untuk latihan fungsional dan lari di Planet Shoes Purwokerto & Purbalingga." },
+        { "label": "Sepatu Lifestyle", "value": "Lifestyle", "title": "Sepatu Lifestyle & Sneakers Purwokerto — Planet Shoes", "description": "Temukan koleksi sneakers dan sepatu lifestyle untuk aktivitas harian di Planet Shoes Purwokerto & Purbalingga." },
+        { "label": "Sepatu Futsal", "value": "Futsal", "title": "Sepatu Futsal Purwokerto — Koleksi Futsal | Planet Shoes", "description": "Jelajahi koleksi sepatu futsal berbagai brand favorit untuk kontrol bola dan kelincahan di lapangan di Planet Shoes Purwokerto." },
+        { "label": "Sepatu Bola", "value": "Sepak Bola", "title": "Sepatu Bola Purwokerto — Koleksi Sepak Bola | Planet Shoes", "description": "Temukan koleksi sepatu sepak bola dari berbagai brand ternama di Planet Shoes Purwokerto & Purbalingga." },
+        { "label": "Sepatu Basket", "value": "Basket", "title": "Sepatu Basket Purwokerto — Koleksi Basket | Planet Shoes", "description": "Lihat pilihan sepatu basket dengan traksi dan dukungan pergelangan kaki optimal di Planet Shoes Purwokerto & Purbalingga." },
+        { "label": "Sepatu Badminton", "value": "Badminton", "title": "Sepatu Badminton Purwokerto — Koleksi Bulu Tangkis | Planet Shoes", "description": "Temukan sepatu badminton ringan dengan grip non-marking untuk lapangan indoor di Planet Shoes Purwokerto & Purbalingga." }
+      ]
+    },
+    {
+      "name": "Apparel",
+      "categories": [
+        { "label": "T-shirt", "value": "T-Shirt", "title": "T-Shirt Olahraga & Kasual — Planet Shoes Purwokerto", "description": "Pilihan t-shirt olahraga dan kasual yang nyaman untuk latihan dan pemakaian harian di Planet Shoes Purwokerto & Purbalingga." },
+        { "label": "Jersey", "value": "Jersey", "title": "Jersey Olahraga Purwokerto — Planet Shoes", "description": "Temukan koleksi jersey bola, futsal, running, dan olahraga lainnya di katalog Planet Shoes Purwokerto & Purbalingga." },
+        { "label": "Jaket", "value": "Jaket", "title": "Jaket Olahraga & Windbreaker — Planet Shoes Purwokerto", "description": "Jelajahi jaket olahraga dan luaran ringan untuk aktivitas outdoor dan pemanasan di Planet Shoes Purwokerto." },
+        { "label": "Celana", "value": "Celana", "title": "Celana Olahraga & Training — Planet Shoes Purwokerto", "description": "Temukan celana lari, futsal, dan training berbahan ringan dan nyaman di Planet Shoes Purwokerto & Purbalingga." },
+        { "label": "Kaos Kaki", "value": "Kaos Kaki", "title": "Kaos Kaki Olahraga & Bola — Planet Shoes Purwokerto", "description": "Pilihan kaos kaki anti-slip, bola, futsal, dan running untuk kenyamanan ekstra di Planet Shoes Purwokerto." }
+      ]
+    },
+    {
+      "name": "Perlengkapan",
+      "categories": [
+        { "label": "Tas", "value": "Tas", "title": "Tas Sepatu & Ransel Olahraga — Planet Shoes Purwokerto", "description": "Temukan tas sepatu, duffel, dan ransel olahraga untuk menyimpan perlengkapan latihan di Planet Shoes Purwokerto." },
+        { "label": "Sarung Tangan", "value": "Sarung Tangan", "title": "Sarung Tangan Kiper & Olahraga — Planet Shoes Purwokerto", "description": "Koleksi sarung tangan kiper dan perlengkapan latihan di katalog Planet Shoes Purwokerto & Purbalingga." },
+        { "label": "Sandal", "value": "Sandal", "title": "Sandal Olahraga & Pemulihan — Planet Shoes Purwokerto", "description": "Pilihan sandal kasual dan recovery slide yang empuk setelah berolahraga di Planet Shoes Purwokerto." },
+        { "label": "Bola", "value": "Bola", "title": "Bola Sepak, Futsal & Basket — Planet Shoes Purwokerto", "description": "Temukan bola sepak, futsal, voli, dan basket untuk latihan maupun pertandingan di Planet Shoes Purwokerto." },
+        { "label": "Aksesoris", "value": "Aksesoris", "title": "Aksesoris Olahraga Purwokerto — Planet Shoes", "description": "Lengkapi kebutuhan latihan dan pertandingan dengan pilihan aksesoris olahraga di Planet Shoes Purwokerto & Purbalingga." }
+      ]
+    }
+  ],
+  "brands": [
+    "ACME", "Adidas", "Air Pro", "Ardiles", "Asics", "ASIS", "Avo", "Ayres",
+    "Desle", "Diego", "Eagle", "FAT", "Fixch", "FOX", "Gavrill", "GG", "Gumi",
+    "Hundred", "Jonas", "KANKY", "Karge", "Li-Ning", "Lycan", "Mikasa", "Mills",
+    "Mizuno", "MOLTEN", "Nike", "Nineten", "Ortuseight", "PGS", "Piero", "Pinto",
+    "PS", "PS Apparel", "Puma", "Recoir", "Reush", "SAIFEINU", "Specs", "Speed",
+    "Tecra", "TKB", "Unerd", "VEGETO", "Volt Alva", "Vpan", "WHITAKER", "Yonex"
+  ],
+  "faqs": [
+    {
+      "question": "Bagaimana cara memilih ukuran?",
+      "answer": "Ukur panjang kaki, lalu bandingkan dengan panduan ukuran pada halaman produk."
+    },
+    {
+      "question": "Di mana lokasi toko Planet Shoes?",
+      "answer": "Planet Shoes tersedia di dua cabang, yaitu Purwokerto dan Purbalingga. Lihat detail kedua cabang di halaman Cabang."
+    },
+    {
+      "question": "Bagaimana cara menanyakan stok atau bantuan pesanan?",
+      "answer": "Hubungi layanan pelanggan melalui WhatsApp resmi toko dan sertakan nama produk atau rincian pertanyaanmu."
+    }
+  ]
+}
