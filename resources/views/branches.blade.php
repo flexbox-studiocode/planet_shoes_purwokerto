@@ -2,7 +2,7 @@
 <html lang="id"><head>@include('partials.head')</head>
 <body data-page="branches">@include('partials.notice')@include('partials.header')
 <main id="main" class="wrap inner-page branches-page">
-  <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Beranda</a><span>/</span><span>Cabang</span></nav>
+  <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Beranda</a><span>/</span><span aria-current="page">Cabang</span></nav>
   <div class="page-heading"><div><p class="eyebrow">DEKAT DENGAN LANGKAHMU</p><h1>Dua cabang. Satu tujuan.</h1><p class="muted">Temukan Planet Shoes di Purwokerto dan Purbalingga.</p></div></div>
   <div class="branch-cards">
     <article class="branch-card" id="purwokerto"><span class="branch-number">01 / BANYUMAS</span><h2>Planet Shoes<br>Purwokerto</h2><p>Hubungi tim toko untuk informasi alamat, jam operasional, dan ketersediaan koleksi.</p><div class="branch-links"><a class="button dark" href="https://wa.me/628981103354" target="_blank" rel="noopener noreferrer">WhatsApp toko ↗</a><a class="text-link" href="https://www.instagram.com/planetshoespwt.id/" target="_blank" rel="noopener noreferrer">Instagram ↗</a></div><a class="map-link" href="https://www.google.com/maps/search/?api=1&amp;query=Planet+Shoes+Purwokerto" target="_blank" rel="noopener noreferrer">Cari cabang di Google Maps ↗</a></article>
