@@ -1,0 +1,108 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile, stat } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import zlib from 'node:zlib';
+import { handlePreviewRequest } from '../../scripts/preview.mjs';
+
+const root = fileURLToPath(new URL('../../', import.meta.url));
+
+async function request(url, method = 'GET', reqHeaders = {}) {
+  const result = { status: 200, headers: {}, body: Buffer.alloc(0) };
+  const response = {
+    setHeader(name, value) { result.headers[name.toLowerCase()] = value; },
+    writeHead(status, headers = {}) {
+      result.status = status;
+      for (const [name, value] of Object.entries(headers)) this.setHeader(name, value);
+    },
+    end(chunk) {
+      if (chunk === undefined) return;
+      result.body = Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk));
+    },
+  };
+  await handlePreviewRequest({ url, method, headers: reqHeaders }, response);
+  return result;
+}
+
+test('preview server applies Brotli/Gzip compression for text assets while never caching HTML routes', async () => {
+  const htmlRes = await request('/', 'GET', { 'accept-encoding': 'gzip, deflate, br' });
+  assert.equal(htmlRes.status, 200);
+  assert.equal(htmlRes.headers['content-encoding'], 'br');
+  assert.equal(htmlRes.headers['vary'], 'Accept-Encoding');
+  assert.equal(htmlRes.headers['cache-control'], 'no-store');
+  const decodedHtml = zlib.brotliDecompressSync(htmlRes.body).toString('utf8');
+  assert.match(decodedHtml, /<title>Planet Shoes/);
+
+  for (const privatePath of ['/keranjang', '/masuk', '/daftar']) {
+    const res = await request(privatePath, 'GET', { 'accept-encoding': 'gzip' });
+    assert.equal(res.status, 200, privatePath);
+    assert.equal(res.headers['cache-control'], 'no-store', privatePath);
+  }
+
+  const cssRes = await request('/preview.css', 'GET', { 'accept-encoding': 'gzip' });
+  assert.equal(cssRes.status, 200);
+  assert.equal(cssRes.headers['content-encoding'], 'gzip');
+  assert.equal(cssRes.headers['cache-control'], 'public, max-age=3600');
+  const cssText = zlib.gunzipSync(cssRes.body).toString('utf8');
+  assert.ok(cssText.length > 1000 && !cssText.includes('/*'));
+
+  const hero1280 = await request('/assets/6f5515a5e2a7de21-1280.webp', 'HEAD');
+  assert.equal(hero1280.status, 200);
+  assert.equal(hero1280.headers['content-type'], 'image/webp');
+  assert.equal(hero1280.headers['cache-control'], 'public, max-age=86400');
+});
+
+test('head template uses non-render-blocking Google Fonts and excludes unused Poppins 900 weight', async () => {
+  const head = await readFile(path.join(root, 'resources/views/partials/head.blade.php'), 'utf8');
+  assert.match(head, /rel="preload"\s+as="style"\s+href="https:\/\/fonts\.googleapis\.com\/css2/);
+  assert.match(head, /onload="this\.onload=null;this\.rel='stylesheet'"/);
+  assert.match(head, /<noscript><link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com\/css2/);
+  assert.doesNotMatch(head, /Poppins:wght@[^"]*900/);
+});
+
+test('JavaScript entrypoint removes unused Alpine runtime and code-splits route/lazy modules', async () => {
+  const appJs = await readFile(path.join(root, 'resources/js/app.js'), 'utf8');
+  assert.doesNotMatch(appJs, /alpinejs|Alpine/);
+
+  const storefrontJs = await readFile(path.join(root, 'resources/js/storefront.js'), 'utf8');
+  for (const mod of ['language.js', 'home-interactions.js', 'brand-logos.js', 'brands.js', 'category-rail.js', 'account.js']) {
+    assert.match(storefrontJs, new RegExp(`import\\(['"]\\./${mod.replace('.', '\\.')}['"]\\)`), mod);
+  }
+  const sortDeclIdx = storefrontJs.indexOf("const sort = byId('catalog-sort').value");
+  const sortUseIdx = storefrontJs.indexOf("sort !== 'featured'");
+  assert.ok(sortDeclIdx !== -1 && sortUseIdx > sortDeclIdx, 'sort must be declared before TDZ reference in renderCatalog');
+
+  const navigationJs = await readFile(path.join(root, 'resources/js/navigation.js'), 'utf8');
+  assert.match(navigationJs, /createCategoryMenuInitializer/);
+  assert.match(navigationJs, /createBrandMenuInitializer/);
+  assert.match(navigationJs, /brandMenu\.addEventListener\('click'/);
+});
+
+test('hero responsive srcset and key WebP payloads meet performance budgets', async () => {
+  const homeBlade = await readFile(path.join(root, 'resources/views/home.blade.php'), 'utf8');
+  assert.match(homeBlade, /6f5515a5e2a7de21-1280\.webp 1280w,\s*\/assets\/6f5515a5e2a7de21\.webp 1920w/);
+
+  const budgets = [
+    ['6f5515a5e2a7de21.webp', 145 * 1024],
+    ['6f5515a5e2a7de21-1280.webp', 95 * 1024],
+    ['3a00c57e38c5087c.webp', 42 * 1024],
+    ['b7915770d5f246e6.webp', 60 * 1024],
+    ['551d40425f15fd56.webp', 15 * 1024],
+    ['0eb47fd59dd6e384.webp', 36 * 1024],
+  ];
+  for (const [file, maxBytes] of budgets) {
+    const info = await stat(path.join(root, 'public/assets', file));
+    assert.ok(info.size > 0 && info.size <= maxBytes, `${file} (${info.size} bytes) must be <= ${maxBytes}`);
+  }
+});
+
+test('Laravel web routes contain no closures and .htaccess enables Brotli and immutable hashed caching', async () => {
+  const webPhp = await readFile(path.join(root, 'routes/web.php'), 'utf8');
+  assert.doesNotMatch(webPhp, /\bfn\s*\(|function\s*\(/);
+
+  const htaccess = await readFile(path.join(root, 'public/.htaccess'), 'utf8');
+  assert.match(htaccess, /mod_brotli\.c/);
+  assert.match(htaccess, /mod_deflate\.c/);
+  assert.match(htaccess, /Cache-Control "public, max-age=31536000, immutable"/);
+});
