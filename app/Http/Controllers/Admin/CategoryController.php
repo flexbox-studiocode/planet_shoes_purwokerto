@@ -1,0 +1,54 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Models\Category;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
+
+class CategoryController extends ResourceController
+{
+    protected function model(): string
+    {
+        return Category::class;
+    }
+
+    protected function title(): string
+    {
+        return 'Kategori';
+    }
+
+    protected function routeName(): string
+    {
+        return 'admin.categories';
+    }
+
+    protected function columns(): array
+    {
+        return ['name' => 'Nama', 'slug' => 'Slug', 'is_active' => 'Aktif', 'sort_order' => 'Urutan'];
+    }
+
+    protected function fields(): array
+    {
+        return [
+            ['name' => 'name', 'label' => 'Nama kategori', 'required' => true],
+            ['name' => 'slug', 'label' => 'Slug (opsional)'],
+            ['name' => 'description', 'label' => 'Deskripsi', 'type' => 'textarea'],
+            ['name' => 'image_path', 'label' => 'Path gambar (opsional)'],
+            ['name' => 'sort_order', 'label' => 'Urutan', 'type' => 'number'],
+            ['name' => 'is_active', 'label' => 'Aktif', 'type' => 'checkbox'],
+        ];
+    }
+
+    protected function rules(Request $request, ?Model $record = null): array
+    {
+        return [
+            'name' => ['required', 'string', 'max:255'],
+            'slug' => ['nullable', 'string', 'max:255', 'unique:categories,slug,'.($record?->id ?? 'NULL')],
+            'description' => ['nullable', 'string', 'max:5000'],
+            'image_path' => ['nullable', 'string', 'max:255'],
+            'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
+            'is_active' => ['nullable', 'boolean'],
+        ];
+    }
+}

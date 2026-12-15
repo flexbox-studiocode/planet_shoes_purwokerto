@@ -274,7 +274,7 @@ class SeoManager
                 ."    <loc>{$loc}</loc>\n"
                 ."    <changefreq>{$item['changefreq']}</changefreq>\n"
                 ."    <priority>{$item['priority']}</priority>\n"
-                ."  </url>";
+                .'  </url>';
         }, $urls);
 
         $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n"

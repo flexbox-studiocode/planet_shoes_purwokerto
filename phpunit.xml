@@ -13,5 +13,6 @@
         <env name="SESSION_DRIVER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="MAIL_MAILER" value="array"/>
+        <env name="DB_DATABASE" value="planet_shoes_testing"/>
     </php>
 </phpunit>

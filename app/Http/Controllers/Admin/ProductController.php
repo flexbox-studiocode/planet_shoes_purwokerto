@@ -1,0 +1,192 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Enums\InventoryMovementType;
+use App\Enums\ProductStatus;
+use App\Http\Controllers\Controller;
+use App\Models\Brand;
+use App\Models\Category;
+use App\Models\Product;
+use App\Models\ProductImage;
+use App\Models\ProductVariant;
+use App\Services\Inventory\InventoryService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\View\View;
+
+class ProductController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $products = Product::query()
+            ->with(['category', 'brand'])
+            ->when($request->filled('q'), function ($query) use ($request) {
+                $term = '%'.$request->string('q')->trim().'%';
+                $query->where(fn ($q) => $q->where('name', 'like', $term)->orWhere('slug', 'like', $term));
+            })
+            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')))
+            ->orderByDesc('id')
+            ->paginate(20)
+            ->withQueryString();
+
+        return view('admin.products.index', ['products' => $products]);
+    }
+
+    public function create(): View
+    {
+        return view('admin.products.form', [
+            'product' => new Product(['status' => ProductStatus::Draft]),
+            'categories' => Category::orderBy('name')->get(),
+            'brands' => Brand::orderBy('name')->get(),
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $this->validated($request);
+        $data['slug'] = $data['slug'] ?: Str::slug($data['name']);
+        $product = Product::create($data);
+
+        return redirect()->route('admin.products.edit', $product)->with('success', 'Produk berhasil dibuat. Tambahkan varian dan stok.');
+    }
+
+    public function show(Product $product): View
+    {
+        return $this->edit($product);
+    }
+
+    public function edit(Product $product): View
+    {
+        $product->load(['variants.inventory', 'images']);
+
+        return view('admin.products.form', [
+            'product' => $product,
+            'categories' => Category::orderBy('name')->get(),
+            'brands' => Brand::orderBy('name')->get(),
+        ]);
+    }
+
+    public function update(Request $request, Product $product): RedirectResponse
+    {
+        $data = $this->validated($request, $product);
+        $data['slug'] = $data['slug'] ?: Str::slug($data['name']);
+        $product->update($data);
+
+        return redirect()->route('admin.products.edit', $product)->with('success', 'Produk berhasil diperbarui.');
+    }
+
+    /**
+     * Products referenced by orders are archived, never deleted.
+     */
+    public function destroy(Product $product): RedirectResponse
+    {
+        $product->update(['status' => ProductStatus::Inactive]);
+
+        return redirect()->route('admin.products.index')->with('success', 'Produk dinonaktifkan (arsip) agar histori transaksi tetap aman.');
+    }
+
+    public function storeVariant(Request $request, Product $product): RedirectResponse
+    {
+        $data = $request->validate([
+            'sku' => ['required', 'string', 'max:100', 'unique:product_variants,sku'],
+            'size' => ['required', 'string', 'max:32'],
+            'color' => ['nullable', 'string', 'max:32'],
+            'price' => ['required', 'numeric', 'min:0', 'max:999999999'],
+            'compare_at_price' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
+            'quantity' => ['required', 'integer', 'min:0', 'max:1000000'],
+            'is_active' => ['nullable', 'boolean'],
+        ]);
+        $quantity = (int) $data['quantity'];
+        unset($data['quantity']);
+        $data['is_active'] = $request->boolean('is_active', true);
+
+        $variant = $product->variants()->create($data);
+        app(InventoryService::class)->adjust(
+            $variant,
+            $quantity,
+            InventoryMovementType::InitialStock,
+            $request->user(),
+            'Stok awal varian'
+        );
+
+        return redirect()->route('admin.products.edit', $product)->with('success', 'Varian '.$variant->sku.' ditambahkan.');
+    }
+
+    public function updateVariant(Request $request, Product $product, ProductVariant $variant): RedirectResponse
+    {
+        abort_unless($variant->product_id === $product->id, 404);
+        $data = $request->validate([
+            'sku' => ['required', 'string', 'max:100', 'unique:product_variants,sku,'.$variant->id],
+            'size' => ['required', 'string', 'max:32'],
+            'color' => ['nullable', 'string', 'max:32'],
+            'price' => ['required', 'numeric', 'min:0', 'max:999999999'],
+            'compare_at_price' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
+            'is_active' => ['nullable', 'boolean'],
+        ]);
+        $data['is_active'] = $request->boolean('is_active', true);
+        $variant->update($data);
+
+        return redirect()->route('admin.products.edit', $product)->with('success', 'Varian diperbarui.');
+    }
+
+    public function destroyVariant(Product $product, ProductVariant $variant): RedirectResponse
+    {
+        abort_unless($variant->product_id === $product->id, 404);
+        $variant->update(['is_active' => false]);
+
+        return redirect()->route('admin.products.edit', $product)->with('success', 'Varian dinonaktifkan.');
+    }
+
+    public function storeImage(Request $request, Product $product): RedirectResponse
+    {
+        $request->validate([
+            'image' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'alt' => ['nullable', 'string', 'max:255'],
+            'is_primary' => ['nullable', 'boolean'],
+        ]);
+
+        $path = $request->file('image')->store('products', 'public');
+        abort_unless($path, 500, 'Gagal menyimpan gambar.');
+        if ($request->boolean('is_primary')) {
+            $product->images()->update(['is_primary' => false]);
+        }
+        $product->images()->create([
+            'path' => $path,
+            'alt' => $request->input('alt') ?: $product->name,
+            'is_primary' => $request->boolean('is_primary'),
+            'sort_order' => (int) $product->images()->max('sort_order') + 1,
+        ]);
+
+        return redirect()->route('admin.products.edit', $product)->with('success', 'Gambar ditambahkan.');
+    }
+
+    public function destroyImage(Product $product, ProductImage $image): RedirectResponse
+    {
+        abort_unless($image->product_id === $product->id, 404);
+        Storage::disk('public')->delete($image->path);
+        $image->delete();
+
+        return redirect()->route('admin.products.edit', $product)->with('success', 'Gambar dihapus.');
+    }
+
+    private function validated(Request $request, ?Product $product = null): array
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'slug' => ['nullable', 'string', 'max:255', 'unique:products,slug,'.($product?->id ?? 'NULL')],
+            'category_id' => ['required', 'exists:categories,id'],
+            'brand_id' => ['nullable', 'exists:brands,id'],
+            'description' => ['nullable', 'string', 'max:20000'],
+            'status' => ['required', 'in:draft,active,inactive'],
+            'is_featured' => ['nullable', 'boolean'],
+            'meta_title' => ['nullable', 'string', 'max:255'],
+            'meta_description' => ['nullable', 'string', 'max:320'],
+        ]);
+        $data['is_featured'] = $request->boolean('is_featured');
+
+        return $data;
+    }
+}

@@ -1,0 +1,67 @@
+<?php
+
+namespace App\Http\Controllers\Storefront;
+
+use App\Enums\PaymentStatus;
+use App\Http\Controllers\Controller;
+use App\Http\Controllers\Storefront\Concerns\RendersStorefrontPage;
+use App\Models\Order;
+use App\Services\Payment\PaymentService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Storage;
+
+class OrderStatusController extends Controller
+{
+    use RendersStorefrontPage;
+
+    public function show(Request $request, Order $order): Response
+    {
+        $order->load(['items', 'payments', 'shipment', 'histories']);
+
+        return $this->renderStorefront('orders.show', 'order', $request, [
+            'order' => $order,
+            'availableMethods' => app(PaymentService::class)->availableMethods(),
+        ]);
+    }
+
+    public function choosePayment(Request $request, Order $order, PaymentService $payments): RedirectResponse
+    {
+        $data = $request->validate(['method' => ['required', 'string', 'max:32']]);
+
+        try {
+            $payments->start($order, $data['method']);
+        } catch (\DomainException|\RuntimeException $exception) {
+            return back()->withErrors(['payment' => $exception->getMessage()]);
+        }
+
+        return redirect()->route('order.status', $order)->with('success', 'Instruksi pembayaran tersedia.');
+    }
+
+    public function uploadProof(Request $request, Order $order): RedirectResponse
+    {
+        $data = $request->validate([
+            'payment_id' => ['required', 'integer', 'exists:payments,id'],
+            'proof' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+        ]);
+
+        $payment = $order->payments()->whereKey($data['payment_id'])->where('provider', 'manual')->where('status', PaymentStatus::Pending)->firstOrFail();
+        $path = $request->file('proof')->store('payment-proofs/'.$order->id, 'local');
+
+        if (! $path) {
+            return back()->withErrors(['proof' => 'Gagal menyimpan bukti transfer.']);
+        }
+
+        if ($payment->proof_path) {
+            Storage::disk('local')->delete($payment->proof_path);
+        }
+
+        $payment->update([
+            'proof_path' => $path,
+            'metadata' => array_merge($payment->metadata ?? [], ['proof_uploaded_at' => now()->toIso8601String()]),
+        ]);
+
+        return back()->with('success', 'Bukti transfer terkirim dan menunggu verifikasi admin.');
+    }
+}

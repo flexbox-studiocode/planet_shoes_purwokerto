@@ -1,0 +1,35 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Promotion extends Model
+{
+    protected $guarded = [];
+
+    protected function casts(): array
+    {
+        return ['value' => 'decimal:2', 'minimum_purchase' => 'decimal:2', 'is_active' => 'boolean', 'starts_at' => 'datetime', 'ends_at' => 'datetime'];
+    }
+
+    public function usages(): HasMany
+    {
+        return $this->hasMany(PromotionUsage::class);
+    }
+
+    public function scopeActive(Builder $query): void
+    {
+        $now = now();
+        $query->where('is_active', true)
+            ->where(fn (Builder $q) => $q->whereNull('starts_at')->orWhere('starts_at', '<=', $now))
+            ->where(fn (Builder $q) => $q->whereNull('ends_at')->orWhere('ends_at', '>=', $now));
+    }
+
+    public function isExhausted(): bool
+    {
+        return $this->usage_limit !== null && $this->used_count >= $this->usage_limit;
+    }
+}

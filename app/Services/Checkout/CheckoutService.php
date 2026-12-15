@@ -1,0 +1,178 @@
+<?php
+
+namespace App\Services\Checkout;
+
+use App\Enums\OrderStatus;
+use App\Enums\PaymentStatus;
+use App\Models\Cart;
+use App\Models\Order;
+use App\Models\Promotion;
+use App\Services\Cart\CartService;
+use App\Services\Promotion\PromotionService;
+use App\Services\Shipping\ShippingService;
+use App\Support\Money;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+use Throwable;
+
+class CheckoutService
+{
+    /**
+     * @param  array{recipient_name: string, recipient_phone: string, address: string, province: string, city: string, district: string, postal_code?: ?string, notes?: ?string, shipping_service: string, promotion_code?: ?string}  $data
+     */
+    public function __construct(
+        private readonly CartService $cartService,
+        private readonly PromotionService $promotionService,
+        private readonly ShippingService $shippingService,
+    ) {}
+
+    /**
+     * Create an order from the guest cart. Every price, discount and shipping cost
+     * is re-read server-side; nothing in the request is trusted for money.
+     */
+    public function placeOrder(array $data): Order
+    {
+        $cart = $this->cartService->current();
+
+        if (! $cart || $cart->items()->count() === 0) {
+            throw new \DomainException('Keranjang masih kosong.');
+        }
+
+        $rate = $this->shippingService->rateByService($cart, $data['shipping_service']);
+
+        if (! $rate) {
+            throw new \DomainException('Layanan pengiriman tidak valid. Hitung ulang ongkir terlebih dahulu.');
+        }
+
+        try {
+            return DB::transaction(fn () => $this->createOrder($cart, $data, $rate));
+        } catch (Throwable $exception) {
+            Log::error('Checkout gagal.', [
+                'message' => $exception->getMessage(),
+                'cart_id' => $cart->id,
+            ]);
+
+            throw $exception;
+        }
+    }
+
+    private function createOrder(Cart $cart, array $data, array $rate): Order
+    {
+        // Lock the cart row so a double submit cannot create two orders from one cart.
+        $cart = Cart::query()->lockForUpdate()->findOrFail($cart->id);
+
+        $totals = $this->cartService->totals($cart);
+
+        if ($totals['lines']->isEmpty()) {
+            throw new \DomainException('Tidak ada produk yang tersedia di keranjang.');
+        }
+
+        $subtotal = $totals['subtotal_cents'];
+        $promotion = null;
+        $discount = 0;
+
+        if (! empty($data['promotion_code'])) {
+            $resolved = $this->promotionService->resolve($data['promotion_code'], $subtotal);
+
+            $promotion = Promotion::query()->lockForUpdate()->find($resolved['promotion']->id);
+
+            if (! $promotion || $promotion->isExhausted()) {
+                throw new \DomainException('Kuota voucher sudah habis.');
+            }
+
+            $discount = $resolved['discount_cents'];
+        }
+
+        $shipping = (int) $rate['cost_cents'];
+        $grand = max(0, $subtotal - $discount + $shipping);
+
+        $order = Order::create([
+            'order_number' => $this->uniqueOrderNumber(),
+            'access_token' => Str::random(48),
+            'recipient_name' => $data['recipient_name'],
+            'recipient_phone' => $data['recipient_phone'],
+            'address' => $data['address'],
+            'province' => $data['province'],
+            'city' => $data['city'],
+            'district' => $data['district'],
+            'postal_code' => $data['postal_code'] ?? null,
+            'notes' => $data['notes'] ?? null,
+            'subtotal' => Money::fromCents($subtotal),
+            'discount_total' => Money::fromCents($discount),
+            'shipping_cost' => Money::fromCents($shipping),
+            'grand_total' => Money::fromCents($grand),
+            'order_status' => OrderStatus::PendingPayment,
+            'payment_status' => PaymentStatus::Pending,
+            'promotion_id' => $promotion?->id,
+            'promotion_code' => $promotion?->code,
+            'shipping_provider' => $rate['provider'],
+            'shipping_service' => $rate['label'].($rate['is_mock'] ? ' [MOCK]' : ''),
+            'shipping_rate_snapshot' => $rate,
+            'placed_at' => now(),
+        ]);
+
+        foreach ($totals['lines'] as $line) {
+            $order->items()->create([
+                'product_variant_id' => $line['variant']->id,
+                'product_name' => $line['product_name'],
+                'sku' => $line['sku'],
+                'variant_size' => $line['size'],
+                'variant_color' => $line['color'],
+                'unit_price' => Money::fromCents($line['unit_price_cents']),
+                'quantity' => $line['item']->quantity,
+                'line_total' => Money::fromCents($line['line_total_cents']),
+            ]);
+        }
+
+        if ($promotion) {
+            $order->usages()->create([
+                'promotion_id' => $promotion->id,
+                'amount' => Money::fromCents($discount),
+            ]);
+            $promotion->increment('used_count');
+        }
+
+        $order->histories()->create([
+            'from_status' => null,
+            'to_status' => OrderStatus::PendingPayment->value,
+            'note' => 'Pesanan dibuat.',
+            'changed_by' => null,
+        ]);
+
+        $cart->items()->delete();
+
+        return $order->load('items');
+    }
+
+    public function validateCartStillAvailable(): void
+    {
+        $cart = $this->cartService->current();
+
+        if (! $cart || $cart->items()->count() === 0) {
+            throw new \DomainException('Keranjang masih kosong.');
+        }
+
+        foreach ($cart->items()->with(['variant.product', 'variant.inventory'])->get() as $item) {
+            if (! $this->cartService->isPurchasable($item->variant)) {
+                throw new \DomainException('Produk '.$item->variant?->product?->name.' sedang tidak tersedia.');
+            }
+
+            if ($item->quantity > $this->cartService->available($item->variant)) {
+                throw new \DomainException('Stok '.$item->variant?->sku.' tidak mencukupi.');
+            }
+        }
+    }
+
+    private function uniqueOrderNumber(): string
+    {
+        for ($i = 0; $i < 5; $i++) {
+            $number = 'PS-'.now()->format('Ymd').'-'.strtoupper(Str::random(6));
+            if (! Order::query()->where('order_number', $number)->exists()) {
+                return $number;
+            }
+        }
+
+        throw new \RuntimeException('Gagal membuat nomor order unik.');
+    }
+}

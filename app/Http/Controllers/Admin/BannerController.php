@@ -1,0 +1,74 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Banner;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\View\View;
+
+class BannerController extends Controller
+{
+    public function index(): View
+    {
+        return view('admin.banners.index', ['banners' => Banner::orderBy('sort_order')->latest()->paginate(20)]);
+    }
+
+    public function create(): View
+    {
+        return view('admin.banners.form', ['banner' => new Banner(['is_active' => true])]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $this->validated($request);
+        $data['image_path'] = $request->file('image')->store('banners', 'public');
+        Banner::create($data);
+
+        return redirect()->route('admin.banners.index')->with('success', 'Banner ditambahkan.');
+    }
+
+    public function edit(Banner $banner): View
+    {
+        return view('admin.banners.form', ['banner' => $banner]);
+    }
+
+    public function update(Request $request, Banner $banner): RedirectResponse
+    {
+        $data = $this->validated($request, false);
+        if ($request->hasFile('image')) {
+            Storage::disk('public')->delete($banner->image_path);
+            $data['image_path'] = $request->file('image')->store('banners', 'public');
+        }
+        $banner->update($data);
+
+        return redirect()->route('admin.banners.index')->with('success', 'Banner diperbarui.');
+    }
+
+    public function destroy(Banner $banner): RedirectResponse
+    {
+        Storage::disk('public')->delete($banner->image_path);
+        $banner->delete();
+
+        return redirect()->route('admin.banners.index')->with('success', 'Banner dihapus.');
+    }
+
+    private function validated(Request $request, bool $imageRequired = true): array
+    {
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'subtitle' => ['nullable', 'string', 'max:255'],
+            'link_url' => ['nullable', 'string', 'max:2048'],
+            'starts_at' => ['nullable', 'date'],
+            'ends_at' => ['nullable', 'date', 'after_or_equal:starts_at'],
+            'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
+            'is_active' => ['nullable', 'boolean'],
+            'image' => [$imageRequired ? 'required' : 'nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+        ]);
+        $data['is_active'] = $request->boolean('is_active');
+
+        return $data;
+    }
+}

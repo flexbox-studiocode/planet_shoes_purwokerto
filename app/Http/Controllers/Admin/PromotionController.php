@@ -1,0 +1,60 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Models\Promotion;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
+
+class PromotionController extends ResourceController
+{
+    protected function model(): string
+    {
+        return Promotion::class;
+    }
+
+    protected function title(): string
+    {
+        return 'Voucher';
+    }
+
+    protected function routeName(): string
+    {
+        return 'admin.promotions';
+    }
+
+    protected function columns(): array
+    {
+        return ['code' => 'Kode', 'type' => 'Tipe', 'value' => 'Nilai', 'minimum_purchase' => 'Minimum', 'usage_limit' => 'Kuota', 'used_count' => 'Terpakai', 'is_active' => 'Aktif'];
+    }
+
+    protected function fields(): array
+    {
+        return [
+            ['name' => 'code', 'label' => 'Kode voucher', 'required' => true],
+            ['name' => 'name', 'label' => 'Nama', 'required' => true],
+            ['name' => 'type', 'label' => 'Tipe', 'type' => 'select', 'options' => ['percent' => 'Persen (%)', 'fixed' => 'Nominal (Rp)']],
+            ['name' => 'value', 'label' => 'Nilai diskon', 'type' => 'number', 'required' => true],
+            ['name' => 'minimum_purchase', 'label' => 'Minimum belanja', 'type' => 'number'],
+            ['name' => 'starts_at', 'label' => 'Mulai', 'type' => 'datetime-local'],
+            ['name' => 'ends_at', 'label' => 'Berakhir', 'type' => 'datetime-local'],
+            ['name' => 'usage_limit', 'label' => 'Kuota pemakaian (kosong = tanpa batas)', 'type' => 'number'],
+            ['name' => 'is_active', 'label' => 'Aktif', 'type' => 'checkbox'],
+        ];
+    }
+
+    protected function rules(Request $request, ?Model $record = null): array
+    {
+        return [
+            'code' => ['required', 'string', 'max:64', 'unique:promotions,code,'.($record?->id ?? 'NULL')],
+            'name' => ['required', 'string', 'max:255'],
+            'type' => ['required', 'in:percent,fixed'],
+            'value' => ['required', 'numeric', 'min:0.01', $request->input('type') === 'percent' ? 'max:100' : 'max:999999999'],
+            'minimum_purchase' => ['nullable', 'numeric', 'min:0'],
+            'starts_at' => ['nullable', 'date'],
+            'ends_at' => ['nullable', 'date', 'after_or_equal:starts_at'],
+            'usage_limit' => ['nullable', 'integer', 'min:1'],
+            'is_active' => ['nullable', 'boolean'],
+        ];
+    }
+}

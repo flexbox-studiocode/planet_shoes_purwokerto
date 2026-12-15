@@ -50,7 +50,7 @@ class HomeTest extends TestCase
     {
         $this->withoutVite();
 
-        $this->get('/kategori')->assertOk()->assertSee('Belanja berdasarkan kategori')->assertSee('category-directory-groups')->assertSee('data-category-next', false);
+        $this->get('/kategori')->assertOk()->assertSee('Belanja berdasarkan kategori')->assertSee('category-directory-groups')->assertSee('data-category-carousel', false);
         $this->get('/')->assertOk()->assertSee('href="/kategori"', false);
         $this->get('/katalog?category=Running')->assertOk()->assertSee('catalog-filters');
     }

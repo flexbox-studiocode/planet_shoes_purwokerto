@@ -21,7 +21,7 @@
     <p class="sr-only" data-hero-status aria-live="polite" aria-atomic="true"></p>
     </section>
     <section id="brand" class="wrap brands" aria-labelledby="brand-title">
-      <div class="section-title"><h2 id="brand-title">BELANJA BERDASARKAN BRAND</h2><p>Pilihan dari 49 brand dalam daftar koleksi</p></div>
+      <div class="section-title"><h2 id="brand-title">BELANJA BERDASARKAN BRAND</h2><p>Pilihan brand dalam daftar koleksi</p></div>
       <div class="brand-list" id="brand-list" aria-label="Pilih brand"></div>
     </section>
     <section id="produk" class="wrap products" aria-labelledby="product-title">
@@ -35,7 +35,7 @@
       <div id="product-empty" class="empty" hidden><span class="catalog-placeholder-icon" aria-hidden="true">&#9633;</span><h2>Katalog sedang disiapkan</h2><p>Foto, harga, varian, dan ketersediaan produk akan tampil setelah katalog terhubung ke database.</p><button type="button" class="button" id="reset-products">Lihat semua produk</button></div>
     </section>
     <section id="kategori" class="wrap categories" aria-labelledby="category-title">
-      <div class="section-title"><h2 id="category-title">BELANJA BERDASARKAN KATEGORI</h2><p>23 kategori untuk olahraga dan aktivitas sehari-hari</p></div>
+      <div class="section-title"><h2 id="category-title">BELANJA BERDASARKAN KATEGORI</h2><p>Kategori untuk olahraga dan aktivitas sehari-hari</p></div>
       @include('partials.categoryrail')
     </section>
     <section id="kegiatan" class="wrap community" aria-labelledby="community-title">

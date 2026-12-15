@@ -175,6 +175,28 @@
       "sitemap": false,
       "changefreq": "never",
       "priority": "0.1"
+    },
+    "checkout": {
+      "path": "/checkout",
+      "title": "Checkout — Planet Shoes",
+      "description": "Selesaikan pemesanan pada checkout Planet Shoes Purwokerto.",
+      "robots": "noindex, follow",
+      "ogType": "website",
+      "indexable": false,
+      "sitemap": false,
+      "changefreq": "never",
+      "priority": "0.1"
+    },
+    "order": {
+      "path": "/pesanan",
+      "title": "Status Pesanan — Planet Shoes",
+      "description": "Status dan instruksi pembayaran pesanan Planet Shoes.",
+      "robots": "noindex, nofollow",
+      "ogType": "website",
+      "indexable": false,
+      "sitemap": false,
+      "changefreq": "never",
+      "priority": "0.1"
     }
   },
   "categoryGroups": [
