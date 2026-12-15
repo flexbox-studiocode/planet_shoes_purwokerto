@@ -27,16 +27,24 @@ function createCategoryMenuInitializer() {
   const categoryMenu = document.getElementById('category-menu-groups');
   if (!categoryMenu) return () => {};
   let built = false;
+  const desktop = matchMedia('(min-width: 941px)');
   return () => {
     if (built) return;
     built = true;
     categoryMenu.replaceChildren(...categoryGroups.map(group => categoryGroup(group, '', true)));
-    const desktop = matchMedia('(min-width: 941px)');
     const syncGroups = () => {
       [...categoryMenu.children].forEach((group, index) => {
         group.open = desktop.matches || index === 0;
+        const summary = group.querySelector('summary');
+        if (summary) summary.tabIndex = desktop.matches ? -1 : 0;
       });
     };
+    categoryMenu.addEventListener('click', event => {
+      if (desktop.matches && event.target.closest('summary')) event.preventDefault();
+    });
+    categoryMenu.addEventListener('keydown', event => {
+      if (desktop.matches && (event.key === 'Enter' || event.key === ' ') && event.target.closest('summary')) event.preventDefault();
+    });
     desktop.addEventListener('change', syncGroups);
     syncGroups();
     document.dispatchEvent(new CustomEvent('navigation:updated'));
