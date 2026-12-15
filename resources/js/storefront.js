@@ -4,7 +4,8 @@ import { brandNames, navigationCategories, catalogContext } from './taxonomy.js'
 import { products, rupiah, findProduct, cartKey, sanitizeCart, cartTotals, filterProducts, cartStorageKey } from './catalog.js';
 
 const byId = id => document.getElementById(id);
-const manifest = JSON.parse(byId('asset-manifest').textContent);
+const manifestEl = byId('asset-manifest');
+const manifest = manifestEl ? JSON.parse(manifestEl.textContent) : {};
 const preferredAsset = file => {
   if (!file) return '';
   if (file.endsWith('.png')) {
@@ -79,8 +80,10 @@ function saveCart() {
 }
 function updateCartCount() {
   const count = cartTotals(cart).quantity;
-  byId('cart-count').textContent = count;
-  byId('open-cart').setAttribute('aria-label', 'Buka keranjang, ' + count + ' produk');
+  const countEl = byId('cart-count');
+  const openCartEl = byId('open-cart');
+  if (countEl) countEl.textContent = count;
+  if (openCartEl) openCartEl.setAttribute('aria-label', 'Buka keranjang, ' + count + ' produk');
 }
 updateCartCount();
 window.addEventListener('storage', event => {
@@ -92,14 +95,16 @@ window.addEventListener('storage', event => {
 
 const navigation = document.querySelector('.navigation');
 const narrow = matchMedia('(max-width: 940px)');
-const syncNavigation = () => { navigation.open = !narrow.matches; };
-syncNavigation();
-narrow.addEventListener('change', syncNavigation);
-navigation.addEventListener('click', event => {
-  if (narrow.matches && event.target.closest('a[href]') && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && event.button === 0) {
-    setTimeout(() => { navigation.open = false; }, 0);
-  }
-});
+const syncNavigation = () => { if (navigation) navigation.open = !narrow.matches; };
+if (navigation) {
+  syncNavigation();
+  narrow.addEventListener('change', syncNavigation);
+  navigation.addEventListener('click', event => {
+    if (narrow.matches && event.target.closest('a[href]') && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && event.button === 0) {
+      setTimeout(() => { navigation.open = false; }, 0);
+    }
+  });
+}
 
 function syncActiveNav() {
   const currentPath = { home: '/', categories: '/kategori', brands: '/brand', events: '/kegiatan', event: '/kegiatan', about: '/tentang', catalog: '/katalog', cart: '/keranjang', branches: '/cabang', login: '/masuk', register: '/daftar' }[document.body.dataset.page] || location.pathname;
@@ -135,17 +140,19 @@ function syncActiveNav() {
 }
 
 const previewNotice = document.querySelector('.preview-notice');
-try { if (sessionStorage.getItem('planet-shoes:notice-dismissed') === '1') previewNotice.hidden = true; } catch { /* Notice remains visible when storage is unavailable. */ }
-document.querySelector('[data-dismiss-notice]')?.addEventListener('click', () => {
-  previewNotice.hidden = true;
-  try { sessionStorage.setItem('planet-shoes:notice-dismissed', '1'); } catch { /* Closing still works for this page. */ }
-});
+if (previewNotice) {
+  try { if (sessionStorage.getItem('planet-shoes:notice-dismissed') === '1') previewNotice.hidden = true; } catch { /* Notice remains visible when storage is unavailable. */ }
+  document.querySelector('[data-dismiss-notice]')?.addEventListener('click', () => {
+    previewNotice.hidden = true;
+    try { sessionStorage.setItem('planet-shoes:notice-dismissed', '1'); } catch { /* Closing still works for this page. */ }
+  });
+}
 
 const searchToggle = byId('open-search');
 const searchPanel = byId('header-search');
 let searchRaf = 0;
 function positionSearch() {
-  if (searchPanel.hidden) return;
+  if (!searchPanel || !searchToggle || searchPanel.hidden) return;
   const anchor = searchToggle.getBoundingClientRect();
   const left = Math.max(12, Math.min(anchor.right - searchPanel.offsetWidth, window.innerWidth - searchPanel.offsetWidth - 12));
   const top = Math.max(12, Math.min(anchor.bottom + 8, window.innerHeight - searchPanel.offsetHeight - 12));
@@ -153,50 +160,65 @@ function positionSearch() {
   searchPanel.style.top = top + 'px';
 }
 function schedulePositionSearch() {
-  if (searchRaf || searchPanel.hidden) return;
+  if (searchRaf || !searchPanel || searchPanel.hidden) return;
   searchRaf = requestAnimationFrame(() => {
     searchRaf = 0;
     positionSearch();
   });
 }
 function closeSearch(restoreFocus = false) {
+  if (!searchPanel || !searchToggle) return;
   searchPanel.hidden = true;
   searchToggle.setAttribute('aria-expanded', 'false');
   window.removeEventListener('resize', schedulePositionSearch);
   window.removeEventListener('scroll', schedulePositionSearch);
   if (restoreFocus) searchToggle.focus({ preventScroll: true });
 }
-searchToggle.addEventListener('click', () => {
-  if (!searchPanel.hidden) { closeSearch(); return; }
-  searchPanel.hidden = false;
-  positionSearch();
-  searchToggle.setAttribute('aria-expanded', 'true');
-  window.addEventListener('resize', schedulePositionSearch, { passive: true });
-  window.addEventListener('scroll', schedulePositionSearch, { passive: true });
-  byId('query').focus({ preventScroll: true });
-});
-byId('close-search').addEventListener('click', () => closeSearch(true));
-byId('search-form').addEventListener('submit', event => {
-  event.preventDefault();
-  const query = byId('query').value.trim();
-  if (query) location.assign('/katalog?q=' + encodeURIComponent(query));
-});
+if (searchToggle && searchPanel) {
+  searchToggle.addEventListener('click', () => {
+    if (!searchPanel.hidden) { closeSearch(); return; }
+    searchPanel.hidden = false;
+    positionSearch();
+    searchToggle.setAttribute('aria-expanded', 'true');
+    window.addEventListener('resize', schedulePositionSearch, { passive: true });
+    window.addEventListener('scroll', schedulePositionSearch, { passive: true });
+    byId('query')?.focus({ preventScroll: true });
+  });
+  byId('close-search')?.addEventListener('click', () => closeSearch(true));
+  byId('search-form')?.addEventListener('submit', event => {
+    event.preventDefault();
+    const query = byId('query')?.value.trim();
+    if (query) location.assign('/katalog?q=' + encodeURIComponent(query));
+  });
+}
+
+function syncModalScrollLock() {
+  document.documentElement.classList.toggle('has-modal-open', Boolean(document.querySelector('dialog[open]')));
+}
+
+function openDialog(dialog, trigger = null) {
+  if (!dialog || dialog.open || typeof dialog.showModal !== 'function') return;
+  dialog._returnFocus = trigger || (document.activeElement !== document.body ? document.activeElement : null);
+  document.documentElement.classList.add('has-modal-open');
+  dialog.showModal();
+}
 
 document.addEventListener('click', event => {
-  if (event.target.closest('[data-size-guide]')) byId('size-dialog').showModal();
-  if (narrow.matches && navigation.open && !navigation.contains(event.target)) navigation.open = false;
-  if (!searchPanel.hidden && !searchPanel.contains(event.target) && !searchToggle.contains(event.target)) closeSearch();
+  const sizeGuideTrigger = event.target.closest('[data-size-guide]');
+  if (sizeGuideTrigger) openDialog(byId('size-dialog'), sizeGuideTrigger);
+  if (navigation && narrow.matches && navigation.open && !navigation.contains(event.target)) navigation.open = false;
+  if (searchPanel && searchToggle && !searchPanel.hidden && !searchPanel.contains(event.target) && !searchToggle.contains(event.target)) closeSearch();
 });
 document.addEventListener('keydown', event => {
   if (event.key !== 'Escape') return;
-  if (!searchPanel.hidden) {
+  if (searchPanel && !searchPanel.hidden) {
     event.preventDefault();
     closeSearch(true);
     return;
   }
-  if (narrow.matches && navigation.open && !navigation.querySelector('[data-nav-toggle][aria-expanded="true"]')) {
+  if (navigation && narrow.matches && navigation.open && !navigation.querySelector('[data-nav-toggle][aria-expanded="true"]')) {
     navigation.open = false;
-    navigation.querySelector('summary').focus();
+    navigation.querySelector('summary')?.focus();
   }
 });
 
@@ -205,6 +227,16 @@ for (const dialog of document.querySelectorAll('dialog')) {
     const rect = dialog.getBoundingClientRect();
     if (event.target === dialog && (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom)) dialog.close();
   });
+  if (dialog.id !== 'branch-dialog') {
+    dialog.addEventListener('close', () => {
+      syncModalScrollLock();
+      const target = dialog._returnFocus;
+      dialog._returnFocus = null;
+      if (target && target.isConnected && target.offsetParent !== null && typeof target.focus === 'function') {
+        target.focus({ preventScroll: true });
+      }
+    });
+  }
 }
 
 function productCard(product) {
@@ -381,6 +413,9 @@ if (byId('catalog-grid')) {
   radios(byId('catalog-sizes'), 'size', ['', '38', '39', '40', '41', '42', '43', '44', 'One size'], params.get('size') || '');
   byId('catalog-query').value = params.get('q') || '';
   byId('catalog-sort').value = ['low', 'high'].includes(params.get('sort')) ? params.get('sort') : 'featured';
+  const baseCatalogTitle = !location.search
+    ? document.title
+    : 'Katalog Sepatu & Perlengkapan Olahraga — Planet Shoes Purwokerto';
   const screen = matchMedia('(max-width: 750px)');
   const sidebar = byId('catalog-sidebar');
   const sync = () => { sidebar.open = !screen.matches; }; sync(); screen.addEventListener('change', sync);
@@ -404,6 +439,8 @@ if (byId('catalog-grid')) {
       : `${context.title} — Katalog Planet Shoes Purwokerto`;
     if (query || brand || category || sort !== 'featured' || minimum > 0 || Number.isFinite(maximum)) {
       document.title = searchTitle;
+    } else {
+      document.title = baseCatalogTitle;
     }
     const found = filterProducts({ category, brand, size, query, minimum, maximum, sort });
     byId('catalog-grid').replaceChildren(...found.map(productCard));
@@ -430,7 +467,7 @@ if (byId('catalog-grid')) {
     byId('catalog-query').value = ''; byId('catalog-sort').value = 'featured';
     renderCatalog();
   };
-  form.addEventListener('reset', event => { event.preventDefault(); for (const input of form.querySelectorAll('input[type="radio"]')) input.checked = input.value === ''; form.elements.minimum.value = ''; form.elements.maximum.value = ''; byId('catalog-query').value = ''; renderCatalog(); });
+  form.addEventListener('reset', event => { event.preventDefault(); for (const input of form.querySelectorAll('input[type="radio"]')) input.checked = input.value === ''; form.elements.minimum.value = ''; form.elements.maximum.value = ''; byId('catalog-query').value = ''; byId('catalog-sort').value = 'featured'; renderCatalog(); });
   byId('catalog-reset').hidden = products.length === 0;
   byId('catalog-reset').addEventListener('click', reset);
   renderCatalog();
@@ -454,7 +491,7 @@ if (byId('product-page')) {
       button.addEventListener('click', () => {
         if (button.dataset.galleryView === 'zoom') {
           byId('photo-preview').replaceChildren(image(product.image, product.name));
-          byId('photo-dialog').showModal();
+          openDialog(byId('photo-dialog'), button);
         }
       });
     }
@@ -560,8 +597,8 @@ function closeHeaderOverlays() {
     const panel = byId(button.getAttribute('aria-controls'));
     if (panel) panel.hidden = true;
   }
-  if (!searchPanel.hidden) closeSearch();
-  if (narrow.matches && navigation.open) navigation.open = false;
+  if (searchPanel && !searchPanel.hidden) closeSearch();
+  if (navigation && narrow.matches && navigation.open) navigation.open = false;
 }
 
 if (byId('branch-dialog')) {

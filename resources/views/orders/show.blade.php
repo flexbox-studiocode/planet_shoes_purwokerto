@@ -3,6 +3,7 @@
 @include('partials.head')
 </head>
 <body data-page="order-status">
+@include('partials.header')
 <main id="main" class="wrap inner-page order-status-page">
   @if(session('success'))<p class="admin-flash" role="status">{{ session('success') }}</p>@endif
   @if($errors->any())<div class="admin-errors" role="alert"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
@@ -68,4 +69,6 @@
   </section>
   <p class="muted">Simpan tautan halaman ini; tautan berisi token akses rahasia untuk melihat pesanan.</p>
 </main>
+@include('partials.footer')
+@include('partials.dialogs')
 </body></html>
