@@ -195,14 +195,19 @@ export function initBranchSelection({ toast, closeOverlays } = {}) {
   });
 
   dialog.addEventListener('close', () => {
-    document.documentElement.classList.remove('has-modal-open');
+    if (!document.querySelector('dialog[open]')) {
+      document.documentElement.classList.remove('has-modal-open');
+    }
     if (dialog.returnValue !== 'selected' && !currentBranch) {
       dismissedInMemory = true;
       markModalDismissedInSession();
     }
-    const restoreTarget = lastFocused && lastFocused.isConnected && lastFocused.offsetParent !== null
-      ? lastFocused
-      : lastFocused?.closest('.nav-dropdown')?.querySelector('[data-nav-toggle]');
+    const dropdownToggle = lastFocused?.closest('.nav-dropdown')?.querySelector('[data-nav-toggle]');
+    const mobileSummary = lastFocused?.closest('.navigation')?.querySelector('summary');
+    const restoreTarget = (lastFocused && lastFocused.isConnected && lastFocused.offsetParent !== null && lastFocused)
+      || (dropdownToggle && dropdownToggle.isConnected && dropdownToggle.offsetParent !== null && dropdownToggle)
+      || (mobileSummary && mobileSummary.isConnected && mobileSummary.offsetParent !== null && mobileSummary)
+      || null;
     lastFocused = null;
     if (restoreTarget && typeof restoreTarget.focus === 'function') {
       restoreTarget.focus({ preventScroll: true });

@@ -45,5 +45,11 @@ export function initAccountForms() {
   form.addEventListener('keydown', event => {
     if (event.key === 'Enter' && event.target.matches('input:not([type="checkbox"])')) submit(event);
   });
-  document.querySelector('[data-account-help]')?.addEventListener('click', () => document.getElementById('account-help-dialog').showModal());
+  document.querySelector('[data-account-help]')?.addEventListener('click', event => {
+    const dialog = document.getElementById('account-help-dialog');
+    if (!dialog || dialog.open || typeof dialog.showModal !== 'function') return;
+    dialog._returnFocus = event.currentTarget;
+    document.documentElement.classList.add('has-modal-open');
+    dialog.showModal();
+  });
 }
