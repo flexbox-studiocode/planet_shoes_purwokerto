@@ -15,7 +15,7 @@ img.is-loaded{visibility:visible}
 [id]{scroll-margin-top:24px}
 .wrap{width:min(calc(100% - 2 * var(--gutter)),1184px);margin-inline:auto}
 .sr-only,.skip:not(:focus){position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.skip:focus{position:fixed;z-index:5;top:10px;left:10px;padding:10px;background:var(--yellow)}
+.skip:focus{position:fixed;z-index:40;top:10px;left:10px;padding:10px 14px;border:1px solid var(--ink);border-radius:8px;background:var(--yellow);color:var(--ink);font-size:13px;font-weight:700;box-shadow:0 8px 24px #0003}
 .site-header{position:relative;z-index:2;border-bottom:1px solid var(--line);background:#fff}
 .header-inner{min-height:94px;display:flex;align-items:center;justify-content:space-between;gap:24px}
 .logo{width:168px;aspect-ratio:168/58;display:grid;place-items:center;position:relative;isolation:isolate;overflow:hidden;flex:none;color:#fff000;line-height:.8;font-family:Arial,sans-serif;font-size:30px;font-weight:900;font-style:italic;letter-spacing:-2px;text-shadow:2px 2px #171717,-1px -1px #171717;white-space:nowrap}
@@ -48,6 +48,7 @@ img.is-loaded{visibility:visible}
 .hero:has(.hero-art img.is-loaded) .hero-copy{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .hero:has(>img.is-loaded) .hero-link{display:block}
 .hero:has(>img.is-loaded) .hero-copy{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.hero:has(.hero-art img.is-loaded) .hero-copy .button,.hero:has(>img.is-loaded) .hero-copy .button{display:none}
 .section-title{text-align:center}
 .section-title h2,.about h2,.community h2{font-size:clamp(26px,3vw,36px);line-height:1.18;font-weight:800}
 .section-title p,.about p,.community-copy>p{color:var(--muted);line-height:1.6}
