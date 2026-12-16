@@ -1,17 +1,19 @@
 // Content stays visible if animation APIs are unavailable or reduced motion is enabled.
 export function initMotion() {
   const header = document.querySelector('.site-header');
+  let onScroll;
   if (header) {
     let pending = false;
     const updateHeader = () => {
       header.classList.toggle('is-scrolled', window.scrollY > 8);
       pending = false;
     };
-    window.addEventListener('scroll', () => {
+    onScroll = () => {
       if (pending) return;
       pending = true;
       requestAnimationFrame(updateHeader);
-    }, { passive: true });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('pageshow', updateHeader);
     updateHeader();
   }
@@ -19,9 +21,13 @@ export function initMotion() {
   if (!('IntersectionObserver' in window) || !Element.prototype.animate) return;
   const active = new Set();
   const seen = new WeakSet();
+  function cancelActive() {
+    for (const animation of active) animation.cancel();
+    active.clear();
+  }
   function animate(element, frames, options) {
-    if (preference.matches) return;
-    const animation = element.animate(frames, { duration: 460, easing: 'cubic-bezier(.2,.7,.2,1)', ...options });
+    if (preference.matches || document.hidden) return;
+    const animation = element.animate(frames, { duration: 300, easing: 'cubic-bezier(0, 0, 0.2, 1)', ...options });
     active.add(animation);
     animation.finished.then(() => active.delete(animation), () => active.delete(animation));
   }
@@ -29,28 +35,53 @@ export function initMotion() {
     for (const { target, isIntersecting } of entries) {
       if (!isIntersecting) continue;
       observer.unobserve(target);
-      const siblings = [...target.parentElement.children];
-      const order = siblings.indexOf(target) % (innerWidth <= 650 ? 2 : 5);
-      animate(target, [{ opacity: .35, transform: 'translateY(18px)' }, { opacity: 1, transform: 'translateY(0)' }], { delay: order * 45 });
+      const siblings = target.parentElement ? [...target.parentElement.children] : [target];
+      const order = Math.min(3, siblings.indexOf(target) % (innerWidth <= 650 ? 2 : 5));
+      animate(
+        target,
+        [{ opacity: 0.2, transform: 'translateY(12px)' }, { opacity: 1, transform: 'translateY(0)' }],
+        { delay: Math.max(0, order) * 35, fill: 'backwards' },
+      );
     }
-  }, { threshold: .12 });
+  }, { threshold: 0.12 });
   function watch(root = document) {
+    const foldCutoff = window.innerHeight * 0.92;
     for (const element of root.querySelectorAll('.section-title,.product-card,.category-grid>a,.community-copy,.run-club,.about>div,.branch-card')) {
       if (seen.has(element)) continue;
       seen.add(element);
+      if (element.getBoundingClientRect().top < foldCutoff) continue;
       observer.observe(element);
     }
   }
   watch();
-  document.addEventListener('storefront:products-rendered', () => watch());
+  const onProductsRendered = () => watch();
+  document.addEventListener('storefront:products-rendered', onProductsRendered);
   const count = document.getElementById('cart-count');
-  if (count) new MutationObserver(() => animate(count, [{ transform: 'scale(1)' }, { transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: 240 })).observe(count, { childList: true });
-  const hero = document.querySelector('.hero-art img');
-  if (hero) {
-    const enter = () => animate(hero, [{ opacity: .6 }, { opacity: 1 }], { duration: 500 });
-    if (hero.complete) enter();
-    else hero.addEventListener('load', enter, { once: true });
+  let cartObserver;
+  if (count) {
+    let lastCount = count.textContent;
+    cartObserver = new MutationObserver(() => {
+      if (count.textContent === lastCount) return;
+      lastCount = count.textContent;
+      animate(
+        count,
+        [{ transform: 'scale(1)' }, { transform: 'scale(1.22)' }, { transform: 'scale(1)' }],
+        { duration: 220, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' },
+      );
+    });
+    cartObserver.observe(count, { childList: true, characterData: true, subtree: true });
   }
-  preference.addEventListener('change', () => { if (preference.matches) for (const animation of active) animation.cancel(); });
-  addEventListener('pagehide', () => { observer.disconnect(); for (const animation of active) animation.cancel(); }, { once: true });
+  const onPreferenceChange = () => { if (preference.matches) cancelActive(); };
+  const onVisibilityChange = () => { if (document.hidden) cancelActive(); };
+  preference.addEventListener('change', onPreferenceChange);
+  document.addEventListener('visibilitychange', onVisibilityChange);
+  addEventListener('pagehide', () => {
+    observer.disconnect();
+    cartObserver?.disconnect();
+    document.removeEventListener('storefront:products-rendered', onProductsRendered);
+    document.removeEventListener('visibilitychange', onVisibilityChange);
+    preference.removeEventListener('change', onPreferenceChange);
+    if (onScroll) window.removeEventListener('scroll', onScroll);
+    cancelActive();
+  }, { once: true });
 }

@@ -237,6 +237,14 @@ export function initBranchSelection({ toast, closeOverlays } = {}) {
     syncBranchUi(currentBranch);
   });
 
+  window.addEventListener('pageshow', () => {
+    if (!document.querySelector('dialog[open]')) {
+      document.documentElement.classList.remove('has-modal-open');
+    }
+    currentBranch = readPreferredBranch();
+    syncBranchUi(currentBranch);
+  });
+
   syncBranchUi(currentBranch);
 
   if (!dismissedInMemory && shouldShowFirstVisitModal()) {
