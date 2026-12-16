@@ -1,0 +1,92 @@
+function defaultFormatPrice(value) {
+  return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(value);
+}
+
+/**
+ * Reusable Cart Item Row component aligned with Figma 05/06 Keranjang.
+ */
+export function createCartItemRow(line, options = {}) {
+  const {
+    createImage = null,
+    formatPrice = defaultFormatPrice,
+    productUrl = '/katalog',
+    maxQuantity = 99,
+    onQuantityChange = null,
+    onRemove = null,
+  } = options;
+
+  const row = document.createElement('article');
+  row.className = 'cart-item';
+  row.dataset.cartKey = line.key || `${line.id}:${line.size}`;
+
+  const imageLink = document.createElement('a');
+  imageLink.className = 'cart-item-image';
+  imageLink.href = productUrl;
+  imageLink.setAttribute('aria-label', line.name);
+  const img = typeof createImage === 'function' ? createImage(line) : null;
+  if (img) imageLink.append(img);
+
+  const info = document.createElement('div');
+  info.className = 'cart-item-info';
+
+  const heading = document.createElement('h2');
+  const titleLink = document.createElement('a');
+  titleLink.href = productUrl;
+  titleLink.textContent = line.name;
+  heading.append(titleLink);
+
+  const sizeLabel = line.size === 'One size' ? 'One size' : `EU ${line.size}`;
+  const variantLine = document.createElement('p');
+  variantLine.className = 'muted';
+  variantLine.textContent = [line.color || line.brand, sizeLabel].filter(Boolean).join(' · ');
+
+  const qtyWrap = document.createElement('div');
+  qtyWrap.className = 'quantity';
+
+  const decBtn = document.createElement('button');
+  decBtn.type = 'button';
+  decBtn.dataset.change = '-1';
+  decBtn.setAttribute('aria-label', 'Kurangi ' + line.name);
+  decBtn.textContent = '−';
+  decBtn.addEventListener('click', () => onQuantityChange?.(-1, decBtn));
+
+  const qtyVal = document.createElement('span');
+  qtyVal.textContent = String(line.quantity);
+
+  const incBtn = document.createElement('button');
+  incBtn.type = 'button';
+  incBtn.dataset.change = '1';
+  incBtn.setAttribute('aria-label', 'Tambah ' + line.name);
+  incBtn.textContent = '+';
+  incBtn.disabled = line.quantity >= maxQuantity;
+  incBtn.addEventListener('click', () => onQuantityChange?.(1, incBtn));
+
+  qtyWrap.append(decBtn, qtyVal, incBtn);
+  info.append(heading, variantLine, qtyWrap);
+
+  const priceCol = document.createElement('div');
+  priceCol.className = 'cart-item-price';
+
+  const priceTop = document.createElement('div');
+  priceTop.className = 'cart-item-price-row';
+  const totalStrong = document.createElement('strong');
+  totalStrong.textContent = formatPrice(line.price * line.quantity);
+  priceTop.append(totalStrong);
+
+  if (line.oldPrice > line.price) {
+    const oldDel = document.createElement('del');
+    oldDel.textContent = formatPrice(line.oldPrice * line.quantity);
+    priceTop.append(oldDel);
+  }
+
+  const removeBtn = document.createElement('button');
+  removeBtn.type = 'button';
+  removeBtn.className = 'text-button';
+  removeBtn.dataset.remove = '';
+  removeBtn.textContent = 'Hapus';
+  removeBtn.addEventListener('click', () => onRemove?.(removeBtn));
+
+  priceCol.append(priceTop, removeBtn);
+  row.append(imageLink, info, priceCol);
+  return row;
+}

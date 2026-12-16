@@ -3,6 +3,8 @@ export const PREVIEW_ASSET_BASE = '/preview/product-catalog/assets/';
 
 const MORELIA = {
   id: 'preview-morelia-neo-iv-beta',
+  slug: 'preview-morelia-neo-iv-beta',
+  sku: 'P1GA244050',
   figmaNodeId: '21:242',
   name: 'Morelia Neo IV Beta,',
   brand: 'MIZUNO',
@@ -14,15 +16,27 @@ const MORELIA = {
   badgeVariant: 'ribbon',
   quickView: false,
   swatches: ['#39FF14', '#FFC0CB', '#7EC0EE', '#000000', '#9B111E'],
+  colorOptions: [
+    { name: 'Putih / Emas', hex: '#39FF14' },
+    { name: 'Pink / Putih', hex: '#FFC0CB' },
+    { name: 'Biru Muda', hex: '#7EC0EE' },
+    { name: 'Hitam Solid', hex: '#000000' },
+    { name: 'Merah Crimson', hex: '#9B111E' },
+  ],
   sizes: ['38', '39', '40', '41', '42', '43', '44'],
+  sizeStock: { '38': 2, '39': 3, '40': 5, '41': 4, '42': 4, '43': 2, '44': 0 },
   soldOut: false,
-  description: 'Contoh produk presentasi dari desain Figma (Mizuno Morelia Neo IV Beta). Data harga dan stok bersifat sementara sebelum katalog Admin terhubung.',
+  description: 'Contoh produk presentasi dari desain Figma (Mizuno Morelia Neo IV Beta). Data harga, varian warna, dan stok bersifat sementara sebelum katalog Admin terhubung.',
+  details: 'Contoh detail produk presentasi Figma: upper sintetis ringan, stud FG lapangan rumput alami, ukuran contoh EU 38–44 (EU 44 contoh stok kosong).',
+  shippingNote: 'Simulasi checkout pratinjau tersedia untuk demonstrasi alur belanja. Tidak ada pengiriman atau transaksi asli yang diproses.',
   isPreview: true,
   source: 'figma-preview',
 };
 
 const KANKY_ZEN = {
   id: 'preview-kanky-zen',
+  slug: 'preview-kanky-zen',
+  sku: 'KNK-ZEN-01',
   figmaNodeId: '21:266',
   name: 'KANKY Zen',
   brand: 'KANKY',
@@ -34,15 +48,27 @@ const KANKY_ZEN = {
   badgeVariant: 'ribbon',
   quickView: false,
   swatches: ['#D3D3D3', '#000080', '#FAEBD7', '#000000', '#E6E6FA'],
+  colorOptions: [
+    { name: 'Putih / Abu Muda', hex: '#D3D3D3' },
+    { name: 'Navy', hex: '#000080' },
+    { name: 'Krem', hex: '#FAEBD7' },
+    { name: 'Hitam', hex: '#000000' },
+    { name: 'Lavender', hex: '#E6E6FA' },
+  ],
   sizes: ['38', '39', '40', '41', '42', '43', '44'],
+  sizeStock: { '38': 3, '39': 4, '40': 6, '41': 5, '42': 3, '43': 0, '44': 2 },
   soldOut: false,
-  description: 'Contoh produk presentasi dari desain Figma (KANKY Zen). Data harga dan stok bersifat sementara sebelum katalog Admin terhubung.',
+  description: 'Contoh produk presentasi dari desain Figma (KANKY Zen). Sepatu lari harian ringan dengan bantalan empuk sebagai data demonstrasi.',
+  details: 'Contoh detail produk presentasi Figma: mesh breathable, midsole empuk untuk lari harian dan aktivitas kasual, ukuran contoh EU 38–44 (EU 43 contoh stok kosong).',
+  shippingNote: 'Simulasi checkout pratinjau tersedia untuk demonstrasi alur belanja. Tidak ada pengiriman atau transaksi asli yang diproses.',
   isPreview: true,
   source: 'figma-preview',
 };
 
 const KANKY_KOGYUKU = {
   id: 'preview-kanky-story-kogyuku',
+  slug: 'preview-kanky-story-kogyuku',
+  sku: 'KNK-KGY-BLK',
   figmaNodeId: '21:291',
   name: 'KANKY Story Kogyuku ALL Balck',
   brand: 'KANKY',
@@ -54,15 +80,25 @@ const KANKY_KOGYUKU = {
   badgeVariant: 'ribbon',
   quickView: false,
   swatches: ['#D3D3D3', '#000080', '#FAEBD7'],
+  colorOptions: [
+    { name: 'All Black', hex: '#000000' },
+    { name: 'Navy', hex: '#000080' },
+    { name: 'Krem', hex: '#FAEBD7' },
+  ],
   sizes: ['38', '39', '40', '41', '42', '43', '44'],
+  sizeStock: { '38': 0, '39': 0, '40': 0, '41': 0, '42': 0, '43': 0, '44': 0 },
   soldOut: true,
-  description: 'Contoh produk presentasi dari desain Figma untuk menampilkan status Stok Habis. Data bersifat sementara sebelum katalog Admin terhubung.',
+  description: 'Contoh produk presentasi dari desain Figma untuk menampilkan status Stok Habis pada katalog dan halaman detail produk.',
+  details: 'Contoh produk dengan status stok habis untuk demonstrasi tombol pembelian nonaktif.',
+  shippingNote: 'Produk dengan status Stok Habis tidak dapat dimasukkan ke keranjang atau checkout.',
   isPreview: true,
   source: 'figma-preview',
 };
 
 const SPARK_BALL = {
   id: 'preview-spark-fb-ball',
+  slug: 'preview-spark-fb-ball',
+  sku: 'ORT-SPK-05',
   figmaNodeId: '21:311',
   name: 'Spark FB Ball',
   brand: 'ORTUSEIGHT',
@@ -74,9 +110,17 @@ const SPARK_BALL = {
   badgeVariant: 'tag',
   quickView: true,
   swatches: ['#D3D3D3', '#000080', '#FAEBD7'],
+  colorOptions: [
+    { name: 'Putih / Biru', hex: '#D3D3D3' },
+    { name: 'Navy', hex: '#000080' },
+    { name: 'Krem', hex: '#FAEBD7' },
+  ],
   sizes: ['One size'],
+  sizeStock: { 'One size': 8 },
   soldOut: false,
   description: 'Contoh produk presentasi dari desain Figma (Ortuseight Spark FB Ball). Data harga dan stok bersifat sementara sebelum katalog Admin terhubung.',
+  details: 'Contoh aksesoris bola sepak ukuran standar (One size) untuk demonstrasi pratinjau katalog.',
+  shippingNote: 'Simulasi checkout pratinjau tersedia untuk demonstrasi alur belanja. Tidak ada pengiriman atau transaksi asli yang diproses.',
   isPreview: true,
   source: 'figma-preview',
 };
@@ -87,6 +131,10 @@ export const FIGMA_PREVIEW_CATALOG_ITEMS = Object.freeze([
   KANKY_KOGYUKU,
   SPARK_BALL,
 ]);
+
+export const PREVIEW_PRODUCT_SLUGS = Object.freeze(
+  FIGMA_PREVIEW_CATALOG_ITEMS.map(item => item.slug),
+);
 
 export const FIGMA_HOMEPAGE_PREVIEW_SHOWCASE = Object.freeze([
   { ...MORELIA, key: 'slot-1', figmaNodeId: '21:242' },

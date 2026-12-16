@@ -33,11 +33,20 @@ let assetManifestPromise = null;
 let previewCssPromise = null;
 
 // [TEMPORARY PREVIEW CONFIG START]
+let previewProductSlugsPromise = null;
 export function isProductCatalogPreviewEnabled(options = {}) {
   if (typeof options.productCatalogPreview === 'boolean') return options.productCatalogPreview;
   if (process.argv.includes('--product-preview')) return true;
   const raw = String(process.env.PRODUCT_CATALOG_PREVIEW_ENABLED || '').trim().toLowerCase();
   return ['1', 'true', 'yes', 'on'].includes(raw);
+}
+async function getPreviewProductSlugs() {
+  if (!previewProductSlugsPromise) {
+    previewProductSlugsPromise = import('../resources/js/preview/product-catalog/catalog.preview.data.js')
+      .then(mod => new Set(mod.PREVIEW_PRODUCT_SLUGS || []))
+      .catch(() => new Set());
+  }
+  return previewProductSlugsPromise;
 }
 // [TEMPORARY PREVIEW CONFIG END]
 
@@ -210,7 +219,12 @@ export async function handlePreviewRequest(request, response, seoOptions = {}) {
     let type = 'text/html; charset=utf-8';
     const extraHeaders = {};
     const product = pathname.match(/^\/produk\/([a-z0-9-]+)$/i);
-    const previewEnabled = isProductCatalogPreviewEnabled(seoOptions);
+    let previewEnabled = false;
+    let previewSlugs = null;
+    // [TEMPORARY PREVIEW ROUTE START]
+    previewEnabled = isProductCatalogPreviewEnabled(seoOptions);
+    previewSlugs = previewEnabled && product ? await getPreviewProductSlugs() : null;
+    // [TEMPORARY PREVIEW ROUTE END]
 
     if (routeViews.has(pathname)) {
       const view = routeViews.get(pathname);
@@ -221,6 +235,16 @@ export async function handlePreviewRequest(request, response, seoOptions = {}) {
       const seo = resolvePageSeo('product', parsedUrl.searchParams, seoOptions);
       if (!seo.indexable) extraHeaders['X-Robots-Tag'] = seo.robots;
       content = await renderPreview('product', 0, { seo, searchParams: parsedUrl.searchParams, seoOptions, productCatalogPreview: previewEnabled });
+    // [TEMPORARY PREVIEW ROUTE START]
+    } else if (previewEnabled && product && previewSlugs?.has(product[1])) {
+      const seo = resolvePageSeo('product', parsedUrl.searchParams, seoOptions);
+      extraHeaders['X-Robots-Tag'] = 'noindex, nofollow';
+      content = await renderPreview('product', 0, { seo, searchParams: parsedUrl.searchParams, seoOptions, productCatalogPreview: true });
+    } else if (previewEnabled && pathname === '/checkout') {
+      const seo = resolvePageSeo('checkout', parsedUrl.searchParams, seoOptions);
+      extraHeaders['X-Robots-Tag'] = 'noindex, nofollow';
+      content = await renderPreview('preview.checkout', 0, { seo, searchParams: parsedUrl.searchParams, seoOptions, productCatalogPreview: true });
+    // [TEMPORARY PREVIEW ROUTE END]
     } else if (pathname === '/preview.css') {
       type = 'text/css; charset=utf-8';
       extraHeaders['Cache-Control'] = 'public, max-age=3600';
@@ -229,11 +253,12 @@ export async function handlePreviewRequest(request, response, seoOptions = {}) {
       type = 'text/javascript; charset=utf-8';
       extraHeaders['Cache-Control'] = 'public, max-age=3600';
       content = "import '/resources/js/storefront.js';";
-    } else if (/^\/resources\/js\/(?:storefront|catalog|motion|navigation|taxonomy|home-interactions|brand-logos|account|language|category-rail|brands|branch|components\/product\/(?:ProductCard|ProductGrid))\.js$/.test(pathname)) {
+    } else if (/^\/resources\/js\/(?:storefront|catalog|motion|navigation|taxonomy|home-interactions|brand-logos|account|language|category-rail|brands|branch|components\/(?:product\/(?:ProductCard|ProductGrid|ProductDetail|ProductImageGallery|ProductVariantSelector|ProductQuantitySelector)|cart\/(?:CartItem|CartSummary)|checkout\/(?:CheckoutFlow|OrderSummary)))\.js$/.test(pathname)) {
       type = 'text/javascript; charset=utf-8';
       extraHeaders['Cache-Control'] = 'public, max-age=3600';
       content = await getCachedFile(jsModuleCache, path.join(root, pathname.slice(1)));
-    } else if (previewEnabled && /^\/resources\/js\/preview\/product-catalog\/(?:catalog\.preview\.(?:config|data|provider))\.js$/.test(pathname)) {
+    // [TEMPORARY PREVIEW ASSET ROUTE START]
+    } else if (previewEnabled && /^\/resources\/js\/preview\/product-catalog\/(?:catalog\.preview\.(?:config|data|provider|state))\.js$/.test(pathname)) {
       type = 'text/javascript; charset=utf-8';
       extraHeaders['Cache-Control'] = 'no-store';
       content = await getCachedFile(jsModuleCache, path.join(root, pathname.slice(1)));
@@ -241,6 +266,7 @@ export async function handlePreviewRequest(request, response, seoOptions = {}) {
       type = 'image/png';
       extraHeaders['Cache-Control'] = 'no-store';
       content = await getCachedFile(staticAssetCache, path.join(root, 'public', pathname.slice(1)));
+    // [TEMPORARY PREVIEW ASSET ROUTE END]
     } else if (/^\/assets\/(?:[a-f0-9]{16}(?:-\d+)?\.(?:png|svg|webp)|(?:favicon-32|apple-touch-icon)\.png|og-planet-shoes\.jpg)$/.test(pathname)) {
       type = pathname.endsWith('.svg') ? 'image/svg+xml' : pathname.endsWith('.webp') ? 'image/webp' : pathname.endsWith('.jpg') ? 'image/jpeg' : 'image/png';
       extraHeaders['Cache-Control'] = 'public, max-age=86400';

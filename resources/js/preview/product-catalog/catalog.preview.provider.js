@@ -1,6 +1,7 @@
 // TEMPORARY — Isolated preview adapter. Safe to delete when real backend catalog is connected.
 import { isProductCatalogPreviewEnabled } from './catalog.preview.config.js';
 import { FIGMA_HOMEPAGE_PREVIEW_SHOWCASE, FIGMA_PREVIEW_CATALOG_ITEMS } from './catalog.preview.data.js';
+import * as previewShoppingState from './catalog.preview.state.js';
 
 export function getPreviewCatalogProducts({ context = 'home', filtered = false } = {}, { enabled = isProductCatalogPreviewEnabled() } = {}) {
   if (!enabled) return [];
@@ -8,6 +9,12 @@ export function getPreviewCatalogProducts({ context = 'home', filtered = false }
     return FIGMA_HOMEPAGE_PREVIEW_SHOWCASE.map(item => ({ ...item, isPreview: true }));
   }
   return FIGMA_PREVIEW_CATALOG_ITEMS.map(item => ({ ...item, isPreview: true }));
+}
+
+export function findPreviewCatalogProduct(idOrSlug, { enabled = isProductCatalogPreviewEnabled() } = {}) {
+  if (!enabled || !idOrSlug) return null;
+  const item = previewShoppingState.findPreviewProduct(idOrSlug);
+  return item ? { ...item, isPreview: true } : null;
 }
 
 export function openPreviewQuickView(product, { dialog, previewEl, openDialog, formatPrice, trigger } = {}) {
@@ -47,11 +54,12 @@ export function openPreviewQuickView(product, { dialog, previewEl, openDialog, f
   desc.className = 'photo-preview-desc';
   desc.textContent = product.description || '';
 
-  const note = document.createElement('p');
-  note.className = 'photo-preview-note';
-  note.textContent = 'Pratinjau presentasi dari desain Figma. Produk ini bukan inventaris aktif dan tidak dapat dipesan.';
+  const detailLink = document.createElement('a');
+  detailLink.className = 'button';
+  detailLink.href = '/produk/' + encodeURIComponent(product.slug || product.id);
+  detailLink.textContent = 'Lihat detail produk';
 
-  meta.append(brand, title, priceRow, desc, note);
+  meta.append(brand, title, priceRow, desc, detailLink);
   previewEl.classList.add('is-product-preview');
   previewEl.replaceChildren(img, meta);
 
@@ -63,8 +71,4 @@ export function openPreviewQuickView(product, { dialog, previewEl, openDialog, f
   openDialog(dialog, trigger || null);
 }
 
-export function handlePreviewProductAction(product, action, { toast } = {}) {
-  if (!product || product.soldOut) return;
-  const label = action === 'buy' ? 'Beli Sekarang' : 'Tambah Keranjang';
-  toast?.(`Pratinjau presentasi (${label}): ${product.name} belum terhubung ke database.`);
-}
+export { previewShoppingState };

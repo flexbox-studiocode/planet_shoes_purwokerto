@@ -27,6 +27,58 @@ function resolveProductImageUrl(raw) {
   return '';
 }
 
+function resolveColorOptions(raw, variants, swatches) {
+  if (Array.isArray(raw.colorOptions) && raw.colorOptions.length > 0) {
+    return raw.colorOptions
+      .filter(opt => opt && typeof opt === 'object' && typeof opt.name === 'string' && opt.name.trim() !== '')
+      .map(opt => ({
+        name: opt.name.trim(),
+        hex: typeof opt.hex === 'string' && /^#[0-9a-f]{3,8}$/i.test(opt.hex.trim()) ? opt.hex.trim() : '#171717',
+      }));
+  }
+  const fromVariants = [];
+  const seen = new Set();
+  for (const variant of variants) {
+    const hex = typeof variant.color === 'string' && /^#[0-9a-f]{3,8}$/i.test(variant.color.trim()) ? variant.color.trim() : '';
+    const name = typeof variant.color_name === 'string' && variant.color_name.trim() !== '' ? variant.color_name.trim() : hex;
+    if (!name || seen.has(name.toLowerCase())) continue;
+    seen.add(name.toLowerCase());
+    fromVariants.push({ name, hex: hex || '#171717' });
+  }
+  if (fromVariants.length > 0) return fromVariants;
+  if (typeof raw.colorName === 'string' && raw.colorName.trim() !== '') {
+    return [{ name: raw.colorName.trim(), hex: swatches[0] || '#171717' }];
+  }
+  return swatches.map((hex, index) => ({ name: `Varian ${index + 1}`, hex }));
+}
+
+function resolveSizeStock(raw, variants, sizes, soldOut) {
+  if (soldOut) {
+    return Object.fromEntries(sizes.map(size => [size, 0]));
+  }
+  if (raw.sizeStock && typeof raw.sizeStock === 'object' && !Array.isArray(raw.sizeStock)) {
+    const mapped = {};
+    for (const size of sizes) {
+      const val = raw.sizeStock[size];
+      mapped[size] = Number.isFinite(Number(val)) ? Math.max(0, Math.floor(Number(val))) : 0;
+    }
+    return mapped;
+  }
+  if (variants.some(v => Number.isFinite(Number(v.stock ?? v.quantity)))) {
+    const mapped = {};
+    for (const variant of variants) {
+      if (!variant.size) continue;
+      const qty = Math.max(0, Math.floor(Number(variant.stock ?? variant.quantity ?? 0)));
+      mapped[variant.size] = (mapped[variant.size] || 0) + qty;
+    }
+    for (const size of sizes) {
+      if (!Object.hasOwn(mapped, size)) mapped[size] = 0;
+    }
+    return mapped;
+  }
+  return null;
+}
+
 export function normalizeProduct(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const variants = Array.isArray(raw.variants) ? raw.variants.filter(v => v && v.is_active !== false) : [];
@@ -50,11 +102,15 @@ export function normalizeProduct(raw) {
   const category = typeof raw.category === 'string' ? raw.category : (raw.category?.name || '');
   const id = String(raw.id ?? raw.slug ?? '');
   if (!id) return null;
+  const soldOut = Boolean(raw.soldOut ?? raw.is_sold_out);
+  const colorOptions = resolveColorOptions(raw, variants, swatches);
+  const sizeStock = resolveSizeStock(raw, variants, sizes, soldOut);
 
   return {
     id,
     key: String(raw.key ?? id),
     slug: String(raw.slug ?? id),
+    sku: String(raw.sku ?? raw.code ?? ''),
     name: String(raw.name ?? ''),
     brand,
     category,
@@ -66,9 +122,13 @@ export function normalizeProduct(raw) {
     badgeVariant: raw.badgeVariant === 'tag' ? 'tag' : 'ribbon',
     quickView: Boolean(raw.quickView),
     swatches,
+    colorOptions,
     sizes,
-    soldOut: Boolean(raw.soldOut ?? raw.is_sold_out),
+    sizeStock,
+    soldOut,
     description: typeof raw.description === 'string' ? raw.description : '',
+    details: typeof raw.details === 'string' ? raw.details : '',
+    shippingNote: typeof raw.shippingNote === 'string' ? raw.shippingNote : '',
     keywords: typeof raw.keywords === 'string' ? raw.keywords : '',
     isPreview: Boolean(raw.isPreview),
     source: typeof raw.source === 'string' ? raw.source : (raw.isPreview ? 'preview' : 'catalog'),

@@ -3,6 +3,10 @@ import { initMotion } from './motion.js';
 import { brandNames, navigationCategories, catalogContext } from './taxonomy.js';
 import { products, rupiah, findProduct, cartKey, sanitizeCart, cartTotals, filterProducts, cartStorageKey, normalizeProduct, resolveCatalogData } from './catalog.js';
 import { renderProductGrid } from './components/product/ProductGrid.js';
+import { renderProductDetail } from './components/product/ProductDetail.js';
+import { createCartItemRow } from './components/cart/CartItem.js';
+import { createCartSummary } from './components/cart/CartSummary.js';
+import { renderCheckoutFlow } from './components/checkout/CheckoutFlow.js';
 
 const byId = id => document.getElementById(id);
 const manifestEl = byId('asset-manifest');
@@ -19,6 +23,8 @@ const money = value => rupiah.format(value);
 const safe = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 const productUrl = id => '/produk/' + encodeURIComponent(id);
 let cart = [];
+let activePreviewState = null;
+let previewProviderPromise = Promise.resolve(null);
 try { cart = sanitizeCart(JSON.parse(localStorage.getItem(cartStorageKey) || '[]')); } catch { /* Local storage may be restricted. */ }
 
 function markLoadedOnReady(img) {
@@ -87,7 +93,11 @@ function saveCart() {
   return persisted;
 }
 function updateCartCount() {
-  const count = cartTotals(cart).quantity;
+  const realCount = cartTotals(cart).quantity;
+  const previewCount = realCount === 0 && typeof activePreviewState?.getPreviewCartSummary === 'function'
+    ? activePreviewState.getPreviewCartSummary().totals.quantity
+    : 0;
+  const count = realCount > 0 ? realCount : previewCount;
   const countEl = byId('cart-count');
   const openCartEl = byId('open-cart');
   if (countEl) countEl.textContent = count;
@@ -95,10 +105,15 @@ function updateCartCount() {
 }
 updateCartCount();
 window.addEventListener('storage', event => {
-  if (event.key !== cartStorageKey) return;
-  try { cart = sanitizeCart(JSON.parse(event.newValue || '[]')); } catch { cart = []; }
-  updateCartCount();
-  if (byId('cart-page')) renderCartPage();
+  if (event.key === cartStorageKey) {
+    try { cart = sanitizeCart(JSON.parse(event.newValue || '[]')); } catch { cart = []; }
+    updateCartCount();
+    if (byId('cart-page')) renderCartPage();
+  }
+  if (activePreviewState && event.key === activePreviewState.PREVIEW_CART_STORAGE_KEY) {
+    updateCartCount();
+    if (byId('cart-page')) renderCartPage();
+  }
 });
 
 const navigation = document.querySelector('.navigation');
@@ -285,9 +300,15 @@ function readRealCatalogError() {
 const previewFlagEnabled = typeof __PRODUCT_CATALOG_PREVIEW_ENABLED__ !== 'undefined'
   ? Boolean(__PRODUCT_CATALOG_PREVIEW_ENABLED__)
   : document.documentElement.dataset.productCatalogPreview === 'true';
-const previewProviderPromise = (typeof __PRODUCT_CATALOG_PREVIEW_ENABLED__ === 'undefined' || __PRODUCT_CATALOG_PREVIEW_ENABLED__) && previewFlagEnabled
+previewProviderPromise = (typeof __PRODUCT_CATALOG_PREVIEW_ENABLED__ === 'undefined' || __PRODUCT_CATALOG_PREVIEW_ENABLED__) && previewFlagEnabled
   ? import('./preview/product-catalog/catalog.preview.provider.js').catch(() => null)
   : Promise.resolve(null);
+previewProviderPromise.then(api => {
+  if (!api?.previewShoppingState) return;
+  activePreviewState = api.previewShoppingState;
+  updateCartCount();
+  if (byId('cart-page') && !cart.length) renderCartPage();
+});
 // [TEMPORARY PREVIEW HOOK END]
 
 const baseBrands = [
@@ -424,14 +445,13 @@ if (byId('product-grid')) {
       createImage: createProductImage,
       formatPrice: money,
       getProductUrl: item => productUrl(item.slug || item.id),
-      onPreviewOpen: (item, trigger) => activePreviewApi?.openPreviewQuickView?.(item, {
+      onQuickView: (item, trigger) => activePreviewApi?.openPreviewQuickView?.(item, {
         dialog: byId('photo-dialog'),
         previewEl: byId('photo-preview'),
         openDialog,
         formatPrice: money,
         trigger,
       }),
-      onPreviewAction: (item, action) => activePreviewApi?.handlePreviewProductAction?.(item, action, { toast }),
     });
     document.dispatchEvent(new Event('storefront:products-rendered'));
     const emptyEl = byId('product-empty');
@@ -540,14 +560,13 @@ if (byId('catalog-grid')) {
       createImage: createProductImage,
       formatPrice: money,
       getProductUrl: item => productUrl(item.slug || item.id),
-      onPreviewOpen: (item, trigger) => activeCatalogPreviewApi?.openPreviewQuickView?.(item, {
+      onQuickView: (item, trigger) => activeCatalogPreviewApi?.openPreviewQuickView?.(item, {
         dialog: byId('photo-dialog'),
         previewEl: byId('photo-preview'),
         openDialog,
         formatPrice: money,
         trigger,
       }),
-      onPreviewAction: (item, action) => activeCatalogPreviewApi?.handlePreviewProductAction?.(item, action, { toast }),
     });
     document.dispatchEvent(new Event('storefront:products-rendered'));
     byId('catalog-count').textContent = resolved.source === 'error'
@@ -608,107 +627,249 @@ if (byId('catalog-grid')) {
 }
 
 if (byId('product-page')) {
-  const id = decodeURIComponent(location.pathname.split('/').filter(Boolean).at(-1));
-  const product = findProduct(id);
-  const page = byId('product-page');
-  if (!product) {
-    page.innerHTML = '<div class="empty"><h1>Produk tidak ditemukan.</h1><p>Kembali ke katalog untuk melihat koleksi contoh yang tersedia.</p><a class="button" href="/katalog">Lihat katalog</a></div>';
-  } else {
+  (async () => {
+    const id = decodeURIComponent(location.pathname.split('/').filter(Boolean).at(-1));
+    const page = byId('product-page');
+    const normalizedReal = readRealCatalogProducts().map(normalizeProduct).filter(item => item && !item.isPreview);
+    let product = normalizedReal.find(item => item.id === id || item.slug === id) || null;
+
+    if (!product) {
+      const api = await previewProviderPromise;
+      const rawPreview = api?.findPreviewCatalogProduct?.(id);
+      if (rawPreview) product = normalizeProduct({ ...rawPreview, isPreview: true });
+    }
+
+    if (!product) {
+      page.innerHTML = '<div class="empty"><h1>Produk tidak ditemukan.</h1><p>Kembali ke katalog untuk melihat koleksi yang tersedia.</p><a class="button" href="/katalog">Lihat katalog</a></div>';
+      return;
+    }
+
     byId('product-breadcrumb').textContent = product.name;
+    const catCrumb = byId('product-category-breadcrumb');
+    const catSep = byId('product-category-separator');
+    if (catCrumb && product.category) {
+      catCrumb.textContent = product.category;
+      catCrumb.href = '/katalog?category=' + encodeURIComponent(product.category);
+      catCrumb.hidden = false;
+      if (catSep) catSep.hidden = false;
+    }
     document.title = product.name + ' — Planet Shoes';
-    page.innerHTML = '<div class="product-detail-layout"><div><div class="detail-gallery"><span class="detail-sale">' + safe(product.discount || '') + '</span></div><div class="detail-thumbnails" role="group" aria-label="Foto produk"><button type="button" data-gallery-view="front" aria-pressed="true" aria-label="Tampilan utama"></button><button type="button" data-gallery-view="zoom" aria-label="Perbesar foto produk"></button></div><p class="muted gallery-caption">' + safe(product.name) + '</p></div><section class="detail-info"><p class="eyebrow">' + safe(product.brand + ' / ' + product.category) + '</p><h1>' + safe(product.name) + '</h1><p class="detail-price"><strong>' + money(product.price) + '</strong><del>' + money(product.oldPrice) + '</del></p><p class="saving-note">Hemat ' + money(product.oldPrice - product.price) + ' dari harga retail contoh.</p><form id="detail-form"><fieldset class="size-options"><legend>Pilih ukuran contoh</legend><button class="text-button size-help" type="button" data-size-guide>Panduan ukuran</button><div class="size-buttons">' +
-      product.sizes.map(size => '<label><input type="radio" name="size" value="' + safe(size) + '" required ' + (product.soldOut ? 'disabled' : '') + '><span>' + safe(size) + '</span></label>').join('') +
-      '</div></fieldset><p class="muted detail-caption">Ukuran dan stok pada halaman ini adalah contoh.</p><div class="detail-buy"><div class="detail-quantity"><button type="button" data-quantity-step="-1" aria-label="Kurangi jumlah">-</button><label class="sr-only" for="detail-quantity">Jumlah</label><input id="detail-quantity" type="number" min="1" max="99" step="1" value="1" required ' + (product.soldOut ? 'disabled' : '') + '><button type="button" data-quantity-step="1" aria-label="Tambah jumlah">+</button></div><button class="button" type="submit" ' + (product.soldOut ? 'disabled' : '') + '>' + (product.soldOut ? 'Stok Habis' : 'Tambah ke keranjang') + '</button></div></form><a class="button browse-brand" href="/katalog?brand=' + encodeURIComponent(product.brand) + '">Lihat produk dari ' + safe(product.brand) + '</a><div class="detail-service"><p>Pengiriman dihitung saat checkout tersedia.</p><p>Perlu bantuan memilih ukuran? <a class="text-link" href="https://wa.me/628981103354" target="_blank" rel="noopener noreferrer">Hubungi toko ↗</a></p></div></section></div><section class="detail-description"><div class="detail-tabs" role="tablist" aria-label="Informasi produk"><button type="button" role="tab" id="tab-description" aria-controls="panel-description" aria-selected="true" tabindex="0">Deskripsi</button><button type="button" role="tab" id="tab-details" aria-controls="panel-details" aria-selected="false" tabindex="-1">Detail produk</button><button type="button" role="tab" id="tab-shipping" aria-controls="panel-shipping" aria-selected="false" tabindex="-1">Pengiriman &amp; retur</button></div><div id="panel-description" class="detail-tab-panel" role="tabpanel" aria-labelledby="tab-description" tabindex="0"><div><h2>Tentang produk</h2><p>' + safe(product.description) + '</p></div><dl><div><dt>Brand</dt><dd>' + safe(product.brand) + '</dd></div><div><dt>Kategori</dt><dd>' + safe(product.category) + '</dd></div><div><dt>Status katalog</dt><dd>Data contoh</dd></div></dl></div><div id="panel-details" class="detail-tab-panel" role="tabpanel" aria-labelledby="tab-details" tabindex="0" hidden><p>Ukuran contoh: ' + safe(product.sizes.join(', ')) + '. Hubungi toko untuk spesifikasi dan ketersediaan terbaru.</p></div><div id="panel-shipping" class="detail-tab-panel" role="tabpanel" aria-labelledby="tab-shipping" tabindex="0" hidden><p>Checkout dan perhitungan ongkir belum tersedia. Kebijakan pengiriman dan retur mengikuti informasi resmi toko; hubungi toko sebelum memesan.</p></div></section>';
-    page.querySelector('.detail-gallery').append(image(product.image, product.name));
-    for (const button of page.querySelectorAll('[data-gallery-view]')) {
-      button.append(image(product.image, ''));
-      button.addEventListener('click', () => {
-        if (button.dataset.galleryView === 'zoom') {
-          byId('photo-preview').replaceChildren(image(product.image, product.name));
-          openDialog(byId('photo-dialog'), button);
+
+    const focusBuyNow = new URLSearchParams(location.search).get('action') === 'buy';
+    renderProductDetail(page, product, {
+      createImage: createProductImage,
+      formatPrice: money,
+      focusBuyNow,
+      onZoom(item, trigger) {
+        const previewEl = byId('photo-preview');
+        const img = createProductImage(item);
+        if (previewEl && img) {
+          previewEl.replaceChildren(img);
+          openDialog(byId('photo-dialog'), trigger);
         }
-      });
-    }
-    for (const button of page.querySelectorAll('[data-quantity-step]')) button.addEventListener('click', () => {
-      const input = byId('detail-quantity');
-      if (product.soldOut) return;
-      input.value = Math.min(99, Math.max(1, (Number(input.value) || 1) + Number(button.dataset.quantityStep)));
+      },
+      onAddToCart({ product: item, size, color, quantity }) {
+        if (item.isPreview) {
+          if (!activePreviewState) return;
+          const res = activePreviewState.addToPreviewCart({ productId: item.id, size, color, quantity });
+          if (!res.ok) {
+            toast('Ukuran yang dipilih sedang habis.');
+            return;
+          }
+          updateCartCount();
+          toast(item.name + ' masuk keranjang pratinjau.');
+          location.assign('/keranjang');
+          return;
+        }
+        const existing = cart.find(entry => cartKey(entry.id, entry.size) === cartKey(item.id, size));
+        if (existing) existing.quantity = Math.min(99, existing.quantity + quantity);
+        else cart.push({ id: item.id, size, quantity });
+        if (!saveCart()) return;
+        toast(item.name + ' masuk keranjang.');
+        location.assign('/keranjang');
+      },
+      onBuyNow({ product: item, size, color, quantity }) {
+        if (item.isPreview) {
+          if (!activePreviewState) return;
+          const direct = activePreviewState.setPreviewBuyNow({ productId: item.id, size, color, quantity });
+          if (!direct) {
+            toast('Produk atau ukuran ini tidak tersedia.');
+            return;
+          }
+          const prevCheckout = activePreviewState.readPreviewCheckout();
+          activePreviewState.savePreviewCheckout({ ...prevCheckout, step: 'shipping', orderSnapshot: null, confirmedCheck: false });
+          location.assign('/checkout?mode=buy-now');
+          return;
+        }
+        const existing = cart.find(entry => cartKey(entry.id, entry.size) === cartKey(item.id, size));
+        if (existing) existing.quantity = Math.min(99, existing.quantity + quantity);
+        else cart.push({ id: item.id, size, quantity });
+        if (!saveCart()) return;
+        location.assign('/checkout');
+      },
     });
-    const tabs = [...page.querySelectorAll('[role="tab"]')];
-    function selectTab(tab) {
-      for (const item of tabs) {
-        const selected = item === tab;
-        item.setAttribute('aria-selected', String(selected));
-        item.tabIndex = selected ? 0 : -1;
-        byId(item.getAttribute('aria-controls')).hidden = !selected;
-      }
-    }
-    for (const tab of tabs) {
-      tab.addEventListener('click', () => selectTab(tab));
-      tab.addEventListener('keydown', event => {
-        let next;
-        if (event.key === 'ArrowRight') next = (tabs.indexOf(tab) + 1) % tabs.length;
-        else if (event.key === 'ArrowLeft') next = (tabs.indexOf(tab) + tabs.length - 1) % tabs.length;
-        else if (event.key === 'Home') next = 0;
-        else if (event.key === 'End') next = tabs.length - 1;
-        else return;
-        event.preventDefault(); selectTab(tabs[next]); tabs[next].focus();
-      });
-    }
-    byId('detail-form').addEventListener('submit', event => {
-      event.preventDefault();
-      const form = event.currentTarget;
-      if (!form.reportValidity() || product.soldOut) return;
-      const size = new FormData(form).get('size');
-      const quantity = Number(byId('detail-quantity').value);
-      if (!product.sizes.includes(size) || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 99) return;
-      const item = cart.find(item => cartKey(item.id, item.size) === cartKey(product.id, size));
-      if (item) item.quantity = Math.min(99, item.quantity + quantity);
-      else cart.push({ id: product.id, size, quantity });
-      if (!saveCart()) return;
-      toast(product.name + ' masuk keranjang.');
-      location.assign('/keranjang');
-    });
-  }
+  })();
 }
 
 function renderCartPage() {
   const page = byId('cart-page');
+  if (!page) return;
   const heading = document.querySelector('[data-page="cart"] .page-heading');
-  const totals = cartTotals(cart);
+  const usingRealCart = cart.length > 0;
+  const previewSummary = !usingRealCart && activePreviewState ? activePreviewState.getPreviewCartSummary() : null;
+  const isPreviewCart = !usingRealCart && Boolean(previewSummary && previewSummary.items.length > 0);
+  const activeLines = usingRealCart
+    ? cart.map(item => {
+        const product = findProduct(item.id);
+        return product ? { ...item, ...product, key: cartKey(item.id, item.size), maxQuantity: 99 } : null;
+      }).filter(Boolean)
+    : isPreviewCart
+      ? previewSummary.items
+      : [];
+  const totals = usingRealCart
+    ? cartTotals(cart)
+    : isPreviewCart
+      ? previewSummary.totals
+      : { quantity: 0, retail: 0, subtotal: 0, discount: 0 };
+
   byId('cart-page-count').textContent = totals.quantity ? totals.quantity + ' item dalam keranjangmu.' : 'Keranjangmu masih kosong.';
-  if (heading) heading.hidden = !cart.length;
-  if (!cart.length) {
-    if (!page.querySelector('.cart-empty')) {
-      page.innerHTML = '<div class="cart-empty"><svg class="cart-empty-icon" viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7.5h14l1 13H4l1-13Z"/><path d="M8.5 8V6a3.5 3.5 0 0 1 7 0v2"/></svg><h1>Keranjang masih kosong</h1><p>Pilih produk dan ukuran yang kamu perlukan, lalu tambahkan ke keranjang.</p><a class="button cart-empty-cta" href="/katalog">Mulai belanja</a></div>';
-    }
+  if (heading) heading.hidden = activeLines.length === 0;
+
+  if (!activeLines.length) {
+    page.innerHTML = '<div class="cart-empty"><svg class="cart-empty-icon" viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7.5h14l1 13H4l1-13Z"/><path d="M8.5 8V6a3.5 3.5 0 0 1 7 0v2"/></svg><h1>Keranjang masih kosong</h1><p>Pilih produk dan ukuran yang kamu perlukan, lalu tambahkan ke keranjang.</p><a class="button cart-empty-cta" href="/katalog">Mulai belanja</a></div>';
     return;
   }
-  page.innerHTML = '<div class="cart-layout"><section><div id="page-cart-items"></div><p class="cart-reminder">Periksa ukuran dan jumlah sebelum melanjutkan. Produk di keranjang belum dipesan.</p><button type="button" class="text-button" data-size-guide>Lihat panduan ukuran</button></section><aside class="cart-summary"><h2>Ringkasan belanja</h2><dl><div><dt>Harga retail (' + totals.quantity + ' item)</dt><dd>' + money(totals.retail) + '</dd></div><div class="cart-discount"><dt>Diskon produk</dt><dd>−' + money(totals.discount) + '</dd></div><div><dt>Subtotal</dt><dd>' + money(totals.subtotal) + '</dd></div><div><dt>Pengiriman</dt><dd>Dihitung saat checkout</dd></div><div class="cart-grand"><dt>Total sementara</dt><dd>' + money(totals.subtotal) + '</dd></div></dl><p class="checkout-unavailable">Checkout belum tersedia pada pratinjau ini.</p><a class="button" href="https://wa.me/628981103354" target="_blank" rel="noopener noreferrer">Tanya produk ke toko ↗</a><p class="muted">Keranjang ini tidak membuat pesanan atau mengurangi stok toko.</p></aside></div>';
-  for (const item of cart) {
-    const product = findProduct(item.id);
-    const row = document.createElement('article');
-    row.className = 'cart-item';
-    const key = cartKey(item.id, item.size);
-    row.innerHTML = '<a class="cart-item-image" href="' + productUrl(item.id) + '"></a><div class="cart-item-info"><h2><a href="' + productUrl(item.id) + '">' + safe(product.name) + '</a></h2><p class="muted">' + safe(product.brand) + ' · ' + (item.size === 'One size' ? 'One size' : 'EU ' + safe(item.size)) + '</p><div class="quantity"><button type="button" data-change="-1" aria-label="Kurangi ' + safe(product.name) + '">−</button><span>' + item.quantity + '</span><button type="button" data-change="1" aria-label="Tambah ' + safe(product.name) + '" ' + (item.quantity >= 99 ? 'disabled' : '') + '>+</button></div></div><div class="cart-item-price"><strong>' + money(product.price * item.quantity) + '</strong><del>' + money(product.oldPrice * item.quantity) + '</del><button type="button" class="text-button" data-remove>Hapus</button></div>';
-    row.querySelector('.cart-item-image').append(image(product.image, product.name));
-    row.addEventListener('click', event => {
-      const change = event.target.closest('[data-change]');
-      const remove = event.target.closest('[data-remove]');
-      if (!change && !remove) return;
-      const index = cart.findIndex(item => cartKey(item.id, item.size) === key);
-      if (index < 0) return;
-      if (remove || cart[index].quantity + Number(change.dataset.change) <= 0) cart.splice(index, 1);
-      else cart[index].quantity = Math.min(99, cart[index].quantity + Number(change.dataset.change));
-      saveCart();
-      renderCartPage();
-      const focusTarget = page.querySelector('.quantity button') || page.querySelector('a');
-      focusTarget?.focus();
+
+  const layout = document.createElement('div');
+  layout.className = 'cart-layout';
+
+  const leftCol = document.createElement('section');
+  const listWrap = document.createElement('div');
+  listWrap.id = 'page-cart-items';
+
+  for (const line of activeLines) {
+    const row = createCartItemRow(line, {
+      createImage: createProductImage,
+      formatPrice: money,
+      productUrl: productUrl(line.slug || line.id),
+      maxQuantity: line.maxQuantity || 99,
+      onQuantityChange(delta) {
+        if (isPreviewCart && activePreviewState) {
+          activePreviewState.updatePreviewCartQuantity(line.key, delta);
+          updateCartCount();
+        } else {
+          const index = cart.findIndex(entry => cartKey(entry.id, entry.size) === line.key);
+          if (index < 0) return;
+          if (cart[index].quantity + delta <= 0) cart.splice(index, 1);
+          else cart[index].quantity = Math.min(99, cart[index].quantity + delta);
+          saveCart();
+        }
+        renderCartPage();
+        (page.querySelector('.quantity button') || page.querySelector('a'))?.focus();
+      },
+      onRemove() {
+        if (isPreviewCart && activePreviewState) {
+          activePreviewState.removePreviewCartItem(line.key);
+          updateCartCount();
+        } else {
+          const index = cart.findIndex(entry => cartKey(entry.id, entry.size) === line.key);
+          if (index >= 0) cart.splice(index, 1);
+          saveCart();
+        }
+        renderCartPage();
+        (page.querySelector('.quantity button') || page.querySelector('a'))?.focus();
+      },
     });
-    byId('page-cart-items').append(row);
+    listWrap.append(row);
   }
+
+  const reminder = document.createElement('p');
+  reminder.className = 'cart-reminder';
+  reminder.textContent = 'Periksa ukuran dan jumlah sebelum melanjutkan. Produk di keranjang belum dipesan.';
+
+  const guideBtn = document.createElement('button');
+  guideBtn.type = 'button';
+  guideBtn.className = 'button cart-guide-button';
+  guideBtn.setAttribute('data-size-guide', '');
+  guideBtn.textContent = 'Lihat panduan ukuran';
+
+  leftCol.append(listWrap, reminder, guideBtn);
+
+  const summaryAside = createCartSummary(totals, {
+    formatPrice: money,
+    checkoutEnabled: isPreviewCart,
+    checkoutUrl: '/checkout',
+    isPreview: isPreviewCart,
+    onResetPreview() {
+      activePreviewState?.resetAllPreviewShoppingState();
+      updateCartCount();
+      renderCartPage();
+      toast('Keranjang pratinjau telah dikosongkan.');
+    },
+  });
+
+  layout.append(leftCol, summaryAside);
+  page.replaceChildren(layout);
 }
-if (byId('cart-page')) renderCartPage();
+if (byId('cart-page')) {
+  renderCartPage();
+}
+
+// [TEMPORARY PREVIEW CHECKOUT HOOK START]
+if (byId('checkout-preview-page')) {
+  (async () => {
+    const container = byId('checkout-preview-page');
+    const api = await previewProviderPromise;
+    const stateApi = api?.previewShoppingState;
+    if (!stateApi) {
+      container.innerHTML = '<div class="empty"><h1>Checkout pratinjau tidak aktif.</h1><p>Aktifkan mode pratinjau katalog untuk melihat alur checkout demonstrasi.</p><a class="button" href="/katalog">Kembali ke katalog</a></div>';
+      return;
+    }
+
+    const params = new URLSearchParams(location.search);
+    const isBuyNow = params.get('mode') === 'buy-now';
+    const items = isBuyNow ? stateApi.readPreviewBuyNow() : stateApi.getPreviewCartSummary().items;
+    const totals = stateApi.computePreviewTotals(items);
+    const savedState = stateApi.readPreviewCheckout();
+    const urlStep = params.get('step');
+    const resolvedStep = urlStep || (savedState.step && savedState.step !== 'confirmed' && savedState.step !== 'waiting' ? savedState.step : 'shipping');
+    const branchMod = await import('./branch.js');
+    const branchId = branchMod.readPreferredBranch();
+    const branchName = branchId && branchMod.BRANCHES[branchId] ? branchMod.BRANCHES[branchId].name : 'Planet Shoes Purwokerto';
+
+    renderCheckoutFlow(container, {}, {
+      createImage: createProductImage,
+      formatPrice: money,
+      branchName,
+      mode: isBuyNow ? 'buy-now' : 'cart',
+      items,
+      totals,
+      generateOrderCode: () => stateApi.createPreviewOrderCode(),
+      initialState: {
+        ...savedState,
+        orderSnapshot: (resolvedStep === 'waiting' || resolvedStep === 'confirmed') ? savedState.orderSnapshot : null,
+        step: resolvedStep,
+      },
+      onStateChange(nextState) {
+        stateApi.savePreviewCheckout(nextState);
+      },
+      onDemoOrderConfirmed({ mode: orderMode }) {
+        if (orderMode === 'buy-now') {
+          stateApi.clearPreviewBuyNow();
+        } else {
+          stateApi.clearPreviewCart();
+        }
+        updateCartCount();
+      },
+      onResetDemo() {
+        stateApi.resetAllPreviewShoppingState();
+        updateCartCount();
+      },
+      toast,
+    });
+  })();
+}
+// [TEMPORARY PREVIEW CHECKOUT HOOK END]
 
 initNavigation();
 syncActiveNav();
