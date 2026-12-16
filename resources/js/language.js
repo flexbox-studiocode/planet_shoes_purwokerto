@@ -35,7 +35,7 @@ export const english = {
   'Belanja berdasarkan kategori': 'Shop by category', 'Pilih kategori untuk melihat koleksinya.': 'Choose a category to explore its collection.',
   'Pilihan kategori, geser ke samping': 'Category selection, swipe to explore', 'Buka daftar kategori': 'Open category list', 'Daftar kategori': 'Category list',
   'Kategori sebelumnya': 'Previous categories', 'Kategori berikutnya': 'Next categories',
-  'Stok Habis': 'Out of stock', 'Lihat Produk': 'View product', '+ Tambah Keranjang': '+ Add to bag', 'Beli Sekarang': 'Buy now',
+  'Stok Habis': 'Out of stock', 'Lihat Produk': 'View product', '+ Tambah Keranjang': '+ Add to bag', 'Tambah Keranjang': 'Add to bag', 'Beli Sekarang': 'Buy now',
   'Tambah ke keranjang': 'Add to bag', 'Jumlah': 'Quantity', 'Kurangi jumlah': 'Decrease quantity', 'Tambah jumlah': 'Increase quantity',
   'Deskripsi': 'Description', 'Pengiriman & retur': 'Shipping & returns', 'Tentang produk': 'About this product', 'Informasi produk': 'Product information',
   'Status katalog': 'Catalog status', 'Data contoh': 'Sample data', 'Tampilan utama': 'Main view', 'Perbesar foto produk': 'Enlarge product photo',
