@@ -1,7 +1,8 @@
 import { initNavigation, initBrandRail } from './navigation.js';
 import { initMotion } from './motion.js';
 import { brandNames, navigationCategories, catalogContext } from './taxonomy.js';
-import { products, rupiah, findProduct, cartKey, sanitizeCart, cartTotals, filterProducts, cartStorageKey } from './catalog.js';
+import { products, rupiah, findProduct, cartKey, sanitizeCart, cartTotals, filterProducts, cartStorageKey, normalizeProduct, resolveCatalogData } from './catalog.js';
+import { renderProductGrid } from './components/product/ProductGrid.js';
 
 const byId = id => document.getElementById(id);
 const manifestEl = byId('asset-manifest');
@@ -251,21 +252,43 @@ for (const dialog of document.querySelectorAll('dialog')) {
   }
 }
 
-function productCard(product) {
-  const card = document.createElement('article');
-  card.className = 'product-card' + (product.soldOut ? ' sold-out' : '');
-  card.dataset.product = product.id;
-  card.innerHTML = '<div class="product-media"><a class="product-image-link" href="' + productUrl(product.id) + '" aria-label="Lihat ' + safe(product.name) + '"></a>' +
-    (product.soldOut ? '<span class="stock">STOK<br>HABIS</span>' : '<span class="discount">' + safe(product.discount) + '</span>') +
-    '</div><div class="product-body"><div class="product-meta"><p>' + safe(product.brand) + ' · ' + safe(product.category) + '</p><div class="swatches" aria-hidden="true">' +
-    product.swatches.map(color => '<span style="--swatch:' + color + '"></span>').join('') +
-    '</div></div><h3><a href="' + productUrl(product.id) + '">' + safe(product.name) + '</a></h3><p class="prices"><del>' + money(product.oldPrice) + '</del><strong>' + money(product.price) + '</strong></p>' +
-    '<div class="product-actions"><a class="button" href="' + productUrl(product.id) + '">' + (product.soldOut ? 'Lihat Produk' : '+ Tambah Keranjang') + '</a><a class="button dark" href="' + productUrl(product.id) + '?action=buy">' + (product.soldOut ? 'Detail' : 'Beli Sekarang') + '</a></div></div>';
-  const media = card.querySelector('.product-media');
-  const img = image(product.image, product.name);
-  media.prepend(img);
-  return card;
+function createProductImage(product) {
+  if (product?.imageUrl) {
+    const img = document.createElement('img');
+    img.alt = product.name || '';
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.src = product.imageUrl;
+    markLoadedOnReady(img);
+    return img;
+  }
+  return image(product?.image || '', product?.name || '');
 }
+
+function readRealCatalogProducts() {
+  if (Array.isArray(window.__PLANET_SHOES_CATALOG__)) return window.__PLANET_SHOES_CATALOG__;
+  const dataEl = byId('catalog-data');
+  if (dataEl?.textContent) {
+    try {
+      const parsed = JSON.parse(dataEl.textContent);
+      if (Array.isArray(parsed)) return parsed;
+    } catch { /* Ignore malformed embedded catalog JSON. */ }
+  }
+  return products;
+}
+
+function readRealCatalogError() {
+  return window.__PLANET_SHOES_CATALOG_ERROR__ || null;
+}
+
+// [TEMPORARY PREVIEW HOOK START]
+const previewFlagEnabled = typeof __PRODUCT_CATALOG_PREVIEW_ENABLED__ !== 'undefined'
+  ? Boolean(__PRODUCT_CATALOG_PREVIEW_ENABLED__)
+  : document.documentElement.dataset.productCatalogPreview === 'true';
+const previewProviderPromise = (typeof __PRODUCT_CATALOG_PREVIEW_ENABLED__ === 'undefined' || __PRODUCT_CATALOG_PREVIEW_ENABLED__) && previewFlagEnabled
+  ? import('./preview/product-catalog/catalog.preview.provider.js').catch(() => null)
+  : Promise.resolve(null);
+// [TEMPORARY PREVIEW HOOK END]
 
 const baseBrands = [
   ['Specs', '8a6900177834dcb3.png'], ['Ortuseight', 'dc488f30b0663d2f.png'], ['Mills', 'a9c5ba42a2c5a582.png'],
@@ -383,17 +406,55 @@ if (byId('product-grid')) {
     tabFragment.append(button);
   });
   filtersEl.append(tabFragment);
+  let activePreviewApi = null;
   function renderHome() {
-    const found = filterProducts({ ...homeState, sort: byId('sort').value });
-    byId('product-grid').replaceChildren(...found.map(productCard));
+    const sort = byId('sort').value;
+    const isFiltered = Boolean(homeState.category || homeState.brand || homeState.query || sort === 'low' || sort === 'high');
+    const resolved = resolveCatalogData({
+      realProducts: readRealCatalogProducts(),
+      realError: readRealCatalogError(),
+      previewProvider: activePreviewApi?.getPreviewCatalogProducts,
+      context: 'home',
+      filtered: isFiltered,
+    });
+    const found = isFiltered
+      ? filterProducts({ ...homeState, sort }, resolved.items)
+      : resolved.items;
+    renderProductGrid(byId('product-grid'), found, {
+      createImage: createProductImage,
+      formatPrice: money,
+      getProductUrl: item => productUrl(item.slug || item.id),
+      onPreviewOpen: (item, trigger) => activePreviewApi?.openPreviewQuickView?.(item, {
+        dialog: byId('photo-dialog'),
+        previewEl: byId('photo-preview'),
+        openDialog,
+        formatPrice: money,
+        trigger,
+      }),
+      onPreviewAction: (item, action) => activePreviewApi?.handlePreviewProductAction?.(item, action, { toast }),
+    });
     document.dispatchEvent(new Event('storefront:products-rendered'));
-    byId('product-empty').hidden = found.length > 0;
-    byId('reset-products').hidden = products.length === 0;
+    const emptyEl = byId('product-empty');
+    emptyEl.hidden = found.length > 0;
+    emptyEl.classList.toggle('is-catalog-error', resolved.source === 'error');
+    const emptyTitle = emptyEl.querySelector('h2');
+    const emptyText = emptyEl.querySelector('p');
+    if (resolved.source === 'error') {
+      if (emptyTitle) emptyTitle.textContent = 'Katalog gagal dimuat';
+      if (emptyText) emptyText.textContent = 'Terjadi gangguan saat memuat data katalog. Muat ulang halaman untuk mencoba lagi.';
+    } else if (resolved.items.length > 0 && found.length === 0) {
+      if (emptyTitle) emptyTitle.textContent = 'Produk tidak ditemukan';
+      if (emptyText) emptyText.textContent = 'Coba pilih kategori lain atau reset filter untuk melihat produk yang tersedia.';
+    } else {
+      if (emptyTitle) emptyTitle.textContent = 'Katalog sedang disiapkan';
+      if (emptyText) emptyText.textContent = 'Foto, harga, varian, dan ketersediaan produk akan tampil setelah katalog terhubung ke database.';
+    }
+    byId('reset-products').hidden = resolved.items.length === 0;
     for (const button of filtersEl.children) button.setAttribute('aria-pressed', String(button.dataset.filter === homeState.category));
     byId('active-filter').hidden = !homeState.category && !homeState.query;
     byId('filter-text').textContent = [homeState.category, homeState.query].filter(Boolean).join(' · ');
   }
-  const resetHome = () => { Object.assign(homeState, { category: '', brand: '', query: '' }); renderHome(); };
+  const resetHome = () => { Object.assign(homeState, { category: '', brand: '', query: '' }); byId('sort').value = 'featured'; renderHome(); };
   byId('clear-filter').addEventListener('click', resetHome);
   byId('reset-products').addEventListener('click', resetHome);
   byId('sort').addEventListener('change', renderHome);
@@ -402,11 +463,17 @@ if (byId('product-grid')) {
     location.assign('/katalog?q=' + encodeURIComponent(byId('quick-query').value.trim()));
   });
   renderHome();
+  previewProviderPromise.then(api => {
+    if (!api) return;
+    activePreviewApi = api;
+    renderHome();
+  });
 }
 
 if (byId('catalog-grid')) {
   const params = new URLSearchParams(location.search);
   const form = byId('catalog-filters');
+  let activeCatalogPreviewApi = null;
   function radios(target, name, options, selected) {
     const fragment = document.createDocumentFragment();
     for (const value of options) {
@@ -418,11 +485,18 @@ if (byId('catalog-grid')) {
       label.append(input, document.createTextNode(value || ({ category: 'Semua produk', brand: 'Semua brand', size: 'Semua ukuran' }[name])));
       fragment.append(label);
     }
-    target.append(fragment);
+    target.replaceChildren(fragment);
   }
-  radios(byId('catalog-categories'), 'category', ['', ...navigationCategories.map(item => item.value), ...new Set(products.map(p => p.category)), ...[params.get('category')].filter(Boolean)].filter((v, i, a) => a.indexOf(v) === i), params.get('category') || '');
-  radios(byId('catalog-brands'), 'brand', ['', ...new Set(products.map(p => p.brand)), ...[params.get('brand')].filter(Boolean)].filter((v, i, a) => a.indexOf(v) === i), params.get('brand') || '');
-  radios(byId('catalog-sizes'), 'size', ['', '38', '39', '40', '41', '42', '43', '44', 'One size'], params.get('size') || '');
+  function syncCatalogFilterOptions(catalogItems) {
+    const currentFields = new FormData(form);
+    const currentCategory = currentFields.get('category') || params.get('category') || '';
+    const currentBrand = currentFields.get('brand') || params.get('brand') || '';
+    const currentSize = currentFields.get('size') || params.get('size') || '';
+    radios(byId('catalog-categories'), 'category', ['', ...navigationCategories.map(item => item.value), ...new Set(catalogItems.map(p => p.category)), ...[currentCategory].filter(Boolean)].filter((v, i, a) => a.indexOf(v) === i), currentCategory);
+    radios(byId('catalog-brands'), 'brand', ['', ...new Set(catalogItems.map(p => p.brand)), ...[currentBrand].filter(Boolean)].filter((v, i, a) => a.indexOf(v) === i), currentBrand);
+    radios(byId('catalog-sizes'), 'size', ['', '38', '39', '40', '41', '42', '43', '44', 'One size'], currentSize);
+  }
+  syncCatalogFilterOptions(readRealCatalogProducts().map(normalizeProduct).filter(Boolean));
   byId('catalog-query').value = params.get('q') || '';
   byId('catalog-sort').value = ['low', 'high'].includes(params.get('sort')) ? params.get('sort') : 'featured';
   const baseCatalogTitle = !location.search
@@ -454,11 +528,47 @@ if (byId('catalog-grid')) {
     } else {
       document.title = baseCatalogTitle;
     }
-    const found = filterProducts({ category, brand, size, query, minimum, maximum, sort });
-    byId('catalog-grid').replaceChildren(...found.map(productCard));
+    const resolved = resolveCatalogData({
+      realProducts: readRealCatalogProducts(),
+      realError: readRealCatalogError(),
+      previewProvider: activeCatalogPreviewApi?.getPreviewCatalogProducts,
+      context: 'catalog',
+      filtered: true,
+    });
+    const found = filterProducts({ category, brand, size, query, minimum, maximum, sort }, resolved.items);
+    renderProductGrid(byId('catalog-grid'), found, {
+      createImage: createProductImage,
+      formatPrice: money,
+      getProductUrl: item => productUrl(item.slug || item.id),
+      onPreviewOpen: (item, trigger) => activeCatalogPreviewApi?.openPreviewQuickView?.(item, {
+        dialog: byId('photo-dialog'),
+        previewEl: byId('photo-preview'),
+        openDialog,
+        formatPrice: money,
+        trigger,
+      }),
+      onPreviewAction: (item, action) => activeCatalogPreviewApi?.handlePreviewProductAction?.(item, action, { toast }),
+    });
     document.dispatchEvent(new Event('storefront:products-rendered'));
-    byId('catalog-count').textContent = found.length ? found.length + ' produk' : 'Katalog sedang disiapkan';
-    byId('catalog-empty').hidden = found.length > 0;
+    byId('catalog-count').textContent = resolved.source === 'error'
+      ? 'Katalog gagal dimuat'
+      : found.length ? found.length + ' produk' : 'Katalog sedang disiapkan';
+    const emptyEl = byId('catalog-empty');
+    emptyEl.hidden = found.length > 0;
+    emptyEl.classList.toggle('is-catalog-error', resolved.source === 'error');
+    const emptyTitle = emptyEl.querySelector('h2');
+    const emptyText = emptyEl.querySelector('p');
+    if (resolved.source === 'error') {
+      if (emptyTitle) emptyTitle.textContent = 'Katalog gagal dimuat';
+      if (emptyText) emptyText.textContent = 'Terjadi gangguan saat memuat data katalog. Muat ulang halaman untuk mencoba lagi.';
+    } else if (resolved.items.length > 0 && found.length === 0) {
+      if (emptyTitle) emptyTitle.textContent = 'Produk tidak ditemukan';
+      if (emptyText) emptyText.textContent = 'Ubah filter atau kata kunci pencarian untuk melihat produk lainnya.';
+    } else {
+      if (emptyTitle) emptyTitle.textContent = 'Katalog sedang disiapkan';
+      if (emptyText) emptyText.textContent = 'Foto, harga, varian, dan ketersediaan produk akan tampil setelah katalog terhubung ke database.';
+    }
+    byId('catalog-reset').hidden = resolved.items.length === 0;
     byId('catalog-active').hidden = !query;
     byId('catalog-active').querySelector('span').textContent = 'Pencarian: ' + query;
     const next = new URLSearchParams();
@@ -480,9 +590,21 @@ if (byId('catalog-grid')) {
     renderCatalog();
   };
   form.addEventListener('reset', event => { event.preventDefault(); for (const input of form.querySelectorAll('input[type="radio"]')) input.checked = input.value === ''; form.elements.minimum.value = ''; form.elements.maximum.value = ''; byId('catalog-query').value = ''; byId('catalog-sort').value = 'featured'; renderCatalog(); });
-  byId('catalog-reset').hidden = products.length === 0;
   byId('catalog-reset').addEventListener('click', reset);
   renderCatalog();
+  previewProviderPromise.then(api => {
+    if (!api) return;
+    activeCatalogPreviewApi = api;
+    const resolved = resolveCatalogData({
+      realProducts: readRealCatalogProducts(),
+      realError: readRealCatalogError(),
+      previewProvider: api.getPreviewCatalogProducts,
+      context: 'catalog',
+      filtered: true,
+    });
+    syncCatalogFilterOptions(resolved.items);
+    renderCatalog();
+  });
 }
 
 if (byId('product-page')) {
