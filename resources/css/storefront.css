@@ -1,4 +1,4 @@
-:root{font-family:Poppins,Arial,sans-serif;color:#171717;background:#fff;--yellow:#ffea00;--ink:#171717;--muted:#646464;--line:#e3e3e3;--gutter:clamp(16px,3.75vw,48px);scroll-behavior:smooth}
+:root{font-family:Poppins,Arial,sans-serif;color:#171717;background:#fff;--yellow:#ffea00;--ink:#171717;--muted:#646464;--line:#e3e3e3;--gutter:clamp(16px,3.75vw,48px);--motion-instant:0ms;--motion-fast:120ms;--motion-micro:160ms;--motion-standard:220ms;--motion-moderate:300ms;--motion-emphasis:400ms;--ease-standard:cubic-bezier(0.4,0,0.2,1);--ease-enter:cubic-bezier(0,0,0.2,1);--ease-exit:cubic-bezier(0.4,0,1,1);scroll-behavior:smooth}
 *,*::before,*::after{box-sizing:border-box}
 body,h1,h2,h3,p{margin:0}
 body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
@@ -162,7 +162,8 @@ dialog::backdrop{background:#0008}
 #cart-total{margin-top:16px;font-weight:700}
 .detail-image{height:min(230px,40vh);background:#eee;border-radius:8px;overflow:hidden}
 #product-detail>p{margin:12px 0}
-.toast{position:fixed;z-index:3;right:16px;bottom:16px;max-width:calc(100% - 32px);padding:12px;border-radius:10px;background:var(--ink);color:#fff}
+dialog:not([open]),dialog:not([open])::backdrop{pointer-events:none}
+.toast{position:fixed;z-index:3;right:16px;bottom:16px;max-width:calc(100% - 32px);padding:12px;border-radius:10px;background:var(--ink);color:#fff;pointer-events:none}
 @media(max-width:940px){
   .header-inner{min-height:72px;gap:10px}
   .header-inner .logo{margin-right:auto;width:130px;font-size:24px}
@@ -210,4 +211,19 @@ dialog::backdrop{background:#0008}
   .footer-grid>div:first-child{grid-column:1/-1}
   .site-footer{margin-top:0;padding-top:26px}
 }
-@media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}}
+.footer-grid a:not(.logo):hover,.footer-grid a:not(.logo):focus-visible,.footer-grid button:hover,.footer-grid button:focus-visible{color:#fff}
+.store-map:hover::after,.store-map:focus-visible::after{background:#00000014}
+@media(hover:hover) and (pointer:fine){.assistant-panel button:hover:not(:disabled){filter:brightness(.92)}}
+.assistant-panel button:active:not(:disabled){filter:brightness(.86)}
+@media(prefers-reduced-motion:no-preference){
+  .filters button{transition:color var(--motion-micro) var(--ease-standard),border-color var(--motion-micro) var(--ease-standard),background-color var(--motion-micro) var(--ease-standard)}
+  .active-filter button{transition:color var(--motion-micro) var(--ease-standard),opacity var(--motion-micro) var(--ease-standard)}
+  .sort select{transition:border-color var(--motion-micro) var(--ease-standard),background-color var(--motion-micro) var(--ease-standard),box-shadow var(--motion-micro) var(--ease-standard)}
+  .category-links a{transition:color var(--motion-micro) var(--ease-standard),border-color var(--motion-micro) var(--ease-standard),background-color var(--motion-micro) var(--ease-standard)}
+  .footer-grid a:not(.logo),.footer-grid button{transition:color var(--motion-micro) var(--ease-standard)}
+  .store-map::after{transition:background-color var(--motion-micro) var(--ease-standard)}
+  .about a{transition:color var(--motion-micro) var(--ease-standard),border-color var(--motion-micro) var(--ease-standard)}
+  .assistant-panel input,.search-form input{transition:border-color var(--motion-micro) var(--ease-standard),background-color var(--motion-micro) var(--ease-standard)}
+  .assistant-panel button{transition:filter var(--motion-micro) var(--ease-standard),transform var(--motion-fast) var(--ease-standard)}
+}
+@media(prefers-reduced-motion:reduce){:root,.brand-list{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
