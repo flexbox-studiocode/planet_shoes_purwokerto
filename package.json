@@ -10,6 +10,7 @@
     "build": "vite build",
     "test": "node --test tests/Frontend/*.test.mjs",
     "preview": "node scripts/preview.mjs",
+    "preview:client": "node scripts/preview.mjs --product-preview",
     "test:smoke": "node --test tests/Smoke/preview-http.mjs"
   },
   "devDependencies": {
