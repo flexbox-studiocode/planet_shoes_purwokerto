@@ -49,3 +49,6 @@
 @media(max-width:650px){[data-page="home"] .category-carousel .category-rail{grid-template-columns:repeat(5,minmax(150px,44vw));column-gap:14px;row-gap:24px;margin-top:16px;padding-bottom:22px}[data-page="home"] .categories{padding-bottom:36px}[data-page="home"] .category-image{border-radius:8px}}
 
 .category-rail::-webkit-scrollbar-thumb:hover{background:#555550}
+@media(prefers-reduced-motion:no-preference){
+ .category-directory-group a{transition:color var(--motion-micro) var(--ease-standard)}
+}

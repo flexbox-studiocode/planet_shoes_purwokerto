@@ -20,14 +20,14 @@ export function initHomeInteractions() {
         slide.inert = i !== current;
         slide.classList.remove('is-leaving');
       });
-      status.textContent = `${current + 1} dari ${slides.length}: ${slides[current].dataset.title}`;
+      if (status) status.textContent = `${current + 1} dari ${slides.length}: ${slides[current].dataset.title}`;
       if (previous === current || preference.matches || !Element.prototype.animate) return;
       const outgoing = slides[previous];
       const incoming = slides[current];
       if (outgoing.contains(document.activeElement)) carousel.querySelector(direction > 0 ? '[data-hero-next]' : '[data-hero-prev]').focus({ preventScroll: true });
       outgoing.hidden = false;
       outgoing.classList.add('is-leaving');
-      const options = { duration: 600, easing: 'cubic-bezier(.25,.8,.25,1)', fill: 'both' };
+      const options = { duration: 400, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'both' };
       const leave = outgoing.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-direction * 100}%)` }], options);
       const enter = incoming.animate([{ transform: `translateX(${direction * 100}%)` }, { transform: 'translateX(0)' }], options);
       animations.add(leave); animations.add(enter);
@@ -39,13 +39,20 @@ export function initHomeInteractions() {
         animations.clear();
       });
     }
-    preference.addEventListener('change', () => {
-      if (!preference.matches) return;
+    const resetSlides = () => {
       ++sequence;
       for (const animation of animations) animation.cancel();
       animations.clear();
-      slides.forEach((slide, i) => { slide.hidden = i !== current; slide.classList.remove('is-leaving'); });
+      slides.forEach((slide, i) => {
+        slide.hidden = i !== current;
+        slide.inert = i !== current;
+        slide.classList.remove('is-leaving');
+      });
+    };
+    preference.addEventListener('change', () => {
+      if (preference.matches) resetSlides();
     });
+    addEventListener('pagehide', resetSlides);
     carousel.querySelector('[data-hero-prev]').addEventListener('click', () => show(current - 1));
     carousel.querySelector('[data-hero-next]').addEventListener('click', () => show(current + 1));
     carousel.addEventListener('keydown', event => {

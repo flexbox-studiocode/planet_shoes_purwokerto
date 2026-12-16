@@ -66,8 +66,15 @@ hydrateImages();
 
 function toast(message) {
   const el = byId('toast');
+  if (!el) return;
   el.textContent = message;
   el.hidden = false;
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches && Element.prototype.animate) {
+    el.animate(
+      [{ transform: 'translateY(4px)', opacity: 0.85 }, { transform: 'translateY(0)', opacity: 1 }],
+      { duration: 160, easing: 'cubic-bezier(0, 0, 0.2, 1)' },
+    );
+  }
   clearTimeout(toast.timer);
   toast.timer = setTimeout(() => { el.hidden = true; }, 3000);
 }
@@ -177,12 +184,16 @@ function closeSearch(restoreFocus = false) {
 if (searchToggle && searchPanel) {
   searchToggle.addEventListener('click', () => {
     if (!searchPanel.hidden) { closeSearch(); return; }
+    document.dispatchEvent(new CustomEvent('navigation:close-panels'));
     searchPanel.hidden = false;
     positionSearch();
     searchToggle.setAttribute('aria-expanded', 'true');
     window.addEventListener('resize', schedulePositionSearch, { passive: true });
     window.addEventListener('scroll', schedulePositionSearch, { passive: true });
     byId('query')?.focus({ preventScroll: true });
+  });
+  document.addEventListener('navigation:panel-opened', () => {
+    if (!searchPanel.hidden) closeSearch();
   });
   byId('close-search')?.addEventListener('click', () => closeSearch(true));
   byId('search-form')?.addEventListener('submit', event => {
@@ -199,6 +210,7 @@ function syncModalScrollLock() {
 function openDialog(dialog, trigger = null) {
   if (!dialog || dialog.open || typeof dialog.showModal !== 'function') return;
   dialog._returnFocus = trigger || (document.activeElement !== document.body ? document.activeElement : null);
+  closeHeaderOverlays();
   document.documentElement.classList.add('has-modal-open');
   dialog.showModal();
 }
@@ -580,7 +592,16 @@ initNavigation();
 syncActiveNav();
 window.addEventListener('hashchange', syncActiveNav);
 window.addEventListener('popstate', syncActiveNav);
-window.addEventListener('pageshow', () => { syncNavigation(); syncActiveNav(); });
+window.addEventListener('pageshow', () => {
+  syncNavigation();
+  syncActiveNav();
+  if (searchPanel && !searchPanel.hidden) closeSearch();
+  syncModalScrollLock();
+});
+window.addEventListener('pagehide', () => {
+  if (searchPanel && !searchPanel.hidden) closeSearch();
+  syncModalScrollLock();
+});
 document.addEventListener('navigation:updated', syncActiveNav);
 document.addEventListener('storefront:catalog-updated', syncActiveNav);
 
@@ -592,6 +613,7 @@ if (document.querySelector('[data-account-form]')) {
 }
 
 function closeHeaderOverlays() {
+  document.dispatchEvent(new CustomEvent('navigation:close-panels'));
   for (const button of document.querySelectorAll('[data-nav-toggle][aria-expanded="true"]')) {
     button.setAttribute('aria-expanded', 'false');
     const panel = byId(button.getAttribute('aria-controls'));

@@ -68,7 +68,12 @@
  .account-switch{font-size:12px;margin-top:25px}
  .account-preview{font-size:12px;line-height:20px;margin-top:26px}
 }
-@media(prefers-reduced-motion:no-preference){
- .account-password button{transition:color .18s,background-color .18s}
+@media(hover:hover) and (pointer:fine){
  .account-password button:hover{background:#f5f5f1;color:#111}
+}
+@media(prefers-reduced-motion:no-preference){
+ .account-field>input,.account-password{transition:border-color var(--motion-micro) var(--ease-standard),box-shadow var(--motion-micro) var(--ease-standard)}
+ .account-password button{transition:color var(--motion-micro) var(--ease-standard),background-color var(--motion-micro) var(--ease-standard)}
+ .account-switch a{transition:color var(--motion-micro) var(--ease-standard)}
+ .account-status:not([hidden]){animation:toast-enter var(--motion-standard) var(--ease-enter)}
 }

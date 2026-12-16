@@ -183,6 +183,7 @@ export function initNavigation() {
         hoverOpened.add(button);
         button.setAttribute('aria-expanded', 'true');
         panel.hidden = false;
+        document.dispatchEvent(new CustomEvent('navigation:panel-opened'));
       }, 110);
     });
     dropdown.addEventListener('pointerleave', event => {
@@ -204,6 +205,7 @@ export function initNavigation() {
       close();
       button.setAttribute('aria-expanded', String(open));
       panel.hidden = !open;
+      if (open) document.dispatchEvent(new CustomEvent('navigation:panel-opened'));
     });
     button.addEventListener('keydown', event => {
       if (event.key !== 'ArrowDown') return;
@@ -213,6 +215,7 @@ export function initNavigation() {
       hoverOpened.delete(button);
       button.setAttribute('aria-expanded', 'true');
       panel.hidden = false;
+      document.dispatchEvent(new CustomEvent('navigation:panel-opened'));
       panel.querySelector('[data-autofocus],a,button')?.focus();
     });
     panel.addEventListener('click', event => {
@@ -231,6 +234,7 @@ export function initNavigation() {
   });
   document.querySelector('.navigation')?.addEventListener('toggle', event => { if (!event.target.open) close(); });
   document.addEventListener('focusin', event => { if (!event.target.closest('.nav-dropdown')) close(); });
+  document.addEventListener('navigation:close-panels', () => close());
   addEventListener('pagehide', () => close());
   addEventListener('pageshow', event => { if (event.persisted) close(); });
 }
