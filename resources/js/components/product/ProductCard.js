@@ -20,11 +20,12 @@ export function createProductCard(product, options = {}) {
     createImage = defaultCreateImage,
     formatPrice = defaultFormatPrice,
     getProductUrl = item => '/produk/' + encodeURIComponent(item.slug || item.id),
+    onQuickView = null,
     onPreviewOpen = null,
-    onPreviewAction = null,
   } = options;
 
   const isPreview = Boolean(product.isPreview);
+  const url = getProductUrl(product);
   const card = document.createElement('article');
   card.className = 'product-card' + (product.soldOut ? ' sold-out' : '') + (isPreview ? ' is-preview-card' : '');
   card.dataset.product = product.id;
@@ -35,20 +36,11 @@ export function createProductCard(product, options = {}) {
   const img = createImage(product);
   if (img) media.append(img);
 
-  if (isPreview) {
-    const mediaTrigger = document.createElement('button');
-    mediaTrigger.type = 'button';
-    mediaTrigger.className = 'product-image-link product-image-trigger';
-    mediaTrigger.setAttribute('aria-label', 'Pratinjau ' + product.name);
-    mediaTrigger.addEventListener('click', () => onPreviewOpen?.(product, mediaTrigger));
-    media.append(mediaTrigger);
-  } else {
-    const mediaLink = document.createElement('a');
-    mediaLink.className = 'product-image-link';
-    mediaLink.href = getProductUrl(product);
-    mediaLink.setAttribute('aria-label', 'Lihat ' + product.name);
-    media.append(mediaLink);
-  }
+  const mediaLink = document.createElement('a');
+  mediaLink.className = 'product-image-link';
+  mediaLink.href = url;
+  mediaLink.setAttribute('aria-label', 'Lihat detail ' + product.name);
+  media.append(mediaLink);
 
   if (product.soldOut) {
     const stock = document.createElement('span');
@@ -62,15 +54,17 @@ export function createProductCard(product, options = {}) {
     media.append(discount);
   }
 
-  if (!product.soldOut && product.quickView) {
+  const quickViewHandler = onQuickView || onPreviewOpen;
+  if (!product.soldOut && product.quickView && typeof quickViewHandler === 'function') {
     const quickViewBtn = document.createElement('button');
     quickViewBtn.type = 'button';
     quickViewBtn.className = 'product-open';
     quickViewBtn.setAttribute('aria-label', 'Pratinjau cepat ' + product.name);
     quickViewBtn.textContent = '+';
     quickViewBtn.addEventListener('click', event => {
+      event.preventDefault();
       event.stopPropagation();
-      onPreviewOpen?.(product, quickViewBtn);
+      quickViewHandler(product, quickViewBtn);
     });
     media.append(quickViewBtn);
   }
@@ -98,19 +92,10 @@ export function createProductCard(product, options = {}) {
   }
 
   const heading = document.createElement('h3');
-  if (isPreview) {
-    const titleTrigger = document.createElement('button');
-    titleTrigger.type = 'button';
-    titleTrigger.className = 'product-title-trigger';
-    titleTrigger.textContent = product.name;
-    titleTrigger.addEventListener('click', () => onPreviewOpen?.(product, titleTrigger));
-    heading.append(titleTrigger);
-  } else {
-    const titleLink = document.createElement('a');
-    titleLink.href = getProductUrl(product);
-    titleLink.textContent = product.name;
-    heading.append(titleLink);
-  }
+  const titleLink = document.createElement('a');
+  titleLink.href = url;
+  titleLink.textContent = product.name;
+  heading.append(titleLink);
 
   const prices = document.createElement('p');
   prices.className = 'prices';
@@ -126,43 +111,30 @@ export function createProductCard(product, options = {}) {
   const actions = document.createElement('div');
   actions.className = 'product-actions';
 
-  if (isPreview) {
-    const cartBtn = document.createElement('button');
-    cartBtn.type = 'button';
-    cartBtn.className = 'button';
-    cartBtn.dataset.previewAction = 'cart';
-    cartBtn.disabled = Boolean(product.soldOut);
-    cartBtn.innerHTML = '<span class="button-plus" aria-hidden="true">+</span> <span>Tambah Keranjang</span>';
-    cartBtn.addEventListener('click', () => onPreviewAction?.(product, 'cart', cartBtn));
+  if (product.soldOut) {
+    const disabledCart = document.createElement('button');
+    disabledCart.type = 'button';
+    disabledCart.className = 'button';
+    disabledCart.disabled = true;
+    disabledCart.innerHTML = '<span class="button-plus" aria-hidden="true">+</span> <span>Tambah Keranjang</span>';
 
-    const buyBtn = document.createElement('button');
-    buyBtn.type = 'button';
-    buyBtn.className = 'button dark';
-    buyBtn.dataset.previewAction = 'buy';
-    buyBtn.disabled = Boolean(product.soldOut);
-    buyBtn.innerHTML = CART_ICON_SVG + '<span>Beli Sekarang</span>';
-    buyBtn.addEventListener('click', () => onPreviewAction?.(product, 'buy', buyBtn));
+    const disabledBuy = document.createElement('button');
+    disabledBuy.type = 'button';
+    disabledBuy.className = 'button dark';
+    disabledBuy.disabled = true;
+    disabledBuy.innerHTML = CART_ICON_SVG + '<span>Beli Sekarang</span>';
 
-    actions.append(cartBtn, buyBtn);
+    actions.append(disabledCart, disabledBuy);
   } else {
-    const url = getProductUrl(product);
     const cartLink = document.createElement('a');
     cartLink.className = 'button';
     cartLink.href = url;
-    if (product.soldOut) {
-      cartLink.textContent = 'Lihat Produk';
-    } else {
-      cartLink.innerHTML = '<span class="button-plus" aria-hidden="true">+</span> <span>Tambah Keranjang</span>';
-    }
+    cartLink.innerHTML = '<span class="button-plus" aria-hidden="true">+</span> <span>Tambah Keranjang</span>';
 
     const buyLink = document.createElement('a');
     buyLink.className = 'button dark';
     buyLink.href = url + '?action=buy';
-    if (product.soldOut) {
-      buyLink.textContent = 'Detail';
-    } else {
-      buyLink.innerHTML = CART_ICON_SVG + '<span>Beli Sekarang</span>';
-    }
+    buyLink.innerHTML = CART_ICON_SVG + '<span>Beli Sekarang</span>';
 
     actions.append(cartLink, buyLink);
   }
