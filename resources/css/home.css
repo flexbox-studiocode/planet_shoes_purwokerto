@@ -182,21 +182,28 @@
  [data-page="home"] .assistant-panel{grid-template-columns:94px minmax(0,1fr)}
 }
 @media(prefers-reduced-motion:no-preference){
- .button,.icon-button,.brand-tile{transition:background-color .2s,color .2s,box-shadow .2s,transform .2s}
- .button:active,.icon-button:active{transform:scale(.97)}
- .category-image>img{transition:transform .5s cubic-bezier(.2,.7,.2,1)}
- .category-grid a:hover .category-image>img,.category-grid a:focus-visible .category-image>img{transform:scale(1.045)}
- .brand-tile:hover{opacity:1;transform:translateY(-3px)}
- .product-media>img{transition:transform .45s cubic-bezier(.2,.7,.2,1)}
- .product-card:hover .product-media>img{transform:scale(1.035)}
- dialog[open]{animation:dialog-enter .22s cubic-bezier(.2,.7,.2,1)}
- dialog[open]::backdrop{animation:backdrop-enter .2s ease-out}
- .navigation[open] nav{animation:nav-enter .18s ease-out}
- .toast:not([hidden]){animation:toast-enter .22s ease-out}
- @keyframes dialog-enter{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+ .button,.icon-button{transition:background-color var(--motion-micro) var(--ease-standard),border-color var(--motion-micro) var(--ease-standard),color var(--motion-micro) var(--ease-standard),box-shadow var(--motion-micro) var(--ease-standard),filter var(--motion-micro) var(--ease-standard),transform var(--motion-fast) var(--ease-standard)}
+ .button:active:not(:disabled),.icon-button:active:not(:disabled){transform:scale(.97)}
+ .category-image>img{transition:transform var(--motion-moderate) var(--ease-standard)}
+ .category-grid a:focus-visible .category-image>img{transform:scale(1.04)}
+ .product-media>img{transition:transform var(--motion-moderate) var(--ease-standard)}
+ .detail-tabs button{transition:color var(--motion-micro) var(--ease-standard),border-color var(--motion-micro) var(--ease-standard)}
+ .detail-thumbnails button{transition:border-color var(--motion-micro) var(--ease-standard),transform var(--motion-fast) var(--ease-standard)}
+ .detail-quantity button{transition:background-color var(--motion-micro) var(--ease-standard),color var(--motion-micro) var(--ease-standard),transform var(--motion-fast) var(--ease-standard)}
+ .detail-tab-panel:not([hidden]){animation:panel-fade var(--motion-fast) var(--ease-enter)}
+ dialog[open]{animation:dialog-enter var(--motion-standard) var(--ease-enter)}
+ dialog[open]::backdrop{animation:backdrop-enter var(--motion-standard) var(--ease-enter)}
+ .navigation[open] nav{animation:nav-enter var(--motion-standard) var(--ease-enter)}
+ .toast:not([hidden]){animation:toast-enter var(--motion-standard) var(--ease-enter)}
+ @keyframes dialog-enter{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
  @keyframes backdrop-enter{from{opacity:0}to{opacity:1}}
- @keyframes nav-enter{from{opacity:.3;transform:translateY(-5px)}to{opacity:1;transform:none}}
+ @keyframes nav-enter{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
  @keyframes toast-enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+ @keyframes panel-fade{from{opacity:0}to{opacity:1}}
+}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ .category-grid a:hover .category-image>img{transform:scale(1.045)}
+ .product-card:not(.sold-out):hover .product-media>img{transform:scale(1.035)}
 }
 
 /* Homepage profile, matched to the supplied screenshot and Figma image 41 (644:112). */

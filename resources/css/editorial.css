@@ -138,4 +138,14 @@
  .about-pillar:not(:last-child){border-right:0;border-bottom:1px solid #ddd}
  .about-faq>h2{font-size:23px}
 }
-@media(prefers-reduced-motion:no-preference){.event-poster-link{transition:filter .2s}.event-poster-link:hover{filter:brightness(.97)}.brand-directory-item{transition:border-color .2s}}
+@media(hover:hover) and (pointer:fine){
+ .brand-collection-links a:not(:first-child):hover{border-color:#111;background:#f7f7f2}
+ .brand-directory-item:hover{box-shadow:0 4px 14px #0000000d}
+}
+@media(prefers-reduced-motion:no-preference){
+ .event-poster-link{transition:filter var(--motion-micro) var(--ease-standard)}
+ .event-poster-link:hover{filter:brightness(.97)}
+ .brand-directory-item{transition:border-color var(--motion-micro) var(--ease-standard),box-shadow var(--motion-micro) var(--ease-standard)}
+ .brand-collection-links a{transition:background-color var(--motion-micro) var(--ease-standard),border-color var(--motion-micro) var(--ease-standard),color var(--motion-micro) var(--ease-standard)}
+ .brand-directory-heading input{transition:border-color var(--motion-micro) var(--ease-standard),box-shadow var(--motion-micro) var(--ease-standard)}
+}
