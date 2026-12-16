@@ -1,0 +1,181 @@
+/**
+ * Reusable Product Variant Selector (color swatches, size grid, stock line, size guide trigger).
+ */
+export function createProductVariantSelector(product, options = {}) {
+  const {
+    onColorChange = null,
+    onSizeChange = null,
+  } = options;
+
+  const container = document.createElement('div');
+  container.className = 'detail-variants';
+
+  const colors = Array.isArray(product.colorOptions) ? product.colorOptions : [];
+  let selectedColor = colors[0] || null;
+
+  let colorLabelEl = null;
+  if (colors.length > 0) {
+    const colorBlock = document.createElement('div');
+    colorBlock.className = 'detail-color-block';
+
+    colorLabelEl = document.createElement('p');
+    colorLabelEl.className = 'detail-color-label';
+    colorLabelEl.textContent = selectedColor.name;
+    colorBlock.append(colorLabelEl);
+
+    if (colors.length > 1) {
+      const colorList = document.createElement('div');
+      colorList.className = 'detail-colors';
+      colorList.setAttribute('role', 'group');
+      colorList.setAttribute('aria-label', 'Pilih warna');
+
+      for (const color of colors) {
+        const swatchBtn = document.createElement('button');
+        swatchBtn.type = 'button';
+        swatchBtn.className = 'detail-color-swatch';
+        swatchBtn.dataset.colorName = color.name;
+        swatchBtn.setAttribute('aria-label', 'Warna ' + color.name);
+        swatchBtn.setAttribute('aria-pressed', String(color === selectedColor));
+        swatchBtn.title = color.name;
+        swatchBtn.style.setProperty('--swatch', color.hex);
+        swatchBtn.addEventListener('click', () => {
+          selectedColor = color;
+          colorLabelEl.textContent = color.name;
+          for (const btn of colorList.querySelectorAll('.detail-color-swatch')) {
+            btn.setAttribute('aria-pressed', String(btn === swatchBtn));
+          }
+          onColorChange?.(color);
+        });
+        colorList.append(swatchBtn);
+      }
+      colorBlock.append(colorList);
+    }
+
+    container.append(colorBlock);
+  }
+
+  const sizeFieldset = document.createElement('fieldset');
+  sizeFieldset.className = 'size-options';
+
+  const sizeHead = document.createElement('div');
+  sizeHead.className = 'size-head';
+
+  const legend = document.createElement('legend');
+  const isOneSize = product.sizes.length === 1 && product.sizes[0] === 'One size';
+  legend.textContent = isOneSize ? 'Pilih ukuran' : 'Pilih ukuran (EU)';
+
+  const helpBtn = document.createElement('button');
+  helpBtn.type = 'button';
+  helpBtn.className = 'text-button size-help';
+  helpBtn.setAttribute('data-size-guide', '');
+  helpBtn.textContent = 'Panduan ukuran';
+
+  sizeHead.append(legend, helpBtn);
+
+  const sizeButtons = document.createElement('div');
+  sizeButtons.className = 'size-buttons';
+
+  const sizeStock = product.sizeStock;
+  const isSizeAvailable = size => {
+    if (product.soldOut) return false;
+    if (!sizeStock || typeof sizeStock !== 'object') return true;
+    const count = sizeStock[size];
+    return count === undefined ? true : Number(count) > 0;
+  };
+
+  let defaultSelectedSize = null;
+  if (!product.soldOut) {
+    defaultSelectedSize = product.sizes.find(isSizeAvailable) || null;
+  }
+
+  for (const size of product.sizes) {
+    const label = document.createElement('label');
+    const available = isSizeAvailable(size);
+    if (!available) label.classList.add('is-unavailable');
+
+    const input = document.createElement('input');
+    input.type = 'radio';
+    input.name = 'size';
+    input.value = size;
+    input.required = true;
+    input.disabled = !available;
+    if (available && size === defaultSelectedSize) input.checked = true;
+
+    const span = document.createElement('span');
+    span.textContent = size;
+
+    label.append(input, span);
+    sizeButtons.append(label);
+  }
+
+  sizeFieldset.append(sizeHead, sizeButtons);
+
+  const stockNote = document.createElement('p');
+  stockNote.className = 'muted detail-caption';
+  stockNote.setAttribute('role', 'status');
+  stockNote.setAttribute('aria-live', 'polite');
+
+  function getSelectedSize() {
+    const checked = sizeButtons.querySelector('input[name="size"]:checked:not(:disabled)');
+    return checked ? checked.value : '';
+  }
+
+  function getStockForSize(size) {
+    if (product.soldOut) return 0;
+    if (!size) return 0;
+    if (sizeStock && typeof sizeStock === 'object' && Object.hasOwn(sizeStock, size)) {
+      return Math.max(0, Math.floor(Number(sizeStock[size]) || 0));
+    }
+    return 99;
+  }
+
+  function syncStockNote() {
+    if (product.soldOut) {
+      stockNote.textContent = 'Stok habis untuk produk ini.';
+      return;
+    }
+    const currentSize = getSelectedSize();
+    if (!currentSize) {
+      stockNote.textContent = 'Pilih ukuran untuk melihat ketersediaan stok.';
+      return;
+    }
+    const sizeLabel = currentSize === 'One size' ? 'One size' : `EU ${currentSize}`;
+    if (sizeStock && Object.hasOwn(sizeStock, currentSize)) {
+      const count = getStockForSize(currentSize);
+      const previewTag = product.isPreview ? ' (contoh pratinjau)' : '';
+      stockNote.textContent = count > 0
+        ? `Ukuran dipilih: ${sizeLabel} · Stok tersedia: ${count} pasang.${previewTag}`
+        : `Ukuran ${sizeLabel} sedang habis.`;
+      return;
+    }
+    stockNote.textContent = product.isPreview
+      ? `Ukuran dipilih: ${sizeLabel} (contoh pratinjau).`
+      : `Ukuran dipilih: ${sizeLabel}.`;
+  }
+
+  sizeButtons.addEventListener('change', () => {
+    syncStockNote();
+    const size = getSelectedSize();
+    onSizeChange?.(size, getStockForSize(size));
+  });
+
+  syncStockNote();
+  container.append(sizeFieldset, stockNote);
+
+  return {
+    element: container,
+    getSelection() {
+      const size = getSelectedSize();
+      return {
+        size,
+        color: selectedColor?.name || '',
+        colorHex: selectedColor?.hex || '',
+        stock: getStockForSize(size),
+      };
+    },
+    getMaxQuantity() {
+      const size = getSelectedSize();
+      return Math.max(1, getStockForSize(size));
+    },
+  };
+}
