@@ -11,7 +11,10 @@
     "test": "node --test tests/Frontend/*.test.mjs",
     "preview": "node scripts/preview.mjs",
     "preview:client": "node scripts/preview.mjs --product-preview",
-    "test:smoke": "node --test tests/Smoke/preview-http.mjs"
+    "build:vercel": "node scripts/prerender.mjs --product-preview",
+    "build:vercel:plain": "node scripts/prerender.mjs",
+    "test:smoke": "node --test tests/Smoke/preview-http.mjs",
+    "test:vercel": "node --test tests/Smoke/prerender-dist.mjs"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.0",
