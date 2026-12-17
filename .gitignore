@@ -6,6 +6,9 @@
 /public/build/
 /public/hot
 /public/storage
+/dist/
+/.vercel/
+/.tmp-prerender-test/
 /storage/*.key
 /storage/logs/*
 !/storage/logs/.gitignore
