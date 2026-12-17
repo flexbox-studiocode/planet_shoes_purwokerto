@@ -23,7 +23,6 @@
     "laravel-vite-plugin": "^2.0.0"
   },
   "dependencies": {
-    "alpinejs": "^3.14.0",
-    "@netlify/server": "^1.0.0"
+    "alpinejs": "^3.14.0"
   }
 }
