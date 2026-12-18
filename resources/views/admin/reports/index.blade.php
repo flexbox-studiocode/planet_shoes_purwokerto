@@ -1,28 +1,14 @@
 @extends('admin.layout')
-@section('title', 'Laporan')
+@section('title','Laporan penjualan')
 @section('content')
-<div class="admin-title-row"><h1>Laporan penjualan</h1><a class="button" href="{{ route('admin.reports.export', request()->only(['from','to'])) }}">Ekspor CSV (Excel)</a></div>
-<form method="get" class="admin-filters">
-  <label>Dari <input type="date" name="from" value="{{ $from->toDateString() }}"></label>
-  <label>Sampai <input type="date" name="to" value="{{ $to->toDateString() }}"></label>
-  <button class="button" type="submit">Terapkan</button>
-</form>
-<p class="muted">Omzet = order dengan pembayaran <strong>paid</strong> dan status bukan <strong>cancelled</strong>. Order pending/failed tidak dihitung.</p>
+<div class="admin-title-row"><div><h1>Laporan penjualan</h1><p class="admin-description">Rekap transaksi yang telah dibayar pada periode terpilih.</p></div><a class="button" href="{{ route('admin.reports.export',request()->only(['from','to'])) }}">Ekspor CSV</a></div>
+<form method="get" class="admin-filters"><label>Dari<input type="date" name="from" value="{{ $from->toDateString() }}"></label><label>Sampai<input type="date" name="to" value="{{ $to->toDateString() }}"></label><button class="button">Terapkan</button></form>
 <div class="admin-cards">
-  @foreach($summary as $label => $value)<article><h2>{{ $label }}</h2><p>{{ $value }}</p></article>@endforeach
+@foreach(['Subtotal produk'=>'subtotal','Diskon voucher'=>'discount_total','Ongkir'=>'shipping_cost','Total diterima'=>'grand_total'] as $label=>$key)<article><h2>{{ $label }}</h2><p>Rp{{ number_format((float)($totals->{$key} ?? 0),0,',','.') }}</p></article>@endforeach
 </div>
-<h2>Order per status</h2>
-<table class="admin-table"><thead><tr><th>Status</th><th>Jumlah</th></tr></thead><tbody>
-@foreach(\App\Enums\OrderStatus::cases() as $status)<tr><td>{{ $status->label() }}</td><td>{{ $statusCounts[$status->value] ?? 0 }}</td></tr>@endforeach
-</tbody></table>
-<h2>Produk terlaris</h2>
-@if($topProducts->isEmpty())<p class="empty">Belum ada penjualan lunas pada periode ini.</p>@else
-<table class="admin-table"><thead><tr><th>Produk</th><th>SKU</th><th>Qty</th><th>Omzet</th></tr></thead><tbody>
-@foreach($topProducts as $row)<tr><td>{{ $row->product_name }}</td><td>{{ $row->sku }}</td><td>{{ $row->quantity }}</td><td>Rp {{ number_format((float)$row->revenue, 0, ',', '.') }}</td></tr>@endforeach
-</tbody></table>
-@endif
-<h2>Laporan stok</h2>
-<table class="admin-table"><thead><tr><th>SKU</th><th>Produk</th><th>Ukuran</th><th>Stok</th></tr></thead><tbody>
-@foreach($stock as $variant)<tr><td>{{ $variant->sku }}</td><td>{{ $variant->product?->name }}</td><td>{{ $variant->size }}</td><td>{{ $variant->inventory?->quantity_on_hand ?? 0 }}</td></tr>@endforeach
-</tbody></table>
+<section class="admin-list"><h2>Rincian transaksi</h2><div class="admin-table-scroll"><table class="admin-table"><thead><tr><th>Tanggal</th><th>Pesanan</th><th>Subtotal produk</th><th>Diskon</th><th>Ongkir</th><th>Total diterima</th></tr></thead><tbody>
+@forelse($transactions as $order)<tr><td>{{ $order->placed_at->format('d M Y') }}</td><td><a href="{{ route('admin.orders.show',$order) }}">{{ $order->order_number }}</a></td><td>Rp{{ number_format((float)$order->subtotal,0,',','.') }}</td><td>Rp{{ number_format((float)$order->discount_total,0,',','.') }}</td><td>Rp{{ number_format((float)$order->shipping_cost,0,',','.') }}</td><td>Rp{{ number_format((float)$order->grand_total,0,',','.') }}</td></tr>@empty<tr><td colspan="6" class="empty">Belum ada pembayaran lunas pada periode ini.</td></tr>@endforelse
+</tbody></table></div>@include('admin.partials.pagination',['records'=>$transactions])</section>
+<section class="admin-panel"><h2>Rekonsiliasi</h2><p>{{ $statusCounts['pending_payment'] ?? 0 }} pesanan menunggu pembayaran pada periode terpilih.</p><p class="muted">Omzet mengikuti order lunas dan belum dibatalkan. Refund gateway belum terintegrasi.</p></section>
+<section class="admin-panel"><h2>Produk terlaris</h2><div class="admin-table-scroll"><table class="admin-table"><thead><tr><th>Produk</th><th>SKU</th><th>Jumlah</th><th>Omzet</th></tr></thead><tbody>@forelse($topProducts as $row)<tr><td>{{ $row->product_name }}</td><td>{{ $row->sku }}</td><td>{{ $row->quantity }}</td><td>Rp{{ number_format((float)$row->revenue,0,',','.') }}</td></tr>@empty<tr><td colspan="4" class="empty">Belum ada penjualan.</td></tr>@endforelse</tbody></table></div></section>
 @endsection
