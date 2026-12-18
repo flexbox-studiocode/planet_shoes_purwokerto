@@ -248,3 +248,8 @@
  [data-page="home"] .assistant-panel input{min-height:44px;padding:8px;font-size:16px;background:#fff;border:1px solid #ddd}
  [data-page="home"] .assistant-panel button{width:44px;min-height:44px}
 }
+.admin-published-banner { position: relative; overflow: hidden; background: #151515; min-height: 280px; }
+.admin-published-banner > img { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; }
+.admin-published-banner-copy { position: relative; z-index: 1; align-self: end; background: rgba(17, 17, 17, .85); color: white; padding: 24px; max-width: 530px; margin: 24px; }
+.admin-published-banner-copy h2 { font-size: clamp(24px, 4vw, 46px); }
+.admin-published-banner-copy .button { margin-top: 12px; color: #111; }

@@ -122,6 +122,7 @@ export async function renderPreview(view, depth = 0, context = {}) {
     .replace(/@vite\(\['resources\/css\/app\.css', 'resources\/js\/app\.js'\]\)/g, '<link rel="stylesheet" href="/preview.css"><script type="module" src="/preview-app.js"></script>')
     .replace(/@json\(\$availableAssets\)/g, assetsJson)
     .replace(/@json\(\$catalogProducts\)/g, '[]')
+    .replace(/@json\(\$banners\)/g, '[]')
     .replace(/@json\(\$product\)/g, '{}')
     .replace(/<meta name="csrf-token" content="\{\{ csrf_token\(\) \}\}">/g, '');
   if (/@(?:include|json|vite|extends|section|foreach|php)\b/.test(html) || /\{!!|\{\{/.test(html)) {
