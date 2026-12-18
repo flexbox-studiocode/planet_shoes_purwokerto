@@ -1,128 +1,115 @@
-# Frontend Product Catalog & E-Commerce Flow Preview Handover Guide
+# Frontend Product Catalog & Backend Integration Handover Guide
 
 - **Project:** Planet Shoes Purwokerto (`planet_shoes_purwokerto`)
-- **Branch:** `feat/figma-ecommerce-preview-flow` (based on `origin/main` at `b23b3be`)
-- **Architecture Principle:** **TEMPORARY DATA — PERMANENT COMPONENTS**
-- **Default State:** Disabled (`PRODUCT_CATALOG_PREVIEW_ENABLED = false`)
+- **Branch:** `chore/remove-product-catalog-preview` (based on `origin/main` at `5ea7228`)
+- **Status:** **Temporary Figma product preview permanently removed.** Frontend now renders real catalog data exclusively and falls back to the approved empty/error states when no genuine products are connected.
+- **Scope:** Frontend-only. Zero modifications to Laravel controllers, models, routes, migrations, seeders, Admin Page, or backend checkout (`resources/views/checkout.blade.php`).
 
 ---
 
-## 1. Purpose of This Temporary Preview
+## 1. Removed Temporary Preview Implementation
 
-This implementation provides a high-fidelity, end-to-end client-presentation preview of the Planet Shoes customer shopping journey aligned with Figma (`WRIPRKhhZwSr1NxxEvVTCR`):
+All temporary presentation assets, datasets, simulation state, routes, and configuration introduced for client preview have been permanently deleted:
 
-1. **Product Discovery** (`/` Homepage & `/katalog` Catalog with category/brand/size/price/sort filters)
-2. **Product Detail Page** (`/produk/{slug}` with gallery thumbnails + zoom, color swatches, per-size stock & unavailable states, quantity selector, `Tambah ke keranjang`, `Beli sekarang`, info tabs)
-3. **Demonstration Cart** (`/keranjang` with isolated preview cart state, quantity editing, removal, and `Lanjut checkout`)
-4. **Buy-Now Flow** (`/produk/{slug}` → `Beli sekarang` → `/checkout?mode=buy-now` without polluting the demonstration cart)
-5. **Frontend Checkout & Payment Simulation** (`/checkout` 3-step stepper `Keranjang → Pengiriman → Pembayaran` → `Menunggu pembayaran (DEMO)` → `Pembayaran diterima (SIMULASI BERHASIL)`)
-
-All temporary demonstration photographs, datasets, preview routes, and preview storage namespaces are **strictly isolated** and **disabled by default in production** so Backend Developers can integrate real Laravel models and Admin CRUD without removing scattered hardcoded data or editing permanent UI components.
-
----
-
-## 2. Figma-to-Implementation Mapping (`WRIPRKhhZwSr1NxxEvVTCR`)
-
-| Figma Frame Name | Figma Node ID | Route / Surface | Status | Implementation Notes |
-|---|---|---|---|---|
-| `Planet Shoes — Beranda · Clean retail 1` | `21:110` (Desktop 1280) / `21:11940` (Mobile 390) | `/` | Implemented | Cards navigate directly to `/produk/{slug}`; optional `+` quick-view kept only on `Spark FB Ball`. |
-| `01–04 — Katalog & Kategori` | `21:2383` / `21:12346` | `/katalog` | Implemented | Filterable 4-item preview dataset; all product cards link to `/produk/{slug}`. |
-| `04 — Produk · stok & beli sekarang` / `05 — Detail produk & ukuran` | `21:1117`, `21:3278` (Desktop) / `21:13333`, `21:12594` (Mobile) | `/produk/{slug}` | Implemented | Gallery, zoom modal trigger, color swatches, EU/One size buttons with out-of-stock states, stock note, qty selector, `Tambah ke keranjang`, `Beli sekarang`, info tabs. |
-| `05 / 06 — Keranjang berisi` & `28 — Keranjang kosong` | `21:1279`, `21:3430`, `21:5572` (Desktop) / `21:13478`, `21:12739`, `21:14417` (Mobile) | `/keranjang` | Implemented | Figma reminder banner, `Lihat panduan ukuran`, itemized discount breakdown, `Lanjut checkout` CTA, empty cart fallback. |
-| `07 — Checkout · pengiriman` | `21:1459`, `21:3535` (Desktop) / `21:13592`, `21:14728` (Mobile) | `/checkout` (Step 2) | Implemented (Preview Only) | Validated recipient & address form, Figma shipping methods (`Reguler Rp20.000`, `JNE`, `Pengiriman khusus Planet Shoes`), preferred branch reflection, `Pesananmu` summary. |
-| `08 — Checkout · Pembayaran` | `21:1622`, `21:3691` (Desktop) / `21:14929`, `21:12854` (Mobile) | `/checkout` (Step 3) | Implemented (Preview Only) | Recipient summary box (`Ubah` back to Step 2 preserving form state), `Virtual Account BCA`, `QRIS`, `GoPay`, confirmation checkbox, `Buat pesanan contoh`. |
-| `09 — Menunggu pembayaran` | `21:1740`, `21:3810` (Desktop) / `21:13770` (Mobile) | `/checkout?step=waiting` | Implemented (Preview Only) | `DEMO` badge, copyable demo payment code, `Cara membayar` steps, `Periksa status pembayaran (Simulasi)`. |
-| `10 — Pembayaran diterima` | `21:1818`, `21:3892` (Desktop) / `21:13863`, `21:13956` (Mobile) | `/checkout?step=confirmed` | Implemented (Preview Only) | `SIMULASI BERHASIL` badge, `PS-DEMO-...` order reference, item & total recap, `Lanjut belanja`, `Reset pratinjau belanja`. |
-
----
-
-## 3. File Classification: TEMPORARY vs PERMANENT
-
-### TEMPORARY — Safe to Disable or Permanently Remove
-
-| Path / Section | Role |
+| Removed Path / Reference | What Was Removed |
 |---|---|
-| `public/preview/product-catalog/assets/*.png` | Original Figma product PNGs (`morelia-neo-iv-beta.png`, `kanky-zen.png`, `kanky-story-kogyuku.png`, `spark-fb-ball.png`) |
-| `resources/js/preview/product-catalog/catalog.preview.config.js` | Centralized `PRODUCT_CATALOG_PREVIEW_ENABLED` flag reader |
-| `resources/js/preview/product-catalog/catalog.preview.data.js` | Figma sample products (`sku`, `colorOptions`, `sizeStock`, descriptions) + `PREVIEW_PRODUCT_SLUGS` |
-| `resources/js/preview/product-catalog/catalog.preview.state.js` | Isolated preview cart (`planet_shoes_preview_cart_v1`), Buy-Now (`planet_shoes_preview_buy_now_v1`), and checkout (`planet_shoes_preview_checkout_v1`) state |
-| `resources/js/preview/product-catalog/catalog.preview.provider.js` | Adapter exposing preview catalog, quick-view helper, and `previewShoppingState` |
-| `resources/js/preview/product-catalog/README.md` | Preview isolation documentation |
-| `resources/views/preview/checkout.blade.php` | Presentation-only shell for preview `/checkout` (does not alter Laravel `resources/views/checkout.blade.php`) |
-| `tests/Frontend/product-catalog-preview.test.mjs` | Preview catalog isolation & precedence tests |
-| `tests/Frontend/ecommerce-preview-flow.test.mjs` | E-commerce routes, cart/buy-now isolation, and component clean-room tests |
-| `docs/frontend/product-catalog-preview-handover.md` | This handover guide |
-| `resources/js/storefront.js` (`[TEMPORARY PREVIEW HOOK]`, `[TEMPORARY PREVIEW CHECKOUT HOOK]`) | Guarded dynamic imports of preview provider (tree-shaken by Rollup in production build) |
-| `scripts/preview.mjs` (`[TEMPORARY PREVIEW CONFIG/FLAG/ROUTE/ASSET ROUTE]`) | Local Node preview server toggle (`--product-preview`) & preview route handlers |
+| `public/preview/product-catalog/assets/*.png` | Temporary Figma product PNGs (`morelia-neo-iv-beta.png`, `kanky-zen.png`, `kanky-story-kogyuku.png`, `spark-fb-ball.png`) |
+| `resources/js/preview/product-catalog/catalog.preview.config.js` | Preview flag configuration |
+| `resources/js/preview/product-catalog/catalog.preview.data.js` | Temporary Figma sample product dataset (`Morelia Neo IV Beta,`, `KANKY Zen`, `KANKY Story Kogyuku ALL Balck`, `Spark FB Ball`, `Samba OG` references) and `PREVIEW_PRODUCT_SLUGS` |
+| `resources/js/preview/product-catalog/catalog.preview.state.js` | Simulated cart, Buy-Now, checkout step persistence, and `PS-DEMO-*` code generator |
+| `resources/js/preview/product-catalog/catalog.preview.provider.js` | Temporary preview catalog adapter and `"Foto produk"` preview modal metadata helper |
+| `resources/js/preview/product-catalog/README.md` | Obsolete preview module documentation |
+| `resources/views/preview/checkout.blade.php` | Temporary frontend-only `#checkout-preview-page` template |
+| `tests/Frontend/product-catalog-preview.test.mjs`, `tests/Frontend/ecommerce-preview-flow.test.mjs` | Obsolete preview-only unit tests (replaced by `tests/Frontend/catalog-integration-readiness.test.mjs`) |
+| `vite.config.js`, `scripts/preview.mjs`, `scripts/prerender.mjs`, `vercel.json`, `package.json` | Removed `PRODUCT_CATALOG_PREVIEW_ENABLED`, `__PRODUCT_CATALOG_PREVIEW_ENABLED__`, `--product-preview`, `data-product-catalog-preview`, `preview:client`, `build:vercel:plain`, `/preview/*` headers, and preview route handlers (`/produk/preview-*`, temporary `/checkout`) |
+| `resources/css/home.css`, `resources/css/pages.css` | Removed unused `#photo-preview.is-product-preview`, `.photo-preview-*`, `.detail-preview-badge`, `.cart-preview-reset`, `.demo-badge`, and `.sim-success-badge` |
 
-### PERMANENT — Keep for Real Backend & Admin Integration
+---
 
-| Path | Role |
+## 2. Preserved Permanent Frontend Components
+
+All permanent reusable components, responsive grids, motion tokens, and styles remain intact and ready for real backend/Admin data:
+
+| File | Reusable Role |
 |---|---|
-| `resources/js/components/product/ProductCard.js` | Reusable product card navigating to `/produk/{slug}` |
-| `resources/js/components/product/ProductGrid.js` | Reusable product grid renderer |
-| `resources/js/components/product/ProductDetail.js` | Reusable Product Detail layout, price banner, actions & tabs |
-| `resources/js/components/product/ProductImageGallery.js` | Reusable square image gallery, discount/sold-out badges, zoom trigger |
-| `resources/js/components/product/ProductVariantSelector.js` | Reusable color swatches, size selector, per-size stock indicator, size guide button |
-| `resources/js/components/product/ProductQuantitySelector.js` | Reusable quantity stepper bounded by available stock (`1..stock`) |
-| `resources/js/components/cart/CartItem.js` | Reusable cart line item with stepper, price/discount display, remove action |
-| `resources/js/components/cart/CartSummary.js` | Reusable cart summary sidebar |
-| `resources/js/components/checkout/CheckoutFlow.js` | Reusable 3-step shipping, payment & confirmation UI |
-| `resources/js/components/checkout/OrderSummary.js` | Reusable checkout order/payment summary sidebar |
-| `resources/js/catalog.js` | `normalizeProduct()`, `resolveCatalogData()`, `filterProducts()`, `sanitizeCart()`, `cartTotals()` |
-| `resources/js/storefront.js` | Permanent storefront orchestrator |
-| `resources/views/product.blade.php`, `cart.blade.php`, `checkout.blade.php` | Permanent storefront templates (Laravel `checkout.blade.php` left completely untouched) |
-| `resources/css/pages.css`, `home.css`, `storefront.css` | Permanent responsive styling and motion design tokens |
-| `vite.config.js` | Defines `__PRODUCT_CATALOG_PREVIEW_ENABLED__` (defaults to `false`) |
+| `resources/js/catalog.js` | `normalizeProduct()`, `resolveCatalogData()`, `filterProducts()`, `sanitizeCart()`, `cartTotals()`, `cleanupLegacyPreviewStorage()` |
+| `resources/js/storefront.js` | Storefront orchestrator reading genuine data only and cleaning legacy preview storage on load |
+| `resources/js/components/product/ProductCard.js` | Reusable product card with discount/sold-out badges, color swatches, direct link to `/produk/{slug}`, and dual action links |
+| `resources/js/components/product/ProductGrid.js` | Reusable grid renderer |
+| `resources/js/components/product/ProductDetail.js` | Reusable Product Detail layout (breadcrumbs, gallery, variant selector, qty stepper, cart/buy actions, info tabs) |
+| `resources/js/components/product/ProductImageGallery.js` | Reusable product media display, sale pill / sold badge, thumbnail + zoom dialog trigger |
+| `resources/js/components/product/ProductVariantSelector.js` | Reusable color swatches, size radio grid with unavailable/sold-out states, live stock status, size guide trigger |
+| `resources/js/components/product/ProductQuantitySelector.js` | Reusable stock-bounded quantity stepper (`1..max`) |
+| `resources/js/components/cart/CartItem.js` | Reusable cart row with variant meta, quantity controls, itemized discount pricing, remove button |
+| `resources/js/components/cart/CartSummary.js` | Reusable cart summary sidebar (`checkoutEnabled` toggleable; WhatsApp/info fallback when checkout backend is not yet connected) |
+| `resources/js/components/checkout/OrderSummary.js` | Reusable order/payment summary sidebar (accepts dynamic items, totals, shipping cost, promo callback, submit action) |
+| `resources/js/components/checkout/CheckoutFlow.js` | Reusable 3-step checkout UI (`Keranjang → Pengiriman → Pembayaran`) driven by injected `shippingOptions`, `paymentOptions`, and `onSubmitOrder` |
+| `resources/views/product.blade.php`, `cart.blade.php`, `checkout.blade.php` | Permanent storefront templates (`checkout.blade.php` wired to Laravel `CheckoutController` was untouched) |
+| `resources/css/storefront.css`, `home.css`, `pages.css`, `navigation.css`, `interactions.css`, `account.css`, `language.css`, `categories.css`, `editorial.css` | Permanent design system, responsive breakpoints, accessibility focus styles, and motion tokens |
 
 ---
 
-## 4. Isolated Demonstration State & Transaction Safety
+## 3. Existing Backend Data Integration Contract
 
-All demonstration shopping interactions use separate storage keys and never interact with real shopping cart storage or backend endpoints:
+`resources/js/storefront.js` reads real catalog and product payloads from any of these existing integration hooks without modifying component code:
 
-- **Preview Cart (`localStorage`):** `planet_shoes_preview_cart_v1`
-- **Preview Buy Now (`sessionStorage`):** `planet_shoes_preview_buy_now_v1`
-- **Preview Checkout Form/Step (`sessionStorage`):** `planet_shoes_preview_checkout_v1`
-- **Genuine Cart (`localStorage`, Untouched):** `planet-shoes:cart:variants` (`sanitizeCart()` explicitly rejects any `isPreview === true` record)
+1. **Catalog & Home Grids:**
+   - `window.__PLANET_SHOES_CATALOG__` (Array of serialized product objects), OR
+   - `<script id="catalog-data" type="application/json">...</script>` embedded in Blade.
+2. **Product Detail Page (`/produk/{slug}`):**
+   - `window.__PLANET_SHOES_PRODUCT__` or `<script id="product-data" type="application/json">` (single product object), falling back to matching `id`/`slug` inside the loaded catalog array.
+3. **Catalog Error Signal:**
+   - `window.__PLANET_SHOES_CATALOG_ERROR__` (renders `Katalog gagal dimuat` without ever substituting mock products).
+4. **Laravel Payload Normalization (`normalizeProduct(raw)` in `resources/js/catalog.js`):**
+   - Identifiers: `id`, `slug`, `sku` (or `code`)
+   - Copy & Taxonomy: `name`, `description`, `details`, `shippingNote`, `brand` (`brand.name`), `category` (`category.name`)
+   - Images: `imageUrl` (absolute URL) or `primary_image` (relative Laravel storage paths automatically resolve to `/storage/<path>`)
+   - Pricing: `price` (or `starting_price`), `oldPrice` (or `starting_compare_at_price`), `discount` (or `discount_percent` -> `−{n}%`)
+   - Availability & Variants: `soldOut` (or `is_sold_out`), `sizes`, `sizeStock`, `colorOptions`, `swatches`, and `variants` array (`{ size, color, color_name, stock, price, compare_at_price, is_active }`)
 
-### Reset Preview State
-- Click **"Reset keranjang pratinjau"** on `/keranjang` or **"Reset pratinjau belanja"** on the simulation confirmation screen.
-- Or run `resetAllPreviewShoppingState()` from `catalog.preview.state.js` / clear the three keys above in browser storage.
+### Empty, Loading, Filtered & Error Behavior
 
----
-
-## 5. Future Admin Page & Backend Integration Contract
-
-`normalizeProduct(raw)` in `resources/js/catalog.js` accepts serialized Laravel `App\Models\Product` payloads cleanly:
-
-- `id` / `slug`, `sku` (`code`), `name`, `description`, `details`, `shippingNote`
-- `brand` / `brand.name`, `category` / `category.name`
-- `imageUrl` / `primary_image` (relative Laravel storage paths automatically resolve to `/storage/...`)
-- `price` (`starting_price`), `oldPrice` (`starting_compare_at_price`), `discount` / `discount_percent`
-- `soldOut` (`is_sold_out`), `sizes`, `variants` (`{ size, color, color_name, stock, price, compare_at_price, is_active }`)
-- When `realProducts` has items, `resolveCatalogData()` exclusively serves real inventory (`source: 'real'`). When `realError` is truthy, preview data is never shown as a fallback.
-- On Laravel's live `/produk/{slug}`, `/keranjang`, and `/checkout`, Backend Developers only need to serialize real catalog/product JSON (`window.__PLANET_SHOES_CATALOG__` or `<script id="catalog-data">`) and disable/remove the isolated preview module below.
+- **Empty genuine catalog (`items.length === 0`, no error):** Displays approved `"Katalog sedang disiapkan"` state with zero placeholder cards.
+- **Active filter/search with zero matches:** Displays `"Produk tidak ditemukan"` with reset action.
+- **Fetch/server error (`window.__PLANET_SHOES_CATALOG_ERROR__`):** Displays `"Katalog gagal dimuat"` — never falls back to demo data.
 
 ---
 
-## 6. Commands, Cleanup Options & Scenario E Verification
+## 4. Returning Visitor Browser Storage Cleanup
 
-### Client Presentation Commands
-- **Start client preview:** `npm run preview:client` (or `node scripts/preview.mjs --product-preview`) → open `http://127.0.0.1:4173`
-- **Start normal empty catalog (default):** `npm run preview` → all preview product & checkout routes return `404`
-- **Production Vite build (excludes preview assets & code automatically):** `npm run build`
+On page initialization (`resources/js/storefront.js`), `cleanupLegacyPreviewStorage()` runs safely (without calling `localStorage.clear()` or `sessionStorage.clear()`):
 
-### Option A — Disable Preview (Recommended Before Full Removal)
-Ensure `PRODUCT_CATALOG_PREVIEW_ENABLED` is unset/`false` and run `npm run preview` / `npm run build`. Rollup dead-code-eliminates all preview imports, producing `0` preview strings or chunks in `public/build/assets/`.
+- Removes only obsolete temporary preview keys:
+  - `planet_shoes_preview_cart_v1` (`localStorage`)
+  - `planet_shoes_preview_buy_now_v1` (`sessionStorage`)
+  - `planet_shoes_preview_checkout_v1` (`sessionStorage`)
+- Filters any `preview-*` product IDs out of `planet-shoes:cart:variants` while leaving genuine product items untouched.
+- Strictly preserves `planet_shoes_preferred_branch`, `planet-shoes:language`, user session/auth keys, and notice dismissal state.
 
-### Option B — Permanently Remove Preview
-1. Delete `public/preview/` and `resources/js/preview/`.
-2. Delete `resources/views/preview/` (`checkout.blade.php`), `tests/Frontend/product-catalog-preview.test.mjs`, `tests/Frontend/ecommerce-preview-flow.test.mjs`, and `docs/frontend/product-catalog-preview-handover.md`.
-3. In `resources/js/storefront.js`, delete the blocks delimited by `// [TEMPORARY PREVIEW HOOK START..END]` and `// [TEMPORARY PREVIEW CHECKOUT HOOK START..END]`.
-4. In `scripts/preview.mjs`, delete blocks delimited by `// [TEMPORARY PREVIEW ... START..END]`.
-5. Run `npm test`, `npm run test:smoke`, and `npm run build`.
+---
 
-### Known Environment Limits
-- Firefox and Playwright's Node WebKit runner are not installed on this local machine; real-browser verification ran on Google Chrome `159.0.8154.59` and Microsoft Edge `159.0.4402.55` across `360px–1920px`.
-- PHP 8.4 / MySQL 8.4 runtime and Admin CRUD integration were intentionally kept out of this strictly frontend-only scope.
+## 5. Remaining Backend & SEO Remediation Requirements
+
+### Remaining Backend / Admin Page Work (Not Implemented in Frontend Scope)
+1. **Product Catalog Serialization:** Expose active `App\Models\Product` records (with `brand`, `category`, `variants.inventory`, `images`) from `HomeController` into `#catalog-data` / `window.__PLANET_SHOES_CATALOG__` and `#product-data` / `window.__PLANET_SHOES_PRODUCT__` on `home`, `catalog`, and `product` views, plus real product image files under `storage/app/public/` linked to `public/storage`.
+2. **Live Cart / Checkout Wiring:** Wire `#cart-page` and `resources/views/checkout.blade.php` to Laravel's `CartController` / `CheckoutController` endpoints (`POST /keranjang/items`, `POST /checkout/shipping-rates`, `POST /checkout`).
+
+### SEO & Deployed Preview Remediation (`https://planet-shoes-purwokerto-zeta.vercel.app/`)
+- Deleting preview files from this repository does **not** automatically update an already-deployed host or purge search engine caches until the updated branch is deployed.
+- Previously prerendered Vercel client-preview builds served `noindex, nofollow` and `Disallow: /` in `robots.txt` alongside empty `sitemap.xml`, minimizing search indexation risk.
+- **Recommended remediation once merged & redeployed:**
+  1. Trigger a fresh Vercel production deployment from `main` (which runs updated `npm run build:vercel` with zero preview product pages and `404` on `/produk/preview-*` and `/checkout`).
+  2. Verify `/produk/preview-*`, `/preview/product-catalog/*`, and `/checkout` return HTTP `404` on `https://planet-shoes-purwokerto-zeta.vercel.app/`.
+  3. If any preview URL (`*/produk/preview-*`) was manually submitted or cached in Google Search Console, verify `404` status via Search Console URL Inspection and request removal/recrawl if needed.
+
+---
+
+## 6. Verification Summary
+
+- **`npm test`:** `56/56` tests passing across `10` test files (`tests/Frontend/*.test.mjs`).
+- **`npm run test:smoke`:** `1/1` passing (`tests/Smoke/preview-http.mjs`).
+- **`npm run test:vercel`:** `1/1` passing (`tests/Smoke/prerender-dist.mjs`, verifying all static routes prerender cleanly with zero preview artifacts or Blade leftovers).
+- **`npm run build`:** Vite production build succeeded in `2.11s` with zero temporary product data/assets in `public/build/assets/`.
+- **Real Browser QA (Google Chrome & Microsoft Edge via CDP):**
+  - Scenarios A (empty catalog + `404` on obsolete preview URLs), B (dynamic Laravel-shaped fixture rendering + cart badge), C (returning preview visitor storage cleanup preserving branch/language/session keys), D (`prefers-reduced-motion: reduce` + navbar interaction), and `24` responsive viewport checks per browser (`360px–1920px` across `/`, `/katalog`, `/keranjang`) passed with `0` console errors, `0` page errors, `0` unsolicited failed requests, and `0` horizontal overflow.
+  - *Environment note:* Firefox, Playwright WebKit, and a live PHP 8.4 / MySQL 8.4 runtime were not present in this local test environment, and Admin Page backend integration remains pending Laravel controller/database wiring.
