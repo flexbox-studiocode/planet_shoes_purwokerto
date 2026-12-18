@@ -37,6 +37,37 @@ let cart = [];
 cleanupLegacyPreviewStorage();
 try { cart = sanitizeCart(JSON.parse(localStorage.getItem(cartStorageKey) || '[]'), getRealCatalog()); } catch { /* Local storage may be restricted. */ }
 
+async function syncCartToServer() {
+  const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+  const headers = { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf };
+  const catalog = getRealCatalog();
+  try {
+    const currentResponse = await fetch('/keranjang', { headers: { 'Accept': 'application/json' } });
+    if (!currentResponse.ok) return;
+    const current = await currentResponse.json();
+    const existing = Array.isArray(current?.items) ? current.items : [];
+    const desired = [];
+    for (const item of cart) {
+      const product = findProduct(item.id, catalog);
+      const variant = product?.variants?.find(candidate => String(candidate.size) === String(item.size) && candidate.is_active !== false);
+      if (variant?.id) desired.push({ variant_id: variant.id, quantity: item.quantity });
+    }
+    const desiredIds = new Set(desired.map(entry => entry.variant_id));
+    for (const row of existing) {
+      if (!desiredIds.has(row.variant_id)) {
+        await fetch(`/keranjang/items/${row.id}`, { method: 'DELETE', headers });
+      }
+    }
+    for (const entry of desired) {
+      const match = existing.find(row => row.variant_id === entry.variant_id);
+      const response = match
+        ? await fetch(`/keranjang/items/${match.id}`, { method: 'PATCH', headers, body: JSON.stringify({ quantity: entry.quantity }) })
+        : await fetch('/keranjang/items', { method: 'POST', headers, body: JSON.stringify(entry) });
+      if (!response.ok) await syncCartToServer();
+    }
+  } catch { /* Server cart sync is best-effort until checkout. */ }
+}
+
 function markLoadedOnReady(img) {
   if (img.complete && img.naturalWidth) {
     img.classList.add('is-loaded');
@@ -626,7 +657,25 @@ if (byId('product-page')) {
           openDialog(byId('photo-dialog'), trigger);
         }
       },
-      onAddToCart({ product: item, size, quantity }) {
+      async onAddToCart({ product: item, size, quantity }) {
+        const variant = item.variants?.find(candidate => String(candidate.size) === String(size) && candidate.is_active !== false);
+        if (!variant?.id) {
+          toast('Varian produk tidak tersedia.');
+          return;
+        }
+        const response = await fetch('/keranjang/items', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+          },
+          body: JSON.stringify({ variant_id: variant.id, quantity }),
+        });
+        if (!response.ok) {
+          toast('Produk tidak dapat ditambahkan ke keranjang.');
+          return;
+        }
         const existing = cart.find(entry => cartKey(entry.id, entry.size) === cartKey(item.id, size));
         if (existing) existing.quantity = Math.min(99, existing.quantity + quantity);
         else cart.push({ id: item.id, size, quantity });
@@ -634,7 +683,25 @@ if (byId('product-page')) {
         toast(item.name + ' masuk keranjang.');
         location.assign('/keranjang');
       },
-      onBuyNow({ product: item, size, quantity }) {
+      async onBuyNow({ product: item, size, quantity }) {
+        const variant = item.variants?.find(candidate => String(candidate.size) === String(size) && candidate.is_active !== false);
+        if (!variant?.id) {
+          toast('Varian produk tidak tersedia.');
+          return;
+        }
+        const response = await fetch('/keranjang/items', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+          },
+          body: JSON.stringify({ variant_id: variant.id, quantity }),
+        });
+        if (!response.ok) {
+          toast('Produk tidak dapat ditambahkan ke keranjang.');
+          return;
+        }
         const existing = cart.find(entry => cartKey(entry.id, entry.size) === cartKey(item.id, size));
         if (existing) existing.quantity = Math.min(99, existing.quantity + quantity);
         else cart.push({ id: item.id, size, quantity });
