@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Payment;
 use App\Services\Payment\PaymentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -16,14 +18,21 @@ class PaymentController extends Controller
     public function index(Request $request): View
     {
         $payments = Payment::query()
-            ->with('order')
+            ->with(['order', 'notifications' => fn ($query) => $query->where('signature_valid', true)->whereNotNull('processed_at')])
+            ->when($request->filled('q'), function ($query) use ($request) {
+                $term = '%'.$request->string('q')->trim().'%';
+                $query->where(fn ($query) => $query->where('provider_reference', 'like', $term)->orWhereHas('order', fn ($order) => $order->where('order_number', 'like', $term)));
+            })
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')))
             ->when($request->filled('provider'), fn ($q) => $q->where('provider', $request->string('provider')))
             ->latest()
             ->paginate(30)
             ->withQueryString();
 
-        return view('admin.payments.index', ['payments' => $payments]);
+        return view('admin.payments.index', [
+            'payments' => $payments,
+            'totals' => Payment::query()->selectRaw('status, count(*) as total, sum(amount) as amount')->groupBy('status')->get()->keyBy(fn ($payment) => $payment->status->value),
+        ]);
     }
 
     public function proof(Payment $payment): StreamedResponse
@@ -36,7 +45,13 @@ class PaymentController extends Controller
     public function approve(Request $request, Payment $payment, PaymentService $payments): RedirectResponse
     {
         try {
-            $payments->approveManual($payment, $request->user());
+            DB::transaction(function () use ($payment, $payments, $request) {
+                $locked = Payment::query()->lockForUpdate()->findOrFail($payment->id);
+                if ($locked->provider !== 'manual' || $locked->status !== PaymentStatus::Pending || ! $locked->proof_path || ! Storage::disk('local')->exists($locked->proof_path)) {
+                    throw new \DomainException('Pembayaran transfer manual harus menunggu verifikasi dan memiliki bukti yang dapat diperiksa.');
+                }
+                $payments->approveManual($locked, $request->user());
+            });
         } catch (\DomainException $exception) {
             return back()->withErrors(['payment' => $exception->getMessage()]);
         }
@@ -49,7 +64,13 @@ class PaymentController extends Controller
         $data = $request->validate(['reason' => ['required', 'string', 'max:500']]);
 
         try {
-            $payments->rejectManual($payment, $request->user(), $data['reason']);
+            DB::transaction(function () use ($payment, $payments, $request, $data) {
+                $locked = Payment::query()->lockForUpdate()->findOrFail($payment->id);
+                if ($locked->provider !== 'manual' || $locked->status !== PaymentStatus::Pending) {
+                    throw new \DomainException('Hanya pembayaran transfer manual yang menunggu verifikasi dapat ditolak.');
+                }
+                $payments->rejectManual($locked, $request->user(), $data['reason']);
+            });
         } catch (\DomainException $exception) {
             return back()->withErrors(['payment' => $exception->getMessage()]);
         }

@@ -8,13 +8,24 @@ use App\Models\Order;
 use App\Models\Shipment;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class OrderController extends Controller
 {
     public function index(Request $request): View
     {
-        $orders = Order::query()
+        $orders = $this->filtered($request)->withSum('items', 'quantity')->paginate(25)->withQueryString();
+
+        return view('admin.orders.index', ['orders' => $orders, 'counts' => Order::query()->selectRaw('order_status, count(*) as total')->groupBy('order_status')->pluck('total', 'order_status')]);
+    }
+
+    private function filtered(Request $request)
+    {
+        $request->validate(['from' => ['nullable', 'date'], 'to' => ['nullable', 'date', 'after_or_equal:from']]);
+
+        return Order::query()
             ->when($request->filled('q'), function ($query) use ($request) {
                 $term = '%'.$request->string('q')->trim().'%';
                 $query->where(fn ($q) => $q->where('order_number', 'like', $term)->orWhere('recipient_name', 'like', $term)->orWhere('recipient_phone', 'like', $term));
@@ -23,11 +34,21 @@ class OrderController extends Controller
             ->when($request->filled('payment_status'), fn ($q) => $q->where('payment_status', $request->string('payment_status')))
             ->when($request->filled('from'), fn ($q) => $q->whereDate('placed_at', '>=', $request->date('from')))
             ->when($request->filled('to'), fn ($q) => $q->whereDate('placed_at', '<=', $request->date('to')))
-            ->latest('placed_at')
-            ->paginate(25)
-            ->withQueryString();
+            ->latest('placed_at');
+    }
 
-        return view('admin.orders.index', ['orders' => $orders]);
+    public function export(Request $request): StreamedResponse
+    {
+        $query = $this->filtered($request);
+
+        return response()->streamDownload(function () use ($query) {
+            $output = fopen('php://output', 'w');
+            fputcsv($output, ['Nomor pesanan', 'Tanggal', 'Total', 'Pembayaran', 'Status']);
+            foreach ($query->cursor() as $order) {
+                fputcsv($output, [$order->order_number, $order->placed_at->toDateTimeString(), $order->grand_total, $order->payment_status->value, $order->order_status->value]);
+            }
+            fclose($output);
+        }, 'pesanan.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     public function show(Order $order): View
@@ -46,18 +67,23 @@ class OrderController extends Controller
 
         $next = OrderStatus::from($data['status']);
 
-        if (! $order->order_status->canTransitionTo($next)) {
-            return back()->withErrors(['status' => 'Transisi status dari '.$order->order_status->label().' ke '.$next->label().' tidak diizinkan.']);
-        }
+        $error = DB::transaction(function () use ($order, $next, $data, $request) {
+            $locked = Order::query()->lockForUpdate()->findOrFail($order->id);
+            if (! $locked->order_status->canTransitionTo($next) || ($next !== OrderStatus::Cancelled && ! $locked->isPaid())) {
+                return 'Transisi status tidak diizinkan sebelum pembayaran terverifikasi.';
+            }
+            if ($next === OrderStatus::Shipped && ! $locked->shipment?->tracking_number) {
+                return 'Simpan nomor resi terlebih dahulu.';
+            }
+            $from = $locked->order_status;
+            $locked->update(['order_status' => $next]);
+            $locked->histories()->create(['from_status' => $from->value, 'to_status' => $next->value, 'note' => $data['note'] ?? null, 'changed_by' => $request->user()->id]);
 
-        $from = $order->order_status;
-        $order->update(['order_status' => $next]);
-        $order->histories()->create([
-            'from_status' => $from->value,
-            'to_status' => $next->value,
-            'note' => $data['note'] ?? null,
-            'changed_by' => $request->user()->id,
-        ]);
+            return null;
+        });
+        if ($error) {
+            return back()->withErrors(['status' => $error]);
+        }
 
         return back()->with('success', 'Status pesanan diperbarui.');
     }
@@ -72,17 +98,22 @@ class OrderController extends Controller
             'notes' => ['nullable', 'string', 'max:500'],
         ]);
 
-        Shipment::updateOrCreate(['order_id' => $order->id], $data + ['shipped_at' => $data['shipped_at'] ?? now()]);
+        $saved = DB::transaction(function () use ($order, $data, $request) {
+            $locked = Order::query()->lockForUpdate()->findOrFail($order->id);
+            if (! $locked->isPaid() || ! in_array($locked->order_status, [OrderStatus::ReadyToShip, OrderStatus::Shipped], true)) {
+                return false;
+            }
+            Shipment::updateOrCreate(['order_id' => $locked->id], $data + ['shipped_at' => $data['shipped_at'] ?? $locked->shipment?->shipped_at ?? now()]);
+            $from = $locked->order_status;
+            if ($from === OrderStatus::ReadyToShip) {
+                $locked->update(['order_status' => OrderStatus::Shipped]);
+            }
+            $locked->histories()->create(['from_status' => $from->value, 'to_status' => OrderStatus::Shipped->value, 'note' => 'Resi '.$data['tracking_number'].' diinput admin.', 'changed_by' => $request->user()->id]);
 
-        if ($order->order_status->canTransitionTo(OrderStatus::Shipped)) {
-            $from = $order->order_status;
-            $order->update(['order_status' => OrderStatus::Shipped]);
-            $order->histories()->create([
-                'from_status' => $from->value,
-                'to_status' => OrderStatus::Shipped->value,
-                'note' => 'Resi '.$data['tracking_number'].' diinput admin.',
-                'changed_by' => $request->user()->id,
-            ]);
+            return true;
+        });
+        if (! $saved) {
+            return back()->withErrors(['tracking_number' => 'Resi hanya dapat disimpan pada pesanan lunas yang siap dikirim atau telah dikirim.']);
         }
 
         return back()->with('success', 'Data pengiriman disimpan.');
