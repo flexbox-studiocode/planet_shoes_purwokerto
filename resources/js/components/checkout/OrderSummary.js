@@ -15,6 +15,9 @@ export function createOrderSummary(options = {}) {
     promoCode = '',
     promoMessage = 'Belum ada kode yang diterapkan.',
     promoAppliedDiscount = 0,
+    promoHintText = 'Kode diskon diverifikasi oleh server saat checkout.',
+    submitLabel = 'Buat pesanan',
+    disclaimerText = '',
     onApplyPromo = null,
     confirmedChecked = false,
     onConfirmChange = null,
@@ -92,7 +95,7 @@ export function createOrderSummary(options = {}) {
 
     const promoHint = document.createElement('p');
     promoHint.className = 'muted checkout-promo-hint';
-    promoHint.textContent = 'Kode diskon member hanya diverifikasi pada backend saat produksi.';
+    promoHint.textContent = promoHintText;
 
     const promoStatus = document.createElement('p');
     promoStatus.className = 'muted checkout-promo-status';
@@ -145,19 +148,21 @@ export function createOrderSummary(options = {}) {
     const payBtn = document.createElement('button');
     payBtn.type = 'button';
     payBtn.className = 'button checkout-primary-btn';
-    payBtn.id = 'checkout-create-demo-order';
-    payBtn.textContent = 'Buat pesanan contoh';
+    payBtn.id = 'checkout-submit-order';
+    payBtn.textContent = submitLabel;
     payBtn.addEventListener('click', () => onSubmitPayment?.());
 
+    aside.append(confirmLabel, payBtn);
+    if (disclaimerText) {
+      const disclaimer = document.createElement('p');
+      disclaimer.className = 'muted checkout-disclaimer';
+      disclaimer.textContent = disclaimerText;
+      aside.append(disclaimer);
+    }
+  } else if (disclaimerText) {
     const disclaimer = document.createElement('p');
     disclaimer.className = 'muted checkout-disclaimer';
-    disclaimer.textContent = 'Pratinjau UI. Tidak ada tagihan atau transaksi nyata.';
-
-    aside.append(confirmLabel, payBtn, disclaimer);
-  } else {
-    const disclaimer = document.createElement('p');
-    disclaimer.className = 'muted checkout-disclaimer';
-    disclaimer.textContent = 'Alamat dan ongkir di layar ini adalah data contoh desain pratinjau.';
+    disclaimer.textContent = disclaimerText;
     aside.append(disclaimer);
   }
 

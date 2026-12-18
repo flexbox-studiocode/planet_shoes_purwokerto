@@ -96,7 +96,7 @@ function getPreviewCss() {
     .then(chunks => minifyCss(chunks.join('\n').replaceAll('../../public/assets/', '/assets/')));
 }
 
-async function renderPage(view, { seo, searchParams = new URLSearchParams(), productCatalogPreview = false } = {}) {
+async function renderPage(view, { seo, searchParams = new URLSearchParams() } = {}) {
   let html = await getCompiledTemplate(view);
   const assetsJson = await getAssetManifestJson();
   const resolvedSeo = seo || resolvePageSeo(view, searchParams, {});
@@ -106,9 +106,6 @@ async function renderPage(view, { seo, searchParams = new URLSearchParams(), pro
     .replaceAll('{!! $seoBrandDirectory !!}', brandDirectoryHtml)
     .replace(/@vite\(\['resources\/css\/app\.css', 'resources\/js\/app\.js'\]\)/g, '<link rel="stylesheet" href="/preview.css"><script type="module" src="/preview-app.js"></script>')
     .replace(/@json\(\$availableAssets\)/g, assetsJson);
-  if (productCatalogPreview) {
-    html = html.replace('<html lang="id">', '<html lang="id" data-product-catalog-preview="true">');
-  }
   if (/@(?:include|json|vite|extends|section|foreach|php)\b/.test(html) || /\{!!|\{\{/.test(html)) {
     throw new Error(`Unsupported Blade directive left in ${view}`);
   }
@@ -121,7 +118,6 @@ async function copyDir(from, to) {
 }
 
 async function main() {
-  const productCatalogPreview = process.argv.includes('--product-preview');
   const primaryDomain = process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL || 'planet-shoes-purwokerto.vercel.app';
   const siteUrl = 'https://' + primaryDomain.replace(/^https?:\/\//, '');
 
@@ -135,24 +131,15 @@ async function main() {
   // Client JS modules (preview-app.js imports /resources/js/storefront.js)
   await copyDir(path.join(root, 'resources/js'), path.join(dist, 'resources/js'));
 
-  if (productCatalogPreview) {
-    await copyDir(path.join(root, 'public/preview/product-catalog/assets'), path.join(dist, 'preview/product-catalog/assets'));
-  }
-
   // Generated CSS bundle and app entry
   await writeFile(path.join(dist, 'preview.css'), await getPreviewCss(), 'utf8');
   await writeFile(path.join(dist, 'preview-app.js'), "import '/resources/js/storefront.js';", 'utf8');
 
   // Prerendered pages
   const routes = [...routeViews];
-  if (productCatalogPreview) {
-    const { PREVIEW_PRODUCT_SLUGS } = await import('../resources/js/preview/product-catalog/catalog.preview.data.js');
-    for (const slug of PREVIEW_PRODUCT_SLUGS) routes.push([`/produk/${slug}`, 'product']);
-    routes.push(['/checkout', 'preview.checkout']);
-  }
   for (const [pathname, view] of routes) {
     const seo = resolvePageSeo(view, new URLSearchParams(), { canonicalUrl: siteUrl, appEnv: 'production', indexable: false });
-    const html = await renderPage(view, { seo, productCatalogPreview });
+    const html = await renderPage(view, { seo });
     const outDir = pathname === '/' ? dist : path.join(dist, pathname);
     await mkdir(outDir, { recursive: true });
     await writeFile(path.join(outDir, 'index.html'), html, 'utf8');
@@ -163,14 +150,13 @@ async function main() {
   await writeFile(path.join(dist, '404.html'), await getCompiledTemplate('errors.404'), 'utf8');
   console.log('✓ /404');
 
-  // robots.txt + sitemap.xml (noindex: client preview, not indexed)
+  // robots.txt + sitemap.xml (noindex: frontend-only static host, not indexed)
   await writeFile(path.join(dist, 'robots.txt'), buildRobotsTxt({ canonicalUrl: siteUrl, appEnv: 'production', indexable: false }), 'utf8');
   const sitemap = buildSitemapXml({ canonicalUrl: siteUrl, appEnv: 'production', indexable: false });
   await writeFile(path.join(dist, 'sitemap.xml'), sitemap.xml, 'utf8');
   console.log('✓ robots.txt, sitemap.xml');
 
   console.log(`\nPrerender complete → ${path.relative(root, dist)}/`);
-  if (productCatalogPreview) console.log('Product catalog preview: enabled (simulated cart + checkout)');
 }
 
 main().catch(err => {

@@ -21,13 +21,11 @@ export function createProductCard(product, options = {}) {
     formatPrice = defaultFormatPrice,
     getProductUrl = item => '/produk/' + encodeURIComponent(item.slug || item.id),
     onQuickView = null,
-    onPreviewOpen = null,
   } = options;
 
-  const isPreview = Boolean(product.isPreview);
   const url = getProductUrl(product);
   const card = document.createElement('article');
-  card.className = 'product-card' + (product.soldOut ? ' sold-out' : '') + (isPreview ? ' is-preview-card' : '');
+  card.className = 'product-card' + (product.soldOut ? ' sold-out' : '');
   card.dataset.product = product.id;
 
   const media = document.createElement('div');
@@ -54,8 +52,7 @@ export function createProductCard(product, options = {}) {
     media.append(discount);
   }
 
-  const quickViewHandler = onQuickView || onPreviewOpen;
-  if (!product.soldOut && product.quickView && typeof quickViewHandler === 'function') {
+  if (!product.soldOut && product.quickView && typeof onQuickView === 'function') {
     const quickViewBtn = document.createElement('button');
     quickViewBtn.type = 'button';
     quickViewBtn.className = 'product-open';
@@ -64,7 +61,7 @@ export function createProductCard(product, options = {}) {
     quickViewBtn.addEventListener('click', event => {
       event.preventDefault();
       event.stopPropagation();
-      quickViewHandler(product, quickViewBtn);
+      onQuickView(product, quickViewBtn);
     });
     media.append(quickViewBtn);
   }

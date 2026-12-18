@@ -8,69 +8,6 @@ function esc(value) {
   return String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 }
 
-const SHIPPING_OPTIONS = [
-  {
-    id: 'reguler',
-    name: 'Reguler',
-    description: 'Estimasi 2–4 hari kerja',
-    cost: 20000,
-    unknownCost: false,
-  },
-  {
-    id: 'jne',
-    name: 'JNE',
-    description: 'Tarif dan estimasi pengiriman belum diatur.',
-    cost: 0,
-    unknownCost: true,
-  },
-  {
-    id: 'store-courier',
-    name: 'Pengiriman khusus Planet Shoes',
-    description: 'Untuk alamat dalam radius 10 km dari cabang pilihan.',
-    cost: 0,
-    unknownCost: true,
-  },
-];
-
-const PAYMENT_OPTIONS = [
-  {
-    id: 'bca-va',
-    title: 'Virtual Account BCA',
-    subtitle: 'Verifikasi otomatis setelah pembayaran (contoh UI)',
-    badge: 'BCA',
-    demoCode: '00000 0000 0000 0000',
-    instructions: [
-      'Buka menu transfer Virtual Account di aplikasi bank (contoh UI).',
-      'Masukkan nomor pembayaran contoh di atas dan periksa nama penerima.',
-      'Periksa nominal total pembayaran pada layar ini.',
-    ],
-  },
-  {
-    id: 'qris',
-    title: 'QRIS',
-    subtitle: 'Bayar melalui aplikasi bank atau e-wallet (contoh UI)',
-    badge: 'QRIS',
-    demoCode: 'PS-QRIS-DEMO-0001',
-    instructions: [
-      'Buka aplikasi e-wallet atau mobile banking pendukung QRIS (contoh UI).',
-      'Gunakan kode referensi pratinjau di atas.',
-      'Konfirmasi pratinjau melalui tombol Cek status di bawah.',
-    ],
-  },
-  {
-    id: 'gopay',
-    title: 'GoPay',
-    subtitle: 'Lanjutkan pembayaran melalui aplikasi GoPay (contoh UI)',
-    badge: 'GOPAY',
-    demoCode: 'PS-GOPAY-DEMO-0001',
-    instructions: [
-      'Periksa total pembayaran dan nomor referensi pratinjau.',
-      'Tidak ada saldo atau tagihan GoPay sungguhan yang dipotong.',
-      'Tekan tombol simulasi di bawah untuk melihat layar status.',
-    ],
-  },
-];
-
 function renderStepper(activeStep) {
   const nav = document.createElement('nav');
   nav.className = 'checkout-stepper';
@@ -79,7 +16,7 @@ function renderStepper(activeStep) {
   const steps = [
     { num: '1', label: 'Keranjang', href: '/keranjang', state: 'done' },
     { num: '2', label: 'Pengiriman', state: activeStep === 'shipping' ? 'active' : 'done' },
-    { num: '3', label: 'Pembayaran', state: activeStep === 'payment' ? 'active' : (activeStep === 'waiting' || activeStep === 'confirmed' ? 'done' : 'idle') },
+    { num: '3', label: 'Pembayaran', state: activeStep === 'payment' ? 'active' : 'idle' },
   ];
 
   steps.forEach((step, idx) => {
@@ -111,9 +48,10 @@ function renderStepper(activeStep) {
 }
 
 /**
- * Reusable Frontend Checkout Flow component aligned with Figma 07–10 Checkout & Pembayaran.
+ * Reusable Frontend Checkout Flow presentation component (data-source & payment-provider independent).
+ * Receives genuine shippingOptions, paymentOptions, items, and onSubmitOrder handler from the integrating application.
  */
-export function renderCheckoutFlow(container, initialData, options = {}) {
+export function renderCheckoutFlow(container, initialData = {}, options = {}) {
   if (!container) return;
 
   const {
@@ -121,34 +59,33 @@ export function renderCheckoutFlow(container, initialData, options = {}) {
     formatPrice = defaultFormatPrice,
     branchName = 'Planet Shoes Purwokerto',
     mode = 'cart',
-    items = [],
-    totals = { quantity: 0, retail: 0, subtotal: 0, discount: 0 },
+    items = initialData.items || [],
+    totals = initialData.totals || { quantity: 0, retail: 0, subtotal: 0, discount: 0 },
+    shippingOptions = initialData.shippingOptions || [],
+    paymentOptions = initialData.paymentOptions || [],
     initialState = {},
     onStateChange = null,
-    onDemoOrderConfirmed = null,
-    onResetDemo = null,
-    generateOrderCode = () => 'SIM-' + String(Date.now()).slice(-6),
-    toast = null,
+    onApplyPromo = null,
+    onSubmitOrder = null,
   } = options;
 
   let state = {
-    step: ['shipping', 'payment', 'waiting', 'confirmed'].includes(initialState.step) ? initialState.step : 'shipping',
+    step: initialState.step === 'payment' ? 'payment' : 'shipping',
     recipientName: initialState.recipientName || '',
     recipientPhone: initialState.recipientPhone || '',
     recipientEmail: initialState.recipientEmail || '',
     address: initialState.address || '',
-    province: initialState.province || 'Jawa Tengah',
-    city: initialState.city || 'Kabupaten Banyumas',
-    district: initialState.district || 'Purwokerto Timur',
+    province: initialState.province || '',
+    city: initialState.city || '',
+    district: initialState.district || '',
     postalCode: initialState.postalCode || '',
     notes: initialState.notes || '',
-    shippingMethod: initialState.shippingMethod || 'reguler',
-    paymentMethod: initialState.paymentMethod || 'bca-va',
+    shippingMethod: initialState.shippingMethod || shippingOptions[0]?.id || '',
+    paymentMethod: initialState.paymentMethod || paymentOptions[0]?.id || '',
     promoCode: initialState.promoCode || '',
     promoMessage: initialState.promoMessage || 'Belum ada kode yang diterapkan.',
+    promoAppliedDiscount: Number(initialState.promoAppliedDiscount) || 0,
     confirmedCheck: Boolean(initialState.confirmedCheck),
-    orderCode: initialState.orderCode || generateOrderCode(),
-    orderSnapshot: initialState.orderSnapshot || null,
   };
 
   function persistState(pushHistory = false) {
@@ -162,18 +99,21 @@ export function renderCheckoutFlow(container, initialData, options = {}) {
   }
 
   function selectedShipping() {
-    return SHIPPING_OPTIONS.find(opt => opt.id === state.shippingMethod) || SHIPPING_OPTIONS[0];
+    return shippingOptions.find(opt => opt.id === state.shippingMethod) || shippingOptions[0] || {
+      id: '',
+      name: 'Pengiriman standar',
+      description: 'Ongkos kirim dihitung oleh layanan backend.',
+      cost: 0,
+      unknownCost: true,
+    };
   }
 
   function selectedPayment() {
-    return PAYMENT_OPTIONS.find(opt => opt.id === state.paymentMethod) || PAYMENT_OPTIONS[0];
+    return paymentOptions.find(opt => opt.id === state.paymentMethod) || paymentOptions[0] || null;
   }
 
   function render() {
-    const activeItems = state.orderSnapshot?.items || items;
-    const activeTotals = state.orderSnapshot?.totals || totals;
-
-    if (!activeItems.length && state.step !== 'confirmed' && state.step !== 'waiting') {
+    if (!items.length) {
       container.innerHTML = '';
       const empty = document.createElement('div');
       empty.className = 'cart-empty';
@@ -183,17 +123,15 @@ export function renderCheckoutFlow(container, initialData, options = {}) {
     }
 
     const fragment = document.createDocumentFragment();
+    fragment.append(renderStepper(state.step));
 
-    if (state.step === 'shipping' || state.step === 'payment') {
-      fragment.append(renderStepper(state.step));
-      const crumbs = document.createElement('nav');
-      crumbs.className = 'breadcrumbs';
-      crumbs.setAttribute('aria-label', 'Breadcrumb');
-      crumbs.innerHTML = state.step === 'payment'
-        ? '<a href="/">Beranda</a><span>/</span><a href="/checkout">Checkout</a><span>/</span><span aria-current="page">Pembayaran</span>'
-        : '<a href="/">Beranda</a><span>/</span><a href="/keranjang">Keranjang</a><span>/</span><span aria-current="page">Checkout</span>';
-      fragment.append(crumbs);
-    }
+    const crumbs = document.createElement('nav');
+    crumbs.className = 'breadcrumbs';
+    crumbs.setAttribute('aria-label', 'Breadcrumb');
+    crumbs.innerHTML = state.step === 'payment'
+      ? '<a href="/">Beranda</a><span>/</span><a href="/checkout">Checkout</a><span>/</span><span aria-current="page">Pembayaran</span>'
+      : '<a href="/">Beranda</a><span>/</span><a href="/keranjang">Keranjang</a><span>/</span><span aria-current="page">Checkout</span>';
+    fragment.append(crumbs);
 
     if (state.step === 'shipping') {
       const heading = document.createElement('div');
@@ -212,8 +150,8 @@ export function renderCheckoutFlow(container, initialData, options = {}) {
       const noticeBanner = document.createElement('div');
       noticeBanner.className = 'checkout-mode-banner';
       noticeBanner.textContent = mode === 'buy-now'
-        ? `Mode Beli Sekarang (Pratinjau) · Cabang referensi: ${branchName}`
-        : `Checkout pratinjau klien (tanpa perlu masuk akun) · Cabang referensi: ${branchName}`;
+        ? `Beli Sekarang · Cabang referensi: ${branchName}`
+        : `Guest checkout (tanpa perlu membuat akun) · Cabang referensi: ${branchName}`;
       form.append(noticeBanner);
 
       const errorBox = document.createElement('div');
@@ -230,17 +168,17 @@ export function renderCheckoutFlow(container, initialData, options = {}) {
       const topRow = document.createElement('div');
       topRow.className = 'checkout-grid';
       topRow.innerHTML = `
-        <label>Nama penerima<input name="recipientName" required maxlength="120" autocomplete="name" placeholder="Contoh: Adit Pratama"></label>
-        <label>Nomor WhatsApp<input name="recipientPhone" required maxlength="32" inputmode="tel" autocomplete="tel" placeholder="Contoh: 0812 0000 0000"></label>
+        <label>Nama penerima<input name="recipientName" required maxlength="120" autocomplete="name"></label>
+        <label>Nomor WhatsApp<input name="recipientPhone" required maxlength="32" inputmode="tel" autocomplete="tel"></label>
       `;
       recipientFields.append(topRow);
 
       const emailLabel = document.createElement('label');
-      emailLabel.innerHTML = 'Email<input type="email" name="recipientEmail" required maxlength="160" autocomplete="email" placeholder="Contoh: nama@example.com"><span class="checkout-field-note">Informasi pesanan pratinjau tidak dikirim ke email sungguhan.</span>';
+      emailLabel.innerHTML = 'Email<input type="email" name="recipientEmail" required maxlength="160" autocomplete="email">';
       recipientFields.append(emailLabel);
 
       const addrLabel = document.createElement('label');
-      addrLabel.innerHTML = 'Alamat lengkap<textarea name="address" required maxlength="500" autocomplete="street-address" placeholder="Nama jalan, nomor rumah, RT/RW"></textarea>';
+      addrLabel.innerHTML = 'Alamat lengkap<textarea name="address" required maxlength="500" autocomplete="street-address"></textarea>';
       recipientFields.append(addrLabel);
 
       const areaGrid = document.createElement('div');
@@ -249,12 +187,12 @@ export function renderCheckoutFlow(container, initialData, options = {}) {
         <label>Provinsi<input name="province" required maxlength="100"></label>
         <label>Kota / kabupaten<input name="city" required maxlength="100"></label>
         <label>Kecamatan<input name="district" required maxlength="100"></label>
-        <label>Kode pos<input name="postalCode" required maxlength="10" inputmode="numeric" placeholder="53111"></label>
+        <label>Kode pos<input name="postalCode" required maxlength="10" inputmode="numeric"></label>
       `;
       recipientFields.append(areaGrid);
 
       const notesLabel = document.createElement('label');
-      notesLabel.innerHTML = 'Catatan untuk kurir (opsional)<input name="notes" maxlength="250" placeholder="Contoh: warna pagar atau patokan rumah.">';
+      notesLabel.innerHTML = 'Catatan untuk kurir (opsional)<input name="notes" maxlength="250">';
       recipientFields.append(notesLabel);
 
       form.append(recipientFields);
@@ -277,31 +215,36 @@ export function renderCheckoutFlow(container, initialData, options = {}) {
       const shipList = document.createElement('div');
       shipList.className = 'checkout-shipping-list';
 
-      for (const opt of SHIPPING_OPTIONS) {
-        const card = document.createElement('label');
-        card.className = 'checkout-option-card checkout-shipping-card';
-        const radio = document.createElement('input');
-        radio.type = 'radio';
-        radio.name = 'shippingMethod';
-        radio.value = opt.id;
-        radio.checked = state.shippingMethod === opt.id;
+      if (shippingOptions.length > 0) {
+        for (const opt of shippingOptions) {
+          const card = document.createElement('label');
+          card.className = 'checkout-option-card checkout-shipping-card';
+          const radio = document.createElement('input');
+          radio.type = 'radio';
+          radio.name = 'shippingMethod';
+          radio.value = opt.id;
+          radio.checked = state.shippingMethod === opt.id;
 
-        const copy = document.createElement('span');
-        copy.className = 'checkout-option-copy';
-        const strong = document.createElement('strong');
-        strong.textContent = opt.name;
-        const small = document.createElement('span');
-        small.textContent = opt.id === 'store-courier'
-          ? `Untuk alamat dalam radius 10 km dari ${branchName}.`
-          : opt.description;
-        copy.append(strong, small);
+          const copy = document.createElement('span');
+          copy.className = 'checkout-option-copy';
+          const strong = document.createElement('strong');
+          strong.textContent = opt.name;
+          const small = document.createElement('span');
+          small.textContent = opt.description || '';
+          copy.append(strong, small);
 
-        const price = document.createElement('span');
-        price.className = 'checkout-option-price';
-        price.textContent = opt.unknownCost ? 'Tarif belum diatur' : formatPrice(opt.cost);
+          const price = document.createElement('span');
+          price.className = 'checkout-option-price';
+          price.textContent = opt.unknownCost ? 'Tarif belum diatur' : formatPrice(opt.cost);
 
-        card.append(radio, copy, price);
-        shipList.append(card);
+          card.append(radio, copy, price);
+          shipList.append(card);
+        }
+      } else {
+        const emptyShip = document.createElement('p');
+        emptyShip.className = 'muted';
+        emptyShip.textContent = 'Tarif pengiriman dihitung oleh backend setelah alamat dilengkapi.';
+        shipList.append(emptyShip);
       }
 
       shipFieldset.append(shipList);
@@ -316,19 +259,26 @@ export function renderCheckoutFlow(container, initialData, options = {}) {
       const shipMeta = selectedShipping();
       const summaryEl = createOrderSummary({
         step: 'shipping',
-        items: activeItems,
-        totals: activeTotals,
+        items,
+        totals,
         shippingCost: shipMeta.cost,
         shippingCostUnknown: shipMeta.unknownCost,
         promoCode: state.promoCode,
         promoMessage: state.promoMessage,
+        promoAppliedDiscount: state.promoAppliedDiscount,
         createImage,
         formatPrice,
-        onApplyPromo(code) {
+        async onApplyPromo(code) {
           state.promoCode = code;
-          state.promoMessage = code
-            ? `Kode "${code}" tercatat pada pratinjau (validasi promo dilakukan backend).`
-            : 'Belum ada kode yang diterapkan.';
+          if (typeof onApplyPromo === 'function') {
+            const result = await onApplyPromo(code, state);
+            if (result && typeof result === 'object') {
+              state.promoMessage = result.message || state.promoMessage;
+              state.promoAppliedDiscount = Number(result.discount) || 0;
+            }
+          } else {
+            state.promoMessage = code ? `Kode "${code}" menunggu verifikasi backend.` : 'Belum ada kode yang diterapkan.';
+          }
           persistState(false);
           render();
         },
@@ -432,41 +382,43 @@ export function renderCheckoutFlow(container, initialData, options = {}) {
       payLegend.textContent = 'Metode pembayaran';
       payFieldset.append(payLegend);
 
-      for (const opt of PAYMENT_OPTIONS) {
-        const card = document.createElement('label');
-        card.className = 'checkout-option-card checkout-payment-card';
-        const radio = document.createElement('input');
-        radio.type = 'radio';
-        radio.name = 'paymentMethod';
-        radio.value = opt.id;
-        radio.checked = state.paymentMethod === opt.id;
-        radio.addEventListener('change', () => {
-          state.paymentMethod = opt.id;
-          persistState(false);
-          render();
-        });
+      if (paymentOptions.length > 0) {
+        for (const opt of paymentOptions) {
+          const card = document.createElement('label');
+          card.className = 'checkout-option-card checkout-payment-card';
+          const radio = document.createElement('input');
+          radio.type = 'radio';
+          radio.name = 'paymentMethod';
+          radio.value = opt.id;
+          radio.checked = state.paymentMethod === opt.id;
+          radio.addEventListener('change', () => {
+            state.paymentMethod = opt.id;
+            persistState(false);
+            render();
+          });
 
-        const copy = document.createElement('span');
-        copy.className = 'checkout-option-copy';
-        const strong = document.createElement('strong');
-        strong.textContent = opt.title;
-        const small = document.createElement('span');
-        small.textContent = opt.subtitle;
-        copy.append(strong, small);
+          const copy = document.createElement('span');
+          copy.className = 'checkout-option-copy';
+          const strong = document.createElement('strong');
+          strong.textContent = opt.title;
+          const small = document.createElement('span');
+          small.textContent = opt.subtitle || '';
+          copy.append(strong, small);
 
-        const badge = document.createElement('span');
-        badge.className = 'checkout-method-badge';
-        badge.textContent = opt.badge;
+          const badge = document.createElement('span');
+          badge.className = 'checkout-method-badge';
+          badge.textContent = opt.badge || '';
 
-        card.append(radio, copy, badge);
-        payFieldset.append(card);
+          card.append(radio, copy, badge);
+          payFieldset.append(card);
+        }
+      } else {
+        const emptyPay = document.createElement('p');
+        emptyPay.className = 'muted';
+        emptyPay.textContent = 'Metode pembayaran tersedia setelah integrasi gateway backend aktif.';
+        payFieldset.append(emptyPay);
       }
       leftCol.append(payFieldset);
-
-      const infoNote = document.createElement('div');
-      infoNote.className = 'checkout-info-banner';
-      infoNote.innerHTML = '<strong>Pembayaran di Planet Shoes</strong><p>Status pembayaran diperbarui setelah diverifikasi sistem. Mode pratinjau ini hanya menampilkan simulasi UI dan tidak memproses pembayaran nyata.</p>';
-      leftCol.append(infoNote);
 
       const errorBox = document.createElement('div');
       errorBox.className = 'admin-errors';
@@ -476,10 +428,11 @@ export function renderCheckoutFlow(container, initialData, options = {}) {
 
       const summaryEl = createOrderSummary({
         step: 'payment',
-        items: activeItems,
-        totals: activeTotals,
+        items,
+        totals,
         shippingCost: shipMeta.cost,
         shippingCostUnknown: shipMeta.unknownCost,
+        promoAppliedDiscount: state.promoAppliedDiscount,
         confirmedChecked: state.confirmedCheck,
         createImage,
         formatPrice,
@@ -494,169 +447,36 @@ export function renderCheckoutFlow(container, initialData, options = {}) {
             container.querySelector('#checkout-confirm-checkbox')?.focus();
             return;
           }
+          if (typeof onSubmitOrder !== 'function') {
+            errorBox.textContent = 'Pengiriman pesanan memerlukan koneksi ke endpoint backend checkout.';
+            errorBox.hidden = false;
+            return;
+          }
           errorBox.hidden = true;
-          state.orderCode = generateOrderCode();
-          state.orderSnapshot = {
-            items: activeItems.map(item => ({ ...item })),
-            totals: { ...activeTotals },
+          onSubmitOrder({
+            mode,
+            items: items.map(item => ({ ...item })),
+            totals: { ...totals },
             shipping: { ...shipMeta },
-            payment: { ...selectedPayment() },
+            payment: selectedPayment(),
             recipient: {
               name: state.recipientName,
               phone: state.recipientPhone,
-              address: [state.address, state.district, state.city, state.province, state.postalCode].filter(Boolean).join(', '),
+              email: state.recipientEmail,
+              address: state.address,
+              province: state.province,
+              city: state.city,
+              district: state.district,
+              postalCode: state.postalCode,
+              notes: state.notes,
             },
-          };
-          state.step = 'waiting';
-          persistState(true);
-          render();
-          window.scrollTo({ top: 0, behavior: 'auto' });
+            promoCode: state.promoCode,
+          });
         },
       });
 
       layout.append(leftCol, summaryEl);
       fragment.append(layout);
-    } else if (state.step === 'waiting') {
-      const snap = state.orderSnapshot;
-      const payment = snap?.payment || selectedPayment();
-      const shipping = snap?.shipping || selectedShipping();
-      const grandTotal = (snap?.totals?.subtotal ?? activeTotals.subtotal) + (shipping.unknownCost ? 0 : shipping.cost);
-
-      const card = document.createElement('section');
-      card.className = 'checkout-status-card';
-
-      card.innerHTML = `
-        <div class="status-icon-circle" aria-hidden="true">⏱</div>
-        <h1>Menunggu pembayaran</h1>
-        <p class="muted">Pesanan contoh <strong>${esc(state.orderCode)}</strong> dibuat untuk pratinjau UI.<br>Tidak ada transaksi nyata yang dijalankan.</p>
-        <div class="status-deadline-note">Contoh batas waktu pembayaran · Pratinjau UI</div>
-      `;
-
-      const vaCard = document.createElement('div');
-      vaCard.className = 'status-box';
-      vaCard.innerHTML = `
-        <div class="status-box-head"><strong>${esc(payment.title)}</strong><span class="demo-badge">DEMO</span></div>
-        <div class="va-box">
-          <div><span class="va-label">Kode pembayaran contoh</span><strong class="va-number">${esc(payment.demoCode)}</strong></div>
-          <button type="button" class="text-button" data-copy-va>Salin</button>
-        </div>
-        <div class="status-total-row"><span>Total pembayaran</span><strong>${esc(formatPrice(grandTotal))}</strong></div>
-        <p class="muted status-subnote">Nomor pembayaran pada rancangan adalah contoh. Status hanya berubah pada backend saat integrasi pembayaran aktif.</p>
-      `;
-
-      vaCard.querySelector('[data-copy-va]')?.addEventListener('click', async () => {
-        try { await navigator.clipboard?.writeText(payment.demoCode); } catch { /* Clipboard optional in HTTP preview */ }
-        toast?.('Nomor pembayaran contoh disalin: ' + payment.demoCode);
-      });
-
-      const howCard = document.createElement('div');
-      howCard.className = 'status-box';
-      howCard.innerHTML = '<h2>Cara membayar (Pratinjau)</h2><ol class="status-steps">'
-        + payment.instructions.map(stepText => `<li>${stepText}</li>`).join('')
-        + '</ol>';
-
-      const primaryBtn = document.createElement('button');
-      primaryBtn.type = 'button';
-      primaryBtn.className = 'button checkout-primary-btn status-main-cta';
-      primaryBtn.textContent = 'Periksa status pembayaran (Simulasi)';
-      primaryBtn.addEventListener('click', () => {
-        state.step = 'confirmed';
-        persistState(true);
-        onDemoOrderConfirmed?.({ mode, orderCode: state.orderCode });
-        render();
-        window.scrollTo({ top: 0, behavior: 'auto' });
-      });
-
-      const backLink = document.createElement('a');
-      backLink.className = 'text-link status-secondary-link';
-      backLink.href = '/katalog';
-      backLink.textContent = 'Kembali ke katalog';
-
-      card.append(vaCard, howCard, primaryBtn, backLink);
-      fragment.append(card);
-    } else if (state.step === 'confirmed') {
-      const snap = state.orderSnapshot;
-      const shipping = snap?.shipping || selectedShipping();
-      const grandTotal = (snap?.totals?.subtotal ?? activeTotals.subtotal) + (shipping.unknownCost ? 0 : shipping.cost);
-      const displayName = (snap?.recipient?.name || state.recipientName || 'Pelanggan').split(' ')[0];
-
-      const card = document.createElement('section');
-      card.className = 'checkout-status-card';
-
-      card.innerHTML = `
-        <div class="status-icon-circle is-success" aria-hidden="true">✓</div>
-        <span class="sim-success-badge">SIMULASI BERHASIL</span>
-        <h1>Pembayaran diterima (Simulasi)</h1>
-        <p class="muted">Terima kasih, ${esc(displayName)}. Berikut ringkasan pesanan contoh.<br>Ini adalah tampilan simulasi UI setelah verifikasi.</p>
-      `;
-
-      const summaryBox = document.createElement('div');
-      summaryBox.className = 'status-box status-order-box';
-
-      const orderHead = document.createElement('div');
-      orderHead.className = 'status-box-head';
-      orderHead.innerHTML = `<strong>${esc(state.orderCode)}</strong><span class="sim-success-badge">Diproses (Simulasi)</span>`;
-      summaryBox.append(orderHead);
-
-      const itemList = document.createElement('ul');
-      itemList.className = 'checkout-summary-items';
-      for (const line of activeItems) {
-        const li = document.createElement('li');
-        li.className = 'checkout-summary-item';
-        const thumb = document.createElement('div');
-        thumb.className = 'checkout-summary-thumb';
-        const img = typeof createImage === 'function' ? createImage(line) : null;
-        if (img) thumb.append(img);
-        const meta = document.createElement('div');
-        meta.className = 'checkout-summary-meta';
-        const sLabel = line.size === 'One size' ? 'One size' : `EU ${line.size}`;
-        const lineNameStrong = document.createElement('strong');
-        lineNameStrong.textContent = line.name;
-        const lineMetaSpan = document.createElement('span');
-        lineMetaSpan.textContent = [sLabel, line.color, `${line.quantity} item`].filter(Boolean).join(' · ');
-        meta.append(lineNameStrong, lineMetaSpan);
-        const priceEl = document.createElement('span');
-        priceEl.className = 'checkout-summary-price';
-        priceEl.textContent = formatPrice(line.price * line.quantity);
-        li.append(thumb, meta, priceEl);
-        itemList.append(li);
-      }
-      summaryBox.append(itemList);
-
-      const totalBlock = document.createElement('div');
-      totalBlock.className = 'status-confirmed-totals';
-      totalBlock.innerHTML = `
-        <div class="status-total-row"><span>Total dibayar (Simulasi)</span><strong>${esc(formatPrice(grandTotal))}</strong></div>
-        <p class="muted status-subnote">Alamat: ${esc(snap?.recipient?.address || state.address || 'Alamat pratinjau')}<br>${esc(shipping.name)}${shipping.description ? ' · ' + esc(shipping.description) : ''}</p>
-      `;
-      summaryBox.append(totalBlock);
-
-      const actionRow = document.createElement('div');
-      actionRow.className = 'status-actions';
-
-      const shopBtn = document.createElement('a');
-      shopBtn.className = 'button checkout-primary-btn';
-      shopBtn.href = '/katalog';
-      shopBtn.textContent = 'Lanjut belanja';
-
-      const resetBtn = document.createElement('button');
-      resetBtn.type = 'button';
-      resetBtn.className = 'button checkout-secondary-btn';
-      resetBtn.textContent = 'Reset pratinjau belanja';
-      resetBtn.addEventListener('click', () => {
-        onResetDemo?.();
-        toast?.('Data pratinjau keranjang dan checkout telah direset.');
-        location.assign('/katalog');
-      });
-
-      actionRow.append(shopBtn, resetBtn);
-
-      const footerNote = document.createElement('p');
-      footerNote.className = 'muted status-subnote';
-      footerNote.textContent = 'Tidak ada email atau pesanan sungguhan yang dibuat.';
-
-      card.append(summaryBox, actionRow, footerNote);
-      fragment.append(card);
     }
 
     container.replaceChildren(fragment);
@@ -665,7 +485,7 @@ export function renderCheckoutFlow(container, initialData, options = {}) {
   window.addEventListener('popstate', event => {
     const stepFromUrl = new URLSearchParams(location.search).get('step');
     const targetStep = event.state?.step || stepFromUrl;
-    if (targetStep && ['shipping', 'payment', 'waiting', 'confirmed'].includes(targetStep)) {
+    if (targetStep === 'shipping' || targetStep === 'payment') {
       state.step = targetStep;
       render();
     }

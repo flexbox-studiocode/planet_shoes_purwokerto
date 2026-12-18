@@ -10,8 +10,6 @@ export function createCartSummary(totals, options = {}) {
     formatPrice = defaultFormatPrice,
     checkoutEnabled = false,
     checkoutUrl = '/checkout',
-    isPreview = false,
-    onResetPreview = null,
   } = options;
 
   const aside = document.createElement('aside');
@@ -53,26 +51,10 @@ export function createCartSummary(totals, options = {}) {
     guestNote.className = 'muted cart-guest-note';
     guestNote.textContent = 'Kamu dapat checkout tanpa membuat akun.';
     aside.append(guestNote);
-
-    if (isPreview) {
-      const previewDisclaimer = document.createElement('p');
-      previewDisclaimer.className = 'checkout-unavailable';
-      previewDisclaimer.textContent = 'Mode pratinjau klien: tombol checkout menuju simulasi UI tanpa membuat pesanan atau mengurangi stok asli.';
-      aside.append(previewDisclaimer);
-
-      if (typeof onResetPreview === 'function') {
-        const resetBtn = document.createElement('button');
-        resetBtn.type = 'button';
-        resetBtn.className = 'text-button cart-preview-reset';
-        resetBtn.textContent = 'Reset keranjang pratinjau';
-        resetBtn.addEventListener('click', () => onResetPreview());
-        aside.append(resetBtn);
-      }
-    }
   } else {
     const unavailable = document.createElement('p');
     unavailable.className = 'checkout-unavailable';
-    unavailable.textContent = 'Checkout belum tersedia pada pratinjau ini.';
+    unavailable.textContent = 'Checkout akan aktif setelah sistem pemesanan backend terhubung.';
 
     const waBtn = document.createElement('a');
     waBtn.className = 'button';
@@ -83,7 +65,7 @@ export function createCartSummary(totals, options = {}) {
 
     const note = document.createElement('p');
     note.className = 'muted';
-    note.textContent = 'Keranjang ini tidak membuat pesanan atau mengurangi stok toko.';
+    note.textContent = 'Keranjang ini belum terhubung ke pemesanan atau stok toko.';
 
     aside.append(unavailable, waBtn, note);
   }

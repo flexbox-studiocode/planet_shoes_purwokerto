@@ -142,15 +142,12 @@ export function createProductVariantSelector(product, options = {}) {
     const sizeLabel = currentSize === 'One size' ? 'One size' : `EU ${currentSize}`;
     if (sizeStock && Object.hasOwn(sizeStock, currentSize)) {
       const count = getStockForSize(currentSize);
-      const previewTag = product.isPreview ? ' (contoh pratinjau)' : '';
       stockNote.textContent = count > 0
-        ? `Ukuran dipilih: ${sizeLabel} · Stok tersedia: ${count} pasang.${previewTag}`
+        ? `Ukuran dipilih: ${sizeLabel} · Stok tersedia: ${count} pasang.`
         : `Ukuran ${sizeLabel} sedang habis.`;
       return;
     }
-    stockNote.textContent = product.isPreview
-      ? `Ukuran dipilih: ${sizeLabel} (contoh pratinjau).`
-      : `Ukuran dipilih: ${sizeLabel}.`;
+    stockNote.textContent = `Ukuran dipilih: ${sizeLabel}.`;
   }
 
   sizeButtons.addEventListener('change', () => {
