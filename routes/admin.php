@@ -67,7 +67,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         Route::middleware('admin:view-customers')->group(function () {
             Route::get('customers', [OperationsController::class, 'customers'])->name('customers.index');
-            Route::get('customers/{order}', [OperationsController::class, 'customer'])->name('customers.show');
+            Route::get('customers/{customer}', [OperationsController::class, 'customer'])->name('customers.show');
         });
         Route::middleware('admin:manage-content')->group(function () {
             Route::get('events', [OperationsController::class, 'events'])->name('events.index');

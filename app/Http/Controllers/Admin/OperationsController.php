@@ -5,8 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Banner;
 use App\Models\Branch;
+use App\Models\Customer;
 use App\Models\InventoryMovement;
-use App\Models\Order;
 use App\Models\OrderStatusHistory;
 use App\Models\PaymentNotification;
 use App\Models\Product;
@@ -19,19 +19,21 @@ class OperationsController extends Controller
 {
     public function customers(Request $request): View
     {
-        $customers = Order::query()
+        $customers = Customer::query()
+            ->withCount('orders')
+            ->withSum('orders', 'grand_total')
             ->when($request->filled('q'), function ($query) use ($request) {
                 $term = '%'.$request->string('q')->trim().'%';
-                $query->where(fn ($q) => $q->where('recipient_name', 'like', $term)->orWhere('order_number', 'like', $term));
+                $query->where(fn ($q) => $q->where('name', 'like', $term)->orWhere('email', 'like', $term)->orWhere('phone', 'like', $term));
             })
-            ->latest('placed_at')->paginate(20)->withQueryString();
+            ->latest()->paginate(20)->withQueryString();
 
         return view('admin.operations.customers', compact('customers'));
     }
 
-    public function customer(Order $order): View
+    public function customer(Customer $customer): View
     {
-        return view('admin.operations.customer', compact('order'));
+        return view('admin.operations.customer', ['customer' => $customer->load('orders')]);
     }
 
     public function events(): View
