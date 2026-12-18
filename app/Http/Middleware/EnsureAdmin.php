@@ -8,7 +8,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 class EnsureAdmin
 {
-    public function handle(Request $request, Closure $next): Response
+    public function handle(Request $request, Closure $next, string $ability = 'dashboard'): Response
     {
         $user = $request->user();
 
@@ -18,7 +18,11 @@ class EnsureAdmin
                 : redirect()->guest(route('admin.login'));
         }
 
-        abort_unless($user->is_active && $user->canManage('manage-catalog'), 403);
+        if (! $user->canManage($ability)) {
+            return $request->expectsJson()
+                ? response()->json(['message' => 'Akses terbatas.'], 403)
+                : response()->view('admin.denied', [], 403);
+        }
 
         return $next($request);
     }

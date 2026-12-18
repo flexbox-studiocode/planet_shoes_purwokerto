@@ -18,6 +18,9 @@ class User extends Authenticatable
     public const ROLE_ADMIN = 'admin';
 
     public const ROLE_STAFF = 'staff';
+    public const ROLE_PRODUCT = 'admin_produk';
+    public const ROLE_ORDER = 'admin_pesanan';
+    public const ROLE_SERVICE = 'admin_layanan';
 
     protected $fillable = [
         'name',
@@ -45,21 +48,27 @@ class User extends Authenticatable
         return $this->role === self::ROLE_ADMIN;
     }
 
-    /**
-     * Only a confirmed admin can manage the console. Staff accounts are kept
-     * for future read-only roles and must not silently gain write access.
-     */
+    public function roleLabel(): string
+    {
+        return match ($this->role) {
+            self::ROLE_ADMIN => 'Super Admin',
+            self::ROLE_PRODUCT => 'Admin Produk',
+            self::ROLE_ORDER => 'Admin Pesanan',
+            self::ROLE_SERVICE => 'Admin Layanan',
+            default => 'Staf',
+        };
+    }
+
     public function canManage(string $ability): bool
     {
-        return $this->is_active && $this->isAdmin() && in_array($ability, [
-            'manage-catalog',
-            'manage-inventory',
-            'manage-orders',
-            'manage-payments',
-            'manage-promotions',
-            'manage-reviews',
-            'manage-branches',
-            'view-reports',
-        ], true);
+        $permissions = match ($this->role) {
+            self::ROLE_ADMIN => ['dashboard', 'view-catalog', 'manage-catalog', 'view-inventory', 'manage-inventory', 'view-orders', 'manage-orders', 'view-payments', 'manage-payments', 'manage-promotions', 'manage-reviews', 'manage-branches', 'manage-content', 'view-reports', 'view-order-reports', 'view-customers', 'manage-support', 'manage-settings', 'view-logs', 'view-order-logs', 'manage-members'],
+            self::ROLE_PRODUCT => ['dashboard', 'view-catalog', 'manage-catalog', 'view-inventory', 'manage-inventory'],
+            self::ROLE_ORDER => ['dashboard', 'view-catalog', 'view-inventory', 'view-orders', 'manage-orders', 'view-payments', 'view-order-reports', 'view-order-logs', 'view-customers'],
+            self::ROLE_SERVICE => ['dashboard', 'manage-support', 'manage-reviews'],
+            default => [],
+        };
+
+        return $this->is_active && in_array($ability, $permissions, true);
     }
 }

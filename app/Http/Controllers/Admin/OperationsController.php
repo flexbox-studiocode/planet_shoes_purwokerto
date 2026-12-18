@@ -1,0 +1,116 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Banner;
+use App\Models\Branch;
+use App\Models\InventoryMovement;
+use App\Models\Order;
+use App\Models\OrderStatusHistory;
+use App\Models\PaymentNotification;
+use App\Models\Product;
+use App\Models\User;
+use App\Services\Payment\PaymentService;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class OperationsController extends Controller
+{
+    public function customers(Request $request): View
+    {
+        $customers = Order::query()
+            ->when($request->filled('q'), function ($query) use ($request) {
+                $term = '%'.$request->string('q')->trim().'%';
+                $query->where(fn ($q) => $q->where('recipient_name', 'like', $term)->orWhere('order_number', 'like', $term));
+            })
+            ->latest('placed_at')->paginate(20)->withQueryString();
+
+        return view('admin.operations.customers', compact('customers'));
+    }
+
+    public function customer(Order $order): View
+    {
+        return view('admin.operations.customer', compact('order'));
+    }
+
+    public function events(): View
+    {
+        return view('admin.operations.events');
+    }
+
+    public function eventEditor(): View
+    {
+        return view('admin.operations.event-editor');
+    }
+
+    public function complaints(): View
+    {
+        return view('admin.operations.complaints');
+    }
+
+    public function ticketEditor(): View
+    {
+        return view('admin.operations.ticket-editor');
+    }
+
+    public function members(): View
+    {
+        return view('admin.operations.members');
+    }
+
+    public function memberDiscount(): View
+    {
+        return view('admin.operations.member-discount');
+    }
+
+    public function memberAccessories(): View
+    {
+        return view('admin.operations.member-accessories');
+    }
+
+    public function content(): View
+    {
+        return view('admin.operations.content', [
+            'banners' => Banner::orderBy('sort_order')->get(),
+            'featured' => Product::where('is_featured', true)->orderBy('name')->get(),
+            'branches' => Branch::orderBy('sort_order')->get(),
+        ]);
+    }
+
+    public function settings(): View
+    {
+        return view('admin.operations.settings', ['branches' => Branch::orderBy('sort_order')->get()]);
+    }
+
+    public function integrations(PaymentService $payments): View
+    {
+        return view('admin.operations.integrations', [
+            'manualAvailable' => array_key_exists('manual', $payments->availableMethods()),
+            'shippingProvider' => config('shipping.provider'),
+            'origin' => config('shipping.origin'),
+            'doitConfigured' => config('payment.doit.enabled') && collect(['api_key', 'merchant_id', 'base_url', 'webhook_secret'])->every(fn ($key) => filled(config('payment.doit.'.$key))),
+        ]);
+    }
+
+    public function roles(): View
+    {
+        return view('admin.operations.roles', ['admins' => User::whereIn('role', [User::ROLE_ADMIN, User::ROLE_PRODUCT, User::ROLE_ORDER, User::ROLE_SERVICE])->orderBy('name')->paginate(20)]);
+    }
+
+    public function activity(Request $request): View
+    {
+        $rows = OrderStatusHistory::with(['actor', 'order'])->latest()->limit(100)->get()->map(fn ($row) => [
+            'time' => $row->created_at, 'actor' => $row->actor?->name ?? 'Sistem', 'module' => 'Pesanan', 'action' => $row->to_status, 'object' => $row->order?->order_number,
+        ]);
+        if ($request->user()->canManage('view-logs')) {
+            $rows = $rows->concat(InventoryMovement::with(['actor', 'variant'])->latest()->limit(100)->get()->map(fn ($row) => [
+                'time' => $row->created_at, 'actor' => $row->actor?->name ?? 'Sistem', 'module' => 'Stok', 'action' => $row->movement_type.' ('.$row->quantity_delta.')', 'object' => $row->variant?->sku,
+            ]))->concat(PaymentNotification::with('payment')->latest()->limit(100)->get()->map(fn ($row) => [
+                'time' => $row->created_at, 'actor' => 'Sistem pembayaran', 'module' => 'Pembayaran', 'action' => $row->processing_status, 'object' => $row->payment?->provider_reference,
+            ]));
+        }
+
+        return view('admin.operations.activity', ['rows' => $rows->sortByDesc('time')->take(100), 'module' => $request->user()->canManage('view-logs') ? 'Pesanan, stok, notifikasi pembayaran' : 'Pesanan']);
+    }
+}
