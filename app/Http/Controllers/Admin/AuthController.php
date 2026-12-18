@@ -45,6 +45,12 @@ class AuthController extends Controller
             ]);
         }
 
+        if (! $request->user()->canManage('dashboard')) {
+            Auth::logout();
+            RateLimiter::hit($key, 60);
+            throw ValidationException::withMessages(['email' => 'Akun ini tidak memiliki akses admin.']);
+        }
+
         RateLimiter::clear($key);
         $request->session()->regenerate();
 

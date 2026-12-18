@@ -1,0 +1,1098 @@
+{
+  "frames": [
+    {
+      "heading": "ADMINPLANET SHOES",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "id": "01",
+      "engine": "chromium",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/login"
+    },
+    {
+      "heading": "Dashboard",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "02",
+      "engine": "chromium",
+      "status": 200,
+      "errors": [],
+      "url": "/admin"
+    },
+    {
+      "heading": "Produk",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "03",
+      "engine": "chromium",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/products"
+    },
+    {
+      "heading": "Edit produk",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "04",
+      "engine": "chromium",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/products/1/edit"
+    },
+    {
+      "heading": "Kategori",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "05",
+      "engine": "chromium",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/categories"
+    },
+    {
+      "heading": "Brand",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "06",
+      "engine": "chromium",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/brands"
+    },
+    {
+      "heading": "Detail brand",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "07",
+      "engine": "chromium",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/brands/1/edit"
+    },
+    {
+      "heading": "Stok & varian",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "08",
+      "engine": "chromium",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/inventory"
+    },
+    {
+      "heading": "Penyesuaian stok",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "09",
+      "engine": "chromium",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/inventory/1/adjust"
+    },
+    {
+      "heading": "Pesanan",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "10",
+      "engine": "chromium",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/orders"
+    },
+    {
+      "heading": "Detail pesanan",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "11",
+      "engine": "chromium",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/orders/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    {
+      "heading": "Pembayaran",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "12",
+      "engine": "chromium",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/payments"
+    },
+    {
+      "heading": "Pelanggan",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "13",
+      "engine": "chromium",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/customers"
+    },
+    {
+      "heading": "Detail pelanggan",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "14",
+      "engine": "chromium",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/customers/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "heading": "Event",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "15",
+      "engine": "chromium",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/events"
+    },
+    {
+      "heading": "Edit event",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "16",
+      "engine": "chromium",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/events/editor"
+    },
+    {
+      "heading": "Pengaduan",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "17",
+      "engine": "chromium",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/complaints"
+    },
+    {
+      "heading": "Detail pengaduan",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "18",
+      "engine": "chromium",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/complaints/editor"
+    },
+    {
+      "heading": "Promo & voucher",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "19",
+      "engine": "chromium",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/promotions"
+    },
+    {
+      "heading": "Edit voucher",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "20",
+      "engine": "chromium",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/promotions/1/edit"
+    },
+    {
+      "heading": "Konten website",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "21",
+      "engine": "chromium",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/content"
+    },
+    {
+      "heading": "Laporan penjualan",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "22",
+      "engine": "chromium",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/reports"
+    },
+    {
+      "heading": "Pengaturan",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "23",
+      "engine": "chromium",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/settings"
+    },
+    {
+      "heading": "Integrasi",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "24",
+      "engine": "chromium",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/settings/integrations"
+    },
+    {
+      "heading": "Hak akses admin",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "25",
+      "engine": "chromium",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/settings/roles"
+    },
+    {
+      "heading": "Log aktivitas",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "26",
+      "engine": "chromium",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/settings/activity"
+    },
+    {
+      "heading": "Pesanan",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 170,
+      "id": "28",
+      "engine": "chromium",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/orders"
+    },
+    {
+      "heading": "Member Planet Shoes",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "29",
+      "engine": "chromium",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/members"
+    },
+    {
+      "heading": "Atur diskon member",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "30",
+      "engine": "chromium",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/members/discount"
+    },
+    {
+      "heading": "Berikan aksesoris member",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "31",
+      "engine": "chromium",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/members/accessories"
+    },
+    {
+      "heading": "Akses terbatas",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "27",
+      "engine": "chromium",
+      "status": 403,
+      "errors": [],
+      "url": "/admin/settings/roles"
+    },
+    {
+      "heading": "ADMINPLANET SHOES",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "id": "01",
+      "engine": "firefox",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/login"
+    },
+    {
+      "heading": "Dashboard",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "02",
+      "engine": "firefox",
+      "status": 200,
+      "errors": [],
+      "url": "/admin"
+    },
+    {
+      "heading": "Produk",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "03",
+      "engine": "firefox",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/products"
+    },
+    {
+      "heading": "Edit produk",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "04",
+      "engine": "firefox",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/products/1/edit"
+    },
+    {
+      "heading": "Kategori",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "05",
+      "engine": "firefox",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/categories"
+    },
+    {
+      "heading": "Brand",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "06",
+      "engine": "firefox",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/brands"
+    },
+    {
+      "heading": "Detail brand",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "07",
+      "engine": "firefox",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/brands/1/edit"
+    },
+    {
+      "heading": "Stok & varian",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "08",
+      "engine": "firefox",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/inventory"
+    },
+    {
+      "heading": "Penyesuaian stok",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "09",
+      "engine": "firefox",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/inventory/1/adjust"
+    },
+    {
+      "heading": "Pesanan",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "10",
+      "engine": "firefox",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/orders"
+    },
+    {
+      "heading": "Detail pesanan",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "11",
+      "engine": "firefox",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/orders/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    {
+      "heading": "Pembayaran",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "12",
+      "engine": "firefox",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/payments"
+    },
+    {
+      "heading": "Pelanggan",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "13",
+      "engine": "firefox",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/customers"
+    },
+    {
+      "heading": "Detail pelanggan",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "14",
+      "engine": "firefox",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/customers/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "heading": "Event",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "15",
+      "engine": "firefox",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/events"
+    },
+    {
+      "heading": "Edit event",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "16",
+      "engine": "firefox",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/events/editor"
+    },
+    {
+      "heading": "Pengaduan",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "17",
+      "engine": "firefox",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/complaints"
+    },
+    {
+      "heading": "Detail pengaduan",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "18",
+      "engine": "firefox",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/complaints/editor"
+    },
+    {
+      "heading": "Promo & voucher",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "19",
+      "engine": "firefox",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/promotions"
+    },
+    {
+      "heading": "Edit voucher",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "20",
+      "engine": "firefox",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/promotions/1/edit"
+    },
+    {
+      "heading": "Konten website",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "21",
+      "engine": "firefox",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/content"
+    },
+    {
+      "heading": "Laporan penjualan",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "22",
+      "engine": "firefox",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/reports"
+    },
+    {
+      "heading": "Pengaturan",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "23",
+      "engine": "firefox",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/settings"
+    },
+    {
+      "heading": "Integrasi",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "24",
+      "engine": "firefox",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/settings/integrations"
+    },
+    {
+      "heading": "Hak akses admin",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "25",
+      "engine": "firefox",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/settings/roles"
+    },
+    {
+      "heading": "Log aktivitas",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "26",
+      "engine": "firefox",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/settings/activity"
+    },
+    {
+      "heading": "Pesanan",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 170,
+      "id": "28",
+      "engine": "firefox",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/orders"
+    },
+    {
+      "heading": "Member Planet Shoes",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "29",
+      "engine": "firefox",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/members"
+    },
+    {
+      "heading": "Atur diskon member",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "30",
+      "engine": "firefox",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/members/discount"
+    },
+    {
+      "heading": "Berikan aksesoris member",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "31",
+      "engine": "firefox",
+      "status": 200,
+      "errors": [],
+      "url": "/admin/members/accessories"
+    },
+    {
+      "heading": "Akses terbatas",
+      "over": false,
+      "broken": [],
+      "font": "Poppins, Arial, sans-serif",
+      "poppins": true,
+      "nav": 205,
+      "id": "27",
+      "engine": "firefox",
+      "status": 403,
+      "errors": [],
+      "url": "/admin/settings/roles"
+    }
+  ],
+  "responsive": [
+    {
+      "width": 320,
+      "documentWidth": 320,
+      "tableWidth": 653
+    },
+    {
+      "width": 375,
+      "documentWidth": 375,
+      "tableWidth": 653
+    },
+    {
+      "width": 390,
+      "documentWidth": 390,
+      "tableWidth": 653
+    },
+    {
+      "width": 768,
+      "documentWidth": 768,
+      "tableWidth": 653
+    },
+    {
+      "width": 1024,
+      "documentWidth": 1024,
+      "tableWidth": 812
+    },
+    {
+      "width": 1440,
+      "documentWidth": 1440,
+      "tableWidth": 1181
+    },
+    {
+      "width": 1920,
+      "documentWidth": 1920,
+      "tableWidth": 1661
+    }
+  ],
+  "responsiveFrames": [
+    {
+      "id": "02",
+      "width": 390,
+      "documentWidth": 390
+    },
+    {
+      "id": "03",
+      "width": 390,
+      "documentWidth": 390
+    },
+    {
+      "id": "04",
+      "width": 390,
+      "documentWidth": 390
+    },
+    {
+      "id": "05",
+      "width": 390,
+      "documentWidth": 390
+    },
+    {
+      "id": "06",
+      "width": 390,
+      "documentWidth": 390
+    },
+    {
+      "id": "07",
+      "width": 390,
+      "documentWidth": 390
+    },
+    {
+      "id": "08",
+      "width": 390,
+      "documentWidth": 390
+    },
+    {
+      "id": "09",
+      "width": 390,
+      "documentWidth": 390
+    },
+    {
+      "id": "10",
+      "width": 390,
+      "documentWidth": 390
+    },
+    {
+      "id": "11",
+      "width": 390,
+      "documentWidth": 390
+    },
+    {
+      "id": "12",
+      "width": 390,
+      "documentWidth": 390
+    },
+    {
+      "id": "13",
+      "width": 390,
+      "documentWidth": 390
+    },
+    {
+      "id": "14",
+      "width": 390,
+      "documentWidth": 390
+    },
+    {
+      "id": "15",
+      "width": 390,
+      "documentWidth": 390
+    },
+    {
+      "id": "16",
+      "width": 390,
+      "documentWidth": 390
+    },
+    {
+      "id": "17",
+      "width": 390,
+      "documentWidth": 390
+    },
+    {
+      "id": "18",
+      "width": 390,
+      "documentWidth": 390
+    },
+    {
+      "id": "19",
+      "width": 390,
+      "documentWidth": 390
+    },
+    {
+      "id": "20",
+      "width": 390,
+      "documentWidth": 390
+    },
+    {
+      "id": "21",
+      "width": 390,
+      "documentWidth": 390
+    },
+    {
+      "id": "22",
+      "width": 390,
+      "documentWidth": 390
+    },
+    {
+      "id": "23",
+      "width": 390,
+      "documentWidth": 390
+    },
+    {
+      "id": "24",
+      "width": 390,
+      "documentWidth": 390
+    },
+    {
+      "id": "25",
+      "width": 390,
+      "documentWidth": 390
+    },
+    {
+      "id": "26",
+      "width": 390,
+      "documentWidth": 390
+    },
+    {
+      "id": "28",
+      "width": 390,
+      "documentWidth": 390
+    },
+    {
+      "id": "29",
+      "width": 390,
+      "documentWidth": 390
+    },
+    {
+      "id": "30",
+      "width": 390,
+      "documentWidth": 390
+    },
+    {
+      "id": "31",
+      "width": 390,
+      "documentWidth": 390
+    }
+  ],
+  "interactions": [
+    {
+      "name": "Tracking number persistence",
+      "passed": true
+    },
+    {
+      "name": "Product create link",
+      "passed": true
+    },
+    {
+      "name": "Product creation persistence",
+      "passed": true
+    },
+    {
+      "name": "Stock adjustment persistence",
+      "passed": true
+    },
+    {
+      "name": "Category creation persistence",
+      "passed": true
+    },
+    {
+      "name": "Order CSV pointer download",
+      "passed": true
+    }
+  ],
+  "additionalResponsive": [
+    {
+      "id": "01",
+      "width": 320,
+      "documentWidth": 320
+    },
+    {
+      "id": "01",
+      "width": 360,
+      "documentWidth": 360
+    },
+    {
+      "id": "01",
+      "width": 390,
+      "documentWidth": 390
+    },
+    {
+      "id": "01",
+      "width": 414,
+      "documentWidth": 414
+    },
+    {
+      "id": "01",
+      "width": 768,
+      "documentWidth": 768
+    },
+    {
+      "id": "01",
+      "width": 1280,
+      "documentWidth": 1280
+    },
+    {
+      "id": "01",
+      "width": 1366,
+      "documentWidth": 1366
+    },
+    {
+      "id": "10",
+      "width": 360,
+      "documentWidth": 360
+    },
+    {
+      "id": "10",
+      "width": 414,
+      "documentWidth": 414
+    },
+    {
+      "id": "10",
+      "width": 820,
+      "documentWidth": 820
+    },
+    {
+      "id": "10",
+      "width": 1280,
+      "documentWidth": 1280
+    },
+    {
+      "id": "10",
+      "width": 1366,
+      "documentWidth": 1366
+    },
+    {
+      "id": "27",
+      "width": 320,
+      "documentWidth": 320,
+      "status": 403
+    },
+    {
+      "id": "27",
+      "width": 390,
+      "documentWidth": 390,
+      "status": 403
+    },
+    {
+      "id": "27",
+      "width": 768,
+      "documentWidth": 768,
+      "status": 403
+    }
+  ]
+}

@@ -5,6 +5,7 @@
 @include('partials.notice')
 @include('partials.header')
 <script>window.__PLANET_SHOES_CATALOG__ = @json($catalogProducts);</script>
+<script id="home-banner-data" type="application/json">@json($banners)</script>
 <main id="main">
     <section class="hero-carousel" data-hero-carousel aria-label="Sorotan Planet Shoes" aria-roledescription="carousel">
     <div class="hero hero-slide" data-hero-slide data-title="Dua cabang, satu tujuan" role="group" aria-roledescription="slide" aria-label="1 dari 2">

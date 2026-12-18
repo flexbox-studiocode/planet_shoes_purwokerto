@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Models\Category;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
 class CategoryController extends ResourceController
@@ -25,7 +26,12 @@ class CategoryController extends ResourceController
 
     protected function columns(): array
     {
-        return ['name' => 'Nama', 'slug' => 'Slug', 'is_active' => 'Aktif', 'sort_order' => 'Urutan'];
+        return ['name' => 'Kategori', 'slug' => 'Slug', 'products_count' => 'Produk', 'is_active' => 'Status'];
+    }
+
+    protected function indexQuery(): Builder
+    {
+        return parent::indexQuery()->withCount('products');
     }
 
     protected function fields(): array

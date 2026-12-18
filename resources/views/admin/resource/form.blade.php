@@ -1,10 +1,11 @@
 @extends('admin.layout')
 @section('title', $title)
 @section('content')
-<h1>{{ $record->exists ? 'Ubah' : 'Tambah' }} {{ $title }}</h1>
+<div class='admin-title-row'><div><h1>{{ $record->exists ? ($title === 'Brand' ? 'Detail brand' : 'Edit '.strtolower($title)) : 'Tambah '.strtolower($title) }}</h1><p class='admin-description'>Kelola informasi dan status publikasi.</p></div></div>
 <form method="post" action="{{ $record->exists ? route($routeName.'.update', $record) : route($routeName.'.store') }}" class="admin-form">
   @csrf
   @if($record->exists) @method('put') @endif
+  <h2>{{ $title === 'Voucher' ? 'Pengaturan promo' : 'Informasi '.strtolower($title) }}</h2><div class="admin-grid">
   @foreach($fields as $field)
     @php($value = old($field['name'], $record->{$field['name']} ?? null))
     <div class="admin-field">
@@ -22,12 +23,15 @@
             @endforeach
           </select>
         @else
-          <input id="field-{{ $field['name'] }}" name="{{ $field['name'] }}" type="{{ $field['type'] ?? 'text' }}" value="{{ $value instanceof \DateTimeInterface ? $value->format('Y-m-d\TH:i') : $value }}" @required($field['required'] ?? false)>
+          <input id="field-{{ $field['name'] }}" name="{{ $field['name'] }}" type="{{ $field['type'] ?? 'text' }}" @if(($field['type'] ?? '') === 'number') step="any" @endif value="{{ $value instanceof \DateTimeInterface ? $value->format('Y-m-d\TH:i') : $value }}" @required($field['required'] ?? false)>
         @endif
       @endif
       @error($field['name'])<p class="form-error" role="alert">{{ $message }}</p>@enderror
     </div>
   @endforeach
-  <button class="button dark" type="submit">Simpan</button>
+  </div>@if($title === 'Voucher')<p class="admin-note">Voucher mendukung diskon persentase atau nominal, minimum belanja, periode dan kuota total. Batas per pelanggan dan maksimum nominal persentase belum tersedia pada sistem guest checkout.</p>@elseif($title === 'Brand')<p class="admin-note">Deskripsi bilingual dan sumber referensi brand belum memiliki penyimpanan.</p>@elseif($title === 'Kategori')<p class="admin-note">Nama English belum memiliki kolom tersendiri.</p>@endif<div class="admin-form-actions"><a class="button" href="{{ route($routeName.'.index') }}">Kembali</a><button class="button primary" type="submit">Simpan</button></div>
 </form>
+@if($record->exists)
+  <form method="post" action="{{ route($routeName.'.destroy',$record) }}" onsubmit="return confirm('Hapus data ini?')">@csrf @method('delete')<button class="text-button" type="submit">Hapus {{ strtolower($title) }}</button></form>
+@endif
 @endsection

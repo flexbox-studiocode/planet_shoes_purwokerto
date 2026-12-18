@@ -26,6 +26,8 @@ class ReportController extends Controller
             'statusCounts' => $this->statusCounts($from, $to),
             'topProducts' => $this->topProducts($from, $to),
             'stock' => ProductVariant::query()->with(['product', 'inventory'])->orderBy('sku')->limit(100)->get(),
+            'transactions' => $this->revenueQuery($from, $to)->latest('placed_at')->paginate(25)->withQueryString(),
+            'totals' => $this->revenueQuery($from, $to)->selectRaw('sum(subtotal) as subtotal, sum(discount_total) as discount_total, sum(shipping_cost) as shipping_cost, sum(grand_total) as grand_total')->first(),
         ]);
     }
 

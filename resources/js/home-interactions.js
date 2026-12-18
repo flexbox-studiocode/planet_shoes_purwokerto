@@ -1,7 +1,52 @@
 export function initHomeInteractions() {
   const carousel = document.querySelector('[data-hero-carousel]');
   if (carousel) {
+    const bannerData = document.getElementById('home-banner-data');
+    if (bannerData) {
+      try {
+        const banners = JSON.parse(bannerData.textContent);
+        const before = carousel.querySelector('[data-hero-prev]');
+        for (const banner of banners) {
+          if (!banner.image_path || !banner.title) continue;
+          const slide = document.createElement('div');
+          slide.className = 'hero-slide admin-published-banner';
+          slide.dataset.heroSlide = '';
+          slide.dataset.title = banner.title;
+          slide.setAttribute('role', 'group');
+          slide.setAttribute('aria-roledescription', 'slide');
+          slide.hidden = true;
+          slide.inert = true;
+          const image = document.createElement('img');
+          image.src = '/storage/' + banner.image_path.split('/').map(encodeURIComponent).join('/');
+          image.alt = '';
+          image.className = 'is-loaded';
+          const copy = document.createElement('div');
+          copy.className = 'admin-published-banner-copy';
+          const title = document.createElement('h2');
+          title.textContent = banner.title;
+          copy.append(title);
+          if (banner.subtitle) {
+            const subtitle = document.createElement('p');
+            subtitle.textContent = banner.subtitle;
+            copy.append(subtitle);
+          }
+          if (banner.link_url) {
+            const target = new URL(banner.link_url, location.origin);
+            if (target.protocol === 'https:' || target.origin === location.origin) {
+              const link = document.createElement('a');
+              link.className = 'button';
+              link.href = target.href;
+              link.textContent = 'Lihat selengkapnya';
+              copy.append(link);
+            }
+          }
+          slide.append(image, copy);
+          carousel.insertBefore(slide, before);
+        }
+      } catch { /* Preserve the original carousel when content cannot be parsed. */ }
+    }
     const slides = [...carousel.querySelectorAll('[data-hero-slide]')];
+    slides.forEach((slide, index) => slide.setAttribute('aria-label', `${index + 1} dari ${slides.length}`));
     const status = carousel.querySelector('[data-hero-status]');
     const preference = matchMedia('(prefers-reduced-motion: reduce)');
     const animations = new Set();

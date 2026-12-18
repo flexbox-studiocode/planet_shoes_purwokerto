@@ -25,6 +25,7 @@ class BannerController extends Controller
     {
         $data = $this->validated($request);
         $data['image_path'] = $request->file('image')->store('banners', 'public');
+        abort_unless($data['image_path'], 500, 'Gagal menyimpan gambar banner.');
         Banner::create($data);
 
         return redirect()->route('admin.banners.index')->with('success', 'Banner ditambahkan.');
@@ -38,11 +39,15 @@ class BannerController extends Controller
     public function update(Request $request, Banner $banner): RedirectResponse
     {
         $data = $this->validated($request, false);
+        $previousPath = $banner->image_path;
         if ($request->hasFile('image')) {
-            Storage::disk('public')->delete($banner->image_path);
             $data['image_path'] = $request->file('image')->store('banners', 'public');
+            abort_unless($data['image_path'], 500, 'Gagal menyimpan gambar banner.');
         }
         $banner->update($data);
+        if (isset($data['image_path']) && $previousPath !== $data['image_path']) {
+            Storage::disk('public')->delete($previousPath);
+        }
 
         return redirect()->route('admin.banners.index')->with('success', 'Banner diperbarui.');
     }
@@ -68,6 +73,7 @@ class BannerController extends Controller
             'image' => [$imageRequired ? 'required' : 'nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ]);
         $data['is_active'] = $request->boolean('is_active');
+        unset($data['image']);
 
         return $data;
     }

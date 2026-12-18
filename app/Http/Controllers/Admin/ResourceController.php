@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -26,12 +27,30 @@ abstract class ResourceController extends Controller
         return [];
     }
 
+    protected function indexQuery(): Builder
+    {
+        return ($this->model())::query();
+    }
+
     public function index(): View
     {
-        $records = ($this->model())::query()->orderByDesc('id')->paginate(20);
+        $query = $this->indexQuery();
+        if (request()->filled('q')) {
+            $term = '%'.request()->string('q')->trim().'%';
+            $query->where(function ($query) use ($term) {
+                $query->where('name', 'like', $term);
+                if ($this->routeName() === 'admin.promotions') {
+                    $query->orWhere('code', 'like', $term);
+                }
+            });
+        }
+        if (in_array(request('active'), ['0', '1'], true)) {
+            $query->where('is_active', (bool) request('active'));
+        }
+        $records = $query->orderByDesc('id')->paginate(20)->withQueryString();
 
         return view('admin.resource.index', [
-            'title' => $this->title(), 'records' => $records, 'columns' => $this->columns(), 'routeName' => $this->routeName(),
+            'title' => $this->title(), 'records' => $records, 'columns' => $this->columns(), 'routeName' => $this->routeName(), 'fields' => $this->fields(),
         ]);
     }
 
@@ -42,10 +61,11 @@ abstract class ResourceController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $data = $request->validate($this->rules($request));
-        if (isset($data['name']) && empty($data['slug'])) {
-            $data['slug'] = Str::slug($data['name']);
+        $rules = $this->rules($request);
+        if (isset($rules['slug']) && $request->filled('name') && ! $request->filled('slug')) {
+            $request->merge(['slug' => Str::slug($request->string('name'))]);
         }
+        $data = $request->validate($rules);
         ($this->model())::query()->create($data);
 
         return redirect()->route($this->routeName().'.index')->with('success', $this->title().' berhasil ditambahkan.');
@@ -61,10 +81,11 @@ abstract class ResourceController extends Controller
     public function update(Request $request, $id): RedirectResponse
     {
         $record = ($this->model())::query()->findOrFail($id);
-        $data = $request->validate($this->rules($request, $record));
-        if (isset($data['name']) && empty($data['slug'])) {
-            $data['slug'] = Str::slug($data['name']);
+        $rules = $this->rules($request, $record);
+        if (isset($rules['slug']) && $request->filled('name') && ! $request->filled('slug')) {
+            $request->merge(['slug' => Str::slug($request->string('name'))]);
         }
+        $data = $request->validate($rules);
         $record->update($data);
 
         return redirect()->route($this->routeName().'.index')->with('success', $this->title().' berhasil diperbarui.');

@@ -22,7 +22,7 @@ class HomeController extends Controller
     public function __invoke(Request $request, SeoManager $seo): Response
     {
         return $this->renderStorefront('home', 'home', $request, [
-            'catalogProducts' => $this->catalogQuery()->get(),
+            'catalogProducts' => $this->catalogQuery()->orderByDesc('is_featured')->get(),
             'featuredProducts' => $this->catalogQuery()->where('is_featured', true)->limit(8)->get(),
             'banners' => Banner::query()
                 ->where('is_active', true)
