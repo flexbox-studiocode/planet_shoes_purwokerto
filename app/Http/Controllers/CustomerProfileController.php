@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\AssetManifest;
+use App\Services\SeoManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -10,9 +12,13 @@ use Illuminate\View\View;
 
 class CustomerProfileController extends Controller
 {
-    public function show(Request $request): View
+    public function show(Request $request, SeoManager $seo): View
     {
-        return view('customer.profile', ['customer' => $request->user('customer')->load('orders')]);
+        return view('customer.profile', [
+            'availableAssets' => (object) app(AssetManifest::class)->all(),
+            'seoHead' => $seo->resolveForRequest('profile', $request)['headHtml'],
+            'customer' => $request->user('customer')->load('orders'),
+        ]);
     }
 
     public function update(Request $request): RedirectResponse

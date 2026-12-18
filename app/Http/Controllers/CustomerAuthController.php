@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Customer;
+use App\Services\AssetManifest;
+use App\Services\SeoManager;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,19 +18,27 @@ use Illuminate\View\View;
 
 class CustomerAuthController extends Controller
 {
-    public function showLogin(): View
+    private function viewData(SeoManager $seo, string $page): array
     {
-        return view('customer.login');
+        return [
+            'availableAssets' => (object) app(AssetManifest::class)->all(),
+            'seoHead' => $seo->resolveForRequest($page, request())['headHtml'],
+        ];
     }
 
-    public function showRegister(): View
+    public function showLogin(SeoManager $seo): View
     {
-        return view('customer.register');
+        return view('customer.login', $this->viewData($seo, 'login'));
     }
 
-    public function showForgot(): View
+    public function showRegister(SeoManager $seo): View
     {
-        return view('customer.forgot-password');
+        return view('customer.register', $this->viewData($seo, 'register'));
+    }
+
+    public function showForgot(SeoManager $seo): View
+    {
+        return view('customer.forgot-password', $this->viewData($seo, 'forgot-password'));
     }
 
     public function register(Request $request): RedirectResponse
@@ -86,9 +96,12 @@ class CustomerAuthController extends Controller
         return back()->with('status', 'Jika email terdaftar, instruksi reset sudah dikirim.');
     }
 
-    public function showReset(string $token): View
+    public function showReset(string $token, SeoManager $seo): View
     {
-        return view('customer.reset-password', ['token' => $token, 'email' => request('email')]);
+        return view('customer.reset-password', array_merge(
+            $this->viewData($seo, 'reset-password'),
+            ['token' => $token, 'email' => request('email')],
+        ));
     }
 
     public function reset(Request $request): RedirectResponse
