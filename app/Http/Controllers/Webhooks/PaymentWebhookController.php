@@ -15,6 +15,10 @@ class PaymentWebhookController extends Controller
             $payments->handleWebhook($provider, $request);
         } catch (\DomainException $exception) {
             return response('Invalid webhook.', 403);
+        } catch (\RuntimeException $exception) {
+            report($exception);
+
+            return response('Webhook unavailable.', 503);
         }
 
         return response('OK');

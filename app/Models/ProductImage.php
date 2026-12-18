@@ -7,7 +7,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ProductImage extends Model
 {
-    protected $guarded = [];
+    protected $fillable = [
+        'product_id',
+        'path',
+        'alt',
+        'is_primary',
+        'sort_order',
+    ];
 
     protected function casts(): array
     {

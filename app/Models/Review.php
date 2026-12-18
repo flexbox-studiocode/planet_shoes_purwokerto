@@ -7,7 +7,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Review extends Model
 {
-    protected $guarded = [];
+    protected $fillable = [
+        'product_id',
+        'order_id',
+        'author_name',
+        'rating',
+        'comment',
+        'is_approved',
+    ];
 
     protected function casts(): array
     {

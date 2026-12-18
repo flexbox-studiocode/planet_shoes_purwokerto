@@ -8,7 +8,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Inventory extends Model
 {
-    protected $guarded = [];
+    protected $fillable = [
+        'product_variant_id',
+        'quantity_on_hand',
+    ];
 
     protected function casts(): array
     {

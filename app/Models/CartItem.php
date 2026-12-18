@@ -7,7 +7,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class CartItem extends Model
 {
-    protected $guarded = [];
+    protected $fillable = [
+        'cart_id',
+        'product_variant_id',
+        'quantity',
+    ];
 
     protected function casts(): array
     {

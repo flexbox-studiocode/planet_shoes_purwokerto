@@ -7,7 +7,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class PromotionUsage extends Model
 {
-    protected $guarded = [];
+    protected $fillable = [
+        'promotion_id',
+        'order_id',
+        'amount',
+    ];
 
     protected function casts(): array
     {

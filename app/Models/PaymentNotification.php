@@ -7,7 +7,16 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class PaymentNotification extends Model
 {
-    protected $guarded = [];
+    protected $fillable = [
+        'payment_id',
+        'provider_event_id',
+        'provider_reference',
+        'event_type',
+        'payload_redacted',
+        'signature_valid',
+        'processed_at',
+        'processing_status',
+    ];
 
     protected function casts(): array
     {

@@ -105,7 +105,12 @@ class PaymentService
         try {
             $result = $gateway->create($payment);
         } catch (\RuntimeException $exception) {
-            $payment->update(['status' => PaymentStatus::Failed, 'rejection_reason' => $exception->getMessage()]);
+            $payment->update([
+                'status' => PaymentStatus::Failed,
+                'rejection_reason' => app()->environment(['local', 'testing'])
+                    ? $exception->getMessage()
+                    : 'Pembayaran gagal diproses oleh gateway.',
+            ]);
             throw $exception;
         }
 

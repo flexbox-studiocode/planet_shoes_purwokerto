@@ -7,7 +7,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Cart extends Model
 {
-    protected $guarded = [];
+    protected $fillable = [
+        'token',
+        'expires_at',
+    ];
 
     protected function casts(): array
     {

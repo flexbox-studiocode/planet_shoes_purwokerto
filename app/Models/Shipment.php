@@ -7,7 +7,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Shipment extends Model
 {
-    protected $guarded = [];
+    protected $fillable = [
+        'order_id',
+        'provider',
+        'service',
+        'tracking_number',
+        'shipped_at',
+        'notes',
+    ];
 
     protected function casts(): array
     {

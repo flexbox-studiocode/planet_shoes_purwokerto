@@ -60,7 +60,7 @@ class HomeTest extends TestCase
         $this->withoutVite();
 
         $this->get('/masuk')->assertOk()->assertSee('Masuk akun')->assertSee('href="/daftar"', false)->assertSee('Masuk akun belum diaktifkan.');
-        $this->get('/daftar')->assertOk()->assertSee('Buat akun')->assertSee('Konfirmasi kata sandi')->assertSee('Pendaftaran belum diaktifkan.');
+        $this->get('/daftar')->assertRedirect('/akun/daftar');
         $this->get('/login')->assertRedirect('/masuk');
         $this->get('/register')->assertRedirect('/daftar');
     }

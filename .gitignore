@@ -10,6 +10,7 @@
 /.vercel/
 /.tmp-prerender-test/
 /storage/*.key
+/storage/framework/
 /storage/logs/*
 !/storage/logs/.gitignore
 /bootstrap/cache/*

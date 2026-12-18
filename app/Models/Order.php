@@ -11,7 +11,31 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Order extends Model
 {
-    protected $guarded = [];
+    protected $fillable = [
+        'customer_id',
+        'order_number',
+        'access_token',
+        'recipient_name',
+        'recipient_phone',
+        'address',
+        'province',
+        'city',
+        'district',
+        'postal_code',
+        'notes',
+        'subtotal',
+        'discount_total',
+        'shipping_cost',
+        'grand_total',
+        'order_status',
+        'payment_status',
+        'promotion_id',
+        'promotion_code',
+        'shipping_provider',
+        'shipping_service',
+        'shipping_rate_snapshot',
+        'placed_at',
+    ];
 
     protected function casts(): array
     {

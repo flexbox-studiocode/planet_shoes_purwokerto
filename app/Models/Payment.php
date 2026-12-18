@@ -9,7 +9,23 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Payment extends Model
 {
-    protected $guarded = [];
+    protected $fillable = [
+        'order_id',
+        'provider',
+        'method',
+        'provider_reference',
+        'amount',
+        'currency',
+        'status',
+        'instructions',
+        'metadata',
+        'proof_path',
+        'paid_at',
+        'expires_at',
+        'approved_by',
+        'approved_at',
+        'rejection_reason',
+    ];
 
     protected function casts(): array
     {

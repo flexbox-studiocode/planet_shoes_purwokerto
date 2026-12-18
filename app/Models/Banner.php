@@ -6,7 +6,16 @@ use Illuminate\Database\Eloquent\Model;
 
 class Banner extends Model
 {
-    protected $guarded = [];
+    protected $fillable = [
+        'title',
+        'subtitle',
+        'image_path',
+        'link_url',
+        'starts_at',
+        'ends_at',
+        'is_active',
+        'sort_order',
+    ];
 
     protected function casts(): array
     {

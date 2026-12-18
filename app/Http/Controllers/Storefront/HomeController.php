@@ -124,9 +124,9 @@ class HomeController extends Controller
         return $this->renderStorefront('login', 'login', $request);
     }
 
-    public function register(Request $request): Response
+    public function register(Request $request): RedirectResponse
     {
-        return $this->renderStorefront('register', 'register', $request);
+        return redirect()->route('customer.register');
     }
 
     public function redirectToLogin(): RedirectResponse

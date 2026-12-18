@@ -7,7 +7,17 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class InventoryMovement extends Model
 {
-    protected $guarded = [];
+    protected $fillable = [
+        'product_variant_id',
+        'movement_type',
+        'quantity_delta',
+        'quantity_before',
+        'quantity_after',
+        'reference_type',
+        'reference_id',
+        'reason',
+        'created_by',
+    ];
 
     public function variant(): BelongsTo
     {

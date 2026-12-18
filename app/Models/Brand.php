@@ -7,7 +7,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Brand extends Model
 {
-    protected $guarded = [];
+    protected $fillable = [
+        'name',
+        'slug',
+        'logo_path',
+        'is_active',
+        'sort_order',
+    ];
 
     protected function casts(): array
     {

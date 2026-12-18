@@ -8,7 +8,16 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class ProductVariant extends Model
 {
-    protected $guarded = [];
+    protected $fillable = [
+        'product_id',
+        'sku',
+        'size',
+        'color',
+        'price',
+        'compare_at_price',
+        'is_active',
+        'sort_order',
+    ];
 
     protected function casts(): array
     {

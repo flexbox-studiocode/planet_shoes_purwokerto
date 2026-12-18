@@ -8,7 +8,18 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Promotion extends Model
 {
-    protected $guarded = [];
+    protected $fillable = [
+        'code',
+        'name',
+        'type',
+        'value',
+        'minimum_purchase',
+        'starts_at',
+        'ends_at',
+        'usage_limit',
+        'used_count',
+        'is_active',
+    ];
 
     protected function casts(): array
     {

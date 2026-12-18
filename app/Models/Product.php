@@ -11,7 +11,17 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Product extends Model
 {
-    protected $guarded = [];
+    protected $fillable = [
+        'category_id',
+        'brand_id',
+        'name',
+        'slug',
+        'description',
+        'status',
+        'is_featured',
+        'meta_title',
+        'meta_description',
+    ];
 
     protected function casts(): array
     {

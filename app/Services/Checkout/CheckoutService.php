@@ -49,7 +49,9 @@ class CheckoutService
             return DB::transaction(fn () => $this->createOrder($cart, $data, $rate));
         } catch (Throwable $exception) {
             Log::error('Checkout gagal.', [
-                'message' => $exception->getMessage(),
+                'message' => app()->environment(['local', 'testing'])
+                    ? $exception->getMessage()
+                    : 'Checkout failed ('.get_class($exception).')',
                 'cart_id' => $cart->id,
             ]);
 
