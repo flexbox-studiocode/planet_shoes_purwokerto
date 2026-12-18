@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Models\Brand;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
 class BrandController extends ResourceController
@@ -25,7 +26,12 @@ class BrandController extends ResourceController
 
     protected function columns(): array
     {
-        return ['name' => 'Nama', 'slug' => 'Slug', 'is_active' => 'Aktif', 'sort_order' => 'Urutan'];
+        return ['name' => 'Brand', 'products_count' => 'Produk', 'slug' => 'Slug', 'is_active' => 'Status'];
+    }
+
+    protected function indexQuery(): Builder
+    {
+        return parent::indexQuery()->withCount('products');
     }
 
     protected function fields(): array

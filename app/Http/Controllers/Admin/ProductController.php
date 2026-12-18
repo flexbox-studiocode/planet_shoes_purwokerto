@@ -14,6 +14,7 @@ use App\Services\Inventory\InventoryService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -22,23 +23,23 @@ class ProductController extends Controller
     public function index(Request $request): View
     {
         $products = Product::query()
-            ->with(['category', 'brand'])
+            ->with(['category', 'brand', 'variants.inventory', 'images'])
             ->when($request->filled('q'), function ($query) use ($request) {
                 $term = '%'.$request->string('q')->trim().'%';
-                $query->where(fn ($q) => $q->where('name', 'like', $term)->orWhere('slug', 'like', $term));
+                $query->where(fn ($q) => $q->where('name', 'like', $term)->orWhere('slug', 'like', $term)->orWhereHas('variants', fn ($variants) => $variants->where('sku', 'like', $term)));
             })
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')))
             ->orderByDesc('id')
             ->paginate(20)
             ->withQueryString();
 
-        return view('admin.products.index', ['products' => $products]);
+        return view('admin.products.index', ['products' => $products, 'counts' => Product::query()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status')]);
     }
 
     public function create(): View
     {
         return view('admin.products.form', [
-            'product' => new Product(['status' => ProductStatus::Draft]),
+            'record' => new Product(['status' => ProductStatus::Draft]),
             'categories' => Category::orderBy('name')->get(),
             'brands' => Brand::orderBy('name')->get(),
         ]);
@@ -47,7 +48,7 @@ class ProductController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validated($request);
-        $data['slug'] = $data['slug'] ?: Str::slug($data['name']);
+        $data['slug'] = ($data['slug'] ?? null) ?: Str::slug($data['name']);
         $product = Product::create($data);
 
         return redirect()->route('admin.products.edit', $product)->with('success', 'Produk berhasil dibuat. Tambahkan varian dan stok.');
@@ -55,7 +56,11 @@ class ProductController extends Controller
 
     public function show(Product $product): View
     {
-        return $this->edit($product);
+        if (request()->user()->canManage('manage-catalog')) {
+            return $this->edit($product);
+        }
+
+        return view('admin.products.detail', ['record' => $product->load(['category', 'brand', 'variants.inventory', 'images'])]);
     }
 
     public function edit(Product $product): View
@@ -63,7 +68,7 @@ class ProductController extends Controller
         $product->load(['variants.inventory', 'images']);
 
         return view('admin.products.form', [
-            'product' => $product,
+            'record' => $product,
             'categories' => Category::orderBy('name')->get(),
             'brands' => Brand::orderBy('name')->get(),
         ]);
@@ -72,7 +77,7 @@ class ProductController extends Controller
     public function update(Request $request, Product $product): RedirectResponse
     {
         $data = $this->validated($request, $product);
-        $data['slug'] = $data['slug'] ?: Str::slug($data['name']);
+        $data['slug'] = ($data['slug'] ?? null) ?: Str::slug($data['name']);
         $product->update($data);
 
         return redirect()->route('admin.products.edit', $product)->with('success', 'Produk berhasil diperbarui.');
@@ -95,7 +100,7 @@ class ProductController extends Controller
             'size' => ['required', 'string', 'max:32'],
             'color' => ['nullable', 'string', 'max:32'],
             'price' => ['required', 'numeric', 'min:0', 'max:999999999'],
-            'compare_at_price' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
+            'compare_at_price' => ['nullable', 'numeric', 'gte:price', 'max:999999999'],
             'quantity' => ['required', 'integer', 'min:0', 'max:1000000'],
             'is_active' => ['nullable', 'boolean'],
         ]);
@@ -103,14 +108,12 @@ class ProductController extends Controller
         unset($data['quantity']);
         $data['is_active'] = $request->boolean('is_active', true);
 
-        $variant = $product->variants()->create($data);
-        app(InventoryService::class)->adjust(
-            $variant,
-            $quantity,
-            InventoryMovementType::InitialStock,
-            $request->user(),
-            'Stok awal varian'
-        );
+        $variant = DB::transaction(function () use ($product, $data, $quantity, $request) {
+            $variant = $product->variants()->create($data);
+            app(InventoryService::class)->adjust($variant, $quantity, InventoryMovementType::InitialStock, $request->user(), 'Stok awal varian');
+
+            return $variant;
+        });
 
         return redirect()->route('admin.products.edit', $product)->with('success', 'Varian '.$variant->sku.' ditambahkan.');
     }
@@ -123,7 +126,7 @@ class ProductController extends Controller
             'size' => ['required', 'string', 'max:32'],
             'color' => ['nullable', 'string', 'max:32'],
             'price' => ['required', 'numeric', 'min:0', 'max:999999999'],
-            'compare_at_price' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
+            'compare_at_price' => ['nullable', 'numeric', 'gte:price', 'max:999999999'],
             'is_active' => ['nullable', 'boolean'],
         ]);
         $data['is_active'] = $request->boolean('is_active', true);
@@ -174,6 +177,9 @@ class ProductController extends Controller
 
     private function validated(Request $request, ?Product $product = null): array
     {
+        if ($request->filled('name') && ! $request->filled('slug')) {
+            $request->merge(['slug' => Str::slug($request->string('name'))]);
+        }
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'slug' => ['nullable', 'string', 'max:255', 'unique:products,slug,'.($product?->id ?? 'NULL')],

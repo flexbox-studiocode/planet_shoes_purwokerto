@@ -25,7 +25,7 @@ class PromotionController extends ResourceController
 
     protected function columns(): array
     {
-        return ['code' => 'Kode', 'type' => 'Tipe', 'value' => 'Nilai', 'minimum_purchase' => 'Minimum', 'usage_limit' => 'Kuota', 'used_count' => 'Terpakai', 'is_active' => 'Aktif'];
+        return ['code' => 'Kode', 'value' => 'Diskon', 'starts_at' => 'Mulai', 'ends_at' => 'Berakhir', 'used_count' => 'Penggunaan', 'is_active' => 'Status'];
     }
 
     protected function fields(): array
@@ -45,6 +45,9 @@ class PromotionController extends ResourceController
 
     protected function rules(Request $request, ?Model $record = null): array
     {
+        if ($request->filled('code')) {
+            $request->merge(['code' => mb_strtoupper(trim($request->string('code')))]);
+        }
         return [
             'code' => ['required', 'string', 'max:64', 'unique:promotions,code,'.($record?->id ?? 'NULL')],
             'name' => ['required', 'string', 'max:255'],
