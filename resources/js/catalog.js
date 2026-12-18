@@ -6,6 +6,47 @@ export const cartStorageKey = 'planet-shoes:cart:variants';
 export const findProduct = (id, catalog = products) => catalog.find(product => product.id === id);
 export const cartKey = (id, size) => `${id}:${size}`;
 
+export const LEGACY_PREVIEW_STORAGE_KEYS = {
+  local: ['planet_shoes_preview_cart_v1'],
+  session: ['planet_shoes_preview_buy_now_v1', 'planet_shoes_preview_checkout_v1'],
+};
+
+/**
+ * Remove only obsolete temporary preview storage keys and legacy `preview-*` cart items
+ * without touching genuine cart records, branch preference, language, or auth state.
+ */
+export function cleanupLegacyPreviewStorage({ local, session } = {}) {
+  const localStore = local === undefined
+    ? (typeof localStorage !== 'undefined' ? localStorage : null)
+    : local;
+  const sessionStore = session === undefined
+    ? (typeof sessionStorage !== 'undefined' ? sessionStorage : null)
+    : session;
+
+  if (localStore) {
+    for (const key of LEGACY_PREVIEW_STORAGE_KEYS.local) {
+      try { localStore.removeItem(key); } catch { /* Storage may be restricted. */ }
+    }
+    try {
+      const rawCart = localStore.getItem(cartStorageKey);
+      if (rawCart) {
+        const parsed = JSON.parse(rawCart);
+        if (Array.isArray(parsed) && parsed.some(item => String(item?.id || '').startsWith('preview-'))) {
+          const cleaned = parsed.filter(item => !String(item?.id || '').startsWith('preview-'));
+          if (cleaned.length > 0) localStore.setItem(cartStorageKey, JSON.stringify(cleaned));
+          else localStore.removeItem(cartStorageKey);
+        }
+      }
+    } catch { /* Leave malformed or restricted storage untouched. */ }
+  }
+
+  if (sessionStore) {
+    for (const key of LEGACY_PREVIEW_STORAGE_KEYS.session) {
+      try { sessionStore.removeItem(key); } catch { /* Storage may be restricted. */ }
+    }
+  }
+}
+
 function toPriceNumber(value) {
   if (typeof value === 'number' && Number.isFinite(value)) return value;
   if (typeof value === 'string' && value.trim() !== '') {
@@ -130,31 +171,21 @@ export function normalizeProduct(raw) {
     details: typeof raw.details === 'string' ? raw.details : '',
     shippingNote: typeof raw.shippingNote === 'string' ? raw.shippingNote : '',
     keywords: typeof raw.keywords === 'string' ? raw.keywords : '',
-    isPreview: Boolean(raw.isPreview),
-    source: typeof raw.source === 'string' ? raw.source : (raw.isPreview ? 'preview' : 'catalog'),
+    source: typeof raw.source === 'string' && raw.source !== 'preview' ? raw.source : 'catalog',
   };
 }
 
-export function resolveCatalogData({ realProducts = null, realError = null, previewProvider = null, context = 'home', filtered = false } = {}) {
+export function resolveCatalogData({ realProducts = null, realError = null } = {}) {
   if (realError) {
-    return { items: [], source: 'error', isPreview: false, error: realError };
+    return { items: [], source: 'error', error: realError };
   }
   const normalizedReal = Array.isArray(realProducts)
-    ? realProducts.map(normalizeProduct).filter(item => item && !item.isPreview)
+    ? realProducts.map(normalizeProduct).filter(Boolean)
     : [];
   if (normalizedReal.length > 0) {
-    return { items: normalizedReal, source: 'real', isPreview: false, error: null };
+    return { items: normalizedReal, source: 'real', error: null };
   }
-  if (typeof previewProvider === 'function') {
-    const previewList = previewProvider({ context, filtered });
-    const normalizedPreview = Array.isArray(previewList)
-      ? previewList.map(item => normalizeProduct({ ...item, isPreview: true })).filter(Boolean)
-      : [];
-    if (normalizedPreview.length > 0) {
-      return { items: normalizedPreview, source: 'preview', isPreview: true, error: null };
-    }
-  }
-  return { items: [], source: 'empty', isPreview: false, error: null };
+  return { items: [], source: 'empty', error: null };
 }
 
 export function sanitizeCart(value, catalog = products) {
@@ -162,8 +193,9 @@ export function sanitizeCart(value, catalog = products) {
   const merged = new Map();
   for (const item of value) {
     if (!item || typeof item !== 'object') continue;
+    if (String(item.id || '').startsWith('preview-')) continue;
     const product = findProduct(item.id, catalog);
-    if (!product || product.isPreview || product.soldOut || !product.sizes.includes(item.size) || !Number.isSafeInteger(item.quantity) || item.quantity < 1) continue;
+    if (!product || product.soldOut || !product.sizes.includes(item.size) || !Number.isSafeInteger(item.quantity) || item.quantity < 1) continue;
     const key = cartKey(item.id, item.size);
     const quantity = Math.min(99, (merged.get(key)?.quantity || 0) + item.quantity);
     merged.set(key, { id: item.id, size: item.size, quantity });

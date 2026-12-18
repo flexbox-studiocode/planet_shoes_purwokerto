@@ -1,12 +1,23 @@
 import { initNavigation, initBrandRail } from './navigation.js';
 import { initMotion } from './motion.js';
 import { brandNames, navigationCategories, catalogContext } from './taxonomy.js';
-import { products, rupiah, findProduct, cartKey, sanitizeCart, cartTotals, filterProducts, cartStorageKey, normalizeProduct, resolveCatalogData } from './catalog.js';
+import {
+  products,
+  rupiah,
+  findProduct,
+  cartKey,
+  sanitizeCart,
+  cartTotals,
+  filterProducts,
+  cartStorageKey,
+  normalizeProduct,
+  resolveCatalogData,
+  cleanupLegacyPreviewStorage,
+} from './catalog.js';
 import { renderProductGrid } from './components/product/ProductGrid.js';
 import { renderProductDetail } from './components/product/ProductDetail.js';
 import { createCartItemRow } from './components/cart/CartItem.js';
 import { createCartSummary } from './components/cart/CartSummary.js';
-import { renderCheckoutFlow } from './components/checkout/CheckoutFlow.js';
 
 const byId = id => document.getElementById(id);
 const manifestEl = byId('asset-manifest');
@@ -23,9 +34,8 @@ const money = value => rupiah.format(value);
 const safe = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 const productUrl = id => '/produk/' + encodeURIComponent(id);
 let cart = [];
-let activePreviewState = null;
-let previewProviderPromise = Promise.resolve(null);
-try { cart = sanitizeCart(JSON.parse(localStorage.getItem(cartStorageKey) || '[]')); } catch { /* Local storage may be restricted. */ }
+cleanupLegacyPreviewStorage();
+try { cart = sanitizeCart(JSON.parse(localStorage.getItem(cartStorageKey) || '[]'), getRealCatalog()); } catch { /* Local storage may be restricted. */ }
 
 function markLoadedOnReady(img) {
   if (img.complete && img.naturalWidth) {
@@ -86,18 +96,15 @@ function toast(message) {
   toast.timer = setTimeout(() => { el.hidden = true; }, 3000);
 }
 function saveCart() {
-  cart = sanitizeCart(cart);
+  const catalog = getRealCatalog();
+  cart = sanitizeCart(cart, catalog);
   let persisted = true;
   try { localStorage.setItem(cartStorageKey, JSON.stringify(cart)); } catch { persisted = false; toast('Browser memblokir penyimpanan keranjang. Aktifkan penyimpanan situs untuk melanjutkan.'); }
   updateCartCount();
   return persisted;
 }
 function updateCartCount() {
-  const realCount = cartTotals(cart).quantity;
-  const previewCount = realCount === 0 && typeof activePreviewState?.getPreviewCartSummary === 'function'
-    ? activePreviewState.getPreviewCartSummary().totals.quantity
-    : 0;
-  const count = realCount > 0 ? realCount : previewCount;
+  const count = cartTotals(cart, getRealCatalog()).quantity;
   const countEl = byId('cart-count');
   const openCartEl = byId('open-cart');
   if (countEl) countEl.textContent = count;
@@ -106,11 +113,7 @@ function updateCartCount() {
 updateCartCount();
 window.addEventListener('storage', event => {
   if (event.key === cartStorageKey) {
-    try { cart = sanitizeCart(JSON.parse(event.newValue || '[]')); } catch { cart = []; }
-    updateCartCount();
-    if (byId('cart-page')) renderCartPage();
-  }
-  if (activePreviewState && event.key === activePreviewState.PREVIEW_CART_STORAGE_KEY) {
+    try { cart = sanitizeCart(JSON.parse(event.newValue || '[]'), getRealCatalog()); } catch { cart = []; }
     updateCartCount();
     if (byId('cart-page')) renderCartPage();
   }
@@ -292,24 +295,29 @@ function readRealCatalogProducts() {
   return products;
 }
 
+function getRealCatalog() {
+  return readRealCatalogProducts().map(normalizeProduct).filter(Boolean);
+}
+
+function readRealSingleProduct(idOrSlug) {
+  if (window.__PLANET_SHOES_PRODUCT__ && typeof window.__PLANET_SHOES_PRODUCT__ === 'object') {
+    const normalized = normalizeProduct(window.__PLANET_SHOES_PRODUCT__);
+    if (normalized) return normalized;
+  }
+  const productDataEl = byId('product-data');
+  if (productDataEl?.textContent) {
+    try {
+      const normalized = normalizeProduct(JSON.parse(productDataEl.textContent));
+      if (normalized) return normalized;
+    } catch { /* Ignore malformed embedded product JSON. */ }
+  }
+  const catalog = getRealCatalog();
+  return catalog.find(item => item.id === idOrSlug || item.slug === idOrSlug) || null;
+}
+
 function readRealCatalogError() {
   return window.__PLANET_SHOES_CATALOG_ERROR__ || null;
 }
-
-// [TEMPORARY PREVIEW HOOK START]
-const previewFlagEnabled = typeof __PRODUCT_CATALOG_PREVIEW_ENABLED__ !== 'undefined'
-  ? Boolean(__PRODUCT_CATALOG_PREVIEW_ENABLED__)
-  : document.documentElement.dataset.productCatalogPreview === 'true';
-previewProviderPromise = (typeof __PRODUCT_CATALOG_PREVIEW_ENABLED__ === 'undefined' || __PRODUCT_CATALOG_PREVIEW_ENABLED__) && previewFlagEnabled
-  ? import('./preview/product-catalog/catalog.preview.provider.js').catch(() => null)
-  : Promise.resolve(null);
-previewProviderPromise.then(api => {
-  if (!api?.previewShoppingState) return;
-  activePreviewState = api.previewShoppingState;
-  updateCartCount();
-  if (byId('cart-page') && !cart.length) renderCartPage();
-});
-// [TEMPORARY PREVIEW HOOK END]
 
 const baseBrands = [
   ['Specs', '8a6900177834dcb3.png'], ['Ortuseight', 'dc488f30b0663d2f.png'], ['Mills', 'a9c5ba42a2c5a582.png'],
@@ -427,16 +435,12 @@ if (byId('product-grid')) {
     tabFragment.append(button);
   });
   filtersEl.append(tabFragment);
-  let activePreviewApi = null;
   function renderHome() {
     const sort = byId('sort').value;
     const isFiltered = Boolean(homeState.category || homeState.brand || homeState.query || sort === 'low' || sort === 'high');
     const resolved = resolveCatalogData({
       realProducts: readRealCatalogProducts(),
       realError: readRealCatalogError(),
-      previewProvider: activePreviewApi?.getPreviewCatalogProducts,
-      context: 'home',
-      filtered: isFiltered,
     });
     const found = isFiltered
       ? filterProducts({ ...homeState, sort }, resolved.items)
@@ -445,13 +449,6 @@ if (byId('product-grid')) {
       createImage: createProductImage,
       formatPrice: money,
       getProductUrl: item => productUrl(item.slug || item.id),
-      onQuickView: (item, trigger) => activePreviewApi?.openPreviewQuickView?.(item, {
-        dialog: byId('photo-dialog'),
-        previewEl: byId('photo-preview'),
-        openDialog,
-        formatPrice: money,
-        trigger,
-      }),
     });
     document.dispatchEvent(new Event('storefront:products-rendered'));
     const emptyEl = byId('product-empty');
@@ -483,17 +480,11 @@ if (byId('product-grid')) {
     location.assign('/katalog?q=' + encodeURIComponent(byId('quick-query').value.trim()));
   });
   renderHome();
-  previewProviderPromise.then(api => {
-    if (!api) return;
-    activePreviewApi = api;
-    renderHome();
-  });
 }
 
 if (byId('catalog-grid')) {
   const params = new URLSearchParams(location.search);
   const form = byId('catalog-filters');
-  let activeCatalogPreviewApi = null;
   function radios(target, name, options, selected) {
     const fragment = document.createDocumentFragment();
     for (const value of options) {
@@ -551,22 +542,12 @@ if (byId('catalog-grid')) {
     const resolved = resolveCatalogData({
       realProducts: readRealCatalogProducts(),
       realError: readRealCatalogError(),
-      previewProvider: activeCatalogPreviewApi?.getPreviewCatalogProducts,
-      context: 'catalog',
-      filtered: true,
     });
     const found = filterProducts({ category, brand, size, query, minimum, maximum, sort }, resolved.items);
     renderProductGrid(byId('catalog-grid'), found, {
       createImage: createProductImage,
       formatPrice: money,
       getProductUrl: item => productUrl(item.slug || item.id),
-      onQuickView: (item, trigger) => activeCatalogPreviewApi?.openPreviewQuickView?.(item, {
-        dialog: byId('photo-dialog'),
-        previewEl: byId('photo-preview'),
-        openDialog,
-        formatPrice: money,
-        trigger,
-      }),
     });
     document.dispatchEvent(new Event('storefront:products-rendered'));
     byId('catalog-count').textContent = resolved.source === 'error'
@@ -611,39 +592,16 @@ if (byId('catalog-grid')) {
   form.addEventListener('reset', event => { event.preventDefault(); for (const input of form.querySelectorAll('input[type="radio"]')) input.checked = input.value === ''; form.elements.minimum.value = ''; form.elements.maximum.value = ''; byId('catalog-query').value = ''; byId('catalog-sort').value = 'featured'; renderCatalog(); });
   byId('catalog-reset').addEventListener('click', reset);
   renderCatalog();
-  previewProviderPromise.then(api => {
-    if (!api) return;
-    activeCatalogPreviewApi = api;
-    const resolved = resolveCatalogData({
-      realProducts: readRealCatalogProducts(),
-      realError: readRealCatalogError(),
-      previewProvider: api.getPreviewCatalogProducts,
-      context: 'catalog',
-      filtered: true,
-    });
-    syncCatalogFilterOptions(resolved.items);
-    renderCatalog();
-  });
 }
 
 if (byId('product-page')) {
-  (async () => {
-    const id = decodeURIComponent(location.pathname.split('/').filter(Boolean).at(-1));
-    const page = byId('product-page');
-    const normalizedReal = readRealCatalogProducts().map(normalizeProduct).filter(item => item && !item.isPreview);
-    let product = normalizedReal.find(item => item.id === id || item.slug === id) || null;
+  const id = decodeURIComponent(location.pathname.split('/').filter(Boolean).at(-1));
+  const page = byId('product-page');
+  const product = readRealSingleProduct(id);
 
-    if (!product) {
-      const api = await previewProviderPromise;
-      const rawPreview = api?.findPreviewCatalogProduct?.(id);
-      if (rawPreview) product = normalizeProduct({ ...rawPreview, isPreview: true });
-    }
-
-    if (!product) {
-      page.innerHTML = '<div class="empty"><h1>Produk tidak ditemukan.</h1><p>Kembali ke katalog untuk melihat koleksi yang tersedia.</p><a class="button" href="/katalog">Lihat katalog</a></div>';
-      return;
-    }
-
+  if (!product) {
+    page.innerHTML = '<div class="empty"><h1>Produk tidak ditemukan.</h1><p>Kembali ke katalog untuk melihat koleksi yang tersedia.</p><a class="button" href="/katalog">Lihat katalog</a></div>';
+  } else {
     byId('product-breadcrumb').textContent = product.name;
     const catCrumb = byId('product-category-breadcrumb');
     const catSep = byId('product-category-separator');
@@ -668,19 +626,7 @@ if (byId('product-page')) {
           openDialog(byId('photo-dialog'), trigger);
         }
       },
-      onAddToCart({ product: item, size, color, quantity }) {
-        if (item.isPreview) {
-          if (!activePreviewState) return;
-          const res = activePreviewState.addToPreviewCart({ productId: item.id, size, color, quantity });
-          if (!res.ok) {
-            toast('Ukuran yang dipilih sedang habis.');
-            return;
-          }
-          updateCartCount();
-          toast(item.name + ' masuk keranjang pratinjau.');
-          location.assign('/keranjang');
-          return;
-        }
+      onAddToCart({ product: item, size, quantity }) {
         const existing = cart.find(entry => cartKey(entry.id, entry.size) === cartKey(item.id, size));
         if (existing) existing.quantity = Math.min(99, existing.quantity + quantity);
         else cart.push({ id: item.id, size, quantity });
@@ -688,19 +634,7 @@ if (byId('product-page')) {
         toast(item.name + ' masuk keranjang.');
         location.assign('/keranjang');
       },
-      onBuyNow({ product: item, size, color, quantity }) {
-        if (item.isPreview) {
-          if (!activePreviewState) return;
-          const direct = activePreviewState.setPreviewBuyNow({ productId: item.id, size, color, quantity });
-          if (!direct) {
-            toast('Produk atau ukuran ini tidak tersedia.');
-            return;
-          }
-          const prevCheckout = activePreviewState.readPreviewCheckout();
-          activePreviewState.savePreviewCheckout({ ...prevCheckout, step: 'shipping', orderSnapshot: null, confirmedCheck: false });
-          location.assign('/checkout?mode=buy-now');
-          return;
-        }
+      onBuyNow({ product: item, size, quantity }) {
         const existing = cart.find(entry => cartKey(entry.id, entry.size) === cartKey(item.id, size));
         if (existing) existing.quantity = Math.min(99, existing.quantity + quantity);
         else cart.push({ id: item.id, size, quantity });
@@ -708,29 +642,19 @@ if (byId('product-page')) {
         location.assign('/checkout');
       },
     });
-  })();
+  }
 }
 
 function renderCartPage() {
   const page = byId('cart-page');
   if (!page) return;
+  const catalog = getRealCatalog();
   const heading = document.querySelector('[data-page="cart"] .page-heading');
-  const usingRealCart = cart.length > 0;
-  const previewSummary = !usingRealCart && activePreviewState ? activePreviewState.getPreviewCartSummary() : null;
-  const isPreviewCart = !usingRealCart && Boolean(previewSummary && previewSummary.items.length > 0);
-  const activeLines = usingRealCart
-    ? cart.map(item => {
-        const product = findProduct(item.id);
-        return product ? { ...item, ...product, key: cartKey(item.id, item.size), maxQuantity: 99 } : null;
-      }).filter(Boolean)
-    : isPreviewCart
-      ? previewSummary.items
-      : [];
-  const totals = usingRealCart
-    ? cartTotals(cart)
-    : isPreviewCart
-      ? previewSummary.totals
-      : { quantity: 0, retail: 0, subtotal: 0, discount: 0 };
+  const activeLines = cart.map(item => {
+    const product = findProduct(item.id, catalog);
+    return product ? { ...item, ...product, key: cartKey(item.id, item.size), maxQuantity: 99 } : null;
+  }).filter(Boolean);
+  const totals = cartTotals(cart, catalog);
 
   byId('cart-page-count').textContent = totals.quantity ? totals.quantity + ' item dalam keranjangmu.' : 'Keranjangmu masih kosong.';
   if (heading) heading.hidden = activeLines.length === 0;
@@ -754,28 +678,18 @@ function renderCartPage() {
       productUrl: productUrl(line.slug || line.id),
       maxQuantity: line.maxQuantity || 99,
       onQuantityChange(delta) {
-        if (isPreviewCart && activePreviewState) {
-          activePreviewState.updatePreviewCartQuantity(line.key, delta);
-          updateCartCount();
-        } else {
-          const index = cart.findIndex(entry => cartKey(entry.id, entry.size) === line.key);
-          if (index < 0) return;
-          if (cart[index].quantity + delta <= 0) cart.splice(index, 1);
-          else cart[index].quantity = Math.min(99, cart[index].quantity + delta);
-          saveCart();
-        }
+        const index = cart.findIndex(entry => cartKey(entry.id, entry.size) === line.key);
+        if (index < 0) return;
+        if (cart[index].quantity + delta <= 0) cart.splice(index, 1);
+        else cart[index].quantity = Math.min(99, cart[index].quantity + delta);
+        saveCart();
         renderCartPage();
         (page.querySelector('.quantity button') || page.querySelector('a'))?.focus();
       },
       onRemove() {
-        if (isPreviewCart && activePreviewState) {
-          activePreviewState.removePreviewCartItem(line.key);
-          updateCartCount();
-        } else {
-          const index = cart.findIndex(entry => cartKey(entry.id, entry.size) === line.key);
-          if (index >= 0) cart.splice(index, 1);
-          saveCart();
-        }
+        const index = cart.findIndex(entry => cartKey(entry.id, entry.size) === line.key);
+        if (index >= 0) cart.splice(index, 1);
+        saveCart();
         renderCartPage();
         (page.querySelector('.quantity button') || page.querySelector('a'))?.focus();
       },
@@ -797,15 +711,8 @@ function renderCartPage() {
 
   const summaryAside = createCartSummary(totals, {
     formatPrice: money,
-    checkoutEnabled: isPreviewCart,
+    checkoutEnabled: document.body.dataset.checkoutEnabled === 'true',
     checkoutUrl: '/checkout',
-    isPreview: isPreviewCart,
-    onResetPreview() {
-      activePreviewState?.resetAllPreviewShoppingState();
-      updateCartCount();
-      renderCartPage();
-      toast('Keranjang pratinjau telah dikosongkan.');
-    },
   });
 
   layout.append(leftCol, summaryAside);
@@ -814,62 +721,6 @@ function renderCartPage() {
 if (byId('cart-page')) {
   renderCartPage();
 }
-
-// [TEMPORARY PREVIEW CHECKOUT HOOK START]
-if (byId('checkout-preview-page')) {
-  (async () => {
-    const container = byId('checkout-preview-page');
-    const api = await previewProviderPromise;
-    const stateApi = api?.previewShoppingState;
-    if (!stateApi) {
-      container.innerHTML = '<div class="empty"><h1>Checkout pratinjau tidak aktif.</h1><p>Aktifkan mode pratinjau katalog untuk melihat alur checkout demonstrasi.</p><a class="button" href="/katalog">Kembali ke katalog</a></div>';
-      return;
-    }
-
-    const params = new URLSearchParams(location.search);
-    const isBuyNow = params.get('mode') === 'buy-now';
-    const items = isBuyNow ? stateApi.readPreviewBuyNow() : stateApi.getPreviewCartSummary().items;
-    const totals = stateApi.computePreviewTotals(items);
-    const savedState = stateApi.readPreviewCheckout();
-    const urlStep = params.get('step');
-    const resolvedStep = urlStep || (savedState.step && savedState.step !== 'confirmed' && savedState.step !== 'waiting' ? savedState.step : 'shipping');
-    const branchMod = await import('./branch.js');
-    const branchId = branchMod.readPreferredBranch();
-    const branchName = branchId && branchMod.BRANCHES[branchId] ? branchMod.BRANCHES[branchId].name : 'Planet Shoes Purwokerto';
-
-    renderCheckoutFlow(container, {}, {
-      createImage: createProductImage,
-      formatPrice: money,
-      branchName,
-      mode: isBuyNow ? 'buy-now' : 'cart',
-      items,
-      totals,
-      generateOrderCode: () => stateApi.createPreviewOrderCode(),
-      initialState: {
-        ...savedState,
-        orderSnapshot: (resolvedStep === 'waiting' || resolvedStep === 'confirmed') ? savedState.orderSnapshot : null,
-        step: resolvedStep,
-      },
-      onStateChange(nextState) {
-        stateApi.savePreviewCheckout(nextState);
-      },
-      onDemoOrderConfirmed({ mode: orderMode }) {
-        if (orderMode === 'buy-now') {
-          stateApi.clearPreviewBuyNow();
-        } else {
-          stateApi.clearPreviewCart();
-        }
-        updateCartCount();
-      },
-      onResetDemo() {
-        stateApi.resetAllPreviewShoppingState();
-        updateCartCount();
-      },
-      toast,
-    });
-  })();
-}
-// [TEMPORARY PREVIEW CHECKOUT HOOK END]
 
 initNavigation();
 syncActiveNav();

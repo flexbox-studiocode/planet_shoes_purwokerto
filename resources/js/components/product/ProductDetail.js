@@ -25,7 +25,7 @@ export function renderProductDetail(container, product, options = {}) {
   } = options;
 
   const layout = document.createElement('div');
-  layout.className = 'product-detail-layout' + (product.isPreview ? ' is-preview-detail' : '');
+  layout.className = 'product-detail-layout';
 
   const gallery = createProductImageGallery(product, { createImage, onZoom });
 
@@ -55,7 +55,7 @@ export function renderProductDetail(container, product, options = {}) {
   if (product.oldPrice > product.price) {
     const saving = document.createElement('p');
     saving.className = 'saving-note';
-    saving.textContent = `Hemat ${formatPrice(product.oldPrice - product.price)} dari harga retail${product.isPreview ? ' contoh' : ''}.`;
+    saving.textContent = `Hemat ${formatPrice(product.oldPrice - product.price)} dari harga retail.`;
     info.append(saving);
   }
 
@@ -108,13 +108,6 @@ export function renderProductDetail(container, product, options = {}) {
   buyNowBtn.textContent = 'Beli sekarang';
 
   form.append(variantSelector.element, buyRow, buyNowBtn);
-
-  if (product.isPreview) {
-    const previewNote = document.createElement('p');
-    previewNote.className = 'detail-preview-badge';
-    previewNote.textContent = 'Mode pratinjau klien: keranjang & checkout terisolasi dan tidak memproses pesanan atau stok asli.';
-    form.append(previewNote);
-  }
 
   info.append(form);
 
@@ -182,7 +175,6 @@ export function renderProductDetail(container, product, options = {}) {
   ];
   if (product.sku) specRows.push(['Kode produk', product.sku]);
   specRows.push(['Warna', initialSelection.color || '-']);
-  if (product.isPreview) specRows.push(['Status pratinjau', 'Data contoh presentasi Figma']);
 
   for (const [term, desc] of specRows) {
     const row = document.createElement('div');
