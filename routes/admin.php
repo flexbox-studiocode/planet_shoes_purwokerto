@@ -14,6 +14,8 @@ use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\PromotionController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\ReviewController;
+use App\Http\Controllers\Admin\ShipmentController;
+use App\Http\Controllers\Admin\SupportTicketController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->name('admin.')->group(function () {
@@ -51,6 +53,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('orders', [OrderController::class, 'index'])->name('orders.index');
             Route::get('orders/export', [OrderController::class, 'export'])->name('orders.export');
             Route::get('orders/{order}', [OrderController::class, 'show'])->name('orders.show');
+            Route::get('shipments', [ShipmentController::class, 'index'])->name('shipments.index');
         });
         Route::middleware('admin:manage-orders')->group(function () {
             Route::post('orders/{order}/status', [OrderController::class, 'updateStatus'])->name('orders.status');
@@ -78,6 +81,10 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::middleware('admin:manage-support')->group(function () {
             Route::get('complaints', [OperationsController::class, 'complaints'])->name('complaints.index');
             Route::get('complaints/editor', [OperationsController::class, 'ticketEditor'])->name('complaints.editor');
+            Route::get('tickets', [SupportTicketController::class, 'index'])->name('tickets.index');
+            Route::get('tickets/{ticket}', [SupportTicketController::class, 'show'])->name('tickets.show');
+            Route::post('tickets/{ticket}/reply', [SupportTicketController::class, 'reply'])->name('tickets.reply');
+            Route::post('tickets/{ticket}/status', [SupportTicketController::class, 'updateStatus'])->name('tickets.status');
         });
         Route::middleware('admin:manage-members')->group(function () {
             Route::get('members', [OperationsController::class, 'members'])->name('members.index');

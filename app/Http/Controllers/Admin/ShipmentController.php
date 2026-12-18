@@ -1,0 +1,46 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Enums\OrderStatus;
+use App\Http\Controllers\Controller;
+use App\Models\Order;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+/**
+ * Shipping queue: paid orders that move through ready_to_ship / shipped.
+ * Tracking numbers are entered on the order detail page; this is the list view.
+ */
+class ShipmentController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $orders = Order::query()
+            ->with(['shipment'])
+            ->where('payment_status', 'paid')
+            ->whereIn('order_status', [OrderStatus::Processing, OrderStatus::ReadyToShip, OrderStatus::Shipped, OrderStatus::Completed])
+            ->when($request->filled('q'), function ($query) use ($request) {
+                $term = '%'.$request->string('q')->trim().'%';
+                $query->where(fn ($q) => $q->where('order_number', 'like', $term)
+                    ->orWhere('recipient_name', 'like', $term)
+                    ->orWhereHas('shipment', fn ($s) => $s->where('tracking_number', 'like', $term)));
+            })
+            ->when($request->filled('status'), fn ($q) => $q->where('order_status', $request->string('status')))
+            ->when($request->filled('shipment'), fn ($q) => match ($request->string('shipment')->value()) {
+                'pending' => $q->whereDoesntHave('shipment'),
+                'shipped' => $q->whereHas('shipment'),
+                default => $q,
+            })
+            ->latest('placed_at')
+            ->paginate(25)
+            ->withQueryString();
+
+        $counts = [
+            'pending' => Order::where('payment_status', 'paid')->whereIn('order_status', [OrderStatus::Processing, OrderStatus::ReadyToShip])->whereDoesntHave('shipment')->count(),
+            'shipped' => Order::where('payment_status', 'paid')->whereHas('shipment')->count(),
+        ];
+
+        return view('admin.shipments.index', ['orders' => $orders, 'counts' => $counts]);
+    }
+}

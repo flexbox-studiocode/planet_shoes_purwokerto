@@ -35,6 +35,21 @@ img { display: block; max-width: 100%; }
 .admin-nav-link img { flex: 0 0 17px; }
 .admin-nav-link:hover, .admin-nav-link[aria-current] { background: #292929; color: white; }
 .admin-nav-link[aria-current] { border-left-color: var(--yellow); }
+/* Parent nav details/summary for expand/collapse */
+.admin-parent-nav { margin: 0 0 6px; }
+.admin-parent-nav summary { display: flex; align-items: center; gap: 10px; padding: 9px 13px; font-size: 12px; color: #aaa; list-style: none; border-left: 2px solid transparent; }
+.admin-parent-nav summary::-webkit-details-marker { display: none; }
+.admin-parent-nav summary:hover, .admin-parent-nav[open] > summary { color: white; background: #1f1f1f; }
+.admin-parent-nav[open] > summary { border-left-color: var(--yellow); }
+.admin-parent-nav summary .admin-parent-icon { flex: 0 0 17px; }
+.admin-parent-nav summary .admin-parent-chevron { margin-left: auto; transition: transform 0.2s ease; }
+.admin-parent-nav[open] summary .admin-parent-chevron { transform: rotate(180deg); }
+.admin-parent-nav nav { padding: 5px 0 5px 15px; }
+.admin-parent-nav .admin-nav-link { min-height: 34px; padding: 7px 13px; }
+.admin-mobile-nav summary { display: none; }
+@media (max-width: 760px) {
+  .admin-mobile-nav summary { display: block; color: white; padding: 8px 0; }
+}
 .admin-sidebar-user { border-top: 1px solid #333; padding: 18px 12px 0; margin-top: 28px; display: grid; gap: 3px; overflow-wrap: anywhere; font-size: 11px; }
 .admin-sidebar-user strong { color: white; font-size: 12px; }
 .admin-sidebar-user form { margin-top: 8px; }

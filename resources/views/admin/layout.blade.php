@@ -10,30 +10,8 @@
 <body class="admin-page">
 @php
   $user = auth()->user();
-  $groups = [
-    'Operasional toko' => [
-      ['Dashboard','dashboard','dashboard','699609f53b0ac986.svg'],
-      ['Produk','products.index','view-catalog','889684a9d68f3b18.svg'],
-      ['Kategori','categories.index','view-catalog','8a0de8bd55c1d8c9.svg'],
-      ['Brand','brands.index','view-catalog','00a7190f115b1bed.svg'],
-      ['Stok','inventory.index','view-inventory','00a7190f115b1bed.svg'],
-      ['Pesanan','orders.index','view-orders','889684a9d68f3b18.svg'],
-      ['Pembayaran','payments.index','view-payments','00a7190f115b1bed.svg'],
-      ['Pelanggan','customers.index','view-customers','330c9a5d0cf57e46.svg'],
-      ['Member','members.index','manage-members','330c9a5d0cf57e46.svg'],
-    ],
-    'Layanan & konten' => [
-      ['Event','events.index','manage-content','1857f64e0538c303.svg'],
-      ['Pengaduan','complaints.index','manage-support','30c320f76d8571a1.svg'],
-      ['Promo & voucher','promotions.index','manage-promotions','6e77f9a0c4f0845c.svg'],
-      ['Konten website','content.index','manage-content','67758af4d6f5f15b.svg'],
-    ],
-    'Pengelolaan' => [
-      ['Laporan','reports.index','view-order-reports','6e77f9a0c4f0845c.svg'],
-      ['Pengaturan','settings.index','manage-settings','fe65a24ac4be4493.svg'],
-      ['Log aktivitas','settings.activity','view-order-logs','8a0de8bd55c1d8c9.svg'],
-    ],
-  ];
+  $groups = config('admin_navigation');
+  $isGroupActive = fn (array $group) => collect($group['children'])->contains(fn ($link) => request()->routeIs($link['route']) || request()->routeIs(Str::replaceLast('.index', '.*', $link['route'])));
 @endphp
 <a class="admin-skip" href="#main">Lewati navigasi</a>
 <aside class="admin-sidebar">
@@ -41,17 +19,26 @@
   <details class="admin-mobile-nav" open>
     <summary>Menu admin</summary>
     <nav aria-label="Navigasi admin">
-      @foreach($groups as $label=>$links)
-        @if(collect($links)->contains(fn($link) => $user?->canManage($link[2])))
-          <p class="admin-nav-label">{{ $label }}</p>
-          @foreach($links as [$name,$route,$ability,$icon])
-            @if($user?->canManage($ability) && !($route === 'settings.activity' && $user?->canManage('manage-settings')))
-              @php($active = request()->routeIs('admin.'.strtok($route,'.').'.*') || request()->routeIs('admin.'.$route))
-              <a class="admin-nav-link" href="{{ route('admin.'.$route) }}" @if($active) aria-current="page" @endif>
-                <img src="{{ asset('assets/'.$icon) }}" alt="" width="17" height="17">{{ $name }}
-              </a>
-            @endif
-          @endforeach
+      @foreach($groups as $group)
+        @if(collect($group['children'])->contains(fn($link) => $user?->canManage($link['ability'])))
+          <details class="admin-parent-nav" @if($isGroupActive($group)) open @endif>
+            <summary>
+              <img src="{{ asset('assets/'.$group['icon']) }}" alt="" width="17" height="17" class="admin-parent-icon">
+              <span>{{ $group['label'] }}</span>
+              <svg class="admin-parent-chevron" viewBox="0 0 24 24" fill="currentColor" width="16" height="16" aria-hidden="true">
+                <path d="M7 10l5 5 5-5"/>
+              </svg>
+            </summary>
+            <nav aria-label="Navigasi {{ $group['label'] }}">
+              @foreach($group['children'] as $link)
+                @if($user?->canManage($link['ability']))
+                  <a class="admin-nav-link" href="{{ route($link['route']) }}" @if(request()->routeIs($link['route']) || request()->routeIs(Str::replaceLast('.index', '.*', $link['route']))) aria-current="page" @endif>
+                    {{ $link['label'] }}
+                  </a>
+                @endif
+              @endforeach
+            </nav>
+          </details>
         @endif
       @endforeach
     </nav>
