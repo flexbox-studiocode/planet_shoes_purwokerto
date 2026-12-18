@@ -22,6 +22,7 @@ class HomeController extends Controller
     public function __invoke(Request $request, SeoManager $seo): Response
     {
         return $this->renderStorefront('home', 'home', $request, [
+            'catalogProducts' => $this->catalogQuery()->get(),
             'featuredProducts' => $this->catalogQuery()->where('is_featured', true)->limit(8)->get(),
             'banners' => Banner::query()
                 ->where('is_active', true)
@@ -71,6 +72,7 @@ class HomeController extends Controller
         };
 
         return $this->renderStorefront('catalog', 'catalog', $request, [
+            'catalogProducts' => $query->get(),
             'products' => $query->paginate(16)->withQueryString(),
             'categories' => Category::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get(),
             'brands' => Brand::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get(),
