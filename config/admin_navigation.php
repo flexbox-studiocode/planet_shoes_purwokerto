@@ -72,7 +72,6 @@ return [
         'ability' => 'manage-support',
         'children' => [
             ['label' => 'Pengaduan', 'route' => 'admin.complaints.index', 'ability' => 'manage-support', 'icon' => '30c320f76d8571a1.svg'],
-            ['label' => 'Support Ticket', 'route' => 'admin.tickets.index', 'ability' => 'manage-support', 'icon' => '30c320f76d8571a1.svg'],
         ],
     ],
     [
