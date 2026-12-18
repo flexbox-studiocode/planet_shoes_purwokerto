@@ -255,6 +255,8 @@ class PaymentService
 
     private function markOrderPaid(Order $order, ?User $actor, string $note): void
     {
+        $order = Order::query()->lockForUpdate()->findOrFail($order->id);
+
         if ($order->payment_status === PaymentStatus::Paid) {
             return; // already applied; idempotent
         }
