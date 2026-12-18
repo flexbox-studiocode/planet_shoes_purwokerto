@@ -93,7 +93,7 @@ class AdminSystemTest extends TestCase
         ])->assertRedirect();
         $promotion = Promotion::firstOrFail();
         $this->assertSame('QA10', $promotion->code);
-        $this->get(route('admin.promotions.edit',$promotion))->assertOk();
+        $this->get(route('admin.promotions.edit', $promotion))->assertOk();
         $this->post(route('admin.banners.store'), [
             'title' => 'QA approved banner', 'subtitle' => 'QA test', 'link_url' => '/katalog', 'image' => UploadedFile::fake()->image('qa.png'), 'is_active' => 1,
         ])->assertRedirect();
@@ -125,7 +125,7 @@ class AdminSystemTest extends TestCase
     private function order(): Order
     {
         return Order::create([
-            'order_number' => 'QA-001', 'access_token' => str_repeat('q',64), 'recipient_name' => 'QA Recipient',
+            'order_number' => 'QA-001', 'access_token' => str_repeat('q', 64), 'recipient_name' => 'QA Recipient',
             'recipient_phone' => '0800000000', 'address' => 'QA address', 'province' => 'QA', 'city' => 'QA', 'district' => 'QA',
             'subtotal' => 100000, 'grand_total' => 100000, 'payment_status' => 'pending', 'order_status' => 'pending_payment', 'placed_at' => now(),
         ]);

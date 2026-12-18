@@ -18,8 +18,11 @@ class User extends Authenticatable
     public const ROLE_ADMIN = 'admin';
 
     public const ROLE_STAFF = 'staff';
+
     public const ROLE_PRODUCT = 'admin_produk';
+
     public const ROLE_ORDER = 'admin_pesanan';
+
     public const ROLE_SERVICE = 'admin_layanan';
 
     protected $fillable = [

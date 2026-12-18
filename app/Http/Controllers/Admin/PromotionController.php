@@ -48,6 +48,7 @@ class PromotionController extends ResourceController
         if ($request->filled('code')) {
             $request->merge(['code' => mb_strtoupper(trim($request->string('code')))]);
         }
+
         return [
             'code' => ['required', 'string', 'max:64', 'unique:promotions,code,'.($record?->id ?? 'NULL')],
             'name' => ['required', 'string', 'max:255'],

@@ -1,0 +1,109 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Customer;
+use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password as PasswordRule;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
+
+class CustomerAuthController extends Controller
+{
+    public function showLogin(): View
+    {
+        return view('customer.login');
+    }
+
+    public function showRegister(): View
+    {
+        return view('customer.register');
+    }
+
+    public function showForgot(): View
+    {
+        return view('customer.forgot-password');
+    }
+
+    public function register(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'email' => ['required', 'email', 'max:254', 'unique:customers,email'],
+            'password' => ['required', 'confirmed', PasswordRule::defaults()],
+        ]);
+
+        $customer = Customer::create($data);
+        Auth::guard('customer')->login($customer);
+        $request->session()->regenerate();
+
+        return redirect()->intended(route('customer.profile'))->with('success', 'Akun berhasil dibuat.');
+    }
+
+    public function login(Request $request): RedirectResponse
+    {
+        $key = 'customer-login:'.strtolower($request->email).'|'.$request->ip();
+
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            throw ValidationException::withMessages([
+                'email' => 'Terlalu banyak percobaan. Coba lagi dalam '.RateLimiter::availableIn($key).' detik.',
+            ]);
+        }
+
+        $credentials = $request->validate(['email' => ['required', 'email'], 'password' => ['required', 'string']]);
+        if (! Auth::guard('customer')->attempt($credentials + ['is_active' => true], $request->boolean('remember'))) {
+            RateLimiter::hit($key, 60);
+
+            throw ValidationException::withMessages(['email' => 'Email atau kata sandi tidak sesuai.']);
+        }
+
+        RateLimiter::clear($key);
+        $request->session()->regenerate();
+
+        return redirect()->intended(route('customer.profile'))->with('success', 'Berhasil login.');
+    }
+
+    public function logout(Request $request): RedirectResponse
+    {
+        Auth::guard('customer')->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('home');
+    }
+
+    public function sendResetLink(Request $request): RedirectResponse
+    {
+        $request->validate(['email' => ['required', 'email']]);
+        Password::broker('customers')->sendResetLink($request->only('email'));
+
+        return back()->with('status', 'Jika email terdaftar, instruksi reset sudah dikirim.');
+    }
+
+    public function showReset(string $token): View
+    {
+        return view('customer.reset-password', ['token' => $token, 'email' => request('email')]);
+    }
+
+    public function reset(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'token' => ['required'], 'email' => ['required', 'email'],
+            'password' => ['required', 'confirmed', PasswordRule::defaults()],
+        ]);
+        $status = Password::broker('customers')->reset($data, function ($customer, $password) {
+            $customer->forceFill(['password' => $password, 'remember_token' => Str::random(60)])->save();
+            event(new PasswordReset($customer));
+        });
+
+        return $status === Password::PASSWORD_RESET
+            ? redirect()->route('customer.login')->with('status', 'Kata sandi berhasil diubah.')
+            : back()->withErrors(['email' => __($status)]);
+    }
+}

@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\CustomerAuthController;
+use App\Http\Controllers\CustomerProfileController;
 use App\Http\Controllers\Storefront\CartController;
 use App\Http\Controllers\Storefront\CheckoutController;
 use App\Http\Controllers\Storefront\HomeController;
@@ -22,6 +24,25 @@ Route::get('/masuk', [HomeController::class, 'login'])->name('login');
 Route::get('/daftar', [HomeController::class, 'register'])->name('register');
 Route::get('/login', [HomeController::class, 'redirectToLogin']);
 Route::get('/register', [HomeController::class, 'redirectToRegister']);
+
+Route::prefix('akun')->name('customer.')->group(function () {
+    Route::middleware('guest:customer')->group(function () {
+        Route::get('/masuk', [CustomerAuthController::class, 'showLogin'])->name('login');
+        Route::post('/masuk', [CustomerAuthController::class, 'login'])->name('login.submit');
+        Route::get('/daftar', [CustomerAuthController::class, 'showRegister'])->name('register');
+        Route::post('/daftar', [CustomerAuthController::class, 'register'])->name('register.submit');
+        Route::get('/lupa-kata-sandi', [CustomerAuthController::class, 'showForgot'])->name('password.request');
+        Route::post('/lupa-kata-sandi', [CustomerAuthController::class, 'sendResetLink'])->name('password.email');
+        Route::get('/reset-kata-sandi/{token}', [CustomerAuthController::class, 'showReset'])->name('password.reset');
+        Route::post('/reset-kata-sandi', [CustomerAuthController::class, 'reset'])->name('password.update');
+    });
+    Route::middleware('auth:customer')->group(function () {
+        Route::get('/', [CustomerProfileController::class, 'show'])->name('profile');
+        Route::put('/profil', [CustomerProfileController::class, 'update'])->name('profile.update');
+        Route::put('/kata-sandi', [CustomerProfileController::class, 'updatePassword'])->name('password.change');
+        Route::post('/keluar', [CustomerAuthController::class, 'logout'])->name('logout');
+    });
+});
 
 Route::get('/keranjang', [CartController::class, 'index'])->name('cart');
 Route::post('/keranjang/items', [CartController::class, 'store'])->name('cart.items.store');

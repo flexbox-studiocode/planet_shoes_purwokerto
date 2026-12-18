@@ -1,0 +1,61 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+
+/**
+ * Storefront customer account. Separate table from admin users so a customer
+ * token can never satisfy the `admin` middleware / canManage() rules.
+ */
+class Customer extends Authenticatable
+{
+    use HasFactory;
+    use Notifiable;
+
+    protected $fillable = [
+        'name',
+        'email',
+        'phone',
+        'password',
+        'is_active',
+        'membership_status',
+        'membership_starts_at',
+        'membership_ends_at',
+        'membership_points',
+    ];
+
+    protected $hidden = ['password', 'remember_token'];
+
+    protected function casts(): array
+    {
+        return [
+            'password' => 'hashed',
+            'email_verified_at' => 'datetime',
+            'membership_starts_at' => 'datetime',
+            'membership_ends_at' => 'datetime',
+            'membership_points' => 'integer',
+            'is_active' => 'boolean',
+        ];
+    }
+
+    public function orders()
+    {
+        return $this->hasMany(Order::class);
+    }
+
+    public function isMember(): bool
+    {
+        if (! $this->membership_status) {
+            return false;
+        }
+
+        if ($this->membership_ends_at && $this->membership_ends_at->isPast()) {
+            return false;
+        }
+
+        return true;
+    }
+}

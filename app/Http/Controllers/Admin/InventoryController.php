@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\InventoryMovementType;
 use App\Http\Controllers\Controller;
-use App\Models\InventoryMovement;
 use App\Models\Inventory;
+use App\Models\InventoryMovement;
 use App\Models\ProductVariant;
 use App\Services\Inventory\InventoryService;
 use Illuminate\Http\RedirectResponse;
