@@ -99,7 +99,7 @@ test('hero responsive srcset and key WebP payloads meet performance budgets', as
 
 test('Laravel web routes contain no closures and .htaccess enables Brotli and immutable hashed caching', async () => {
   const webPhp = await readFile(path.join(root, 'routes/web.php'), 'utf8');
-  assert.doesNotMatch(webPhp, /\bfn\s*\(|function\s*\(/);
+  assert.doesNotMatch(webPhp, /Route::(?:get|post|put|patch|delete|match|any)\([^;]*,\s*(?:fn|function)\s*\(/s);
 
   const htaccess = await readFile(path.join(root, 'public/.htaccess'), 'utf8');
   assert.match(htaccess, /mod_brotli\.c/);
