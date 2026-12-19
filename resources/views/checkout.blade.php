@@ -21,6 +21,28 @@
         </div>
         <label>Catatan pesanan (opsional)<textarea name="notes" maxlength="500">{{ old('notes') }}</textarea></label>
       </fieldset>
+      @if ($savedAddresses->isNotEmpty())
+        <fieldset>
+          <legend>Gunakan alamat tersimpan</legend>
+          <label>Pilih alamat
+            <select id="saved-address-select">
+              <option value="">Isi manual di bawah</option>
+              @foreach ($savedAddresses as $savedAddress)
+                <option
+                  value="{{ $savedAddress->id }}"
+                  data-recipient-name="{{ $savedAddress->recipient_name }}"
+                  data-recipient-phone="{{ $savedAddress->recipient_phone }}"
+                  data-address="{{ $savedAddress->address }}"
+                  data-province="{{ $savedAddress->province?->name }}"
+                  data-city="{{ $savedAddress->regency?->name }}"
+                  data-district="{{ $savedAddress->district?->name }}"
+                  data-postal-code="{{ $savedAddress->postal_code }}"
+                >{{ $savedAddress->label }}{{ $savedAddress->is_primary ? ' (Utama)' : '' }} — {{ $savedAddress->recipient_name }}</option>
+              @endforeach
+            </select>
+          </label>
+        </fieldset>
+      @endif
       <fieldset><legend>Pengiriman</legend>
         <button class="button" type="button" id="calculate-shipping">Hitung ongkir</button>
         <p id="shipping-message" role="status" aria-live="polite"></p>
@@ -48,6 +70,23 @@
   const button = document.getElementById('calculate-shipping');
   const message = document.getElementById('shipping-message');
   const rates = document.getElementById('shipping-rates');
+  const savedAddressSelect = document.getElementById('saved-address-select');
+  savedAddressSelect?.addEventListener('change', () => {
+    const option = savedAddressSelect.selectedOptions[0];
+    if (!option || !option.value) return;
+    const assign = (name, value) => {
+      const field = form.elements.namedItem(name);
+      if (field && value !== undefined && value !== null) field.value = value;
+    };
+    assign('recipient_name', option.dataset.recipientName);
+    assign('recipient_phone', option.dataset.recipientPhone);
+    assign('address', option.dataset.address);
+    assign('province', option.dataset.province);
+    assign('city', option.dataset.city);
+    assign('district', option.dataset.district);
+    assign('postal_code', option.dataset.postalCode);
+  });
+
   button.addEventListener('click', async () => {
     const payload = Object.fromEntries(new FormData(form));
     message.textContent = 'Menghitung ongkir…';
