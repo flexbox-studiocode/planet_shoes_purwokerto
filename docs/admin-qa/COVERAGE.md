@@ -2,7 +2,7 @@
 
 Tanggal audit 19 Desember 2026. Basis implementasi awal main 8b9c551, diperbarui melalui rebase ke main cfa8670 setelah PR #21 digabung oleh tim. Branch fix/admin-sidebar-functional-qa.
 
-Sumber desain [05 · Admin dan tablet](https://www.figma.com/design/WRIPRKhhZwSr1NxxEvVTCR/Planet-Shoes?node-id=25-7018&m=dev). Metadata Figma MCP terbaru mengonfirmasi 31 frame bernomor dengan node ID yang sama, termasuk desktop 1200px dan tablet pesanan 1024px. Audit ini menggunakan struktur seluruh 31 frame, screenshot dashboard dan tablet yang dibaca ulang melalui MCP, serta pemetaan visual individual dari audit sebelumnya. Navigasi bertingkat dari main adalah scope yang disetujui tim. Tidak dilakukan perubahan untuk mengembalikannya menjadi menu datar mockup.
+Sumber desain [05 · Admin dan tablet](https://www.figma.com/design/WRIPRKhhZwSr1NxxEvVTCR/Planet-Shoes?node-id=25-7018&m=dev). Metadata Figma MCP terbaru mengonfirmasi 31 frame bernomor dengan node ID yang sama, termasuk desktop 1200px dan tablet pesanan 1024px. Audit ini menggunakan struktur seluruh 31 frame, screenshot dashboard dan tablet yang dibaca ulang melalui MCP, serta pemetaan visual individual dari audit sebelumnya. Sidebar admin kini diselaraskan dengan struktur 3 bagian Figma (`Operasional Toko`, `Layanan & Konten`, `Pengelolaan`), ikon, badge pesanan/pengaduan, dan spacing sambil mempertahankan pembatasan akses per route serta tautan kontekstual untuk Pengiriman, Member, dan Cabang.
 
 ## Lingkungan dan batasan
 
@@ -83,9 +83,9 @@ Route list mencakup 80 route admin termasuk POST/PUT/PATCH/DELETE. [Daftar route
 | Gate | Hasil | Bukti |
 |---|---|---|
 | Baseline main 8b9c551 | PHPUnit 33 tes / 224 assertion, frontend 56 PASS, Vite build sukses | [PHP baseline](sidebar-regression/baseline-phpunit.txt) |
-| Laravel dengan MySQL 8.4.3 | 41 tes / 302 assertion PASS | [PHPUnit](sidebar-regression/rebased-phpunit.txt) |
+| Laravel dengan MySQL 8.4.3 | 42 tes / 343 assertion PASS (termasuk urutan, badge, dan hak akses sidebar Figma) | [PHPUnit](sidebar-regression/rebased-phpunit.txt) |
 | Frontend regresi & production build | 56/56 PASS, Vite build sukses | [Frontend](sidebar-regression/rebased-frontend.txt), [build](sidebar-regression/rebased-build.txt) |
-| Chromium, Firefox, WebKit | Masing-masing 31/31 frame, 14/14 route tambahan, 13/13 skenario interaksi/regresi, tanpa error yang terdeteksi dalam suite | [Chromium](sidebar-regression/browser-chromium.json), [Firefox](sidebar-regression/browser-firefox.json), [WebKit](sidebar-regression/browser-webkit.json) |
+| Chromium, Firefox, WebKit | Masing-masing 31/31 frame, 14/14 route tambahan, 13/13 skenario interaksi/regresi (termasuk asersi geometri sidebar Figma 1200px dan 1024px), tanpa error | [Chromium](sidebar-regression/browser-chromium.json), [Firefox](sidebar-regression/browser-firefox.json), [WebKit](sidebar-regression/browser-webkit.json) |
 | Responsive | 126 sampel dari sembilan jenis halaman pada 14 lebar 320, 360, 390, 430, 760, 761, 768, 1024, 1100, 1101, 1200, 1280, 1440, 1920; 14 sampel tambahan riwayat stok PASS | [126 sampel](sidebar-regression/responsive-types-final.json), [riwayat](sidebar-regression/history-responsive.json) |
 | Functional/browser setelah rebase | 7/7 targeted checks PASS, termasuk Figma login/403, order search/tab/date, report, edit/deaktivasi variant, customer guard | [Targeted](sidebar-regression/post-rebase-targeted.json) |
 | Persistensi browser | Produk, foto aktif/arsip, perubahan stok (+2 dari 8→10), transaksi, voucher, kategori, brand, cabang, banner, resi QA-TRACK-BROWSER, review archive, manual approve/reject | [Database](sidebar-regression/database-evidence.txt), [varian dan payment movement](sidebar-regression/variant-payment-db.txt), [storefront](sidebar-regression/storefront-result.json), [targeted](sidebar-regression/targeted-final.json), [manual/review](sidebar-regression/extra-results.json) |
