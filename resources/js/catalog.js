@@ -123,6 +123,17 @@ function resolveSizeStock(raw, variants, sizes, soldOut) {
 export function normalizeProduct(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const variants = Array.isArray(raw.variants) ? raw.variants.filter(v => v && v.is_active !== false) : [];
+  // Build processed variants preserving id, sku, size, color, price, compare_at_price, is_active, and stock
+  const processedVariants = variants.map(v => ({
+    id: v.id,
+    sku: v.sku,
+    size: v.size,
+    color: v.color,
+    price: v.price,
+    compare_at_price: v.compare_at_price,
+    is_active: v.is_active !== false,
+    stock: v.inventory?.quantity_on_hand ?? 0,
+  }));
   const price = toPriceNumber(raw.price ?? raw.starting_price ?? variants[0]?.price);
   const oldPrice = toPriceNumber(raw.oldPrice ?? raw.starting_compare_at_price ?? variants[0]?.compare_at_price);
   const discountPercent = Number.isFinite(raw.discount_percent) ? raw.discount_percent : null;
@@ -172,6 +183,8 @@ export function normalizeProduct(raw) {
     shippingNote: typeof raw.shippingNote === 'string' ? raw.shippingNote : '',
     keywords: typeof raw.keywords === 'string' ? raw.keywords : '',
     source: typeof raw.source === 'string' && raw.source !== 'preview' ? raw.source : 'catalog',
+    // Include variants for cart addition and variant selection
+    variants: processedVariants,
   };
 }
 

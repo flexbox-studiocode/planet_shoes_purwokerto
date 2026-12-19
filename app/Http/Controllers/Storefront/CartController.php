@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Storefront\Concerns\RendersStorefrontPage;
 use App\Models\ProductVariant;
 use App\Services\Cart\CartService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -16,16 +17,27 @@ class CartController extends Controller
 
     public function __construct(private readonly CartService $cart) {}
 
-    public function index(Request $request): Response
+    public function index(Request $request): Response|JsonResponse
     {
         $totals = $this->cart->totals();
+
+        if ($request->expectsJson()) {
+            return response()->json($this->cartPayload());
+        }
 
         return $this->renderStorefront('cart', 'cart', $request, [
             'cartTotals' => $totals,
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    /**
+     * Add a variant to the cart.
+     *
+     * AJAX callers (Accept: application/json) receive a JSON payload with the
+     * cart quantity and line details, while classic form posts keep the
+     * redirect + flash behaviour.
+     */
+    public function store(Request $request): RedirectResponse|JsonResponse
     {
         $data = $request->validate([
             'variant_id' => ['required', 'integer', 'exists:product_variants,id'],
@@ -35,15 +47,32 @@ class CartController extends Controller
         $variant = ProductVariant::query()->with(['product.category', 'inventory'])->findOrFail($data['variant_id']);
 
         try {
-            $this->cart->add($variant, $data['quantity']);
+            $item = $this->cart->add($variant, $data['quantity']);
         } catch (\DomainException $exception) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $exception->getMessage()], 422);
+            }
+
             return back()->withErrors(['cart' => $exception->getMessage()])->withInput();
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => $variant->product->name.' ditambahkan ke keranjang.',
+                'item' => [
+                    'id' => $item->id,
+                    'variant_id' => $variant->id,
+                    'quantity' => $item->quantity,
+                ],
+                'quantity' => $this->cart->totals()['quantity'],
+                'totals' => $this->cartPayload(),
+            ]);
         }
 
         return redirect()->route('cart')->with('success', $variant->product->name.' ditambahkan ke keranjang.');
     }
 
-    public function update(Request $request, int $item): RedirectResponse
+    public function update(Request $request, int $item): RedirectResponse|JsonResponse
     {
         $cart = $this->cart->current();
         $cartItem = $cart?->items()->whereKey($item)->first();
@@ -55,13 +84,25 @@ class CartController extends Controller
         try {
             $this->cart->update($cartItem, $data['quantity']);
         } catch (\DomainException $exception) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $exception->getMessage()], 422);
+            }
+
             return back()->withErrors(['cart' => $exception->getMessage()]);
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => 'Jumlah produk diperbarui.',
+                'quantity' => $this->cart->totals()['quantity'],
+                'totals' => $this->cartPayload(),
+            ]);
         }
 
         return redirect()->route('cart')->with('success', 'Jumlah produk diperbarui.');
     }
 
-    public function destroy(int $item): RedirectResponse
+    public function destroy(Request $request, int $item): RedirectResponse|JsonResponse
     {
         $cart = $this->cart->current();
         $cartItem = $cart?->items()->whereKey($item)->first();
@@ -69,13 +110,57 @@ class CartController extends Controller
         abort_unless($cartItem, 404);
         $cartItem->delete();
 
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => 'Produk dihapus dari keranjang.',
+                'quantity' => $this->cart->totals()['quantity'],
+                'totals' => $this->cartPayload(),
+            ]);
+        }
+
         return redirect()->route('cart')->with('success', 'Produk dihapus dari keranjang.');
     }
 
-    public function clear(): RedirectResponse
+    public function clear(Request $request): RedirectResponse|JsonResponse
     {
         $this->cart->clear();
 
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => 'Keranjang dikosongkan.',
+                'quantity' => 0,
+                'totals' => $this->cartPayload(),
+            ]);
+        }
+
         return redirect()->route('cart')->with('success', 'Keranjang dikosongkan.');
+    }
+
+    /**
+     * Snapshot of the server-side cart used by the storefront AJAX layer.
+     *
+     * @return array{items: array<int, array<string, mixed>>, quantity: int, subtotal_cents: int, retail_cents: int, discount_cents: int}
+     */
+    private function cartPayload(): array
+    {
+        $totals = $this->cart->totals();
+
+        return [
+            'items' => $totals['lines']->map(fn (array $line) => [
+                'id' => $line['item']->id,
+                'variant_id' => $line['variant']->id,
+                'product_name' => $line['product_name'],
+                'sku' => $line['sku'],
+                'size' => $line['size'],
+                'color' => $line['color'],
+                'quantity' => $line['item']->quantity,
+                'unit_price_cents' => $line['unit_price_cents'],
+                'line_total_cents' => $line['line_total_cents'],
+            ])->values()->all(),
+            'quantity' => $totals['quantity'],
+            'subtotal_cents' => $totals['subtotal_cents'],
+            'retail_cents' => $totals['retail_cents'],
+            'discount_cents' => $totals['discount_cents'],
+        ];
     }
 }
