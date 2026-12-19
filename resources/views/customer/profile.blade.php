@@ -43,7 +43,10 @@
     <h2 class="account-section-title">Pesanan</h2>
     <ul class="account-orders">
       @forelse ($customer->orders as $order)
-        <li>{{ $order->order_number }} — {{ $order->order_status->label() }}</li>
+        <li>
+          <a href="{{ route('order.status', $order) }}">{{ $order->order_number }}</a>
+          — {{ $order->order_status->label() }} · Rp {{ number_format((float) $order->grand_total, 0, ',', '.') }}
+        </li>
       @empty
         <li>Belum ada pesanan.</li>
       @endforelse

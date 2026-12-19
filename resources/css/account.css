@@ -37,6 +37,8 @@
 .account-status{padding:12px 14px;border-left:3px solid #d3bf00;background:#fffce4;font-size:13px;line-height:21px;color:#4f4a24}
 .account-page .site-footer{margin-top:0}
 .account-page .header-actions a[aria-current="page"]{background:#fffbd2;border-radius:6px}
+.header-logout{display:inline-flex;margin:0}
+.header-logout .icon-button{display:inline-flex;align-items:center;justify-content:center}
 .account-field-error{font-size:11px;line-height:18px;color:#b3261e}
 .account-errors ul{margin:6px 0 0;padding-left:18px}
 .account-status+.account-form{margin-top:18px}

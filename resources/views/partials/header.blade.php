@@ -21,7 +21,11 @@
           </div>
         </div><a href="/kegiatan"><span class="nav-label">Kegiatan</span></a><a href="/tentang"><span class="nav-label">Tentang Kami</span></a>
         <div class="nav-dropdown has-page-link"><a href="/cabang" class="nav-page-link"><span class="nav-label">Cabang</span></a><button type="button" class="nav-trigger" data-nav-toggle="nav-branches" aria-label="Buka daftar cabang" aria-expanded="false" aria-controls="nav-branches"><span class="sr-only">Cabang</span><span class="nav-chevron" aria-hidden="true"></span></button><div id="nav-branches" class="nav-panel branch-nav-panel" hidden><a href="/cabang#purwokerto" data-branch-link="purwokerto"><span>Planet Shoes Purwokerto</span><span class="branch-nav-badge" hidden>Aktif</span></a><a href="/cabang#purbalingga" data-branch-link="purbalingga"><span>Planet Shoes Purbalingga</span><span class="branch-nav-badge" hidden>Aktif</span></a><button type="button" class="nav-panel-action" data-branch-open>Ganti cabang pilihan</button></div></div>
-        <a class="mobile-account-link" href="{{ route('customer.login') }}"><span class="nav-label">Masuk atau daftar akun</span></a>
+        @auth('customer')
+          <a class="mobile-account-link" href="{{ route('customer.profile') }}"><span class="nav-label">Akun Saya</span></a>
+        @else
+          <a class="mobile-account-link" href="{{ route('customer.login') }}"><span class="nav-label">Masuk atau daftar akun</span></a>
+        @endauth
       </nav>
     </details>
     <div class="header-actions">
@@ -30,7 +34,17 @@
         <span class="sr-only" id="language-status" role="status" aria-live="polite" aria-atomic="true"></span>
       </div>
       <button class="icon-button" id="open-search" type="button" aria-label="Cari produk" aria-expanded="false" aria-controls="header-search">@include('partials.iconsearch')</button>
-      <a class="icon-button" id="open-account" href="{{ route('customer.login') }}" aria-label="Masuk atau daftar akun">@include('partials.iconaccount')</a>
+      @auth('customer')
+        <a class="icon-button" id="open-account" href="{{ route('customer.profile') }}" aria-label="Akun Saya" aria-current="page">@include('partials.iconaccount')</a>
+        @if(Route::has('customer.logout'))
+          <form class="header-logout" method="post" action="{{ route('customer.logout') }}">
+            @csrf
+            <button class="icon-button" type="submit" aria-label="Keluar" title="Keluar">@include('partials.iconlogout')</button>
+          </form>
+        @endif
+      @else
+        <a class="icon-button" id="open-account" href="{{ route('customer.login') }}" aria-label="Masuk atau daftar akun">@include('partials.iconaccount')</a>
+      @endauth
       <a class="icon-button" id="open-cart" href="/keranjang" aria-label="Buka keranjang">@include('partials.iconbag')<span id="cart-count" class="count" aria-hidden="true">0</span></a>
     </div>
   </div>

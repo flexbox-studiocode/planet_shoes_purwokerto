@@ -11,6 +11,7 @@ use App\Services\Cart\CartService;
 use App\Services\Promotion\PromotionService;
 use App\Services\Shipping\ShippingService;
 use App\Support\Money;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -90,6 +91,7 @@ class CheckoutService
         $grand = max(0, $subtotal - $discount + $shipping);
 
         $order = Order::create([
+            'customer_id' => Auth::guard('customer')->id(),
             'order_number' => $this->uniqueOrderNumber(),
             'access_token' => Str::random(48),
             'recipient_name' => $data['recipient_name'],

@@ -18,6 +18,8 @@ class OrderStatusController extends Controller
 
     public function show(Request $request, Order $order): Response
     {
+        $this->authorizeOrderAccess($request, $order);
+
         $order->load(['items', 'payments', 'shipment', 'histories']);
 
         return $this->renderStorefront('orders.show', 'order', $request, [
@@ -26,8 +28,23 @@ class OrderStatusController extends Controller
         ]);
     }
 
+    /**
+     * A logged-in customer may only open orders that belong to them. Guest orders
+     * (customer_id null) stay reachable via the unguessable access_token so guest
+     * checkout keeps working without requiring login.
+     */
+    private function authorizeOrderAccess(Request $request, Order $order): void
+    {
+        $customer = $request->user('customer');
+
+        if ($customer && $order->customer_id && (int) $order->customer_id !== (int) $customer->id) {
+            abort(404);
+        }
+    }
+
     public function choosePayment(Request $request, Order $order, PaymentService $payments): RedirectResponse
     {
+        $this->authorizeOrderAccess($request, $order);
         $data = $request->validate(['method' => ['required', 'string', 'max:32']]);
 
         try {
@@ -41,6 +58,7 @@ class OrderStatusController extends Controller
 
     public function uploadProof(Request $request, Order $order): RedirectResponse
     {
+        $this->authorizeOrderAccess($request, $order);
         $data = $request->validate([
             'payment_id' => ['required', 'integer', 'exists:payments,id'],
             'proof' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],

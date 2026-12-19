@@ -8,6 +8,7 @@ use App\Enums\PaymentStatus;
 use App\Models\Cart;
 use App\Models\CartItem;
 use App\Models\Category;
+use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductVariant;
@@ -189,6 +190,99 @@ class CheckoutFlowTest extends TestCase
         $this->call('POST', route('webhooks.payment', 'mock'), [], [], [], [
             'CONTENT_TYPE' => 'application/json',
         ], json_encode(['reference' => 'x', 'status' => 'paid']))->assertStatus(403);
+    }
+
+    public function test_logged_in_customer_checkout_links_order_to_their_account(): void
+    {
+        $customer = Customer::create([
+            'name' => 'Pembeli Terdaftar',
+            'email' => 'member@example.test',
+            'password' => 'Password123!',
+            'is_active' => true,
+        ]);
+
+        $cart = Cart::create(['token' => 'cart-token', 'expires_at' => now()->addDay()]);
+        CartItem::create(['cart_id' => $cart->id, 'product_variant_id' => $this->variant->id, 'quantity' => 1]);
+
+        $this->withSession(['guest_cart_token' => 'cart-token', 'checkout_token' => 'checkout-token']);
+
+        $service = $this->postJson(route('checkout.shipping-rates'), [
+            'province' => 'Jawa Tengah',
+            'city' => 'Purwokerto',
+            'district' => 'Baturraden',
+        ])->json('rates.0.service');
+
+        $this->actingAs($customer, 'customer')->post(route('checkout.store'), [
+            'checkout_token' => 'checkout-token',
+            'recipient_name' => 'Pembeli Terdaftar',
+            'recipient_phone' => '081200000000',
+            'address' => 'Jalan Uji 1',
+            'province' => 'Jawa Tengah',
+            'city' => 'Purwokerto',
+            'district' => 'Baturraden',
+            'shipping_service' => $service,
+        ])->assertRedirect();
+
+        $order = Order::query()->sole();
+        $this->assertSame($customer->id, $order->customer_id);
+        $this->assertSame(1, $customer->orders()->count());
+        $this->assertSame($customer->id, $customer->orders()->sole()->customer_id);
+    }
+
+    public function test_guest_checkout_keeps_customer_id_null(): void
+    {
+        $cart = Cart::create(['token' => 'cart-token', 'expires_at' => now()->addDay()]);
+        CartItem::create(['cart_id' => $cart->id, 'product_variant_id' => $this->variant->id, 'quantity' => 1]);
+
+        $this->withSession(['guest_cart_token' => 'cart-token', 'checkout_token' => 'checkout-token']);
+
+        $service = $this->postJson(route('checkout.shipping-rates'), [
+            'province' => 'Jawa Tengah',
+            'city' => 'Purwokerto',
+            'district' => 'Baturraden',
+        ])->json('rates.0.service');
+
+        $this->post(route('checkout.store'), [
+            'checkout_token' => 'checkout-token',
+            'recipient_name' => 'Tamu',
+            'recipient_phone' => '081200000000',
+            'address' => 'Jalan Uji 1',
+            'province' => 'Jawa Tengah',
+            'city' => 'Purwokerto',
+            'district' => 'Baturraden',
+            'shipping_service' => $service,
+        ])->assertRedirect();
+
+        $this->assertNull(Order::query()->sole()->customer_id);
+    }
+
+    public function test_customer_cannot_open_another_customers_order(): void
+    {
+        $owner = Customer::create(['name' => 'Owner', 'email' => 'owner@example.test', 'password' => 'Password123!', 'is_active' => true]);
+        $intruder = Customer::create(['name' => 'Intruder', 'email' => 'intruder@example.test', 'password' => 'Password123!', 'is_active' => true]);
+
+        $order = Order::create([
+            'customer_id' => $owner->id,
+            'order_number' => 'PS-OWN-1',
+            'access_token' => str_repeat('a', 64),
+            'recipient_name' => 'Owner',
+            'recipient_phone' => '0812',
+            'address' => 'Jalan Owner',
+            'province' => 'Jawa Tengah',
+            'city' => 'Purwokerto',
+            'district' => 'Baturraden',
+            'subtotal' => 100,
+            'grand_total' => 100,
+            'payment_status' => 'pending',
+            'order_status' => 'pending_payment',
+            'placed_at' => now(),
+        ]);
+
+        $this->actingAs($owner, 'customer')->get(route('order.status', $order))->assertOk();
+        $this->actingAs($intruder, 'customer')->get(route('order.status', $order))->assertNotFound();
+        // Guest accessing with the secret token is still allowed.
+        auth('customer')->logout();
+        $this->get(route('order.status', $order))->assertOk();
     }
 
     private function paidReadyOrder(): Order

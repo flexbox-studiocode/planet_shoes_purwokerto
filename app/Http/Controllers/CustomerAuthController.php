@@ -53,7 +53,14 @@ class CustomerAuthController extends Controller
             'terms' => ['required', 'accepted'],
         ]);
 
-        $customer = Customer::create($data);
+        // `terms` is only a consent checkbox, never a customers column.
+        $customer = Customer::create([
+            'name' => $data['name'],
+            'email' => $data['email'],
+            'password' => $data['password'],
+            'is_active' => true,
+        ]);
+
         Auth::guard('customer')->login($customer);
         $request->session()->regenerate();
 
