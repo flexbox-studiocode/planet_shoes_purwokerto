@@ -6,6 +6,7 @@ use App\Models\Banner;
 use App\Models\Brand;
 use App\Models\Branch;
 use App\Models\Category;
+use App\Models\Customer;
 use App\Models\Product;
 use App\Models\Promotion;
 use App\Models\User;
@@ -96,6 +97,17 @@ class AdminRegressionTest extends TestCase
         Storage::disk('public')->assertExists($image->path);
         $this->get(route('product', $product->slug))->assertOk()->assertViewHas('product', fn (Product $record) => $record->images->isEmpty() && $record->primary_image === null);
         $this->get(route('admin.products.edit', $product))->assertOk()->assertDontSee('QA uploaded photograph');
+    }
+
+    public function test_customer_session_cannot_authorize_admin_routes(): void
+    {
+        $customer = Customer::create(['name' => 'QA customer', 'email' => 'customer-guard@qa.test', 'password' => 'password', 'is_active' => true]);
+        $this->actingAs($customer, 'customer');
+        $this->get(route('admin.dashboard'))->assertRedirect(route('admin.login'));
+        $this->post(route('admin.categories.store'), ['name' => 'Forbidden category'])->assertRedirect(route('admin.login'));
+        $this->assertDatabaseMissing('categories', ['name' => 'Forbidden category']);
+        $this->assertAuthenticatedAs($customer, 'customer');
+        $this->assertGuest('web');
     }
 
     private function admin(): User
