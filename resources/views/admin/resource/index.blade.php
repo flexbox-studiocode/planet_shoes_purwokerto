@@ -30,7 +30,10 @@
     @else{{ $record->{$key} ?? '—' }}@endif
     </td>
   @endforeach
-  @if($canEdit)<td class="admin-actions"><a href="{{ route($routeName.'.edit',$record) }}">Edit</a></td>@endif
+  @if($canEdit)<td class="admin-actions">
+    <a href="{{ route($routeName.'.edit',$record) }}">Edit</a>
+    <form method="post" action="{{ route($routeName.'.destroy',$record) }}" class="inline-delete" onsubmit="return confirm('Arsipkan {{ strtolower($title) }} ini?')">@csrf @method('delete')<button type="submit">Arsip</button></form>
+  </td>@endif
 </tr>
 @empty<tr><td colspan="{{ count($columns)+1 }}" class="empty">Belum ada data {{ strtolower($title) }}.</td></tr>@endforelse
 </tbody></table></div>

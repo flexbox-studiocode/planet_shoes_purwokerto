@@ -48,6 +48,11 @@ class Product extends Model
         return $this->hasMany(ProductImage::class)->orderBy('sort_order');
     }
 
+    public function activeImages(): HasMany
+    {
+        return $this->images()->where('is_active', true);
+    }
+
     public function reviews(): HasMany
     {
         return $this->hasMany(Review::class);
@@ -99,7 +104,9 @@ class Product extends Model
 
     public function getPrimaryImageAttribute(): ?string
     {
-        return $this->images->firstWhere('is_primary', true)?->path ?? $this->images->first()?->path;
+        $active = $this->images->where('is_active', true)->values();
+
+        return $active->firstWhere('is_primary', true)?->path ?? $active->first()?->path;
     }
 
     public function getDiscountPercentAttribute(): ?int

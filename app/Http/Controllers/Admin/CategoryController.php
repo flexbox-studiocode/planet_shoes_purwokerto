@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Models\Category;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 
@@ -56,5 +57,16 @@ class CategoryController extends ResourceController
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
             'is_active' => ['nullable', 'boolean'],
         ];
+    }
+
+    public function destroy($id): RedirectResponse
+    {
+        $category = Category::findOrFail($id);
+        if ($category->products()->where('status', 'active')->exists()) {
+            return back()->with('error', 'Tidak dapat mengarsipkan kategori yang masih memiliki produk aktif.');
+        }
+        $category->update(['is_active' => false]);
+
+        return redirect()->route('admin.categories.index')->with('success', 'Kategori berhasil dinonaktifkan (arsip).');
     }
 }

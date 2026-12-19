@@ -54,10 +54,9 @@ class BannerController extends Controller
 
     public function destroy(Banner $banner): RedirectResponse
     {
-        Storage::disk('public')->delete($banner->image_path);
-        $banner->delete();
+        $banner->update(['is_active' => false]);
 
-        return redirect()->route('admin.banners.index')->with('success', 'Banner dihapus.');
+        return redirect()->route('admin.banners.index')->with('success', 'Banner dinonaktifkan (arsip).');
     }
 
     private function validated(Request $request, bool $imageRequired = true): array

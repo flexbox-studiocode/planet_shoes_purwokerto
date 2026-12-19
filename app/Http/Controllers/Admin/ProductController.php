@@ -169,10 +169,9 @@ class ProductController extends Controller
     public function destroyImage(Product $product, ProductImage $image): RedirectResponse
     {
         abort_unless($image->product_id === $product->id, 404);
-        Storage::disk('public')->delete($image->path);
-        $image->delete();
+        $image->update(['is_active' => false, 'is_primary' => false]);
 
-        return redirect()->route('admin.products.edit', $product)->with('success', 'Gambar dihapus.');
+        return redirect()->route('admin.products.edit', $product)->with('success', 'Gambar dinonaktifkan (arsip).');
     }
 
     private function validated(Request $request, ?Product $product = null): array

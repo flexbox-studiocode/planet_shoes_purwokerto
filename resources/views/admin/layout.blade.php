@@ -57,6 +57,7 @@
   <main class="admin-main" id="main" tabindex="-1">
     <div class="admin-breadcrumb"><a href="{{ route('admin.dashboard') }}">Admin</a><span>/</span><span>@yield('title', 'Admin')</span></div>
     @if(session('success'))<p class="admin-flash" role="status">{{ session('success') }}</p>@endif
+    @if(session('error'))<p class="admin-flash admin-flash-error" role="alert">{{ session('error') }}</p>@endif
     @if($errors->any())<div class="admin-errors" role="alert"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
     @yield('content')
   </main>

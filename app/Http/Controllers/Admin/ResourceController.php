@@ -94,8 +94,8 @@ abstract class ResourceController extends Controller
     public function destroy($id): RedirectResponse
     {
         $record = ($this->model())::query()->findOrFail($id);
-        $record->delete();
+        $record->update(['is_active' => false]);
 
-        return redirect()->route($this->routeName().'.index')->with('success', $this->title().' berhasil dihapus.');
+        return redirect()->route($this->routeName().'.index')->with('success', $this->title().' berhasil dinonaktifkan (arsip).');
     }
 }

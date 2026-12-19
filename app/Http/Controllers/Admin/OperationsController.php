@@ -12,6 +12,7 @@ use App\Models\PaymentNotification;
 use App\Models\Product;
 use App\Models\User;
 use App\Services\Payment\PaymentService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -78,6 +79,13 @@ class OperationsController extends Controller
             'featured' => Product::where('is_featured', true)->orderBy('name')->get(),
             'branches' => Branch::orderBy('sort_order')->get(),
         ]);
+    }
+
+    public function destroyFeatured(Product $product): RedirectResponse
+    {
+        $product->update(['is_featured' => false]);
+
+        return redirect()->route('admin.content.index')->with('success', 'Produk dikeluarkan dari unggulan.');
     }
 
     public function settings(): View

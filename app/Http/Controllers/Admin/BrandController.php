@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Models\Brand;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 
@@ -54,5 +55,16 @@ class BrandController extends ResourceController
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
             'is_active' => ['nullable', 'boolean'],
         ];
+    }
+
+    public function destroy($id): RedirectResponse
+    {
+        $brand = Brand::findOrFail($id);
+        if ($brand->products()->where('status', 'active')->exists()) {
+            return back()->with('error', 'Tidak dapat mengarsipkan brand yang masih memiliki produk aktif.');
+        }
+        $brand->update(['is_active' => false]);
+
+        return redirect()->route('admin.brands.index')->with('success', 'Brand berhasil dinonaktifkan (arsip).');
     }
 }

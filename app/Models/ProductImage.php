@@ -12,12 +12,13 @@ class ProductImage extends Model
         'path',
         'alt',
         'is_primary',
+        'is_active',
         'sort_order',
     ];
 
     protected function casts(): array
     {
-        return ['is_primary' => 'boolean'];
+        return ['is_primary' => 'boolean', 'is_active' => 'boolean'];
     }
 
     public function product(): BelongsTo

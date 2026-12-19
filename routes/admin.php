@@ -75,6 +75,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('events', [OperationsController::class, 'events'])->name('events.index');
             Route::get('events/editor', [OperationsController::class, 'eventEditor'])->name('events.editor');
             Route::get('content', [OperationsController::class, 'content'])->name('content.index');
+            Route::delete('content/featured/{product}', [OperationsController::class, 'destroyFeatured'])->name('content.featured.destroy');
             Route::resource('banners', BannerController::class)->except(['show']);
         });
         Route::middleware('admin:manage-support')->group(function () {

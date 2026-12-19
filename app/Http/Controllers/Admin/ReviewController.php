@@ -35,6 +35,6 @@ class ReviewController extends Controller
     {
         $review->delete();
 
-        return back()->with('success', 'Ulasan dihapus.');
+        return back()->with('success', 'Ulasan diarsipkan.');
     }
 }
