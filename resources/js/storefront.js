@@ -415,6 +415,7 @@ if (byId('category-grid') || byId('category-directory-groups')) {
 }
 
 if (byId('product-grid')) {
+  const originalHome = matchMedia('(max-width: 760px), (min-width: 1280px)');
   const homeState = { category: '', brand: '', query: '' };
   const tabs = ['Semua Produk', 'Lifestyle', 'Running', 'Aksesoris', 'Sepak Bola', 'Futsal', 'Mini Soccer', 'Voli', 'Basket'];
   const filtersEl = byId('filters');
@@ -437,7 +438,9 @@ if (byId('product-grid')) {
     });
     const found = isFiltered
       ? filterProducts({ ...homeState, sort }, resolved.items)
-      : [...resolved.items].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 4);
+      : originalHome.matches
+        ? resolved.items
+        : [...resolved.items].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 4);
     renderProductGrid(byId('product-grid'), found, {
       createImage: createProductImage,
       formatPrice: money,
@@ -468,6 +471,7 @@ if (byId('product-grid')) {
   byId('clear-filter').addEventListener('click', resetHome);
   byId('reset-products').addEventListener('click', resetHome);
   byId('sort').addEventListener('change', renderHome);
+  originalHome.addEventListener('change', resetHome);
   byId('quick-search').addEventListener('submit', event => {
     event.preventDefault();
     location.assign('/katalog?q=' + encodeURIComponent(byId('quick-query').value.trim()));
