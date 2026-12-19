@@ -71,6 +71,9 @@ class BannerController extends Controller
             'is_active' => ['nullable', 'boolean'],
             'image' => [$imageRequired ? 'required' : 'nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ]);
+        if (array_key_exists('sort_order', $data) && $data['sort_order'] === null) {
+            $data['sort_order'] = 0;
+        }
         $data['is_active'] = $request->boolean('is_active');
         unset($data['image']);
 

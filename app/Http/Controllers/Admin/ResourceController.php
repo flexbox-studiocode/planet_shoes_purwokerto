@@ -61,11 +61,7 @@ abstract class ResourceController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $rules = $this->rules($request);
-        if (isset($rules['slug']) && $request->filled('name') && ! $request->filled('slug')) {
-            $request->merge(['slug' => Str::slug($request->string('name'))]);
-        }
-        $data = $request->validate($rules);
+        $data = $this->validated($request);
         ($this->model())::query()->create($data);
 
         return redirect()->route($this->routeName().'.index')->with('success', $this->title().' berhasil ditambahkan.');
@@ -81,11 +77,7 @@ abstract class ResourceController extends Controller
     public function update(Request $request, $id): RedirectResponse
     {
         $record = ($this->model())::query()->findOrFail($id);
-        $rules = $this->rules($request, $record);
-        if (isset($rules['slug']) && $request->filled('name') && ! $request->filled('slug')) {
-            $request->merge(['slug' => Str::slug($request->string('name'))]);
-        }
-        $data = $request->validate($rules);
+        $data = $this->validated($request, $record);
         $record->update($data);
 
         return redirect()->route($this->routeName().'.index')->with('success', $this->title().' berhasil diperbarui.');
@@ -97,5 +89,23 @@ abstract class ResourceController extends Controller
         $record->update(['is_active' => false]);
 
         return redirect()->route($this->routeName().'.index')->with('success', $this->title().' berhasil dinonaktifkan (arsip).');
+    }
+
+    private function validated(Request $request, ?Model $record = null): array
+    {
+        $rules = $this->rules($request, $record);
+        if (isset($rules['slug']) && $request->filled('name') && ! $request->filled('slug')) {
+            $request->merge(['slug' => Str::slug($request->string('name'))]);
+        }
+
+        $data = $request->validate($rules);
+        // Blank optional numeric inputs use the existing non-null database defaults.
+        foreach (['sort_order', 'minimum_purchase'] as $field) {
+            if (array_key_exists($field, $data) && $data[$field] === null) {
+                $data[$field] = 0;
+            }
+        }
+
+        return $data;
     }
 }
