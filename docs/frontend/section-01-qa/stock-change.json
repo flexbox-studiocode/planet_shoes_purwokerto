@@ -1,0 +1,10 @@
+{
+  "database": "planet_shoes_browser_qa",
+  "port": 33316,
+  "product": "qa-storefront-verified-1797672081946",
+  "stock": 6,
+  "staleQuantity": 7,
+  "warning": true,
+  "checkoutBlocked": true,
+  "removed": true
+}
