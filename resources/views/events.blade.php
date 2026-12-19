@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="id"><head>@include('partials.head')</head>
-<body data-page="events">@include('partials.notice')@include('partials.header')
+<body data-page="events">@include('partials.header')
 <main id="main" class="wrap inner-page editorial-page events-page">
   <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Beranda</a><span>/</span><span aria-current="page">Event</span></nav>
   <div class="editorial-heading"><h1>Event Planet Shoes</h1><p>Kegiatan toko dan komunitas. Jadwal akan diumumkan setelah terkonfirmasi.</p></div>

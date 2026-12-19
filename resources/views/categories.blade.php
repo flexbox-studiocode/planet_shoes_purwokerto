@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="id"><head>@include('partials.head')</head>
-<body data-page="categories">@include('partials.notice')@include('partials.header')
+<body data-page="categories">@include('partials.header')
 <main id="main" class="wrap inner-page categories-page">
   <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Beranda</a><span>/</span><span aria-current="page">Kategori</span></nav>
   <div class="page-heading"><div><p class="eyebrow">KOLEKSI PLANET SHOES</p><h1>Belanja berdasarkan kategori</h1><p class="muted">Pilih kategori untuk melihat koleksinya.</p></div><a class="text-link" href="/katalog">Semua produk →</a></div>

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="id"><head>@include('partials.head')</head>
-<body data-page="event">@include('partials.notice')@include('partials.header')
+<body data-page="event">@include('partials.header')
 <main id="main" class="wrap inner-page editorial-page event-page">
   <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Beranda</a><span>/</span><a href="/kegiatan">Event</a><span>/</span><span aria-current="page">Sunday 5K Run</span></nav>
   <div class="event-detail-layout">

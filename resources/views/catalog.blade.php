@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="id"><head>@include('partials.head')</head>
-<body data-page="catalog">@include('partials.notice')@include('partials.header')
+<body data-page="catalog">@include('partials.header')
 <script>window.__PLANET_SHOES_CATALOG__ = @json($catalogProducts);</script>
 <main id="main" class="wrap inner-page">
   <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Beranda</a><span>/</span><a href="/katalog">Katalog</a><span id="catalog-category-separator" hidden>/</span><span id="catalog-category-breadcrumb" aria-current="page" hidden></span></nav>

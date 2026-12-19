@@ -196,15 +196,6 @@ function syncActiveNav() {
   document.querySelector('[data-nav-toggle="nav-branches"]')?.classList.toggle('is-active', currentPath === '/cabang');
 }
 
-const previewNotice = document.querySelector('.preview-notice');
-if (previewNotice) {
-  try { if (sessionStorage.getItem('planet-shoes:notice-dismissed') === '1') previewNotice.hidden = true; } catch { /* Notice remains visible when storage is unavailable. */ }
-  document.querySelector('[data-dismiss-notice]')?.addEventListener('click', () => {
-    previewNotice.hidden = true;
-    try { sessionStorage.setItem('planet-shoes:notice-dismissed', '1'); } catch { /* Closing still works for this page. */ }
-  });
-}
-
 const searchToggle = byId('open-search');
 const searchPanel = byId('header-search');
 let searchRaf = 0;

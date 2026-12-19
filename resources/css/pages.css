@@ -1,6 +1,4 @@
 [x-cloak] { display: none !important; }
-.preview-notice{display:flex;justify-content:center;align-items:center;gap:16px;padding:10px var(--gutter);background:#fff9cc;border-bottom:1px solid #e5db8b;font-size:12px;line-height:1.6}
-.preview-notice button{flex:none;border:0;background:none;text-decoration:underline;font-size:12px}
 
 
 /* Storefront pages and shared navigation */
@@ -209,8 +207,6 @@ body{min-width:280px}
   .product-actions{grid-template-columns:1fr}
   .product-actions .button{font-size:10px;min-height:34px}
   .toast{bottom:calc(16px + env(safe-area-inset-bottom))}
-  .preview-notice{align-items:flex-start;gap:8px;font-size:10px}
-  .preview-notice button{font-size:10px}
 }
 @media(prefers-reduced-motion:no-preference){
   .product-card{transition:box-shadow var(--motion-standard) var(--ease-standard),border-color var(--motion-standard) var(--ease-standard),transform var(--motion-standard) var(--ease-standard)}

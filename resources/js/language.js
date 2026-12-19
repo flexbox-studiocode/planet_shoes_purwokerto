@@ -55,8 +55,6 @@ export const english = {
   'PILIH KATEGORI': 'CHOOSE A CATEGORY', 'Mulai dari merekmu.': 'Start with your brand.', 'Lihat semua produk': 'View all products',
   'Pilih merek, lalu tentukan jenis produk yang ingin kamu lihat.': 'Choose a brand, then select a product category.',
   'Cari produk': 'Search products', 'Masuk atau daftar akun': 'Sign in or create an account', 'Buka keranjang': 'Open bag',
-  'Informasi katalog': 'Catalog information', 'Info katalog': 'Catalog update', 'Koleksi sedang disiapkan.': 'Our collection is on its way.',
-  'Nantikan pilihan terbaru Planet Shoes.': 'Discover the latest arrivals at Planet Shoes soon.', 'Tutup informasi katalog': 'Dismiss catalog information',
   'Sorotan Planet Shoes': 'Planet Shoes highlights', 'Dua cabang, satu tujuan': 'Two stores, one goal', 'DUA CABANG.': 'TWO STORES.', 'SATU TUJUAN.': 'ONE GOAL.',
   'Temukan sepatu untuk aktivitasmu.': 'Find shoes for your next move.', 'Lihat cabang': 'Explore stores', 'Lihat Cabang >': 'Explore stores >',
   'Lihat cabang Planet Shoes': 'Explore Planet Shoes stores', 'Koleksi sepatu hitam': 'Black shoe collection', 'PLANET SHOES / KOLEKSI': 'PLANET SHOES / COLLECTION',

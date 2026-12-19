@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="id"><head>@include('partials.head')</head>
-<body data-page="about">@include('partials.notice')@include('partials.header')
+<body data-page="about">@include('partials.header')
 <main id="main" class="wrap inner-page editorial-page about-page">
   <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Beranda</a><span>/</span><span aria-current="page">Tentang Kami</span></nav>
   <section class="about-profile-hero" aria-labelledby="about-profile-title">

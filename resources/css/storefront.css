@@ -2,7 +2,7 @@
 *,*::before,*::after{box-sizing:border-box}
 body,h1,h2,h3,p{margin:0}
 body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
-.site-header,.preview-notice,.site-footer{flex:none;width:100%}
+.site-header,.site-footer{flex:none;width:100%}
 body>main{flex:1 0 auto}
 button,input,select{font:inherit}
 button{cursor:pointer;color:inherit}

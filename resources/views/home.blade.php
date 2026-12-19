@@ -2,7 +2,6 @@
 <html lang="id">
 <head>@include('partials.head')</head>
 <body id="beranda" class="antialiased" data-page="home">
-@include('partials.notice')
 @include('partials.header')
 <script>window.__PLANET_SHOES_CATALOG__ = @json($catalogProducts);</script>
 <script id="home-banner-data" type="application/json">@json($banners)</script>
