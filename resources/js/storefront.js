@@ -112,6 +112,28 @@ function hydrateImages() {
 }
 hydrateImages();
 
+const complaintDraft = byId('complaint-draft');
+if (complaintDraft) {
+  const result = byId('complaint-result');
+  const link = byId('complaint-whatsapp');
+  complaintDraft.addEventListener('input', () => { result.hidden = true; });
+  complaintDraft.addEventListener('submit', event => {
+    event.preventDefault();
+    const fields = new FormData(complaintDraft);
+    const message = [
+      'Halo Planet Shoes, saya membutuhkan bantuan.',
+      'Nama: ' + fields.get('name'),
+      'Email: ' + fields.get('email'),
+      'Topik: ' + fields.get('topic'),
+      'Nomor pesanan: ' + (fields.get('order') || '—'),
+      'Rincian: ' + fields.get('message'),
+    ].join('\n');
+    link.href = 'https://wa.me/628981103354?text=' + encodeURIComponent(message);
+    result.hidden = false;
+    link.focus();
+  });
+}
+
 function toast(message) {
   const el = byId('toast');
   if (!el) return;
@@ -466,7 +488,7 @@ if (byId('product-grid')) {
     });
     const found = isFiltered
       ? filterProducts({ ...homeState, sort }, resolved.items)
-      : resolved.items;
+      : [...resolved.items].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 4);
     renderProductGrid(byId('product-grid'), found, {
       createImage: createProductImage,
       formatPrice: money,
@@ -502,6 +524,16 @@ if (byId('product-grid')) {
     location.assign('/katalog?q=' + encodeURIComponent(byId('quick-query').value.trim()));
   });
   renderHome();
+  const deals = byId('home-discounts');
+  if (deals) {
+    const discounted = getRealCatalog().filter(item => item.oldPrice > item.price).slice(0, 4);
+    renderProductGrid(deals, discounted, {
+      createImage: createProductImage,
+      formatPrice: money,
+      getProductUrl: item => productUrl(item.slug || item.id),
+    });
+    byId('home-discounts-empty').hidden = discounted.length > 0;
+  }
 }
 
 if (byId('catalog-grid')) {

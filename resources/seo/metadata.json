@@ -110,6 +110,26 @@
       "changefreq": "monthly",
       "priority": "0.8"
     },
+    "contact": {
+      "path": "/kontak",
+      "title": "Hubungi Planet Shoes — WhatsApp dan Instagram Resmi",
+      "description": "Kontak resmi Planet Shoes untuk pertanyaan produk, ukuran, dan bantuan pesanan di Purwokerto dan Purbalingga.",
+      "robots": "index, follow, max-image-preview:large",
+      "ogType": "website",
+      "indexable": true,
+      "sitemap": true,
+      "changefreq": "monthly",
+      "priority": "0.6"
+    },
+    "complaint": {
+      "path": "/pengaduan",
+      "title": "Bantuan dan Pengaduan — Planet Shoes",
+      "description": "Siapkan rincian kendala pesanan atau produk untuk menghubungi Planet Shoes melalui WhatsApp resmi.",
+      "robots": "noindex, follow",
+      "ogType": "website",
+      "indexable": false,
+      "sitemap": false
+    },
     "events": {
       "path": "/kegiatan",
       "title": "Event & Komunitas Lari Purwokerto — Planet Shoes",

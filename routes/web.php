@@ -15,6 +15,8 @@ Route::get('/', HomeController::class)->name('home');
 Route::get('/kategori', [HomeController::class, 'categories'])->name('categories');
 Route::get('/brand', [HomeController::class, 'brands'])->name('brands');
 Route::get('/tentang', [HomeController::class, 'about'])->name('about');
+Route::get('/kontak', [HomeController::class, 'contact'])->name('contact');
+Route::get('/pengaduan', [HomeController::class, 'complaint'])->name('complaint');
 Route::get('/kegiatan', [HomeController::class, 'events'])->name('events');
 Route::get('/kegiatan/sunday-5k-run', [HomeController::class, 'event'])->name('events.sunday');
 Route::get('/katalog', [HomeController::class, 'catalog'])->name('catalog');

@@ -16,6 +16,8 @@ const routeViews = new Map([
   ['/kategori', 'categories'],
   ['/brand', 'brands'],
   ['/tentang', 'about'],
+  ['/kontak', 'contact'],
+  ['/pengaduan', 'complaint'],
   ['/kegiatan', 'events'],
   ['/kegiatan/sunday-5k-run', 'event'],
   ['/katalog', 'catalog'],
@@ -97,7 +99,7 @@ async function getPreviewCss() {
   if (!previewCssPromise) {
     previewCssPromise = Promise.all([
       'storefront.css', 'pages.css', 'home.css', 'navigation.css',
-      'interactions.css', 'account.css', 'language.css', 'categories.css', 'editorial.css',
+      'interactions.css', 'account.css', 'language.css', 'categories.css', 'editorial.css', 'section-one.css',
     ].map(file => readFile(path.join(root, 'resources/css', file), 'utf8')))
       .then(chunks => minifyCss(chunks.join('\n').replaceAll('../../public/assets/', '/assets/')));
   }

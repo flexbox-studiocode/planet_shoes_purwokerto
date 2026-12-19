@@ -91,6 +91,16 @@ class HomeController extends Controller
         return $this->renderStorefront('about', 'about', $request);
     }
 
+    public function contact(Request $request): Response
+    {
+        return $this->renderStorefront('contact', 'contact', $request);
+    }
+
+    public function complaint(Request $request): Response
+    {
+        return $this->renderStorefront('complaint', 'complaint', $request);
+    }
+
     public function events(Request $request): Response
     {
         return $this->renderStorefront('events', 'events', $request);

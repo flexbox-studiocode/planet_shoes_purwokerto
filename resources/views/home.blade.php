@@ -1,32 +1,36 @@
 <!doctype html>
 <html lang="id">
 <head>@include('partials.head')</head>
-<body id="beranda" class="antialiased" data-page="home">
+<body id="beranda" class="antialiased customer-section-one" data-page="home">
 @include('partials.header')
 <script>window.__PLANET_SHOES_CATALOG__ = @json($catalogProducts);</script>
 <script id="home-banner-data" type="application/json">@json($banners)</script>
 <main id="main">
     <section class="hero-carousel" data-hero-carousel aria-label="Sorotan Planet Shoes" aria-roledescription="carousel">
-    <div class="hero hero-slide" data-hero-slide data-title="Dua cabang, satu tujuan" role="group" aria-roledescription="slide" aria-label="1 dari 2">
+    <div class="hero-slide hero-collection" data-hero-slide data-title="Koleksi sepatu hitam" role="group" aria-roledescription="slide" aria-label="1 dari 2">
+      <div class="collection-copy"><p class="eyebrow">PLANET SHOES / KOLEKSI</p><h1>SEPATU<br>HITAM.</h1><p>Pilihan lifestyle dan running dalam satu katalog. Temukan koleksi untuk langkahmu.</p><a class="button" href="/katalog">Belanja sepatu</a></div>
+      <div class="collection-art"><img class="collection-backdrop" data-asset="81b47f3775978d62.png" alt="" loading="eager" decoding="async"><img class="collection-shoe" data-asset="14d14f2678ff9b79.png" alt="Sepatu hitam dalam koleksi Planet Shoes" loading="eager" decoding="async"></div>
+    </div>
+    <div class="hero hero-slide" data-hero-slide data-title="Dua cabang, satu tujuan" role="group" aria-roledescription="slide" aria-label="2 dari 2" hidden inert>
       <div class="wrap hero-copy"><p>BANYUMAS &middot; PURBALINGGA</p><h1 id="hero-title">DUA CABANG.<br>SATU TUJUAN.</h1><p>Temukan sepatu untuk aktivitasmu.</p><a class="button dark" href="/cabang">Lihat cabang</a></div>
       <picture class="hero-art"><source media="(max-width: 650px)" srcset="/assets/3a00c57e38c5087c.webp"><source media="(min-width: 651px)" srcset="/assets/6f5515a5e2a7de21-1280.webp 1280w, /assets/6f5515a5e2a7de21.webp 1920w" sizes="100vw"><img src="/assets/6f5515a5e2a7de21.webp" data-asset="6f5515a5e2a7de21.png" data-asset-mobile="3a00c57e38c5087c.png" alt="Planet Shoes Purwokerto dan Purbalingga — Dua Cabang Satu Tujuan" width="2060" height="763" fetchpriority="high" decoding="sync"></picture>
       <a class="hero-mobile-cta button" href="/cabang">Lihat Cabang ›</a>
       <a class="hero-link" href="/cabang" aria-label="Lihat cabang Planet Shoes"></a>
     </div>
-    <div class="hero-slide hero-collection" data-hero-slide data-title="Koleksi sepatu hitam" role="group" aria-roledescription="slide" aria-label="2 dari 2" hidden inert>
-      <div class="collection-copy"><p class="eyebrow">PLANET SHOES / KOLEKSI</p><h2>SEPATU<br>HITAM.</h2><p>Pilihan lifestyle dan running dalam satu katalog. Temukan koleksi untuk langkahmu.</p><a class="button" href="/katalog">Belanja sepatu</a></div>
-      <div class="collection-art"><img class="collection-backdrop" data-asset="81b47f3775978d62.png" alt="" loading="lazy" decoding="async"><img class="collection-shoe" data-asset="14d14f2678ff9b79.png" alt="Sepatu hitam dalam koleksi Planet Shoes" loading="lazy" decoding="async"></div>
-    </div>
     <button class="hero-arrow hero-prev" type="button" data-hero-prev aria-label="Banner sebelumnya"><img class="hero-arrow-disc" data-asset="a23206a75f43421d.svg" alt="" decoding="async"><img class="hero-arrow-icon" data-asset="484f1131466584c9.svg" alt="" decoding="async"></button>
     <button class="hero-arrow hero-next" type="button" data-hero-next aria-label="Banner berikutnya"><img class="hero-arrow-disc" data-asset="4e365035d4d7ba50.svg" alt="" decoding="async"><img class="hero-arrow-icon" data-asset="6e9b461beb92d822.svg" alt="" decoding="async"></button>
     <p class="sr-only" data-hero-status aria-live="polite" aria-atomic="true"></p>
     </section>
-    <section id="brand" class="wrap brands" aria-labelledby="brand-title">
-      <div class="section-title"><h2 id="brand-title">BELANJA BERDASARKAN BRAND</h2><p>Pilihan brand dalam daftar koleksi</p></div>
-      <div class="brand-list" id="brand-list" aria-label="Pilih brand"></div>
+    <div class="section-one-benefits"><div class="wrap">
+      <button type="button" data-size-guide><img data-asset="f884b662e8bc9929.svg" alt="">Detail produk &amp; panduan ukuran</button>
+      <a href="/katalog"><img data-asset="59a4ea4cad109c20.svg" alt="">Checkout langsung di website</a>
+      <a href="/kontak"><img data-asset="5edd7e17a96fd73d.svg" alt="">WhatsApp: 0898 1103 354</a>
+    </div></div>
+    <section class="wrap section-one-category-links"><h2>Belanja berdasarkan kategori</h2>
+      <div><a href="/katalog?category=Lifestyle">Lifestyle</a><a href="/katalog?category=Running">Running</a><a href="/katalog?category=Aksesoris">Aksesoris</a><a href="/katalog">Semua produk</a></div>
     </section>
     <section id="produk" class="wrap products" aria-labelledby="product-title">
-      <div class="section-title"><p class="eyebrow">PILIHAN PLANET SHOES</p><h2 id="product-title">Temukan langkahmu.</h2></div>
+      <div class="section-one-section-head"><h2 id="product-title">Produk baru</h2><a class="text-link" href="/katalog">Lihat semua</a></div>
       <div class="catalog-toolbar">
         <div class="filters" id="filters" aria-label="Filter kategori"></div>
         <label class="sort"><span class="sr-only">Urutkan produk</span><select id="sort"><option value="featured">Pilihan kami</option><option value="low">Harga terendah</option><option value="high">Harga tertinggi</option></select></label>
@@ -34,6 +38,23 @@
       <div id="active-filter" class="active-filter" hidden><span id="filter-text"></span><button id="clear-filter" type="button">Hapus filter</button></div>
       <div id="product-grid" class="product-grid"></div>
       <div id="product-empty" class="empty" hidden><span class="catalog-placeholder-icon" aria-hidden="true">&#9633;</span><h2>Katalog sedang disiapkan</h2><p>Foto, harga, varian, dan ketersediaan produk akan tampil setelah katalog terhubung ke database.</p><button type="button" class="button" id="reset-products">Lihat semua produk</button></div>
+    </section>
+    <section class="wrap section-one-banner section-one-running-banner">
+      <div><h2>Cari sepatu untuk lari</h2><p>Bandingkan pilihan sepatu running.</p></div><img data-asset="52c3c0ba26f8b62e.png" alt="" loading="lazy"><a class="button dark" href="/katalog?category=Running">Lihat running</a>
+    </section>
+    <section class="wrap section-one-product-group" aria-labelledby="bestseller-title">
+      <div class="section-one-section-head"><h2 id="bestseller-title">Terlaris</h2><a class="button" href="/katalog">Lihat semua</a></div>
+      <p class="section-one-empty-note muted">Data produk terlaris belum tersedia. Jelajahi koleksi Planet Shoes melalui katalog.</p>
+    </section>
+    <section class="wrap section-one-product-group" aria-labelledby="special-title">
+      <div class="section-one-section-head"><h2 id="special-title">Penawaran khusus</h2><a class="button" href="/katalog">Lihat produk</a></div>
+      <div id="home-discounts" class="product-grid"></div><p id="home-discounts-empty" class="section-one-empty-note muted">Belum ada produk dengan potongan harga.</p>
+    </section>
+    <section class="wrap section-one-banner"><div><h2>Event Planet Shoes</h2><p>Ikuti agenda dan informasi kegiatan toko.</p></div><a class="button dark" href="/kegiatan">Lihat event</a></section>
+    <section class="wrap section-one-profile-summary"><div><h2>Planet Shoes Purwokerto &amp; Purbalingga</h2><p class="muted">WhatsApp 0898 1103 354</p></div><a class="text-link" href="/tentang">Profil toko</a></section>
+    <section id="brand" class="wrap brands" aria-labelledby="brand-title">
+      <div class="section-title"><h2 id="brand-title">BELANJA BERDASARKAN BRAND</h2><p>Pilihan brand dalam daftar koleksi</p></div>
+      <div class="brand-list" id="brand-list" aria-label="Pilih brand"></div>
     </section>
     <section id="kategori" class="wrap categories" aria-labelledby="category-title">
       <div class="section-title"><h2 id="category-title">BELANJA BERDASARKAN KATEGORI</h2><p>Kategori untuk olahraga dan aktivitas sehari-hari</p></div>
@@ -47,14 +68,14 @@
     <section class="wrap about" id="tentang" aria-labelledby="about-title">
       <div class="about-copy">
         <p class="eyebrow">PROFIL TOKO</p>
-        <h2 id="about-title"><mark>Kenali Planet Shoes.</mark></h2>
+        <h2 id="about-title"><mark>Kenali Planet Shoes.</mark></h2><p>Temukan langkahmu.</p>
         <p>Planet Shoes menyediakan pilihan sepatu, apparel, dan perlengkapan olahraga dari beragam brand. Temukan kategori untuk kebutuhan olahraga dan aktivitas sehari-hari.</p>
         <a href="/tentang">Kenali Planet Shoes</a>
         <div class="about-motto" aria-label="Step up your game"><span class="about-motto-first">“STEP UP</span><img class="about-motto-black" data-asset="14d14f2678ff9b79.png" alt="" loading="lazy" decoding="async"><img class="about-motto-white" data-asset="713b9095e664ca42.png" alt="" loading="lazy" decoding="async"><span class="about-motto-last">YOUR GAME”</span></div>
       </div>
       <figure class="about-storefront"><img src="/assets/04d1f2180453be51.webp" data-asset="04d1f2180453be51.png" alt="Bagian depan toko Planet Shoes dengan papan nama hitam dan kuning" loading="lazy" decoding="async" width="598" height="380"></figure>
     </section>
-    <section class="contact" id="bantuan"><div class="contact-art" aria-hidden="true"><span>Planet</span><span>Shoes</span><img data-asset="c27184c006b84eb2.svg" alt="" loading="lazy" decoding="async"><img data-asset="6d1d6b5570774684.svg" alt="" loading="lazy" decoding="async"></div><div class="wrap contact-inner"><div><h2>Ada yang bisa kami bantu?</h2><p>Pertanyaan, masukan, atau pengaduan. Kami siap mendengarkan.</p></div><a class="button dark" href="https://wa.me/628981103354" target="_blank" rel="noopener noreferrer">Hubungi Kami</a></div></section>
+    <section class="contact" id="bantuan"><div class="contact-art" aria-hidden="true"><span>Planet</span><span>Shoes</span><img data-asset="c27184c006b84eb2.svg" alt="" loading="lazy" decoding="async"><img data-asset="6d1d6b5570774684.svg" alt="" loading="lazy" decoding="async"></div><div class="wrap contact-inner"><div><h2>Ada yang bisa kami bantu?</h2><p>Pertanyaan, masukan, atau pengaduan. Kami siap mendengarkan.</p></div><a class="button dark" href="/kontak">Hubungi Kami</a></div></section>
   <section class="social-wall" aria-label="Instagram Planet Shoes"><div class="social-grid"><a class="social-tile" href="https://www.instagram.com/planetshoespwt.id/" target="_blank" rel="noopener noreferrer" aria-label="Buka Instagram Planet Shoes (@planetshoespwt.id) — foto koleksi 1"><img data-asset="8b4943657a13b345.png" alt="" loading="lazy" decoding="async"></a><a class="social-tile" href="https://www.instagram.com/planetshoespwt.id/" target="_blank" rel="noopener noreferrer" aria-label="Buka Instagram Planet Shoes (@planetshoespwt.id) — foto koleksi 2"><img data-asset="5b7591f2cfce6da7.png" alt="" loading="lazy" decoding="async"></a><a class="social-tile" href="https://www.instagram.com/planetshoespwt.id/" target="_blank" rel="noopener noreferrer" aria-label="Buka Instagram Planet Shoes (@planetshoespwt.id) — foto koleksi 3"><img data-asset="0574f81f81918848.png" alt="" loading="lazy" decoding="async"></a><a class="social-tile" href="https://www.instagram.com/planetshoespwt.id/" target="_blank" rel="noopener noreferrer" aria-label="Buka Instagram Planet Shoes (@planetshoespwt.id) — foto koleksi 4"><img data-asset="c46c2156509a57ab.png" alt="" loading="lazy" decoding="async"></a><a class="social-tile" href="https://www.instagram.com/planetshoespwt.id/" target="_blank" rel="noopener noreferrer" aria-label="Buka Instagram Planet Shoes (@planetshoespwt.id) — foto koleksi 5"><img data-asset="bb51f8acd23544dd.png" alt="" loading="lazy" decoding="async"></a><a class="social-tile" href="https://www.instagram.com/planetshoespwt.id/" target="_blank" rel="noopener noreferrer" aria-label="Buka Instagram Planet Shoes (@planetshoespwt.id) — foto koleksi 6"><img data-asset="1ea358b0969d194d.png" alt="" loading="lazy" decoding="async"></a><a class="social-tile" href="https://www.instagram.com/planetshoespwt.id/" target="_blank" rel="noopener noreferrer" aria-label="Buka Instagram Planet Shoes (@planetshoespwt.id) — foto koleksi 7"><img data-asset="0402c2d9286e40b7.png" alt="" loading="lazy" decoding="async"></a><a class="social-tile" href="https://www.instagram.com/planetshoespwt.id/" target="_blank" rel="noopener noreferrer" aria-label="Buka Instagram Planet Shoes (@planetshoespwt.id) — foto koleksi 8"><img data-asset="5f3ff42004760e6e.png" alt="" loading="lazy" decoding="async"></a><a class="social-tile" href="https://www.instagram.com/planetshoespwt.id/" target="_blank" rel="noopener noreferrer" aria-label="Buka Instagram Planet Shoes (@planetshoespwt.id) — foto koleksi 9"><img data-asset="d350b052f76ff6de.png" alt="" loading="lazy" decoding="async"></a><a class="social-tile" href="https://www.instagram.com/planetshoespwt.id/" target="_blank" rel="noopener noreferrer" aria-label="Buka Instagram Planet Shoes (@planetshoespwt.id) — foto koleksi 10"><img data-asset="561af4b1cfe623e2.png" alt="" loading="lazy" decoding="async"></a><a class="social-tile" href="https://www.instagram.com/planetshoespwt.id/" target="_blank" rel="noopener noreferrer" aria-label="Buka Instagram Planet Shoes (@planetshoespwt.id) — foto koleksi 11"><img data-asset="44a7748818e67259.png" alt="" loading="lazy" decoding="async"></a><a class="social-tile" href="https://www.instagram.com/planetshoespwt.id/" target="_blank" rel="noopener noreferrer" aria-label="Buka Instagram Planet Shoes (@planetshoespwt.id) — foto koleksi 12"><img data-asset="0b6c838f56588f76.png" alt="" loading="lazy" decoding="async"></a></div><div class="social-panel"><p>Dapatkan Update Koleksi &amp;<br>Penawaran Spesial Melalui:</p><a class="social-link" href="https://www.instagram.com/planetshoespwt.id/" target="_blank" rel="noopener noreferrer"><img data-asset="f5f4c6758942459d.png" alt="" loading="lazy" decoding="async"><span>@planetshoespwt.id</span><span class="sr-only"> — buka Instagram di tab baru</span></a></div></section>
 </main>
   @include('partials.footer')
