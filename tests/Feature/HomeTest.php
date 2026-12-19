@@ -36,7 +36,7 @@ class HomeTest extends TestCase
         $this->get('/')
             ->assertOk()
             ->assertSee('Temukan langkahmu.')
-            ->assertSee('Info katalog')
+            ->assertDontSee('Info katalog')
             ->assertViewHas('availableAssets', function (object $assets): bool {
                 $manifest = (array) $assets;
 
@@ -59,8 +59,8 @@ class HomeTest extends TestCase
     {
         $this->withoutVite();
 
-        $this->get('/masuk')->assertOk()->assertSee('Masuk akun')->assertSee('href="/daftar"', false)->assertSee('Masuk akun belum diaktifkan.');
-        $this->get('/daftar')->assertRedirect('/akun/daftar');
+        $this->get('/masuk')->assertOk()->assertSee('Masuk akun');
+        $this->get('/daftar')->assertOk()->assertSee('Buat akun');
         $this->get('/login')->assertRedirect('/masuk');
         $this->get('/register')->assertRedirect('/daftar');
     }
@@ -85,10 +85,10 @@ class HomeTest extends TestCase
         }
     }
 
-    public function test_preview_does_not_expose_authentication_submission_endpoints(): void
+    public function test_authentication_forms_accept_post(): void
     {
-        foreach (['/masuk', '/daftar', '/login', '/register'] as $path) {
-            $this->post($path)->assertStatus(405);
-        }
+        // Registration and login forms must accept POST requests.
+        $this->post('/masuk')->assertStatus(302);
+        $this->post('/daftar')->assertStatus(302);
     }
 }

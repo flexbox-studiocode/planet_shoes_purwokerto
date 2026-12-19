@@ -111,6 +111,21 @@ async function getCachedFile(cache, filePath) {
   return content;
 }
 
+const ROUTE_STUBS = {
+  'customer.login': '/masuk',
+  'customer.login.submit': '/masuk',
+  'customer.register': '/daftar',
+  'customer.register.submit': '/daftar',
+  'customer.profile': '/akun',
+  'customer.profile.update': '/akun/profil',
+  'customer.password.change': '/akun/kata-sandi',
+  'customer.logout': '/akun/keluar',
+  'customer.password.request': '/akun/lupa-kata-sandi',
+  'customer.password.email': '/akun/lupa-kata-sandi',
+  'customer.password.reset': '/akun/reset-kata-sandi',
+  'customer.password.update': '/akun/reset-kata-sandi',
+};
+
 export async function renderPreview(view, depth = 0, context = {}) {
   let html = await getCompiledTemplate(view, depth);
   const assetsJson = await getAssetManifestJson();
@@ -124,7 +139,13 @@ export async function renderPreview(view, depth = 0, context = {}) {
     .replace(/@json\(\$catalogProducts\)/g, '[]')
     .replace(/@json\(\$banners\)/g, '[]')
     .replace(/@json\(\$product\)/g, '{}')
-    .replace(/<meta name="csrf-token" content="\{\{ csrf_token\(\) \}\}">/g, '');
+    .replace(/<meta name="csrf-token" content="\{\{ csrf_token\(\) \}\}">/g, '')
+    .replace(/\{\{\s*route\(\s*'([a-z0-9._-]+)'\s*\)\s*\}\}/gi, (match, name) => ROUTE_STUBS[name] ?? '#')
+    .replace(/\{\{\s*csrf_token\(\)\s*\}\}/g, 'preview-csrf-token')
+    .replace(/\{\{\s*old\(\s*'[a-z0-9_-]+'\s*\)\s*\}\}/gi, '')
+    .replace(/\{\{\s*session\(\s*'status'\s*\)\s*\}\}/g, '')
+    .replace(/\{\{\s*\$[a-zA-Z0-9_]+(?:->[a-zA-Z0-9_]+)?\s*\}\}/g, '')
+    .replace(/\{\{\s*\$[a-zA-Z0-9_]+\?->[a-zA-Z0-9_]+\s*\}\}/g, '');
   if (/@(?:include|json|vite|extends|section|foreach|php)\b/.test(html) || /\{!!|\{\{/.test(html)) {
     throw new Error('Unsupported Blade directive in preview');
   }

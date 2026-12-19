@@ -18,7 +18,7 @@ test('all storefront routes render shared views without unresolved Blade directi
     const result = await request(path);
     assert.equal(result.status, 200, path);
     assert.match(result.body, /asset-manifest/);
-    assert.match(result.body, /Info katalog/);
+    assert.doesNotMatch(result.body, /Info katalog/);
     assert.match(result.body, /preview-app.js/);
     assert.doesNotMatch(result.body, /@(?:include|vite|json)\b/);
   }

@@ -43,7 +43,6 @@ test('storefront.js null-guards optional chrome, manages non-branch modal scroll
 
   assert.match(storefrontJs, /const manifestEl = byId\('asset-manifest'\)/);
   assert.match(storefrontJs, /if \(navigation\) \{/);
-  assert.match(storefrontJs, /if \(previewNotice\) \{/);
   assert.match(storefrontJs, /if \(searchToggle && searchPanel\) \{/);
   assert.match(storefrontJs, /function syncModalScrollLock\(\)/);
   assert.match(storefrontJs, /function openDialog\(dialog, trigger = null\)/);
@@ -69,14 +68,13 @@ test('order status template uses shared header/footer/dialogs and pages.css styl
   assert.match(pagesCss, /\.admin-table\{/);
 });
 
-test('WCAG AA contrast tokens are applied to notice, mega-menu, and account form secondary text', async () => {
+test('WCAG AA contrast tokens are applied to mega-menu and account form secondary text', async () => {
   const [navigationCss, interactionsCss, accountCss] = await Promise.all([
     readFile(path.join(root, 'resources/css/navigation.css'), 'utf8'),
     readFile(path.join(root, 'resources/css/interactions.css'), 'utf8'),
     readFile(path.join(root, 'resources/css/account.css'), 'utf8'),
   ]);
 
-  assert.match(navigationCss, /\.notice-extra\{color:#595953\}/);
   assert.match(navigationCss, /\.mega-eyebrow\{[^}]*color:#5e5e55/);
   assert.match(navigationCss, /\.brand-menu-count\{[^}]*color:#5e5e55/);
   assert.match(navigationCss, /\.brand-menu-hint\{[^}]*color:#5e5e55/);
