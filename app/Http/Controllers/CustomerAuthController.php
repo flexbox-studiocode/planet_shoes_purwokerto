@@ -46,11 +46,21 @@ class CustomerAuthController extends Controller
 
     public function register(Request $request): RedirectResponse
     {
+        // Normalise the email before validation so uniqueness and storage are
+        // always compared against a trimmed, lowercased address.
+        if ($request->has('email')) {
+            $request->merge(['email' => mb_strtolower(trim((string) $request->input('email')))]);
+        }
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:254', 'unique:customers,email'],
             'password' => ['required', 'confirmed', PasswordRule::defaults()],
             'terms' => ['required', 'accepted'],
+        ], [
+            'email.required' => 'Alamat email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'email.unique' => 'Email sudah terdaftar. Silakan masuk atau gunakan email lain.',
         ]);
 
         // `terms` is only a consent checkbox, never a customers column.
@@ -69,6 +79,10 @@ class CustomerAuthController extends Controller
 
     public function login(Request $request): RedirectResponse
     {
+        if ($request->has('email')) {
+            $request->merge(['email' => mb_strtolower(trim((string) $request->input('email')))]);
+        }
+
         $key = 'customer-login:'.strtolower($request->email).'|'.$request->ip();
 
         if (RateLimiter::tooManyAttempts($key, 5)) {
