@@ -11,7 +11,7 @@ const gzip = promisify(zlib.gzip);
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const views = path.join(root, 'resources/views');
-const routeViews = new Map([
+export const routeViews = new Map([
   ['/', 'home'],
   ['/kategori', 'categories'],
   ['/brand', 'brands'],
@@ -95,7 +95,7 @@ function minifyCss(css) {
     .trim();
 }
 
-async function getPreviewCss() {
+export async function getPreviewCss() {
   if (!previewCssPromise) {
     previewCssPromise = Promise.all([
       'storefront.css', 'pages.css', 'home.css', 'navigation.css',
@@ -144,6 +144,10 @@ export async function renderPreview(view, depth = 0, context = {}) {
     .replace(/@json\(\$cartTotals\)/g, '{"lines":[],"quantity":0,"retail_cents":0,"subtotal_cents":0,"discount_cents":0}')
     .replace(/\{\{ auth\('customer'\)->check\(\) \? 'true' : 'false' \}\}/g, 'false')
     .replace(/@if\(\$errors->any\(\)\)<div class="admin-errors" role="alert">\{\{ \$errors->first\(\) \}\}<\/div>@endif/g, '')
+    // A static preview always represents the guest state; no customer session exists.
+    .replace(/@auth\('customer'\)[\s\S]*?@else([\s\S]*?)@endauth/g, '$1')
+    .replace(/@csrf\b/g, '')
+    .replace(/href="\/akun#(?:pesanan|pengaduan|alamat)"/g, 'href="/masuk"')
     .replace(/<meta name="csrf-token" content="\{\{ csrf_token\(\) \}\}">/g, '')
     .replace(/\{\{\s*route\(\s*'([a-z0-9._-]+)'\s*\)\s*\}\}/gi, (match, name) => ROUTE_STUBS[name] ?? '#')
     .replace(/\{\{\s*csrf_token\(\)\s*\}\}/g, 'preview-csrf-token')
@@ -151,7 +155,12 @@ export async function renderPreview(view, depth = 0, context = {}) {
     .replace(/\{\{\s*session\(\s*'status'\s*\)\s*\}\}/g, '')
     .replace(/\{\{\s*\$[a-zA-Z0-9_]+(?:->[a-zA-Z0-9_]+)?\s*\}\}/g, '')
     .replace(/\{\{\s*\$[a-zA-Z0-9_]+\?->[a-zA-Z0-9_]+\s*\}\}/g, '');
-  if (/@(?:include|json|vite|extends|section|foreach|php)\b/.test(html) || /\{!!|\{\{/.test(html)) {
+  if (view === 'login' || view === 'register') {
+    html = html
+      .replace('<form class="account-form"', '<p class="account-status">Masuk dan pendaftaran tersedia melalui aplikasi Laravel.</p><form class="account-form"')
+      .replace(/(<button type="submit"[^>]*)(>)/g, '$1 disabled$2');
+  }
+  if (/@(?:include|json|vite|extends|section|foreach|php|auth|guest|endauth|endguest|csrf|if|else|endif)\b/.test(html) || /\{!!|\{\{/.test(html)) {
     throw new Error('Unsupported Blade directive in preview');
   }
   return html;

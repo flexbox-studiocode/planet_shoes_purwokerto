@@ -26,6 +26,8 @@ test('vercel prerender emits permanent routes as static HTML with zero preview a
     'kategori/index.html',
     'brand/index.html',
     'tentang/index.html',
+    'kontak/index.html',
+    'pengaduan/index.html',
     'kegiatan/index.html',
     'kegiatan/sunday-5k-run/index.html',
     'masuk/index.html',
@@ -41,7 +43,7 @@ test('vercel prerender emits permanent routes as static HTML with zero preview a
     const html = await readFile(path.join(out, rel), 'utf8');
     assert.ok(html.length > 0, rel);
     if (rel.endsWith('.html')) {
-      assert.doesNotMatch(html, /@(?:include|vite|json)\b/, rel);
+      assert.doesNotMatch(html, /@(?:include|vite|json|auth|endauth|csrf|if|else|endif)\b/, rel);
       assert.doesNotMatch(html, /\{!!|\{\{/, rel);
       assert.doesNotMatch(html, /data-product-catalog-preview/, rel);
     }
@@ -57,6 +59,16 @@ test('vercel prerender emits permanent routes as static HTML with zero preview a
   const home = await readFile(path.join(out, 'index.html'), 'utf8');
   assert.doesNotMatch(home, /data-product-catalog-preview/);
   assert.match(home, /asset-manifest/);
+  assert.match(home, /href="\/kontak"/);
+  assert.match(home, /href="\/pengaduan"/);
+  assert.equal((home.match(/id="open-account"/g) || []).length, 1, 'Static guest state has one account control');
+  const cart = await readFile(path.join(out, 'keranjang/index.html'), 'utf8');
+  assert.match(cart, /"lines":\[\],"quantity":0/);
+  const login = await readFile(path.join(out, 'masuk/index.html'), 'utf8');
+  assert.match(login, /Masuk dan pendaftaran tersedia melalui aplikasi Laravel/);
+  assert.match(login, /<button type="submit"[^>]*disabled>/);
+  const css = await readFile(path.join(out, 'preview.css'), 'utf8');
+  assert.match(css, /\.section-one-banner/);
 
   const app = await readFile(path.join(out, 'preview-app.js'), 'utf8');
   assert.equal(app.trim(), "import '/resources/js/storefront.js';");
