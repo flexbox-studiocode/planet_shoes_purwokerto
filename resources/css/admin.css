@@ -29,7 +29,7 @@ img { display: block; max-width: 100%; }
 .admin-logo { display: block; position: relative; overflow: hidden; width: 154px; height: 54px; background: #000; margin: 0 auto; }
 .admin-logo img { position: absolute; width: 226px; max-width: none; height: 169.438px; object-fit: cover; left: -37px; top: -61px; }
 .admin-mobile-nav { margin-top: 30px; }
-.admin-mobile-nav summary { display: none; }
+.admin-mobile-nav > summary { display: none; }
 .admin-nav-label { padding: 0 13px; font-size: 10px; text-transform: uppercase; letter-spacing: 1.3px; color: #a2a2a2; margin: 26px 0 9px; }
 .admin-nav-link { display: flex; align-items: center; gap: 10px; padding: 9px 13px; min-height: 39px; margin: 0 0 5px; border-left: 2px solid transparent; text-decoration: none; font-size: 12px; }
 .admin-nav-link img { flex: 0 0 17px; }
@@ -46,10 +46,7 @@ img { display: block; max-width: 100%; }
 .admin-parent-nav[open] summary .admin-parent-chevron { transform: rotate(180deg); }
 .admin-parent-nav nav { padding: 5px 0 5px 15px; }
 .admin-parent-nav .admin-nav-link { min-height: 34px; padding: 7px 13px; }
-.admin-mobile-nav summary { display: none; }
-@media (max-width: 760px) {
-  .admin-mobile-nav summary { display: block; color: white; padding: 8px 0; }
-}
+
 .admin-sidebar-user { border-top: 1px solid #333; padding: 18px 12px 0; margin-top: 28px; display: grid; gap: 3px; overflow-wrap: anywhere; font-size: 11px; }
 .admin-sidebar-user strong { color: white; font-size: 12px; }
 .admin-sidebar-user form { margin-top: 8px; }
@@ -185,7 +182,7 @@ input[type=checkbox] { accent-color: var(--ink); width: 15px; height: 15px; }
   .admin-sidebar { padding: 12px 16px; }
   .admin-logo { margin: 0; }
   .admin-mobile-nav { margin-top: 10px; }
-  .admin-mobile-nav summary { display: block; color: white; padding: 8px 0; }
+  .admin-mobile-nav > summary { display: block; color: white; padding: 8px 0; }
   .admin-sidebar-user { margin-top: 8px; padding-top: 8px; }
   .admin-sidebar-user > span { display: none; }
   .admin-topbar { height: auto; min-height: 60px; padding: 10px 16px; }
