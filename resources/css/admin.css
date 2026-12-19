@@ -198,7 +198,7 @@ input[type=checkbox] { accent-color: var(--ink); width: 15px; height: 15px; }
   .admin-login-main { padding: 36px 24px 48px; }
 }
 @media (max-width: 360px) { .admin-cards { grid-template-columns: 1fr; } }
-@media (prefers-reduced-motion: reduce) { .button { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .button, .admin-parent-chevron { transition: none; } }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .admin-list-heading { padding: 20px; margin: 0; }
 .admin-list-heading h2 { margin: 0; }
@@ -226,7 +226,7 @@ input[type=checkbox] { accent-color: var(--ink); width: 15px; height: 15px; }
 /* Independent sidebar scroll on desktop; mobile menu stays normal. */
 @media (min-width: 761px) {
   .admin-page { min-height: 100vh; }
-  .admin-sidebar { max-height: 100vh; overflow-y: auto; }
+  .admin-sidebar { position: sticky; top: 0; align-self: start; height: 100vh; height: 100dvh; overflow-y: auto; }
   .admin-main { min-width: 0; }
 }
 .admin-sidebar::-webkit-scrollbar { width: 6px; }
