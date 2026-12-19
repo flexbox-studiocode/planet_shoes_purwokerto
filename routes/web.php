@@ -1,11 +1,13 @@
 <?php
 
+use App\Http\Controllers\CustomerAddressController;
 use App\Http\Controllers\CustomerAuthController;
 use App\Http\Controllers\CustomerProfileController;
 use App\Http\Controllers\Storefront\CartController;
 use App\Http\Controllers\Storefront\CheckoutController;
 use App\Http\Controllers\Storefront\HomeController;
 use App\Http\Controllers\Storefront\OrderStatusController;
+use App\Http\Controllers\Storefront\RegionController;
 use App\Http\Controllers\Storefront\SeoController;
 use App\Http\Controllers\Webhooks\PaymentWebhookController;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
@@ -48,7 +50,20 @@ Route::prefix('akun')->name('customer.')->group(function () {
         Route::put('/profil', [CustomerProfileController::class, 'update'])->name('profile.update');
         Route::put('/kata-sandi', [CustomerProfileController::class, 'updatePassword'])->name('password.change');
         Route::post('/keluar', [CustomerAuthController::class, 'logout'])->name('logout');
+
+        Route::get('/alamat', [CustomerAddressController::class, 'index'])->name('addresses.index');
+        Route::post('/alamat', [CustomerAddressController::class, 'store'])->name('addresses.store');
+        Route::put('/alamat/{address}', [CustomerAddressController::class, 'update'])->name('addresses.update');
+        Route::delete('/alamat/{address}', [CustomerAddressController::class, 'destroy'])->name('addresses.destroy');
+        Route::post('/alamat/{address}/utama', [CustomerAddressController::class, 'setPrimary'])->name('addresses.primary');
     });
+});
+
+Route::prefix('wilayah')->name('regions.')->group(function () {
+    Route::get('/provinsi', [RegionController::class, 'provinces'])->name('provinces');
+    Route::get('/kabupaten-kota', [RegionController::class, 'regencies'])->name('regencies');
+    Route::get('/kecamatan', [RegionController::class, 'districts'])->name('districts');
+    Route::get('/desa-kelurahan', [RegionController::class, 'villages'])->name('villages');
 });
 
 Route::get('/keranjang', [CartController::class, 'index'])->name('cart');
