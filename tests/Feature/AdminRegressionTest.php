@@ -3,8 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\Banner;
-use App\Models\Brand;
 use App\Models\Branch;
+use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Models\Product;
@@ -115,4 +115,3 @@ class AdminRegressionTest extends TestCase
         return User::create(['name' => 'QA Admin', 'email' => 'browser-admin@qa.test', 'password' => 'password', 'role' => User::ROLE_ADMIN, 'is_active' => true]);
     }
 }
-
