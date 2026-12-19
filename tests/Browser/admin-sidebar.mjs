@@ -172,9 +172,13 @@ async function runEngine(name, engine) {
       }
       await page.reload();
       await checkActive();
+      await go(page, '/admin/products');
+      await go(page, '/admin/orders');
       await page.goBack();
+      await page.waitForURL(base + '/admin/products');
       await checkActive();
       await page.goForward();
+      await page.waitForURL(base + '/admin/orders');
       await checkActive();
     });
     async function checkActive() {
