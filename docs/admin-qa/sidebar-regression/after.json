@@ -1,0 +1,150 @@
+[
+  {
+    "url": "/admin",
+    "scrollY": 0,
+    "viewport": 650,
+    "documentHeight": 1110,
+    "sidebar": {
+      "x": 0,
+      "y": 0,
+      "width": 205,
+      "height": 650,
+      "top": 0,
+      "right": 205,
+      "bottom": 650,
+      "left": 0
+    },
+    "position": "sticky",
+    "groups": [
+      {
+        "label": "Dashboard",
+        "display": "flex",
+        "open": true
+      },
+      {
+        "label": "Katalog Produk",
+        "display": "flex",
+        "open": false
+      },
+      {
+        "label": "Inventaris",
+        "display": "flex",
+        "open": false
+      },
+      {
+        "label": "Transaksi",
+        "display": "flex",
+        "open": false
+      },
+      {
+        "label": "Pelanggan",
+        "display": "flex",
+        "open": false
+      },
+      {
+        "label": "Membership",
+        "display": "flex",
+        "open": false
+      },
+      {
+        "label": "Layanan Pelanggan",
+        "display": "flex",
+        "open": false
+      },
+      {
+        "label": "Pemasaran",
+        "display": "flex",
+        "open": false
+      },
+      {
+        "label": "Konten Website",
+        "display": "flex",
+        "open": false
+      },
+      {
+        "label": "Laporan",
+        "display": "flex",
+        "open": false
+      },
+      {
+        "label": "Pengaturan",
+        "display": "flex",
+        "open": false
+      }
+    ]
+  },
+  {
+    "url": "/admin/products/1/edit",
+    "scrollY": 1125,
+    "viewport": 650,
+    "documentHeight": 1775,
+    "sidebar": {
+      "x": 0,
+      "y": -0.484375,
+      "width": 205,
+      "height": 650,
+      "top": -0.484375,
+      "right": 205,
+      "bottom": 649.515625,
+      "left": 0
+    },
+    "position": "sticky",
+    "groups": [
+      {
+        "label": "Dashboard",
+        "display": "flex",
+        "open": false
+      },
+      {
+        "label": "Katalog Produk",
+        "display": "flex",
+        "open": true
+      },
+      {
+        "label": "Inventaris",
+        "display": "flex",
+        "open": false
+      },
+      {
+        "label": "Transaksi",
+        "display": "flex",
+        "open": false
+      },
+      {
+        "label": "Pelanggan",
+        "display": "flex",
+        "open": false
+      },
+      {
+        "label": "Membership",
+        "display": "flex",
+        "open": false
+      },
+      {
+        "label": "Layanan Pelanggan",
+        "display": "flex",
+        "open": false
+      },
+      {
+        "label": "Pemasaran",
+        "display": "flex",
+        "open": false
+      },
+      {
+        "label": "Konten Website",
+        "display": "flex",
+        "open": false
+      },
+      {
+        "label": "Laporan",
+        "display": "flex",
+        "open": false
+      },
+      {
+        "label": "Pengaturan",
+        "display": "flex",
+        "open": false
+      }
+    ]
+  }
+]

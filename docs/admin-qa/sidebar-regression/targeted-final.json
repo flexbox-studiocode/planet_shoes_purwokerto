@@ -1,0 +1,27 @@
+[
+  {
+    "label": "Banner persisted and published in Home carousel; edit and archive",
+    "pass": true
+  },
+  {
+    "label": "Responsive page types with 14 widths after table fix",
+    "pass": true
+  },
+  {
+    "label": "Product role nav, access-denied, keyboard return and customer forbidden",
+    "pass": true
+  },
+  {
+    "label": "Order role permitted and forbidden routes",
+    "pass": true
+  },
+  {
+    "label": "Service role permitted and forbidden routes",
+    "pass": true
+  },
+  {
+    "label": "Customer guard cannot open admin",
+    "pass": false,
+    "error": "page.waitForURL: Timeout 30000ms exceeded.\n=========================== logs ===========================\nwaiting for navigation until \"load\"\n============================================================"
+  }
+]

@@ -1,0 +1,4 @@
+sku	price	is_active	quantity_on_hand
+QA-EXTRA-1797672721948	137000.00	0	2
+order_number	quantity_delta	quantity_before	quantity_after	movement_type
+QA-MANUAL-APPROVE	-1	12	11	order_deduction

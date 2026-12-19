@@ -1,6 +1,6 @@
 # Backend yang belum tersedia — Planet Shoes Admin
 
-Tanggal audit: 18 Desember 2026  
+Tanggal audit: 19 Desember 2026 (main cfa8670)
 Cakupan: 31 frame Figma Admin dan Tablet, section 25:7018.
 
 Catatan ini dibuat berdasarkan migration, model, service, route, dan controller Laravel pada branch admin. Nama tabel baru yang disebutkan adalah usulan kontrak data, belum merupakan skema yang diterapkan.
@@ -9,10 +9,10 @@ Catatan ini dibuat berdasarkan migration, model, service, route, dan controller 
 
 | No | Modul | Frame | Status | Backend yang masih dibutuhkan |
 |---|---|---|---|---|
-| 1 | Akun pelanggan | 13, 14, 23 | Belum ada | Registrasi, autentikasi, profil, verifikasi email, alamat, pengelolaan status akun dan hubungan pelanggan dengan pesanan. Checkout saat ini memakai guest checkout. |
+| 1 | Akun pelanggan | 13, 14, 23 | Sebagian | Registrasi, autentikasi, profil, pemulihan password customer, guard terpisah, customers dan orders.customer_id nullable sudah tersedia. Alamat tersimpan, kebijakan verifikasi email, pengelolaan status akun oleh admin dan linkage order guest lama masih perlu keputusan/tindak lanjut. Guest checkout tetap didukung. |
 | 2 | Event | 15, 16 | Belum ada | CRUD event, jadwal mulai/selesai, lokasi, terjemahan, banner, dokumentasi, status kegiatan dan publikasi ke storefront. |
-| 3 | Pengaduan dan support ticket | 02, 17, 18, 25, 26 | Belum ada | Tiket terkait pelanggan/pesanan, kategori, assignment admin, status, percakapan, catatan internal, draft/pengiriman balasan, histori dan pembatasan akses. |
-| 4 | Membership | 29 | Belum ada | Pendaftaran member, ID member, status aktif, riwayat benefit, eligibility dan daftar member. |
+| 3 | Pengaduan dan support ticket | 02, 17, 18, 25, 26 | Di luar scope tim (3127e60) | Jika kembali disetujui, diperlukan tiket terkait pelanggan/pesanan, kategori, assignment admin, status, percakapan, catatan internal, draft/pengiriman balasan, histori dan pembatasan akses. |
+| 4 | Membership | 29 | Sebagian (atribut dasar) | customers sudah mempunyai membership_status, membership_starts_at, membership_ends_at dan membership_points. Pendaftaran member, ID member, pengelolaan, eligibility, benefit dan daftar admin yang terhubung masih belum ada. |
 | 5 | Diskon membership | 30 | Belum ada | Konfigurasi benefit, persentase/nominal, maksimum diskon, minimum pembelian, periode, kuota global/per member, validasi checkout dan ledger penggunaan. |
 | 6 | Hadiah aksesoris membership | 31 | Belum ada | Program hadiah, hubungan dengan SKU aksesoris, kuota/kelayakan, klaim per member, pengurangan stok atomik, histori dan penyerahan. |
 | 7 | Inventory per cabang | 04, 08, 09 | Sebagian | Stok saat ini global per SKU. Diperlukan relasi cabang–varian, transfer cabang, batas minimum per SKU/cabang, dan penyesuaian berdasarkan cabang. |
@@ -20,7 +20,7 @@ Catatan ini dibuat berdasarkan migration, model, service, route, dan controller 
 | 9 | Katalog bilingual dan metadata brand | 04, 05, 06, 07 | Sebagian | Nama/deskripsi Indonesia–English untuk produk/kategori/brand, deskripsi dan sumber referensi brand, status publikasi yang lebih rinci sesuai desain, serta validasi asal logo. |
 | 10 | Voucher lanjutan | 19, 20 | Sebagian | Maksimum diskon persentase, batas penggunaan per pelanggan, aturan stacking/eksklusivitas yang disetujui dan histori penggunaan per pelanggan. Voucher saat ini mendukung tipe persentase/nominal, minimum belanja, periode dan batas total. |
 | 11 | Payment gateway DOIT.id | 12, 24 | Integrasi belum selesai | Implementasi pembuatan pembayaran QRIS/Virtual Account, verifikasi signature webhook, pemetaan status, validasi nominal, idempotensi event, rekonsiliasi provider dan pengujian sandbox. Transfer manual dan mock testing sudah ada. |
-| 12 | Pengiriman otomatis | 11, 24 | Integrasi belum selesai | Provider kurir/agregator, tarif dan estimasi riil, origin yang diverifikasi, layanan kurir, tracking/nomor resi otomatis serta sinkronisasi status. Input resi manual sudah ada. |
+| 12 | Pengiriman otomatis | 11, 24 | Integrasi belum selesai | Provider kurir/agregator, tarif dan estimasi riil, origin yang diverifikasi, layanan kurir, tracking/nomor resi otomatis serta sinkronisasi status. Input resi manual dan shipment listing sudah tersedia dan telah diuji. |
 | 13 | Pembayaran kedaluwarsa, pembatalan, refund dan retur | 11, 12, 22 | Sebagian | Kebijakan expiry/cancel/refund/return, proses pengembalian dana terotorisasi, penanganan stok, histori refund dan laporan rekonsiliasi. Transisi status pesanan dan status pembayaran tersedia. |
 | 14 | CMS konten website | 21 | Sebagian | Konten hero bilingual, label CTA dinamis, footer, profil editorial, Instagram, bahasa konten, draft/publikasi yang terhubung penuh ke storefront. Banner aktif dan flag produk unggulan sudah terintegrasi. |
 | 15 | Pengaturan toko | 23 | Sebagian | Penyimpanan identitas toko global, preferensi bahasa, zona waktu, opsi checkout dan pengaturan storefront/admin yang dapat diubah melalui panel. Data cabang memiliki CRUD. |
@@ -34,9 +34,9 @@ Catatan ini dibuat berdasarkan migration, model, service, route, dan controller 
 
 | Domain | Data yang diperlukan (usulan) | Hubungan dengan tabel yang sudah ada |
 |---|---|---|
-| Pelanggan | customers, customer_addresses | orders.customer_id nullable untuk mempertahankan pesanan guest lama |
+| Pelanggan | customer_addresses dan aturan linkage order guest lama | customers dan orders.customer_id nullable sudah tersedia |
 | Event | events, event_media, translasi | users sebagai editor/penerbit |
-| Support | support_tickets, ticket_messages, ticket_history, attachments | customers, orders, users |
+| Support (jika scope tim kembali disetujui) | support_tickets, ticket_messages, ticket_history, attachments | customers, orders, users |
 | Membership | members, member_benefits, member_benefit_usages | customers, orders, promotions atau aturan pricing yang disetujui |
 | Aksesoris | member_reward_programs, member_reward_claims | members, product_variants, inventories, inventory_movements |
 | Inventori cabang | branch inventory dan inventory reservations | branches, product_variants, inventories, inventory_movements, orders |
@@ -54,7 +54,7 @@ Catatan ini dibuat berdasarkan migration, model, service, route, dan controller 
 - Cabang: alamat, kontak, jam, koordinat dan URL Maps yang dikonfirmasi pemilik.
 - Membership: syarat pendaftaran, kelayakan benefit, kuota, aturan diskon gabungan dan klaim hadiah.
 - Akun pelanggan: hubungan pesanan guest lama, aturan akses data pribadi dan kebijakan checkout.
-- Database: konfigurasi MySQL lingkungan staging/produksi perlu diverifikasi dengan pengujian aman. QA admin terakhir menggunakan SQLite terisolasi.
+- Database: konfigurasi MySQL lingkungan staging/produksi perlu diverifikasi dengan pengujian aman. QA 19 Desember menggunakan MySQL 8.4.3 terisolasi. Database bisnis planet_shoes dan staging/produksi belum tersedia pada mesin QA.
 
 ## Referensi implementasi
 

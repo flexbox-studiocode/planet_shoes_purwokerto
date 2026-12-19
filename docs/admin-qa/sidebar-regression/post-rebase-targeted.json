@@ -1,0 +1,30 @@
+[
+  {
+    "label": "Figma login 1200×800 and 390px mobile",
+    "pass": true
+  },
+  {
+    "label": "Order status tab, search, payment filter, date filter and CSV",
+    "pass": true
+  },
+  {
+    "label": "Report date and export",
+    "pass": true
+  },
+  {
+    "label": "Variant edit price and deactivate through pointer",
+    "pass": true
+  },
+  {
+    "label": "Stock history contains scroll at all 14 widths",
+    "pass": true
+  },
+  {
+    "label": "New main: storefront login and isolated customer guard",
+    "pass": true
+  },
+  {
+    "label": "Figma access denied 1200×977 and mobile",
+    "pass": true
+  }
+]

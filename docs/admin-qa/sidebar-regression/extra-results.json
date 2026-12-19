@@ -1,0 +1,28 @@
+[
+  {
+    "label": "Manual proof download, approve and reject isolated fixture",
+    "pass": true
+  },
+  {
+    "label": "Review moderation approve and soft archive",
+    "pass": true
+  },
+  {
+    "label": "Responsive page types at twelve target widths",
+    "pass": false,
+    "error": "page.goto: Timeout 9000ms exceeded.\nCall log:\n\u001b[2m  - navigating to \"http://127.0.0.1:8764/admin/settings\", waiting until \"load\"\u001b[22m\n"
+  },
+  {
+    "label": "Order role and forbidden mutation UI",
+    "pass": true
+  },
+  {
+    "label": "Service role allowed and forbidden routes",
+    "pass": true
+  },
+  {
+    "label": "Customer guard cannot open admin",
+    "pass": false,
+    "error": "page.waitForURL: Timeout 9000ms exceeded.\n=========================== logs ===========================\nwaiting for navigation until \"load\"\n============================================================"
+  }
+]
