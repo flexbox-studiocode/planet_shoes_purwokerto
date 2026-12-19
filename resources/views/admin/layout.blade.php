@@ -10,44 +10,53 @@
 <body class="admin-page">
 @php
   $user = auth()->user();
-  $groups = config('admin_navigation');
-  $links = collect($groups)->flatMap(fn ($group) => $group['children']);
-  $activeLink = $links->first(fn ($link) => request()->routeIs($link['route']))
-    ?? $links->first(fn ($link) => Str::endsWith($link['route'], '.index') && request()->routeIs(Str::replaceLast('.index', '.*', $link['route'])));
-  $isGroupActive = fn (array $group) => collect($group['children'])->contains(fn ($link) => $link === $activeLink);
+  $membershipPage = request()->routeIs('admin.members.*');
+  $sections = collect(config('admin_navigation'))->map(function ($section) use ($user) {
+      $section['items'] = collect($section['items'])->filter(fn ($item) => !isset($item['only']) || request()->routeIs($item['only']))
+        ->map(function ($item) use ($user) {
+            if ($user?->canManage($item['ability'])) {
+                return $item;
+            }
+            if (isset($item['fallback']) && $user?->canManage($item['fallback']['ability'])) {
+                return array_replace($item, $item['fallback']);
+            }
+            return null;
+        })->filter();
+      return $section;
+  })->filter(fn ($section) => $section['items']->isNotEmpty());
 @endphp
 <a class="admin-skip" href="#main">Lewati navigasi</a>
-<aside class="admin-sidebar">
+<aside class="admin-sidebar{{ $membershipPage ? ' admin-sidebar--membership' : '' }}">
   <a class="admin-logo" href="{{ route('admin.dashboard') }}" aria-label="Dashboard Planet Shoes"><img src="{{ asset('assets/551d40425f15fd56.png') }}" alt="Planet Shoes"></a>
   <details class="admin-mobile-nav" open>
     <summary>Menu admin</summary>
     <nav aria-label="Navigasi admin">
-      @foreach($groups as $group)
-        @if(collect($group['children'])->contains(fn($link) => $user?->canManage($link['ability'])))
-          <details class="admin-parent-nav" @if($isGroupActive($group)) open @endif>
-            <summary>
-              <img src="{{ asset('assets/'.$group['icon']) }}" alt="" width="17" height="17" class="admin-parent-icon">
-              <span>{{ $group['label'] }}</span>
-              <svg class="admin-parent-chevron" viewBox="0 0 24 24" fill="currentColor" width="16" height="16" aria-hidden="true">
-                <path d="M7 10l5 5 5-5"/>
-              </svg>
-            </summary>
-            <nav aria-label="Navigasi {{ $group['label'] }}">
-              @foreach($group['children'] as $link)
-                @if($user?->canManage($link['ability']))
-                  <a class="admin-nav-link" href="{{ route($link['route']) }}" @if($link === $activeLink) aria-current="page" @endif>
-                    {{ $link['label'] }}
-                  </a>
+      @foreach($sections as $section)
+        <section class="admin-nav-section" aria-label="{{ $section['label'] }}">
+          <p class="admin-nav-label">{{ $section['label'] }}</p>
+          <div class="admin-nav-items">
+            @foreach($section['items'] as $item)
+              @php
+                $isExact = request()->routeIs($item['route']);
+                $active = $isExact || request()->routeIs(...($item['matches'] ?? []));
+              @endphp
+              <a class="admin-nav-link" href="{{ route($item['route']) }}" data-admin-nav-route="{{ $item['route'] }}" @if($active) aria-current="{{ $isExact ? 'page' : 'location' }}" @endif>
+                <img src="{{ asset('assets/'.($active ? ($item['active_icon'] ?? $item['icon']) : $item['icon'])) }}" alt="" width="17" height="17">
+                <span class="admin-nav-text">{{ $item['label'] }}</span>
+                @if(($item['badge'] ?? null) === 'orders' && $adminOrderBadgeCount !== null)
+                  <span class="admin-nav-badge" aria-label="{{ $adminOrderBadgeCount }} pesanan perlu ditangani" title="Pesanan menunggu bayar, diproses atau siap dikirim">{{ $adminOrderBadgeCount }}</span>
+                @elseif(($item['badge'] ?? null) === 'complaints')
+                  <span class="admin-nav-badge" aria-label="Jumlah pengaduan belum tersedia" title="Jumlah pengaduan belum tersedia">—</span>
                 @endif
-              @endforeach
-            </nav>
-          </details>
-        @endif
+              </a>
+            @endforeach
+          </div>
+        </section>
       @endforeach
     </nav>
   </details>
   @if($user)
-    <div class="admin-sidebar-user"><strong>{{ $user->roleLabel() }}</strong><span>{{ $user->email }}</span>
+    <div class="admin-sidebar-user"><strong>{{ $user->roleLabel() }}</strong><span title="{{ $user->email }}">{{ $user->email }}</span>
       <form method="post" action="{{ route('admin.logout') }}">@csrf<button type="submit" class="admin-link">Keluar dari admin</button></form>
     </div>
   @endif

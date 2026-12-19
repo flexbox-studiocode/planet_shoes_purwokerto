@@ -27,29 +27,25 @@ img { display: block; max-width: 100%; }
 .admin-skip:focus { top: 10px; }
 .admin-sidebar { background: #141414; color: #aaa; padding: 20px 14px 24px; min-width: 0; }
 .admin-logo { display: block; position: relative; overflow: hidden; width: 154px; height: 54px; background: #000; margin: 0 auto; }
+.admin-sidebar .admin-logo { margin: 0 0 0 9px; border-left: 1.6px solid transparent; }
 .admin-logo img { position: absolute; width: 226px; max-width: none; height: 169.438px; object-fit: cover; left: -37px; top: -61px; }
-.admin-mobile-nav { margin-top: 30px; }
+.admin-mobile-nav { margin-top: 36px; }
 .admin-mobile-nav > summary { display: none; }
-.admin-nav-label { padding: 0 13px; font-size: 10px; text-transform: uppercase; letter-spacing: 1.3px; color: #a2a2a2; margin: 26px 0 9px; }
-.admin-nav-link { display: flex; align-items: center; gap: 10px; padding: 9px 13px; min-height: 39px; margin: 0 0 5px; border-left: 2px solid transparent; text-decoration: none; font-size: 12px; }
-.admin-nav-link img { flex: 0 0 17px; }
+.admin-nav-section { min-width: 0; }
+.admin-nav-section + .admin-nav-section { margin-top: 21px; }
+.admin-nav-label { padding-left: 13px; margin: 0 0 9px; font-size: 10px; line-height: 15px; font-weight: 400; text-transform: uppercase; letter-spacing: 1.3px; color: #777; }
+.admin-nav-items { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; }
+.admin-nav-link { display: flex; align-items: center; position: relative; gap: 10px; min-width: 0; padding: 0 13px 0 14.6px; min-height: 39px; text-decoration: none; font-size: 12px; line-height: 18px; font-weight: 400; }
+.admin-nav-link img { flex: 0 0 17px; width: 17px; height: 17px; }
+.admin-nav-text { flex: 1 1 auto; min-width: 0; white-space: nowrap; }
 .admin-nav-link:hover, .admin-nav-link[aria-current] { background: #292929; color: white; }
-.admin-nav-link[aria-current] { border-left-color: var(--yellow); }
-/* Parent nav details/summary for expand/collapse */
-.admin-parent-nav { margin: 0 0 6px; }
-.admin-parent-nav summary { display: flex; align-items: center; gap: 10px; padding: 9px 13px; font-size: 12px; color: #aaa; list-style: none; border-left: 2px solid transparent; }
-.admin-parent-nav summary::-webkit-details-marker { display: none; }
-.admin-parent-nav summary:hover, .admin-parent-nav[open] > summary { color: white; background: #1f1f1f; }
-.admin-parent-nav[open] > summary { border-left-color: var(--yellow); }
-.admin-parent-nav summary .admin-parent-icon { flex: 0 0 17px; }
-.admin-parent-nav summary .admin-parent-chevron { margin-left: auto; transition: transform 0.2s ease; }
-.admin-parent-nav[open] summary .admin-parent-chevron { transform: rotate(180deg); }
-.admin-parent-nav nav { padding: 5px 0 5px 15px; }
-.admin-parent-nav .admin-nav-link { min-height: 34px; padding: 7px 13px; }
-
-.admin-sidebar-user { border-top: 1px solid #333; padding: 18px 12px 0; margin-top: 28px; display: grid; gap: 3px; overflow-wrap: anywhere; font-size: 11px; }
-.admin-sidebar-user strong { color: white; font-size: 12px; }
-.admin-sidebar-user form { margin-top: 8px; }
+.admin-nav-link[aria-current]::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 1.6px; background: var(--yellow); }
+.admin-nav-link:hover img, .admin-nav-link[aria-current] img { filter: brightness(0) invert(1); }
+.admin-nav-badge { display: inline-grid; place-items: center; min-width: 18px; height: 17px; padding: 0 3px; flex: 0 0 auto; line-height: 1; font-size: 10px; color: var(--yellow); background: #383838; }
+.admin-sidebar-user { border-top: 0.8px solid #333; padding: 16.6px 12px 0; margin-top: 30px; min-height: 102.9px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; align-content: start; overflow-wrap: anywhere; font-size: 11px; line-height: 18.7px; }
+.admin-sidebar-user strong { color: white; font-size: 11px; }
+.admin-sidebar-user > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-sidebar-user form { margin-top: 12px; }
 .admin-link, .text-button { border: none; background: transparent; padding: 0; text-decoration: underline; }
 .admin-sidebar-user .admin-link { color: #ddd; text-decoration: none; }
 .admin-workspace { min-width: 0; }
@@ -67,6 +63,7 @@ h3 { font-size: 14px; margin-bottom: 10px; }
 .admin-description { margin: 7px 0 23px; font-size: 12px; }
 .admin-title-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 22px; }
 .admin-title-row .admin-description { margin-bottom: 0; }
+.admin-title-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .button { background: #fff; border: 1px solid #d2d2d2; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 8px 16px; font-weight: 700; font-size: 12px; text-decoration: none; transition: background-color .15s ease, border-color .15s ease; }
 .button:hover { background: #eee; }
 .button.primary, .button.dark { background: var(--yellow); border-color: var(--yellow); }
@@ -169,7 +166,7 @@ input[type=checkbox] { accent-color: var(--ink); width: 15px; height: 15px; }
 .admin-login-form .button { min-height: 49px; border-radius: 10px; margin-top: 10px; font-size: 14px; }
 @media (max-width: 1100px) {
   .admin-page { grid-template-columns: 170px minmax(0, 1fr); }
-  .admin-sidebar { padding: 18px 8px; }
+  .admin-sidebar { padding: 18px 8px 17px; }
   .admin-main { padding: 24px 20px 36px; }
   .admin-table td, .admin-table th { padding-left: 9px; padding-right: 9px; }
   .admin-table td:first-child, .admin-table th:first-child { padding-left: 14px; }
@@ -180,10 +177,10 @@ input[type=checkbox] { accent-color: var(--ink); width: 15px; height: 15px; }
 @media (max-width: 760px) {
   .admin-page { display: block; }
   .admin-sidebar { padding: 12px 16px; }
-  .admin-logo { margin: 0; }
+  .admin-sidebar .admin-logo { margin: 0; }
   .admin-mobile-nav { margin-top: 10px; }
   .admin-mobile-nav > summary { display: block; color: white; padding: 8px 0; }
-  .admin-sidebar-user { margin-top: 8px; padding-top: 8px; }
+  .admin-sidebar-user { margin-top: 8px; padding-top: 8px; min-height: 0; }
   .admin-sidebar-user > span { display: none; }
   .admin-topbar { height: auto; min-height: 60px; padding: 10px 16px; }
   .admin-topbar > div { gap: 7px; flex-wrap: wrap; }
@@ -198,7 +195,7 @@ input[type=checkbox] { accent-color: var(--ink); width: 15px; height: 15px; }
   .admin-login-main { padding: 36px 24px 48px; }
 }
 @media (max-width: 360px) { .admin-cards { grid-template-columns: 1fr; } }
-@media (prefers-reduced-motion: reduce) { .button, .admin-parent-chevron { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .button { transition: none; } }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .admin-list-heading { padding: 20px; margin: 0; }
 .admin-list-heading h2 { margin: 0; }
@@ -215,8 +212,6 @@ input[type=checkbox] { accent-color: var(--ink); width: 15px; height: 15px; }
 .admin-add-variant form { margin: 12px 0 0; }
 .admin-columns > div { min-width: 0; }
 .admin-panel .admin-form { border: 0; padding: 0; margin: 10px 0; }
-.admin-nav-link { gap: 9px; }
-@media (max-width: 1100px) { .admin-nav-link { font-size: 11.5px; padding-inline: 10px; gap: 8px; } }
 .admin-table-scroll { position: relative; }
 .admin-list, .admin-panel, .admin-form { overflow-wrap: anywhere; }
 @media (max-width: 760px) {
@@ -226,7 +221,11 @@ input[type=checkbox] { accent-color: var(--ink); width: 15px; height: 15px; }
 /* Independent sidebar scroll on desktop; mobile menu stays normal. */
 @media (min-width: 761px) {
   .admin-page { min-height: 100vh; }
-  .admin-sidebar { position: sticky; top: 0; align-self: start; height: 100vh; height: 100dvh; overflow-y: auto; }
+  .admin-sidebar { position: sticky; top: 0; align-self: start; height: 100vh; height: 100dvh; overflow-y: auto; overflow-x: hidden; }
+  .admin-sidebar--membership { display: flex; flex-direction: column; padding-bottom: 19.4px; }
+  .admin-sidebar--membership .admin-logo, .admin-sidebar--membership .admin-mobile-nav, .admin-sidebar--membership .admin-sidebar-user { flex-shrink: 0; }
+  .admin-sidebar--membership .admin-mobile-nav { margin-bottom: 30px; }
+  .admin-sidebar--membership .admin-sidebar-user { margin-top: auto; }
   .admin-main { min-width: 0; }
 }
 .admin-sidebar::-webkit-scrollbar { width: 6px; }
