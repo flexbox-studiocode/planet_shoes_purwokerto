@@ -53,6 +53,8 @@ UI = hasil referensi desain (penuh/dekat/sebagian). BE = backend. DB = tabel yan
 
 ## Batasan dan kontrak data yang dibutuhkan
 
+Daftar backlog backend secara terperinci tersedia di [Backend yang belum tersedia](../backend/ADMIN-BACKEND-GAPS.md).
+
 Keputusan pengguna menjaga skema membatasi modul yang ditandai BLOCKED. Untuk menyelesaikan drift Figma, pemilik produk/database perlu mendefinisikan secara terpisah akun pelanggan (identitas dan order linkage), event (periode, publikasi, media), ticket/message (assignment/status/izin), member (eligibility, discount, quota, claim ledger), global-to-branch inventory (reservation dan minimum), translation fields, serta audit log append-only. Penyedia pembayaran dan kurir membutuhkan kontrak merchant, webhook signing, credentials, dan mode pengujian yang sah. Tidak ada perubahan skema pada branch ini.
 
 ## QA setelah implementasi
