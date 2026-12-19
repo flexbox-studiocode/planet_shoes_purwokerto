@@ -111,6 +111,7 @@ async function runEngine(name, engine) {
       await page.locator('[role=alert]').first().waitFor();
       await login(page);
     });
+    await page.setViewportSize({ width: 1200, height: 650 });
     await go(page, '/admin');
     if (name === 'chromium') await page.screenshot({ path: path.join(output, 'after-dashboard.png') });
     await check('Every parent trigger, pointer and keyboard, rapid toggle', async () => {
@@ -247,6 +248,7 @@ async function runEngine(name, engine) {
       await go(page, '/admin');
       assert.equal(await page.locator('.admin-parent-nav').count(), 3);
       assert.equal(await page.locator('.admin-parent-nav').filter({ hasText: 'Pengaturan' }).count(), 0);
+      await page.setViewportSize({ width: 1200, height: 977 });
       await go(page, '/admin/settings/roles', 403);
       results.frames.push({ id: '27', status: 403 });
       if (name === 'chromium') await page.screenshot({ path: path.join(output, '27.png') });
