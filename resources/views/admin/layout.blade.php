@@ -11,7 +11,10 @@
 @php
   $user = auth()->user();
   $groups = config('admin_navigation');
-  $isGroupActive = fn (array $group) => collect($group['children'])->contains(fn ($link) => request()->routeIs($link['route']) || request()->routeIs(Str::replaceLast('.index', '.*', $link['route'])));
+  $links = collect($groups)->flatMap(fn ($group) => $group['children']);
+  $activeLink = $links->first(fn ($link) => request()->routeIs($link['route']))
+    ?? $links->first(fn ($link) => Str::endsWith($link['route'], '.index') && request()->routeIs(Str::replaceLast('.index', '.*', $link['route'])));
+  $isGroupActive = fn (array $group) => collect($group['children'])->contains(fn ($link) => $link === $activeLink);
 @endphp
 <a class="admin-skip" href="#main">Lewati navigasi</a>
 <aside class="admin-sidebar">
@@ -32,7 +35,7 @@
             <nav aria-label="Navigasi {{ $group['label'] }}">
               @foreach($group['children'] as $link)
                 @if($user?->canManage($link['ability']))
-                  <a class="admin-nav-link" href="{{ route($link['route']) }}" @if(request()->routeIs($link['route']) || request()->routeIs(Str::replaceLast('.index', '.*', $link['route']))) aria-current="page" @endif>
+                  <a class="admin-nav-link" href="{{ route($link['route']) }}" @if($link === $activeLink) aria-current="page" @endif>
                     {{ $link['label'] }}
                   </a>
                 @endif
@@ -68,6 +71,7 @@
   function syncMenu() { menu.open = desktop.matches; }
   syncMenu();
   desktop.addEventListener('change', syncMenu);
+  window.addEventListener('pageshow', () => { if (desktop.matches) menu.open = true; });
 </script>
 </body>
 </html>
