@@ -230,3 +230,136 @@ input[type=checkbox] { accent-color: var(--ink); width: 15px; height: 15px; }
 }
 .admin-sidebar::-webkit-scrollbar { width: 6px; }
 .admin-sidebar::-webkit-scrollbar-thumb { background: #444; border-radius: 3px; }
+
+
+/* -------------------------------------------------
+   Admin bulk actions & confirm modal
+   ------------------------------------------------- */
+.admin-bulk-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+  min-height: 44px;
+}
+.admin-bulk-bar .admin-flash {
+  margin: 0;
+  min-width: 0;
+}
+.admin-bulk-bar .admin-flash .sr-only {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip: auto;
+}
+.admin-bulk-bar [data-bulk-count] {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.admin-bulk-bar .admin-bulk-action {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.admin-bulk-bar .admin-bulk-action .button {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 11px;
+}
+
+/* Confirm modal */
+.admin-modal {
+  --dialog-width: 420px;
+  --dialog-max-width: 90vw;
+  border: none;
+  border-radius: 8px;
+  padding: 0;
+  background: #fff;
+  box-shadow: 0 4px 24px rgba(0,0,0,.15);
+  color: var(--ink);
+  outline: none;
+}
+.admin-modal[open] {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  height: fit-content;
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+  z-index: 1000;
+}
+.admin-modal::backdrop {
+  background: rgba(0,0,0,.45);
+  backdrop-filter: blur(4px);
+}
+.admin-modal-content {
+  max-width: var(--dialog-max-width);
+  width: var(--dialog-width);
+  margin: auto;
+  padding: 24px;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 16px;
+  animation: modalIn 180ms cubic-bezier(0,0,0.2,1);
+}
+@keyframes modalIn { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+.admin-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.admin-modal-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0;
+}
+.admin-modal-body {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.admin-modal-footer {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.admin-modal-cancel,
+.admin-modal-confirm {
+  flex: 0 0 auto;
+  min-width: 80px;
+  padding: 8px 16px;
+  font-size: 12px;
+}
+.admin-modal-confirm {
+  background: var(--yellow);
+  border-color: var(--yellow);
+  color: #111;
+}
+.admin-modal-confirm:hover,
+.admin-modal-confirm:focus-visible {
+  background: #e9d500;
+  border-color: #e9d500;
+}
+.admin-modal-cancel {
+  background: #f6f6f4;
+  border-color: #d2d2d2;
+  color: var(--ink);
+}
+.admin-modal-cancel:hover,
+.admin-modal-cancel:focus-visible {
+  background: #e0e0e0;
+}
+
+/* Bulk action bar responsiveness */
+@media (max-width: 760px) {
+  .admin-bulk-bar { padding: 8px 12px; min-height: auto; }
+  .admin-bulk-bar .admin-bulk-action { margin-left: 8px; }
+  .admin-modal-content { padding: 16px; }
+}
+
+.admin-table .admin-check { width: 34px; padding-right: 0; }
+.admin-table .admin-check input { width: 15px; height: 15px; }

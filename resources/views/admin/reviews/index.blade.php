@@ -10,7 +10,7 @@
   <td>{{ $review->comment }}</td><td>{{ $review->is_approved ? 'Disetujui' : 'Menunggu' }}</td>
   <td class="admin-actions">
     @unless($review->is_approved)<form method="post" action="{{ route('admin.reviews.approve', $review) }}">@csrf<button class="text-button" type="submit">Setujui</button></form>@endunless
-    <form method="post" action="{{ route('admin.reviews.destroy', $review) }}" onsubmit="return confirm('Hapus ulasan ini?')">@csrf @method('delete')<button class="text-button" type="submit">Hapus</button></form>
+    <form method="post" action="{{ route('admin.reviews.destroy', $review) }}" data-confirm="Hapus ulasan ini?" data-confirm-message="Ulasan tidak akan tampil lagi, tetapi histori tetap disimpan." data-confirm-label="Ya, Hapus">@csrf @method('delete')<button class="text-button" type="submit">Hapus</button></form>
   </td>
 </tr>@endforeach
 </tbody></table></div>

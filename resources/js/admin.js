@@ -1,0 +1,248 @@
+// Admin bulk-selection + reusable confirm modal.
+// Replaces native window.confirm() with one accessible <dialog> based modal.
+
+let activeModal = null;
+let activeResolve = null;
+let activeReject = null;
+let activeOnConfirm = null;
+
+function buildModal() {
+  const modal = document.createElement('dialog');
+  modal.id = 'admin-confirm-modal';
+  modal.className = 'admin-modal';
+  modal.setAttribute('aria-modal', 'true');
+  modal.setAttribute('role', 'dialog');
+  modal.setAttribute('aria-labelledby', 'admin-confirm-title');
+  modal.setAttribute('aria-describedby', 'admin-confirm-message');
+
+  modal.innerHTML = `
+    <div class="admin-modal-content">
+      <div class="admin-modal-header">
+        <h3 class="admin-modal-title" id="admin-confirm-title"></h3>
+      </div>
+      <div class="admin-modal-body">
+        <p class="admin-modal-message" id="admin-confirm-message"></p>
+      </div>
+      <div class="admin-modal-footer">
+        <button type="button" class="admin-modal-cancel button" data-action="cancel">Batal</button>
+        <button type="button" class="admin-modal-confirm button" data-action="confirm">Ya, Arsipkan</button>
+      </div>
+    </div>`;
+
+  const cancelBtn = modal.querySelector('[data-action="cancel"]');
+  const confirmBtn = modal.querySelector('[data-action="confirm"]');
+
+  cancelBtn.addEventListener('click', () => closeModal(false));
+  confirmBtn.addEventListener('click', () => closeModal(true));
+
+  // Close when clicking the backdrop area (outside the content card).
+  modal.addEventListener('click', (event) => {
+    if (event.target === modal) closeModal(false);
+  });
+
+  // Native Escape triggers cancel event on the dialog.
+  modal.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    closeModal(false);
+  });
+
+  modal.addEventListener('close', () => {
+    const confirmed = Boolean(modal._confirmed);
+    const resolve = activeResolve;
+    const reject = activeReject;
+    activeResolve = null;
+    activeReject = null;
+    activeModal = null;
+    if (confirmed) resolve?.();
+    else reject?.(new Error('cancelled'));
+  });
+
+  document.body.append(modal);
+  return modal;
+}
+
+function closeModal(confirmed) {
+  if (!activeModal) return;
+  activeModal._confirmed = confirmed;
+  activeModal.close();
+}
+
+/**
+ * Open the reusable confirmation modal.
+ * @param {{title?: string, message?: string, confirmLabel?: string, cancelLabel?: string, tone?: string}} options
+ * @returns {Promise<void>} resolves when confirmed, rejects when cancelled/dismissed
+ */
+export function openAdminConfirm({
+  title = 'Konfirmasi',
+  message = '',
+  confirmLabel = 'Ya, Arsipkan',
+  cancelLabel = 'Batal',
+} = {}) {
+  if (activeModal) return Promise.reject(new Error('modal already open'));
+
+  const modal = document.getElementById('admin-confirm-modal') || buildModal();
+  modal.querySelector('#admin-confirm-title').textContent = title;
+  modal.querySelector('#admin-confirm-message').textContent = message;
+  const confirmBtn = modal.querySelector('[data-action="confirm"]');
+  const cancelBtn = modal.querySelector('[data-action="cancel"]');
+  confirmBtn.textContent = confirmLabel;
+  cancelBtn.textContent = cancelLabel;
+  modal._confirmed = false;
+
+  activeModal = modal;
+  return new Promise((resolve, reject) => {
+    activeResolve = resolve;
+    activeReject = reject;
+
+    const previousFocus = document.activeElement;
+    modal.showModal();
+    // Focus the safe (cancel) action first so Enter doesn't confirm by accident.
+    cancelBtn.focus();
+
+    modal.addEventListener('close', () => {
+      if (previousFocus && previousFocus.isConnected && typeof previousFocus.focus === 'function') {
+        previousFocus.focus({ preventScroll: true });
+      }
+    }, { once: true });
+  });
+}
+
+/**
+ * Initialise bulk selection for one or more scopes.
+ * Each scope needs:
+ *   data-bulk-scope, data-bulk-endpoint, data-bulk-resource,
+ *   checkboxes [data-bulk-item], optional [data-bulk-all],
+ *   [data-bulk-count] text, [data-bulk-action] button, form.bulk-form
+ */
+export function initAdminBulk(root) {
+  if (!root || root.dataset.bulkReady === '1') return null;
+  root.dataset.bulkReady = '1';
+
+  const container = root;
+  const form = container.querySelector('form.bulk-form');
+  const allCheckbox = container.querySelector('[data-bulk-all]');
+  const countEl = container.querySelector('[data-bulk-count]');
+  const actionBtn = container.querySelector('[data-bulk-action]');
+  const rowCheckboxes = () => Array.from(container.querySelectorAll('[data-bulk-item]'));
+  const resource = container.dataset.bulkResource || 'item';
+  const endpoint = container.dataset.bulkEndpoint || form?.action || '';
+
+  function syncUI() {
+    const boxes = rowCheckboxes();
+    const checked = boxes.filter(cb => cb.checked).length;
+    if (countEl) {
+      countEl.textContent = `${checked} ${resource} dipilih`;
+      countEl.hidden = checked === 0;
+    }
+    if (allCheckbox) {
+      allCheckbox.checked = boxes.length > 0 && checked === boxes.length;
+      allCheckbox.indeterminate = checked > 0 && checked < boxes.length;
+    }
+    if (actionBtn) {
+      const active = checked > 0;
+      actionBtn.disabled = !active;
+      actionBtn.hidden = !active;
+    }
+  }
+
+  function reset() {
+    rowCheckboxes().forEach(cb => { cb.checked = false; });
+    if (allCheckbox) { allCheckbox.checked = false; allCheckbox.indeterminate = false; }
+    syncUI();
+  }
+
+  if (allCheckbox) {
+    allCheckbox.addEventListener('change', () => {
+      const state = allCheckbox.checked;
+      rowCheckboxes().forEach(cb => { cb.checked = state; });
+      syncUI();
+    });
+  }
+  container.addEventListener('change', (event) => {
+    if (event.target.matches('[data-bulk-item]')) syncUI();
+  });
+
+  if (actionBtn) {
+    actionBtn.addEventListener('click', async () => {
+      const ids = rowCheckboxes().filter(cb => cb.checked).map(cb => cb.value);
+      if (ids.length === 0 || actionBtn.disabled) return;
+
+      const title = ids.length === 1
+        ? `Arsipkan ${resource} ini?`
+        : `Arsipkan ${ids.length} ${resource} terpilih?`;
+      const message = ids.length === 1
+        ? `${resource} tidak akan tampil lagi di katalog, tetapi histori transaksi tetap disimpan.`
+        : `${resource} akan dinonaktifkan dan tidak lagi ditampilkan kepada pelanggan.`;
+
+      const confirmLabel = actionBtn.dataset.bulkLabel || 'Ya, Arsipkan';
+
+      try {
+        await openAdminConfirm({ title, message, confirmLabel, cancelLabel: 'Batal' });
+      } catch {
+        return; // cancelled
+      }
+
+      if (actionBtn.disabled) return;
+      actionBtn.disabled = true; // prevent double submit
+
+      if (form) {
+        form.action = form.action || endpoint;
+        form.querySelectorAll('input[name="ids[]"]').forEach(inp => inp.remove());
+        ids.forEach(id => {
+          const input = document.createElement('input');
+          input.type = 'hidden';
+          input.name = 'ids[]';
+          input.value = id;
+          form.append(input);
+        });
+        form.requestSubmit ? form.requestSubmit() : form.submit();
+      }
+    });
+  }
+
+  syncUI();
+  return { reset, syncUI };
+}
+
+function bindInlineDeleteForms(root) {
+  root.querySelectorAll('form[data-confirm]').forEach(form => {
+    if (form.dataset.confirmBound) return;
+    form.dataset.confirmBound = '1';
+    form.addEventListener('submit', async (event) => {
+      if (form.dataset.confirmed === '1') return;
+      event.preventDefault();
+      const title = form.dataset.confirm || 'Konfirmasi';
+      const message = form.dataset.confirmMessage || '';
+      const confirmLabel = form.dataset.confirmLabel || 'Ya, Arsipkan';
+      try {
+        await openAdminConfirm({ title, message, confirmLabel });
+      } catch {
+        return;
+      }
+      form.dataset.confirmed = '1';
+      form.querySelectorAll('button[type="submit"]').forEach(btn => { btn.disabled = true; });
+      form.submit();
+    });
+  });
+}
+
+function initAll() {
+  document.querySelectorAll('[data-bulk-scope]').forEach(initAdminBulk);
+  bindInlineDeleteForms(document);
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initAll);
+} else {
+  initAll();
+}
+
+window.openAdminConfirm = openAdminConfirm;
+export function adminToast(message) {
+  const el = document.getElementById('toast');
+  if (!el) return;
+  el.textContent = message;
+  el.hidden = false;
+  clearTimeout(el.timer);
+  el.timer = setTimeout(() => { el.hidden = true; }, 3000);
+}

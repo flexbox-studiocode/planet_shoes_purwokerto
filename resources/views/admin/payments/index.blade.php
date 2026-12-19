@@ -19,7 +19,7 @@
 <td>
 @if($payment->proof_path)<a href="{{ route('admin.payments.proof',$payment) }}">Unduh bukti</a>@endif
 @if(auth()->user()->canManage('manage-payments') && $payment->provider === 'manual' && $payment->status->value==='pending' && $payment->proof_path)
-<details><summary>Periksa bukti</summary><form method="post" action="{{ route('admin.payments.approve',$payment) }}" onsubmit="return confirm('Setujui bukti transfer yang telah diperiksa?')">@csrf<button class="button primary">Setujui</button></form>
+<details><summary>Periksa bukti</summary><form method="post" action="{{ route('admin.payments.approve',$payment) }}" data-confirm="Setujui bukti transfer yang telah diperiksa?" data-confirm-message="Pembayaran akan ditandai terverifikasi setelah disetujui." data-confirm-label="Ya, Setujui">@csrf<button class="button primary">Setujui</button></form>
 <form method="post" action="{{ route('admin.payments.reject',$payment) }}">@csrf<label>Alasan tolak<input name="reason" required></label><button class="button">Tolak</button></form></details>
 @endif</td></tr>
 @empty<tr><td colspan="7" class="empty">Belum ada pembayaran.</td></tr>@endforelse

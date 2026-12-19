@@ -35,7 +35,7 @@
       <label>Harga jual<input name="price" type="number" step="0.01" min="0" value="{{ $variant->price }}" required></label><label>Harga retail<input name="compare_at_price" type="number" step="0.01" min="0" value="{{ $variant->compare_at_price }}"></label>
       <input type="hidden" name="is_active" value="0"><label class="check"><input type="checkbox" name="is_active" value="1" @checked($variant->is_active)> Aktif</label><button class="button primary">Simpan varian</button>
   </form></details>
-  @if($variant->is_active)<form method="post" action="{{ route('admin.products.variants.destroy',[$record,$variant]) }}" onsubmit="return confirm('Nonaktifkan varian ini?')">@csrf @method('delete')<button class="text-button">Nonaktifkan</button></form>@endif
+  @if($variant->is_active)<form method="post" action="{{ route('admin.products.variants.destroy',[$record,$variant]) }}" data-confirm="Nonaktifkan varian ini?" data-confirm-message="Varian tidak bisa dibeli pelanggan, tetapi histori stok tetap disimpan." data-confirm-label="Ya, Nonaktifkan">@csrf @method('delete')<button class="text-button">Nonaktifkan</button></form>@endif
   </td></tr>
   @empty<tr><td colspan="4" class="empty">Belum ada varian.</td></tr>@endforelse
   </tbody></table></div>
@@ -51,11 +51,11 @@
 <section class="admin-form"><h2>Publikasi</h2>
   <label>Status<select form="product-form" name="status">@foreach(['draft'=>'Draft','active'=>'Aktif','inactive'=>'Nonaktif'] as $value=>$label)<option value="{{ $value }}" @selected(old('status',$record->status?->value)===$value)>{{ $label }}</option>@endforeach</select></label>
   <input form="product-form" type="hidden" name="is_featured" value="0"><label class="check"><input form="product-form" type="checkbox" name="is_featured" value="1" @checked(old('is_featured',$record->is_featured))> Tampilkan di produk unggulan</label>
-  @if($record->exists && $record->status?->value !== 'inactive')<form method="post" action="{{ route('admin.products.destroy',$record) }}" onsubmit="return confirm('Arsipkan produk ini?')">@csrf @method('delete')<button class="text-button" type="submit">Arsipkan produk</button></form>@endif
+  @if($record->exists && $record->status?->value !== 'inactive')<form method="post" action="{{ route('admin.products.destroy',$record) }}" data-confirm="Arsipkan produk ini?" data-confirm-message="Produk tidak akan tampil lagi di katalog, tetapi histori transaksi tetap disimpan." data-confirm-label="Ya, Arsipkan">@csrf @method('delete')<button class="text-button" type="submit">Arsipkan produk</button></form>@endif
 </section>
 @if($record->exists)
 <section class="admin-panel"><h2>Foto produk</h2>
-<div class="admin-images">@forelse($record->images->where('is_active', true) as $image)<figure><img src="{{ asset('storage/'.$image->path) }}" alt="{{ $image->alt }}"><figcaption><form method="post" action="{{ route('admin.products.images.destroy',[$record,$image]) }}" onsubmit="return confirm('Arsipkan gambar ini?')">@csrf @method('delete')<button class="text-button">Arsipkan foto</button></form></figcaption></figure>@empty<p class="muted">Belum ada foto produk.</p>@endforelse</div>
+<div class="admin-images">@forelse($record->images->where('is_active', true) as $image)<figure><img src="{{ asset('storage/'.$image->path) }}" alt="{{ $image->alt }}"><figcaption><form method="post" action="{{ route('admin.products.images.destroy',[$record,$image]) }}" data-confirm="Arsipkan gambar ini?" data-confirm-message="File gambar tetap tersimpan untuk audit." data-confirm-label="Ya, Arsipkan">@csrf @method('delete')<button class="text-button">Arsipkan foto</button></form></figcaption></figure>@empty<p class="muted">Belum ada foto produk.</p>@endforelse</div>
 <form method="post" action="{{ route('admin.products.images.store',$record) }}" enctype="multipart/form-data" class="admin-form">@csrf
   <label>Tambah foto JPG / PNG / WebP<input name="image" type="file" accept="image/jpeg,image/png,image/webp" required></label>
   <label>Alt foto<input name="alt" maxlength="255"></label><label class="check"><input type="checkbox" name="is_primary" value="1"> Foto utama</label><button class="button">Unggah</button>
