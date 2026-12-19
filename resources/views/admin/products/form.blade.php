@@ -55,7 +55,7 @@
 </section>
 @if($record->exists)
 <section class="admin-panel"><h2>Foto produk</h2>
-<div class="admin-images">@forelse($record->images as $image)<figure><img src="{{ asset('storage/'.$image->path) }}" alt="{{ $image->alt }}"><figcaption><form method="post" action="{{ route('admin.products.images.destroy',[$record,$image]) }}" onsubmit="return confirm('Hapus gambar ini?')">@csrf @method('delete')<button class="text-button">Hapus</button></form></figcaption></figure>@empty<p class="muted">Belum ada foto produk.</p>@endforelse</div>
+<div class="admin-images">@forelse($record->images->where('is_active', true) as $image)<figure><img src="{{ asset('storage/'.$image->path) }}" alt="{{ $image->alt }}"><figcaption><form method="post" action="{{ route('admin.products.images.destroy',[$record,$image]) }}" onsubmit="return confirm('Arsipkan gambar ini?')">@csrf @method('delete')<button class="text-button">Arsipkan foto</button></form></figcaption></figure>@empty<p class="muted">Belum ada foto produk.</p>@endforelse</div>
 <form method="post" action="{{ route('admin.products.images.store',$record) }}" enctype="multipart/form-data" class="admin-form">@csrf
   <label>Tambah foto JPG / PNG / WebP<input name="image" type="file" accept="image/jpeg,image/png,image/webp" required></label>
   <label>Alt foto<input name="alt" maxlength="255"></label><label class="check"><input type="checkbox" name="is_primary" value="1"> Foto utama</label><button class="button">Unggah</button>

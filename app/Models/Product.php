@@ -23,6 +23,8 @@ class Product extends Model
         'meta_description',
     ];
 
+    protected $appends = ['primary_image'];
+
     protected function casts(): array
     {
         return ['status' => ProductStatus::class, 'is_featured' => 'boolean'];
