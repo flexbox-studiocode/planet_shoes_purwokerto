@@ -2,12 +2,17 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Concerns\HandlesBulkArchive;
 use App\Models\Promotion;
+use App\Services\Admin\BulkArchiveService;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class PromotionController extends ResourceController
 {
+    use HandlesBulkArchive;
     protected function model(): string
     {
         return Promotion::class;
@@ -60,5 +65,28 @@ class PromotionController extends ResourceController
             'usage_limit' => ['nullable', 'integer', 'min:1'],
             'is_active' => ['nullable', 'boolean'],
         ];
+    }
+
+    public function bulkArchive(Request $request, BulkArchiveService $archiver): RedirectResponse|JsonResponse
+    {
+        $parsed = $archiver->parseIds($request);
+        if ($parsed['ids'] === []) {
+            return $this->bulkError($request, 'Pilih minimal satu voucher untuk diarsipkan.');
+        }
+        if (count($parsed['ids']) > BulkArchiveService::MAX_IDS) {
+            return $this->bulkError($request, 'Maksimal '.BulkArchiveService::MAX_IDS.' voucher per permintaan.');
+        }
+
+        $result = $archiver->archive(Promotion::class, $parsed['ids'], function (Promotion $promotion) {
+            if (! $promotion->is_active) {
+                return $promotion->code.' sudah nonaktif.';
+            }
+            // Archive only: promotion_usages and existing orders stay intact.
+            $promotion->update(['is_active' => false]);
+
+            return null;
+        });
+
+        return $this->bulkSuccess($request, $archiver, $result, 'voucher', 'voucher');
     }
 }

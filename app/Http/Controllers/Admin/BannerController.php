@@ -3,7 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Admin\Concerns\HandlesBulkArchive;
 use App\Models\Banner;
+use App\Services\Admin\BulkArchiveService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -11,6 +14,8 @@ use Illuminate\View\View;
 
 class BannerController extends Controller
 {
+    use HandlesBulkArchive;
+
     public function index(): View
     {
         return view('admin.banners.index', ['banners' => Banner::orderBy('sort_order')->latest()->paginate(20)]);
@@ -57,6 +62,28 @@ class BannerController extends Controller
         $banner->update(['is_active' => false]);
 
         return redirect()->route('admin.banners.index')->with('success', 'Banner dinonaktifkan (arsip).');
+    }
+
+    public function bulkArchive(Request $request, BulkArchiveService $archiver): RedirectResponse|JsonResponse
+    {
+        $parsed = $archiver->parseIds($request);
+        if ($parsed['ids'] === []) {
+            return $this->bulkError($request, 'Pilih minimal satu banner untuk diarsipkan.');
+        }
+        if (count($parsed['ids']) > BulkArchiveService::MAX_IDS) {
+            return $this->bulkError($request, 'Maksimal '.BulkArchiveService::MAX_IDS.' banner per permintaan.');
+        }
+
+        $result = $archiver->archive(Banner::class, $parsed['ids'], function (Banner $banner) {
+            if (! $banner->is_active) {
+                return $banner->title.' sudah nonaktif.';
+            }
+            $banner->update(['is_active' => false]);
+
+            return null;
+        });
+
+        return $this->bulkSuccess($request, $archiver, $result, 'banner', 'banner');
     }
 
     private function validated(Request $request, bool $imageRequired = true): array

@@ -2,14 +2,19 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Concerns\HandlesBulkArchive;
 use App\Models\Brand;
+use App\Services\Admin\BulkArchiveService;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 
 class BrandController extends ResourceController
 {
+    use HandlesBulkArchive;
+
     protected function model(): string
     {
         return Brand::class;
@@ -66,5 +71,33 @@ class BrandController extends ResourceController
         $brand->update(['is_active' => false]);
 
         return redirect()->route('admin.brands.index')->with('success', 'Brand berhasil dinonaktifkan (arsip).');
+    }
+
+    /**
+     * Bulk archive brands. Brands that still own active products are skipped.
+     */
+    public function bulkArchive(Request $request, BulkArchiveService $archiver): RedirectResponse|JsonResponse
+    {
+        $parsed = $archiver->parseIds($request);
+        if ($parsed['ids'] === []) {
+            return $this->bulkError($request, 'Pilih minimal satu brand untuk diarsipkan.');
+        }
+        if (count($parsed['ids']) > BulkArchiveService::MAX_IDS) {
+            return $this->bulkError($request, 'Maksimal '.BulkArchiveService::MAX_IDS.' brand per permintaan.');
+        }
+
+        $result = $archiver->archive(Brand::class, $parsed['ids'], function (Brand $brand) {
+            if (! $brand->is_active) {
+                return $brand->name.' sudah nonaktif.';
+            }
+            if ($brand->products()->where('status', 'active')->exists()) {
+                return $brand->name.' masih memiliki produk aktif sehingga tidak dapat diarsipkan.';
+            }
+            $brand->update(['is_active' => false]);
+
+            return null;
+        });
+
+        return $this->bulkSuccess($request, $archiver, $result, 'brand', 'brand');
     }
 }

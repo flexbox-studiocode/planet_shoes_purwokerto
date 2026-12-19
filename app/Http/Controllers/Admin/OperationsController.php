@@ -3,21 +3,26 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Admin\Concerns\HandlesBulkArchive;
 use App\Models\Banner;
 use App\Models\Branch;
 use App\Models\Customer;
+use App\Models\Event;
 use App\Models\InventoryMovement;
 use App\Models\OrderStatusHistory;
 use App\Models\PaymentNotification;
 use App\Models\Product;
 use App\Models\User;
+use App\Services\Admin\BulkArchiveService;
 use App\Services\Payment\PaymentService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class OperationsController extends Controller
 {
+    use HandlesBulkArchive;
     public function customers(Request $request): View
     {
         $customers = Customer::query()
@@ -37,14 +42,11 @@ class OperationsController extends Controller
         return view('admin.operations.customer', ['customer' => $customer->load('orders')]);
     }
 
-    public function events(): View
-    {
-        return view('admin.operations.events');
-    }
-
     public function eventEditor(): View
     {
-        return view('admin.operations.event-editor');
+        return view('admin.operations.event-editor', [
+            'event' => new Event(['status' => Event::STATUS_DRAFT, 'is_active' => true]),
+        ]);
     }
 
     public function complaints(): View
@@ -86,6 +88,31 @@ class OperationsController extends Controller
         $product->update(['is_featured' => false]);
 
         return redirect()->route('admin.content.index')->with('success', 'Produk dikeluarkan dari unggulan.');
+    }
+
+    /**
+     * Remove several products from the featured list at once.
+     */
+    public function bulkDestroyFeatured(Request $request, BulkArchiveService $archiver): RedirectResponse|JsonResponse
+    {
+        $parsed = $archiver->parseIds($request);
+        if ($parsed['ids'] === []) {
+            return $this->bulkError($request, 'Pilih minimal satu produk unggulan untuk dikeluarkan.');
+        }
+        if (count($parsed['ids']) > BulkArchiveService::MAX_IDS) {
+            return $this->bulkError($request, 'Maksimal '.BulkArchiveService::MAX_IDS.' produk per permintaan.');
+        }
+
+        $result = $archiver->archive(Product::class, $parsed['ids'], function (Product $product) {
+            if (! $product->is_featured) {
+                return $product->name.' tidak ada di daftar unggulan.';
+            }
+            $product->update(['is_featured' => false]);
+
+            return null;
+        });
+
+        return $this->bulkSuccess($request, $archiver, $result, 'produk', 'produk');
     }
 
     public function settings(): View

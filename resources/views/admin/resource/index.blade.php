@@ -4,6 +4,20 @@
 @php
   $canEdit = str_contains($routeName,'categories') || str_contains($routeName,'brands') ? auth()->user()->canManage('manage-catalog') : true;
   $isCategory = $routeName === 'admin.categories';
+  $isPromotion = $routeName === 'admin.promotions';
+  $isBranch = str_contains($routeName, 'branches');
+  $bulkEndpoint = match(true) {
+    $isCategory => route('admin.categories.bulk-archive'),
+    str_contains($routeName,'brands') => route('admin.brands.bulk-archive'),
+    $isPromotion => route('admin.promotions.bulk-archive'),
+    default => null,
+  };
+  $bulkResource = match(true) {
+    $isCategory => 'kategori',
+    str_contains($routeName,'brands') => 'brand',
+    $isPromotion => 'voucher',
+    default => 'cabang',
+  };
   $description = match($routeName) {
     'admin.categories'=>'Struktur utama untuk memudahkan pelanggan menemukan produk.',
     'admin.brands'=>'Publikasikan hanya brand yang katalog dan logonya tersedia.',
@@ -11,16 +25,20 @@
     default=>'Kelola profil cabang toko.'
   };
 @endphp
-<div class="admin-title-row"><div><h1>{{ $routeName==='admin.promotions' ? 'Promo & voucher' : $title }}</h1><p class="admin-description">{{ $description }}</p></div>@if($canEdit && !$isCategory)<a class="button primary" href="{{ route($routeName.'.create') }}">Tambah {{ strtolower($title) }}</a>@endif</div>
-<section class="admin-list">
+<div class="admin-title-row"><div><h1>{{ $isPromotion ? 'Promo & voucher' : $title }}</h1><p class="admin-description">{{ $description }}</p></div>@if($canEdit && !$isCategory)<a class="button primary" href="{{ route($routeName.'.create') }}">Tambah {{ strtolower($title) }}</a>@endif</div>
+<section class="admin-list" @if($canEdit && $bulkEndpoint) data-bulk-scope data-bulk-endpoint="{{ $bulkEndpoint }}" data-bulk-resource="{{ $bulkResource }}" @endif>
 <form method="get" class="admin-filters">
   <input aria-label="Cari {{ strtolower($title) }}" name="q" type="search" value="{{ request('q') }}" placeholder="Cari {{ strtolower($title) }}...">
   <select aria-label="Status" name="active"><option value="">Semua status</option><option value="1" @selected(request('active')==='1')>Aktif</option><option value="0" @selected(request('active')==='0')>Nonaktif</option></select>
   <button class="button">Filter</button>
 </form>
-<div class="admin-table-scroll"><table class="admin-table"><thead><tr>@foreach($columns as $label)<th>{{ $label }}</th>@endforeach @if($canEdit)<th>Aksi</th>@endif</tr></thead><tbody>
+@if($canEdit && $bulkEndpoint)@include('admin.partials.bulk-bar', ['endpoint' => $bulkEndpoint, 'resource' => $bulkResource])@endif
+<div class="admin-table-scroll"><table class="admin-table"><thead><tr>
+  @if($canEdit && $bulkEndpoint)<th class="admin-check"><input type="checkbox" data-bulk-all aria-label="Pilih semua {{ $bulkResource }} di halaman ini"></th>@endif
+  @foreach($columns as $label)<th>{{ $label }}</th>@endforeach @if($canEdit)<th>Aksi</th>@endif</tr></thead><tbody>
 @forelse($records as $record)
 <tr>
+  @if($canEdit && $bulkEndpoint)<td class="admin-check"><input type="checkbox" data-bulk-item value="{{ $record->id }}" aria-label="Pilih {{ $record->name ?? $record->code ?? $record->id }}"></td>@endif
   @foreach($columns as $key=>$label)
     <td>
     @if(is_bool($record->{$key}))<span class="admin-badge {{ $record->{$key} ? 'green' : '' }}">{{ $record->{$key} ? 'Aktif' : 'Nonaktif' }}</span>
@@ -32,18 +50,11 @@
   @endforeach
   @if($canEdit)<td class="admin-actions">
     <a href="{{ route($routeName.'.edit',$record) }}">Edit</a>
-    <form method="post" action="{{ route($routeName.'.destroy',$record) }}" class="inline-delete" onsubmit="return confirm('Arsipkan {{ strtolower($title) }} ini?')">@csrf @method('delete')<button type="submit">Arsip</button></form>
+    <form method="post" action="{{ route($routeName.'.destroy',$record) }}" class="inline-delete" data-confirm="Arsipkan {{ strtolower($title) }} ini?" data-confirm-message="{{ $isCategory ? 'Kategori tidak akan tampil lagi, tetapi produk dan histori transaksinya tetap aman.' : ($isPromotion ? 'Voucher tidak bisa dipakai saat checkout, tetapi histori pemakaian dan order lama tetap tersimpan.' : ($isBranch ? 'Cabang tidak akan tampil lagi di website.' : 'Data tidak akan tampil lagi, tetapi histori transaksi tetap disimpan.')) }}" data-confirm-label="Ya, Arsipkan">@csrf @method('delete')<button type="submit">Hapus</button></form>
   </td>@endif
 </tr>
-@empty<tr><td colspan="{{ count($columns)+1 }}" class="empty">Belum ada data {{ strtolower($title) }}.</td></tr>@endforelse
+@empty<tr><td colspan="{{ count($columns) + ($canEdit ? ($bulkEndpoint ? 2 : 1) : 0) }}" class="empty">Belum ada data {{ strtolower($title) }}.</td></tr>@endforelse
 </tbody></table></div>
 @include('admin.partials.pagination')
 </section>
-@if($isCategory && $canEdit)
-<form method="post" action="{{ route('admin.categories.store') }}" class="admin-form">@csrf
-  <h2>Tambah kategori</h2>
-  <div class="admin-grid"><label>Nama kategori<input name="name" required value="{{ old('name') }}"></label><label>Slug<input name="slug" value="{{ old('slug') }}" placeholder="nama-kategori"></label><label>Deskripsi<input name="description" value="{{ old('description') }}"></label><label>Status<select name="is_active"><option value="0">Nonaktif</option><option value="1">Aktif</option></select></label></div>
-  <div class="admin-form-actions"><button class="button primary">Simpan kategori</button></div>
-</form>
-@endif
 @endsection

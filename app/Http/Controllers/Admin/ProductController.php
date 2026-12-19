@@ -5,12 +5,15 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\InventoryMovementType;
 use App\Enums\ProductStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Admin\Concerns\HandlesBulkArchive;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductImage;
 use App\Models\ProductVariant;
+use App\Services\Admin\BulkArchiveService;
 use App\Services\Inventory\InventoryService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,6 +23,7 @@ use Illuminate\View\View;
 
 class ProductController extends Controller
 {
+    use HandlesBulkArchive;
     public function index(Request $request): View
     {
         $products = Product::query()
@@ -91,6 +95,31 @@ class ProductController extends Controller
         $product->update(['status' => ProductStatus::Inactive]);
 
         return redirect()->route('admin.products.index')->with('success', 'Produk dinonaktifkan (arsip) agar histori transaksi tetap aman.');
+    }
+
+    /**
+     * Bulk archive: set status to inactive for every selected product.
+     */
+    public function bulkArchive(Request $request, BulkArchiveService $archiver): RedirectResponse|JsonResponse
+    {
+        $parsed = $archiver->parseIds($request);
+        if ($parsed['ids'] === []) {
+            return $this->bulkError($request, 'Pilih minimal satu produk untuk diarsipkan.');
+        }
+        if (count($parsed['ids']) > BulkArchiveService::MAX_IDS) {
+            return $this->bulkError($request, 'Maksimal '.BulkArchiveService::MAX_IDS.' produk per permintaan.');
+        }
+
+        $result = $archiver->archive(Product::class, $parsed['ids'], function (Product $product) {
+            if ($product->status === ProductStatus::Inactive) {
+                return $product->name.' sudah nonaktif.';
+            }
+            $product->update(['status' => ProductStatus::Inactive]);
+
+            return null;
+        });
+
+        return $this->bulkSuccess($request, $archiver, $result, 'produk', 'produk');
     }
 
     public function storeVariant(Request $request, Product $product): RedirectResponse

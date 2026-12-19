@@ -7,6 +7,7 @@ use App\Http\Controllers\Storefront\Concerns\RendersStorefrontPage;
 use App\Models\Banner;
 use App\Models\Brand;
 use App\Models\Category;
+use App\Models\Event;
 use App\Models\Product;
 use App\Services\SeoManager;
 use Illuminate\Database\Eloquent\Builder;
@@ -93,7 +94,13 @@ class HomeController extends Controller
 
     public function events(Request $request): Response
     {
-        return $this->renderStorefront('events', 'events', $request);
+        return $this->renderStorefront('events', 'events', $request, [
+            'events' => Event::query()
+                ->public()
+                ->orderBy('sort_order')
+                ->orderBy('starts_at')
+                ->get(),
+        ]);
     }
 
     public function event(Request $request): Response

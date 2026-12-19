@@ -1,0 +1,119 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Http\Controllers\Admin\Concerns\HandlesBulkArchive;
+use App\Models\Event;
+use App\Services\Admin\BulkArchiveService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\View\View;
+
+class EventController extends Controller
+{
+    use HandlesBulkArchive;
+
+    public function index(Request $request): View
+    {
+        $events = Event::query()
+            ->when($request->filled('q'), function ($query) use ($request) {
+                $term = '%'.$request->string('q')->trim().'%';
+                $query->where(fn ($q) => $q->where('title_id', 'like', $term)->orWhere('slug', 'like', $term)->orWhere('location', 'like', $term));
+            })
+            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')))
+            ->orderBy('sort_order')
+            ->orderByDesc('starts_at')
+            ->paginate(20)
+            ->withQueryString();
+
+        return view('admin.operations.events', [
+            'events' => $events,
+            'counts' => Event::query()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status'),
+        ]);
+    }
+
+    public function create(): View
+    {
+        return view('admin.operations.event-editor', ['event' => new Event(['status' => Event::STATUS_DRAFT, 'is_active' => true])]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $this->validated($request);
+        Event::create($data);
+
+        return redirect()->route('admin.events.index')->with('success', 'Event berhasil disimpan.');
+    }
+
+    public function edit(Event $event): View
+    {
+        return view('admin.operations.event-editor', ['event' => $event]);
+    }
+
+    public function update(Request $request, Event $event): RedirectResponse
+    {
+        $event->update($this->validated($request, $event));
+
+        return redirect()->route('admin.events.index')->with('success', 'Event berhasil diperbarui.');
+    }
+
+    public function destroy(Event $event): RedirectResponse
+    {
+        $event->update(['is_active' => false, 'is_published' => false, 'status' => Event::STATUS_ARCHIVED]);
+
+        return redirect()->route('admin.events.index')->with('success', 'Event diarsipkan.');
+    }
+
+    public function bulkArchive(Request $request, BulkArchiveService $archiver): RedirectResponse|JsonResponse
+    {
+        $parsed = $archiver->parseIds($request);
+        if ($parsed['ids'] === []) {
+            return $this->bulkError($request, 'Pilih minimal satu event untuk diarsipkan.');
+        }
+        if (count($parsed['ids']) > BulkArchiveService::MAX_IDS) {
+            return $this->bulkError($request, 'Maksimal '.BulkArchiveService::MAX_IDS.' event per permintaan.');
+        }
+
+        $result = $archiver->archive(Event::class, $parsed['ids'], function (Event $event) {
+            if (! $event->is_active) {
+                return $event->title_id.' sudah diarsipkan.';
+            }
+            $event->update(['is_active' => false, 'is_published' => false, 'status' => Event::STATUS_ARCHIVED]);
+
+            return null;
+        });
+
+        return $this->bulkSuccess($request, $archiver, $result, 'event', 'event');
+    }
+
+    private function validated(Request $request, ?Event $event = null): array
+    {
+        if ($request->filled('title_id') && ! $request->filled('slug')) {
+            $request->merge(['slug' => Str::slug($request->string('title_id'))]);
+        }
+
+        $data = $request->validate([
+            'slug' => ['nullable', 'string', 'max:255', 'unique:events,slug,'.($event?->id ?? 'NULL')],
+            'title_id' => ['required', 'string', 'max:255'],
+            'title_en' => ['nullable', 'string', 'max:255'],
+            'description_id' => ['nullable', 'string', 'max:5000'],
+            'description_en' => ['nullable', 'string', 'max:5000'],
+            'location' => ['nullable', 'string', 'max:255'],
+            'starts_at' => ['nullable', 'date'],
+            'ends_at' => ['nullable', 'date', 'after_or_equal:starts_at'],
+            'status' => ['required', 'in:draft,published,archived'],
+            'is_active' => ['nullable', 'boolean'],
+            'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
+        ]);
+
+        $data['slug'] = ($data['slug'] ?? null) ?: Str::slug($data['title_id']);
+        $data['is_published'] = $data['status'] === Event::STATUS_PUBLISHED;
+        $data['is_active'] = $request->boolean('is_active', true);
+        $data['sort_order'] = (int) ($data['sort_order'] ?? 0);
+
+        return $data;
+    }
+}
