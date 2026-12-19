@@ -803,6 +803,9 @@ if (document.querySelector('[data-hero-carousel]')) {
 if (document.querySelector('[data-account-form]')) {
   import('./account.js').then(({ initAccountForms }) => initAccountForms());
 }
+if (document.querySelector('[data-account-hub]')) {
+  import('./account-hub.js').then(({ initAccountHub }) => initAccountHub());
+}
 
 function closeHeaderOverlays() {
   document.dispatchEvent(new CustomEvent('navigation:close-panels'));
