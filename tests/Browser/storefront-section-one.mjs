@@ -115,11 +115,17 @@ for (const [engine, launcher] of Object.entries(engines)) {
   const size = page.locator('.size-buttons label').filter({ has: page.locator('input:not([disabled])') });
   await size.first().click();
   assert.match(await page.locator('.detail-caption').textContent(), /Stok tersedia/);
+  await page.getByRole('button', { name: 'Panduan ukuran', exact: true }).first().focus();
+  await page.keyboard.press('Enter');
+  await page.locator('#size-dialog[open]').waitFor();
+  await page.keyboard.press('Escape');
+  await page.locator('#size-dialog[open]').waitFor({ state: 'hidden' });
   await capture(page, '04-product', engine, 1200);
   await page.getByRole('button', { name: 'Tambah ke keranjang' }).click();
   await page.waitForURL('**/keranjang');
   await page.locator('.cart-item').first().waitFor();
   assert.equal(await page.locator('.cart-item').count(), 1);
+  assert.equal(await page.locator('#cart-count').textContent(), '1');
   await capture(page, '05-cart', engine, 1200);
   await auditWidths(page, 'cart-filled', engine);
   await Promise.all([
@@ -128,6 +134,7 @@ for (const [engine, launcher] of Object.entries(engines)) {
   ]);
   await page.locator('.cart-item .quantity span').first().waitFor();
   assert.equal(await page.locator('.cart-item .quantity span').first().textContent(), '2');
+  assert.equal(await page.locator('#cart-count').textContent(), '2');
   await page.reload();
   assert.equal(await page.locator('.cart-item .quantity span').first().textContent(), '2');
   await page.getByRole('link', { name: 'Masuk untuk checkout' }).click();
@@ -173,6 +180,11 @@ for (const [engine, launcher] of Object.entries(engines)) {
   await go(page, fixture('paid') + '?lacak=1');
   await page.getByRole('heading', { name: 'Lacak pesanan' }).waitFor();
   assert.equal(await page.locator('#tracking-number').textContent(), 'QA-SECTION01-RESI');
+  if (engine === 'chromium') {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.getByRole('button', { name: 'Salin resi' }).click();
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'QA-SECTION01-RESI');
+  }
   await capture(page, '14-tracking', engine, 1200);
   for (const [label, route] of [
       ['home', '/'], ['profile', '/tentang'], ['contact', '/kontak'], ['complaint', '/pengaduan'],

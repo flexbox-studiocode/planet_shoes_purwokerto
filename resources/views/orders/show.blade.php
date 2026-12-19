@@ -68,7 +68,7 @@
   @elseif($paid)
     <section class="checkout-status-card section-one-status">
       <img class="section-one-state-icon" data-asset="f3debd90174799ef.svg" alt="">
-      <span class="section-one-badge section-one-badge-success">TERVERIFIKASI</span>
+      <span class="section-one-badge section-one-badge-success">{{ $order->payments->contains(fn ($record) => $record->provider === 'mock' && $record->status === \App\Enums\PaymentStatus::Paid) ? 'SIMULASI DEVELOPMENT' : 'TERVERIFIKASI' }}</span>
       <h1>Pembayaran diterima</h1><p class="muted">Terima kasih, {{ $order->recipient_name }}. Berikut ringkasan pesananmu.</p>
       <article class="status-box">
         <div class="status-box-head"><strong>{{ $order->order_number }}</strong><span class="section-one-badge section-one-badge-success">{{ $order->order_status->label() }}</span></div>

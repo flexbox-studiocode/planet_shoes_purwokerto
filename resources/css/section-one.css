@@ -176,7 +176,7 @@
 .customer-section-one .site-footer .footer-contact { margin-top: 14px; }
 .customer-section-one .site-footer .footer-contact a { display: inline; font-size: inherit; }
 .customer-section-one .site-footer .footer-wordmark { display: none; }
-.customer-section-one .site-footer .store-map { display: none; }
+.customer-section-one .site-footer .store-map { display: none !important; }
 .customer-section-one .site-footer .footer-description { display: none; }
 .customer-section-one .site-footer .footer-grid { padding-block: 44px; gap: 30px; }
 .customer-section-one .site-footer .footer-grid .logo { width: 168px; }
@@ -246,7 +246,17 @@
 .section-one-section-head .text-link { font-size: 13px; }
 .section-one-product-group { padding-block: 25px; }
 .section-one-empty-note { padding: 20px; border: 1px solid var(--line); font-size: 13px; }
-.section-one-running-banner img { align-self: center; width: 210px; max-width: 28%; max-height: 110px; object-fit: contain; }
+.section-one-running-banner img {
+  position: absolute;
+  left: 60%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 283px;
+  max-width: none;
+  height: auto;
+  pointer-events: none;
+}
+.section-one-running-banner > div { max-width: 44%; }
 .section-one-profile-summary { display: flex; align-items: center; justify-content: space-between; padding-block: 32px; gap: 20px; }
 .section-one-profile-summary h2 { font-size: 22px; letter-spacing: -.5px; }
 .section-one-profile-summary p { font-size: 13px; }
@@ -296,8 +306,10 @@
   [data-page="home"] #bantuan { order: 7; }
   [data-page="home"] .social-wall { order: 8; }
   [data-page="home"] .wrap { width: min(calc(100% - 2 * var(--gutter)), 1184px); }
-  [data-page="home"] .site-footer .store-map,
-  [data-page="home"] .site-footer .footer-description,
+  body[data-page="home"].customer-section-one .site-footer .store-map { display: block !important; }
+  [data-page="home"] .site-footer .footer-description { display: block; }
+}
+@media (min-width: 1280px) {
   [data-page="home"] .site-footer .footer-wordmark { display: block; }
 }
 
@@ -319,7 +331,6 @@
   [data-page="home"] .collection-copy h1 { font-size: 34px; margin: 8px 0; }
   [data-page="home"] .collection-copy .button { min-height: 34px; margin-top: 6px; }
   .section-one-benefits > .wrap { grid-template-columns: 1fr; gap: 10px; }
-  .section-one-running-banner img { max-width: 55%; }
   .section-one-profile-summary { align-items: flex-start; flex-direction: column; }
 }
 @media (max-width: 375px) {
