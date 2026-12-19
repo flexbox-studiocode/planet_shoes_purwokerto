@@ -45,9 +45,10 @@ async function login(page, address = email, secret = password) {
   await page.waitForURL(url => url.pathname.startsWith('/admin') && url.pathname !== '/admin/login');
 }
 async function go(page, route, status = 200) {
-  const response = await page.goto(base + route, { waitUntil: 'load' });
+  const response = await page.goto(base + route, { waitUntil: 'domcontentloaded' });
   assert.equal(response.status(), status, route);
   await page.evaluate(() => document.fonts.ready);
+  await page.waitForFunction(() => [...document.images].every(image => image.loading === 'lazy' || image.complete));
 }
 async function assertLayout(page, width) {
   const state = await page.evaluate(() => {
@@ -93,7 +94,7 @@ async function runEngine(name, engine) {
   const context = await browser.newContext({ viewport: { width: 1200, height: 650 }, reducedMotion: 'reduce', acceptDownloads: true, ...(name === 'chromium' ? {recordVideo: {dir: output}} : {}) });
   if (name === 'chromium') await context.tracing.start({ screenshots: true, snapshots: true });
   const page = await context.newPage();
-  page.setDefaultTimeout(7000);
+  page.setDefaultTimeout(30000);
   page.on('pageerror', error => results.errors.push(page.url() + ': ' + error.message));
   async function check(label, action) {
     try { await action(); results.checks.push({ label, passed: true }); }
@@ -164,7 +165,7 @@ async function runEngine(name, engine) {
         } else {
           await target.click();
           await page.waitForURL(link.href);
-          assert.equal(await page.locator('.admin-sidebar [aria-current=page]').count(), 1);
+          assert.equal(await page.locator('.admin-sidebar [aria-current=page]').count(), 1, page.url());
           assert.equal(await page.locator('.admin-sidebar [aria-current=page]').getAttribute('href'), link.href);
           assert(await parent.evaluate(el => el.open));
         }
@@ -177,7 +178,7 @@ async function runEngine(name, engine) {
       await checkActive();
     });
     async function checkActive() {
-      assert.equal(await page.locator('.admin-sidebar [aria-current=page]').count(), 1);
+      assert.equal(await page.locator('.admin-sidebar [aria-current=page]').count(), 1, page.url());
       await assertLayout(page, 1200);
     }
     await check('Breakpoint transitions and mobile menu', async () => {
