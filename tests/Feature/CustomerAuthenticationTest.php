@@ -80,6 +80,38 @@ class CustomerAuthenticationTest extends TestCase
     {
         $customer = Customer::create(['name' => 'Customer QA', 'email' => 'customer@example.test', 'password' => 'Password123!', 'is_active' => true]);
         Order::create(['customer_id' => $customer->id, 'order_number' => 'CUS-001', 'access_token' => str_repeat('c', 64), 'recipient_name' => 'QA', 'recipient_phone' => '0800', 'address' => 'QA', 'province' => 'QA', 'city' => 'QA', 'district' => 'QA', 'subtotal' => 100, 'grand_total' => 100, 'payment_status' => 'pending', 'order_status' => 'pending_payment', 'placed_at' => now()]);
-        $this->actingAs($customer, 'customer')->get(route('customer.profile'))->assertOk()->assertSee('Customer QA')->assertSee('CUS-001');
+        $response = $this->actingAs($customer, 'customer')->get(route('customer.profile'))->assertOk();
+        $response->assertSee('Customer QA')
+            ->assertSee('CUS-001')
+            ->assertSee('Profil saya')
+            ->assertSee('Pesanan saya')
+            ->assertSee('Alamat tersimpan')
+            ->assertSee('Member Planet Shoes')
+            ->assertSee('Detail hadiah member')
+            ->assertSee('Pengaduan saya')
+            ->assertSee('Pengaturan akun')
+            ->assertSee('Keluar akun')
+            ->assertSee(route('customer.profile.update'), false)
+            ->assertSee(route('customer.password.change'), false)
+            ->assertSee(route('customer.logout'), false);
+    }
+
+    public function test_invalid_password_change_opens_settings_section(): void
+    {
+        $customer = Customer::create(['name' => 'Customer QA', 'email' => 'pw@example.test', 'password' => 'Password123!', 'is_active' => true]);
+        $this->actingAs($customer, 'customer')
+            ->from(route('customer.profile'))
+            ->put(route('customer.password.change'), [
+                'current_password' => 'WrongPassword!',
+                'password' => 'NewPassword123!',
+                'password_confirmation' => 'NewPassword123!',
+            ])
+            ->assertRedirect(route('customer.profile'))
+            ->assertSessionHasErrors('current_password');
+
+        $this->actingAs($customer, 'customer')
+            ->get(route('customer.profile'))
+            ->assertOk()
+            ->assertSee('data-initial-section="pengaturan"', false);
     }
 }

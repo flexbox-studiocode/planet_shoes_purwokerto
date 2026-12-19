@@ -1,62 +1,97 @@
+@php
+  $memberCode = 'PS-M'.str_pad((string) $customer->id, 4, '0', STR_PAD_LEFT);
+  $giftCode = 'HDH-'.str_pad((string) $customer->id, 4, '0', STR_PAD_LEFT).'-1226';
+  $isMember = $customer->isMember();
+  $joinedSource = $customer->membership_starts_at ?? $customer->created_at;
+  $joinedDate = $joinedSource ? $joinedSource->locale('id')->translatedFormat('j F Y') : '—';
+  $orders = $customer->orders
+    ->loadMissing('items.variant.product.images')
+    ->sortByDesc(fn ($order) => $order->placed_at ?? $order->created_at)
+    ->values();
+  $initialSection = $errors->hasAny(['current_password', 'password']) ? 'pengaturan' : 'profil';
+  $sectionBreadcrumbs = [
+    'profil' => 'Profil saya',
+    'pesanan' => 'Pesanan saya',
+    'alamat' => 'Alamat tersimpan',
+    'member' => 'Member saya',
+    'hadiah' => 'Member saya / Detail hadiah',
+    'pengaduan' => 'Pengaduan saya',
+    'pengaturan' => 'Pengaturan akun',
+    'keluar' => 'Keluar akun',
+  ];
+  $latestOrder = $orders->first();
+  $seedAddress = $latestOrder && filled($latestOrder->address)
+    ? [
+        'id' => 'order-seed-'.$latestOrder->id,
+        'label' => 'Rumah',
+        'recipient_name' => $latestOrder->recipient_name,
+        'recipient_phone' => $latestOrder->recipient_phone,
+        'province' => $latestOrder->province,
+        'city' => $latestOrder->city,
+        'district' => $latestOrder->district,
+        'subdistrict' => '',
+        'postal_code' => $latestOrder->postal_code ?? '',
+        'address' => $latestOrder->address,
+        'is_primary' => true,
+      ]
+    : null;
+@endphp
 <!doctype html>
 <html lang="id">
 <head>@include('partials.head')</head>
 <body class="antialiased account-page" data-page="profile">
 @include('partials.header')
-<main id="main" class="account-layout account-layout-single">
-  <section class="account-content account-content-wide">
-    <h1>Akun saya</h1>
-    <p class="account-intro">Halo, {{ $customer->name }}. Kelola data akun dan pesananmu di sini.</p>
+<main
+  id="main"
+  class="account-hub"
+  data-account-hub
+  data-customer-id="{{ $customer->id }}"
+  data-customer-name="{{ $customer->name }}"
+  data-customer-email="{{ $customer->email }}"
+  data-customer-phone="{{ $customer->phone ?? '' }}"
+  data-initial-section="{{ $initialSection }}"
+  @if ($seedAddress)
+    data-seed-address='@json($seedAddress)'
+  @endif
+>
+  <nav class="account-hub-breadcrumb" aria-label="Breadcrumb">
+    <a href="{{ route('home') }}">Beranda</a>
+    <span aria-hidden="true">/</span>
+    <a href="#profil" data-account-nav="profil">Akun</a>
+    <span aria-hidden="true">/</span>
+    <span data-breadcrumb-trail>{{ $sectionBreadcrumbs[$initialSection] ?? 'Profil saya' }}</span>
+  </nav>
 
-    @if (session('success'))
-      <p class="account-status" role="status">{{ session('success') }}</p>
-    @endif
+  <div class="account-hub-grid">
+    @include('customer.partials.sidebar')
 
-    @if ($errors->any())
-      <div class="account-status account-errors" role="alert">
-        <ul>
-          @foreach ($errors->all() as $error)
-            <li>{{ $error }}</li>
-          @endforeach
-        </ul>
-      </div>
-    @endif
+    <div class="account-hub-content">
+      @if (session('success'))
+        <div class="account-status account-hub-alert" role="status">{{ session('success') }}</div>
+      @endif
 
-    <form class="account-form" method="post" action="{{ route('customer.profile.update') }}">
-      @csrf
-      @method('PUT')
-      <div class="account-field">
-        <label for="profile-name">Nama</label>
-        <input id="profile-name" name="name" type="text" value="{{ old('name', $customer->name) }}" required>
-      </div>
-      <div class="account-field">
-        <label for="profile-email">Email</label>
-        <input id="profile-email" name="email" type="email" value="{{ old('email', $customer->email) }}" required>
-      </div>
-      <div class="account-field">
-        <label for="profile-phone">Telepon</label>
-        <input id="profile-phone" name="phone" type="tel" value="{{ old('phone', $customer->phone) }}">
-      </div>
-      <button class="button account-submit" type="submit">Simpan profil</button>
-    </form>
+      @if ($errors->any())
+        <div class="account-status account-errors account-hub-alert" role="alert">
+          <ul>
+            @foreach ($errors->all() as $error)
+              <li>{{ $error }}</li>
+            @endforeach
+          </ul>
+        </div>
+      @endif
 
-    <h2 class="account-section-title">Pesanan</h2>
-    <ul class="account-orders">
-      @forelse ($customer->orders as $order)
-        <li>
-          <a href="{{ route('order.status', $order) }}">{{ $order->order_number }}</a>
-          — {{ $order->order_status->label() }} · Rp {{ number_format((float) $order->grand_total, 0, ',', '.') }}
-        </li>
-      @empty
-        <li>Belum ada pesanan.</li>
-      @endforelse
-    </ul>
+      <div class="account-status account-hub-alert" data-account-feedback role="status" aria-live="polite" hidden></div>
 
-    <form class="account-logout" method="post" action="{{ route('customer.logout') }}">
-      @csrf
-      <button class="button outline-button" type="submit">Keluar</button>
-    </form>
-  </section>
+      @include('customer.partials.section-profile')
+      @include('customer.partials.section-orders')
+      @include('customer.partials.section-addresses')
+      @include('customer.partials.section-member')
+      @include('customer.partials.section-member-gift')
+      @include('customer.partials.section-complaints')
+      @include('customer.partials.section-settings')
+      @include('customer.partials.section-logout')
+    </div>
+  </div>
 </main>
 @include('partials.footer')
 @include('partials.dialogs')
