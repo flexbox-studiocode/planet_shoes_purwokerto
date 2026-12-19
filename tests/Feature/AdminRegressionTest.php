@@ -7,6 +7,7 @@ use App\Models\Branch;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Customer;
+use App\Models\Order;
 use App\Models\Product;
 use App\Models\Promotion;
 use App\Models\User;
@@ -37,25 +38,88 @@ class AdminRegressionTest extends TestCase
         $this->assertSame(0, (int) Banner::firstOrFail()->sort_order);
     }
 
-    public function test_navigation_marks_only_one_exact_matching_link(): void
+    public function test_navigation_marks_only_one_matching_section_for_related_routes(): void
     {
         $this->actingAs($this->admin());
-        foreach (['admin.settings.integrations', 'admin.settings.roles', 'admin.settings.activity', 'admin.inventory.movements'] as $route) {
+        foreach ([
+            'admin.settings.integrations' => 'admin.settings.index',
+            'admin.settings.roles' => 'admin.settings.index',
+            'admin.settings.activity' => 'admin.settings.index',
+            'admin.inventory.movements' => 'admin.inventory.index',
+            'admin.shipments.index' => 'admin.orders.index',
+            'admin.reviews.index' => 'admin.complaints.index',
+            'admin.banners.index' => 'admin.content.index',
+            'admin.branches.index' => 'admin.content.index',
+            'admin.members.discount' => 'admin.members.index',
+        ] as $route => $parent) {
             $response = $this->get(route($route))->assertOk();
-            $document = new \DOMDocument;
-            $previous = libxml_use_internal_errors(true);
-            try {
-                $document->loadHTML($response->getContent());
-            } finally {
-                libxml_clear_errors();
-                libxml_use_internal_errors($previous);
-            }
-            $xpath = new \DOMXPath($document);
-            $active = $xpath->query('//aside//a[@aria-current="page"]');
+            $xpath = $this->sidebarXPath($response->getContent());
+            $active = $xpath->query('//aside//a[@aria-current]');
             $this->assertSame(1, $active->length);
-            $this->assertSame(route($route), $active->item(0)->getAttribute('href'));
-            $this->assertSame(1, $xpath->query('//aside//details[@class="admin-parent-nav" and @open]')->length);
+            $this->assertSame(route($parent), $active->item(0)->getAttribute('href'));
+            $this->assertSame('location', $active->item(0)->getAttribute('aria-current'));
         }
+    }
+
+    public function test_figma_sidebar_order_badges_and_permissions(): void
+    {
+        foreach (['pending_payment', 'processing', 'ready_to_ship', 'shipped', 'completed', 'cancelled'] as $index => $status) {
+            Order::create([
+                'order_number' => 'QA-NAV-'.$index, 'access_token' => str_repeat((string) $index, 64),
+                'recipient_name' => 'QA recipient', 'recipient_phone' => '0800000000',
+                'address' => 'QA', 'province' => 'QA', 'city' => 'QA', 'district' => 'QA',
+                'subtotal' => 100000, 'grand_total' => 100000, 'order_status' => $status,
+                'payment_status' => $status === 'pending_payment' ? 'pending' : 'paid', 'placed_at' => now(),
+            ]);
+        }
+
+        $this->actingAs($this->admin());
+        $response = $this->get(route('admin.products.index'))->assertOk();
+        $sidebar = $this->sidebarXPath($response->getContent());
+        $labels = $sidebar->query('//aside//p[@class="admin-nav-label"]');
+        $this->assertSame(['Operasional Toko', 'Layanan & Konten', 'Pengelolaan'], array_map(fn ($node) => $node->textContent, iterator_to_array($labels, false)));
+        $this->assertSame(14, $sidebar->query('//aside//a[@data-admin-nav-route]')->length);
+        $this->assertSame('3', trim($sidebar->query('//aside//a[@data-admin-nav-route="admin.orders.index"]//span[@class="admin-nav-badge"]')->item(0)->textContent));
+        $this->assertSame('—', trim($sidebar->query('//aside//a[@data-admin-nav-route="admin.complaints.index"]//span[@class="admin-nav-badge"]')->item(0)->textContent));
+        $this->get(route('admin.customers.index'))->assertOk()->assertSee(route('admin.members.index'), false);
+        $this->get(route('admin.settings.index'))->assertOk()->assertSee(route('admin.branches.index'), false);
+        $this->get(route('admin.content.index'))->assertOk()->assertSee(route('admin.branches.index'), false);
+        $member = $this->sidebarXPath($this->get(route('admin.members.index'))->assertOk()->getContent());
+        $this->assertSame(15, $member->query('//aside//a[@data-admin-nav-route]')->length);
+
+        foreach ([
+            User::ROLE_PRODUCT => ['admin.dashboard', 'admin.products.index', 'admin.categories.index', 'admin.brands.index', 'admin.inventory.index'],
+            User::ROLE_ORDER => ['admin.dashboard', 'admin.products.index', 'admin.categories.index', 'admin.brands.index', 'admin.inventory.index', 'admin.orders.index', 'admin.payments.index', 'admin.customers.index', 'admin.reports.index', 'admin.settings.activity'],
+            User::ROLE_SERVICE => ['admin.dashboard', 'admin.complaints.index'],
+        ] as $role => $expected) {
+            $account = User::create(['name' => 'QA '.$role, 'email' => $role.'@sidebar.test', 'password' => 'password', 'role' => $role, 'is_active' => true]);
+            $this->actingAs($account);
+            $firstPage = $this->get(route('admin.dashboard'))->assertOk();
+            $xpath = $this->sidebarXPath($firstPage->getContent());
+            $links = $xpath->query('//aside//a[@data-admin-nav-route]');
+            $actual = [];
+            foreach ($links as $link) {
+                $actual[] = $link->getAttribute('data-admin-nav-route');
+            }
+            $this->assertSame($expected, $actual);
+            if ($role !== User::ROLE_ORDER) {
+                $this->assertSame(0, $xpath->query('//aside//a[@data-admin-nav-route="admin.orders.index"]')->length);
+            }
+        }
+    }
+
+    private function sidebarXPath(string $html): \DOMXPath
+    {
+        $document = new \DOMDocument;
+        $previous = libxml_use_internal_errors(true);
+        try {
+            $document->loadHTML($html);
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($previous);
+        }
+
+        return new \DOMXPath($document);
     }
 
     public function test_archive_keeps_catalog_relationships_and_hides_product(): void

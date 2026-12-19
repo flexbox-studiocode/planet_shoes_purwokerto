@@ -60,14 +60,14 @@ async function assertLayout(page, width) {
       brokenImages: [...document.images].filter(i => i.complete && !i.naturalWidth).map(i => i.src),
       sidebar: sidebar?.toJSON(), workspace: workspace?.toJSON(),
       position: aside && getComputedStyle(aside).position,
-      groups: [...document.querySelectorAll('.admin-parent-nav > summary')].map(el => getComputedStyle(el).display),
+      groups: [...document.querySelectorAll('.admin-nav-link')].map(el => getComputedStyle(el).display),
       outerDisplay: aside && getComputedStyle(aside.querySelector('.admin-mobile-nav > summary')).display,
     };
   });
   assert(state.documentWidth <= width + 1, 'Horizontal overflow: ' + JSON.stringify(state));
   assert.deepEqual(state.brokenImages, [], 'Broken image');
   if (state.sidebar) {
-    assert(state.groups.every(display => display === 'flex'), 'A parent trigger is hidden');
+    assert(state.groups.every(display => display === 'flex'), 'An authorized sidebar link has hidden styling');
     if (width > 760) {
       assert.equal(state.outerDisplay, 'none');
       assert.equal(state.position, 'sticky');
@@ -101,6 +101,7 @@ async function runEngine(name, engine) {
     catch (error) { results.checks.push({ label, passed: false, error: error.message }); }
   }
   try {
+    await page.setViewportSize({ width: 1200, height: 800 });
     await go(page, '/admin/login');
     if (name === 'chromium') await page.screenshot({ path: path.join(output, '01.png') });
     results.frames.push({ id: '01', status: 200, layout: await assertLayout(page, 1200) });
@@ -114,22 +115,56 @@ async function runEngine(name, engine) {
     await page.setViewportSize({ width: 1200, height: 650 });
     await go(page, '/admin');
     if (name === 'chromium') await page.screenshot({ path: path.join(output, 'after-dashboard.png') });
-    await check('Every parent trigger, pointer and keyboard, rapid toggle', async () => {
-      const parents = page.locator('.admin-parent-nav');
-      assert.equal(await parents.count(), 11);
-      for (const parent of await parents.all()) {
-        const summary = parent.locator(':scope > summary');
-        const initiallyOpen = await parent.evaluate(el => el.open);
-        await summary.click();
-        assert.notEqual(await parent.evaluate(el => el.open), initiallyOpen);
-        await summary.press('Enter');
-        assert.equal(await parent.evaluate(el => el.open), initiallyOpen);
-        await summary.click();
-        await summary.click();
-        assert.equal(await parent.evaluate(el => el.open), initiallyOpen);
-        if (!initiallyOpen) await summary.click();
+    await check('Figma menu order, dimensions, badges, keyboard and independent scroll', async () => {
+      const expected = ['Dashboard', 'Produk', 'Kategori', 'Brand', 'Stok', 'Pesanan', 'Pembayaran', 'Pelanggan', 'Event', 'Pengaduan', 'Promo & voucher', 'Konten website', 'Laporan', 'Pengaturan'];
+      for (const width of [1200, 1024]) {
+        await page.setViewportSize({ width, height: width === 1200 ? 995 : 973 });
+        await go(page, width === 1200 ? '/admin/products' : '/admin/orders');
+        const layout = await assertLayout(page, width);
+        const geometry = await page.locator('.admin-sidebar').evaluate(aside => {
+          const rect = el => el.getBoundingClientRect().toJSON();
+          return {
+            labels: [...aside.querySelectorAll('.admin-nav-label')].map(el => ({ text: el.textContent.trim(), ...rect(el) })),
+            rows: [...aside.querySelectorAll('.admin-nav-link')].map(el => ({
+              text: el.querySelector('.admin-nav-text').textContent.trim(), ...rect(el),
+              icon: rect(el.querySelector('img')), badge: el.querySelector('.admin-nav-badge')?.getBoundingClientRect().toJSON(),
+            })),
+            logo: rect(aside.querySelector('.admin-logo')), account: rect(aside.querySelector('.admin-sidebar-user')),
+          };
+        });
+        assert.deepEqual(geometry.labels.map(el => el.text), ['Operasional Toko', 'Layanan & Konten', 'Pengelolaan']);
+        assert.deepEqual(geometry.rows.map(row => row.text), expected);
+        const near = (actual, target) => assert(Math.abs(actual - target) <= 1, 'Geometry ' + actual + ' differs from Figma ' + target);
+        const offset = width === 1200 ? 0 : -2;
+        const sidebarWidth = width === 1200 ? 205 : 170;
+        const inset = width === 1200 ? 14 : 8;
+        near(layout.sidebar.width, sidebarWidth);
+        near(geometry.logo.x, inset + 9);
+        near(geometry.logo.y, 20 + offset);
+        for (const [index, target] of [110, 502, 718].entries()) near(geometry.labels[index].y, target + offset);
+        for (const [index, target] of [134,178,222,266,310,354,398,442,526,570,614,658,742,786].entries()) {
+          const row = geometry.rows[index];
+          near(row.y, target + offset);
+          near(row.x, inset);
+          near(row.width, sidebarWidth - inset * 2);
+          near(row.height, 39);
+          near(row.icon.width, 17);
+          near(row.icon.height, 17);
+        }
+        near(geometry.account.y, 855 + offset);
+        for (const row of [geometry.rows[5], geometry.rows[9]]) {
+          assert(row.badge, 'Badge is missing');
+          near(row.badge.height, 17);
+          assert(row.badge.width >= 18);
+        }
+        assert.match(await page.locator('[data-admin-nav-route="admin.orders.index"] .admin-nav-badge').innerText(), /^\d+$/);
+        assert.equal(await page.locator('[data-admin-nav-route="admin.complaints.index"] .admin-nav-badge').innerText(), '—');
+        if (name === 'chromium') await page.screenshot({ path: path.join(output, 'figma-sidebar-' + width + '.png') });
       }
-      // All groups open: scroll the sidebar using the pointer, then verify the logout button is reachable.
+      await page.setViewportSize({ width: 1200, height: 650 });
+      await go(page, '/admin');
+      await page.locator('[data-admin-nav-route="admin.products.index"]').press('Enter');
+      await page.waitForURL(base + '/admin/products');
       await page.mouse.move(100, 500);
       await page.mouse.wheel(0, 3000);
       await page.waitForFunction(() => document.querySelector('.admin-sidebar').scrollTop > 0);
@@ -152,28 +187,46 @@ async function runEngine(name, engine) {
         await assertLayout(page, 1200);
       });
     }
-    await check('Each authorized sidebar link or CSV download', async () => {
+    await check('Each primary link and authorized contextual destination', async () => {
       await go(page, '/admin');
-      const links = await page.locator('.admin-parent-nav').evaluateAll(groups => groups.flatMap(group => [...group.querySelectorAll('a')].map(a => ({ group: group.querySelector('summary').textContent.trim(), label: a.textContent.trim(), href: a.href }))));
+      const links = await page.locator('.admin-nav-link').evaluateAll(items => items.map(a => ({ route: a.dataset.adminNavRoute, href: a.href })));
       for (const link of links) {
-        const group = page.locator('.admin-parent-nav').filter({ has: page.locator('summary').filter({ hasText: link.group }) });
-        const parent = group.first();
-        if (!await parent.evaluate(el => el.open)) await parent.locator(':scope > summary').click();
-        const target = parent.getByRole('link', { name: link.label, exact: true });
-        if (link.href.endsWith('/export')) {
+        await page.locator('[data-admin-nav-route="' + link.route + '"]').click();
+        await page.waitForURL(link.href);
+        assert.equal(await page.locator('.admin-sidebar [aria-current=page]').count(), 1, page.url());
+        assert.equal(await page.locator('.admin-sidebar [aria-current=page]').getAttribute('href'), link.href);
+      }
+      const related = [
+        ['/admin/inventory', '/admin/inventory/movements', 'admin.inventory.index'],
+        ['/admin/orders', '/admin/shipments', 'admin.orders.index'],
+        ['/admin/customers', '/admin/members', 'admin.members.index'],
+        ['/admin/members', '/admin/members/discount', 'admin.members.index'],
+        ['/admin/members', '/admin/members/accessories', 'admin.members.index'],
+        ['/admin/complaints', '/admin/reviews', 'admin.complaints.index'],
+        ['/admin/content', '/admin/banners', 'admin.content.index'],
+        ['/admin/content', '/admin/branches', 'admin.content.index'],
+        ['/admin/settings', '/admin/settings/integrations', 'admin.settings.index'],
+        ['/admin/settings', '/admin/settings/roles', 'admin.settings.index'],
+        ['/admin/settings', '/admin/settings/activity', 'admin.settings.index'],
+        ['/admin/reports', '/admin/reports/export', null],
+      ];
+      for (const [from, destination, expected] of related) {
+        await go(page, from);
+        const target = page.locator('main a[href="' + base + destination + '"]').first();
+        if (expected === null) {
           const [download] = await Promise.all([page.waitForEvent('download'), target.click()]);
           assert.match(download.suggestedFilename(), /\.csv$/);
         } else {
           await target.click();
-          await page.waitForURL(link.href);
-          assert.equal(await page.locator('.admin-sidebar [aria-current=page]').count(), 1, page.url());
-          assert.equal(await page.locator('.admin-sidebar [aria-current=page]').getAttribute('href'), link.href);
-          assert(await parent.evaluate(el => el.open));
+          await page.waitForURL(base + destination);
+          const active = page.locator('.admin-sidebar [aria-current]');
+          assert.equal(await active.count(), 1);
+          assert.equal(await active.getAttribute('data-admin-nav-route'), expected);
         }
       }
+      await go(page, '/admin/products');
       await page.reload();
       await checkActive();
-      await go(page, '/admin/products');
       await go(page, '/admin/orders');
       await page.goBack();
       await page.waitForURL(base + '/admin/products');
@@ -196,9 +249,7 @@ async function runEngine(name, engine) {
           const menu = page.locator('.admin-mobile-nav');
           const toggle = menu.locator(':scope > summary');
           if (!await menu.evaluate(el => el.open)) await toggle.click();
-          const group = page.locator('.admin-parent-nav').filter({hasText:'Katalog Produk'}).first();
-          await group.locator(':scope > summary').click();
-          await group.locator(':scope > summary').click();
+          assert(await page.locator('[data-admin-nav-route="admin.products.index"]').isVisible());
           await toggle.click();
           assert.equal(await menu.evaluate(el => el.open), false);
         } else assert(await page.locator('.admin-mobile-nav').evaluate(el => el.open));
@@ -246,8 +297,8 @@ async function runEngine(name, engine) {
     await check('Product role visibility and server denial', async () => {
       await login(page, 'admin_produk@qa.test', 'qa-password');
       await go(page, '/admin');
-      assert.equal(await page.locator('.admin-parent-nav').count(), 3);
-      assert.equal(await page.locator('.admin-parent-nav').filter({ hasText: 'Pengaturan' }).count(), 0);
+      assert.equal(await page.locator('.admin-nav-link').count(), 5);
+      assert.equal(await page.locator('[data-admin-nav-route="admin.settings.index"]').count(), 0);
       await page.setViewportSize({ width: 1200, height: 977 });
       await go(page, '/admin/settings/roles', 403);
       results.frames.push({ id: '27', status: 403 });
