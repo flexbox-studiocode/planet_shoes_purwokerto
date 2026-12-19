@@ -19,22 +19,6 @@
     'pengaturan' => 'Pengaturan akun',
     'keluar' => 'Keluar akun',
   ];
-  $latestOrder = $orders->first();
-  $seedAddress = $latestOrder && filled($latestOrder->address)
-    ? [
-        'id' => 'order-seed-'.$latestOrder->id,
-        'label' => 'Rumah',
-        'recipient_name' => $latestOrder->recipient_name,
-        'recipient_phone' => $latestOrder->recipient_phone,
-        'province' => $latestOrder->province,
-        'city' => $latestOrder->city,
-        'district' => $latestOrder->district,
-        'subdistrict' => '',
-        'postal_code' => $latestOrder->postal_code ?? '',
-        'address' => $latestOrder->address,
-        'is_primary' => true,
-      ]
-    : null;
 @endphp
 <!doctype html>
 <html lang="id">
@@ -50,9 +34,6 @@
   data-customer-email="{{ $customer->email }}"
   data-customer-phone="{{ $customer->phone ?? '' }}"
   data-initial-section="{{ $initialSection }}"
-  @if ($seedAddress)
-    data-seed-address='@json($seedAddress)'
-  @endif
 >
   <nav class="account-hub-breadcrumb" aria-label="Breadcrumb">
     <a href="{{ route('home') }}">Beranda</a>
