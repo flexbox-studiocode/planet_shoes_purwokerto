@@ -56,6 +56,29 @@ class CheckoutFlowTest extends TestCase
         app(InventoryService::class)->adjust($this->variant, 5, InventoryMovementType::InitialStock);
     }
 
+    public function test_unavailable_cart_rows_remain_visible_and_removable_after_stock_changes(): void
+    {
+        $cart = Cart::create(['token' => 'stock-change-ui', 'expires_at' => now()->addDay()]);
+        $item = CartItem::create(['cart_id' => $cart->id, 'product_variant_id' => $this->variant->id, 'quantity' => 1]);
+        // An existing cart can outlive the stock shown when the product was added.
+        app(InventoryService::class)->adjust($this->variant, -5, InventoryMovementType::StockAdjustment);
+
+        $response = $this->withSession(['guest_cart_token' => $cart->token])->get(route('cart'));
+        $response->assertOk()->assertViewHas('cartTotals', fn (array $totals): bool => $totals['lines']->isEmpty() && $totals['subtotal_cents'] === 0
+            && $totals['unavailable_items']->contains('id', $item->id));
+
+        $this->delete(route('cart.items.destroy', $item->id))->assertRedirect(route('cart'));
+        $this->assertDatabaseMissing('cart_items', ['id' => $item->id]);
+    }
+
+    public function test_checkout_login_preserves_guest_checkout_and_sets_customer_return_path(): void
+    {
+        $this->get(route('checkout.login'))
+            ->assertOk()
+            ->assertSee('Lanjut sebagai tamu')
+            ->assertSessionHas('url.intended', route('checkout.show'));
+    }
+
     public function test_checkout_recalculates_totals_server_side_and_clears_cart(): void
     {
         $cart = Cart::create(['token' => 'cart-token', 'expires_at' => now()->addDay()]);

@@ -48,6 +48,7 @@ export function createCartItemRow(line, options = {}) {
   decBtn.dataset.change = '-1';
   decBtn.setAttribute('aria-label', 'Kurangi ' + line.name);
   decBtn.textContent = '−';
+  decBtn.disabled = maxQuantity === 0;
   decBtn.addEventListener('click', () => onQuantityChange?.(-1, decBtn));
 
   const qtyVal = document.createElement('span');
@@ -63,6 +64,16 @@ export function createCartItemRow(line, options = {}) {
 
   qtyWrap.append(decBtn, qtyVal, incBtn);
   info.append(heading, variantLine, qtyWrap);
+  if (line.quantity > maxQuantity) {
+    const stock = document.createElement('p');
+    stock.className = 'section-one-stock-warning';
+    stock.textContent = maxQuantity === 0 ? 'Ukuran habis atau tidak tersedia' : 'Stok berubah · tersedia ' + maxQuantity;
+    const choose = document.createElement('a');
+    choose.href = productUrl;
+    choose.className = 'button section-one-change-size';
+    choose.textContent = 'Pilih ukuran lain';
+    info.append(stock, choose);
+  }
 
   const priceCol = document.createElement('div');
   priceCol.className = 'cart-item-price';

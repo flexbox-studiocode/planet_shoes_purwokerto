@@ -1,73 +1,148 @@
 <!doctype html>
-<html lang="id"><head>
-@include('partials.head')
-</head>
-<body data-page="order-status">
+<html lang="id"><head>@include('partials.head')</head>
+<body data-page="order-status" class="customer-section-one" data-cart-cleared="{{ session('success') && str_starts_with(session('success'), 'Pesanan ') ? 'true' : 'false' }}">
 @include('partials.header')
-<main id="main" class="wrap inner-page order-status-page">
+@php
+  $status = $order->payment_status;
+  $payment = $order->payments->sortByDesc('id')->first();
+  $activePayment = $order->payments->where('status', \App\Enums\PaymentStatus::Pending)->sortByDesc('id')->first();
+  $paid = $status === \App\Enums\PaymentStatus::Paid;
+  $failed = $status === \App\Enums\PaymentStatus::Failed || ($status === \App\Enums\PaymentStatus::Pending && ! $activePayment && $payment?->status === \App\Enums\PaymentStatus::Failed);
+  $expired = $status === \App\Enums\PaymentStatus::Expired || ($status === \App\Enums\PaymentStatus::Pending && ! $activePayment && $payment?->status === \App\Enums\PaymentStatus::Expired);
+  $cancelled = $order->order_status === \App\Enums\OrderStatus::Cancelled;
+  $tracking = $order->shipment?->tracking_number && request()->boolean('lacak');
+  $chooseMethod = ! $paid && ! $expired && ! $cancelled
+    && ($status === \App\Enums\PaymentStatus::Pending || $status === \App\Enums\PaymentStatus::Failed)
+    && ((! $payment && ! $failed) || request()->boolean('metode'));
+  $money = fn ($value) => \App\Support\Money::rupiah(\App\Support\Money::toCents($value));
+  $orderLink = route('order.status', $order);
+@endphp
+@if($chooseMethod)
+  <div class="section-one-stepper"><nav class="checkout-stepper" aria-label="Progres checkout"><span class="checkout-step"><span class="checkout-step-circle">1</span>Keranjang</span><span class="checkout-step-line"></span><span class="checkout-step"><span class="checkout-step-circle">2</span>Pengiriman</span><span class="checkout-step-line"></span><span class="checkout-step is-active" aria-current="step"><span class="checkout-step-circle">3</span>Pembayaran</span></nav></div>
+@endif
+<main id="main" class="wrap inner-page order-status-page section-one-page">
   @if(session('success'))<p class="admin-flash" role="status">{{ session('success') }}</p>@endif
   @if($errors->any())<div class="admin-errors" role="alert"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
-  <div class="page-heading"><div><p class="eyebrow">STATUS PESANAN</p><h1>{{ $order->order_number }}</h1><p class="muted">Dibuat {{ $order->placed_at->format('d/m/Y H:i') }} WIB</p></div></div>
-
-  <section class="order-status-grid">
-    <article class="order-status-card"><h2>Status</h2>
-      <p>Pesanan: <strong>{{ $order->order_status->label() }}</strong></p>
-      <p>Pembayaran: <strong>{{ $order->payment_status->label() }}</strong></p>
-      @if($order->shipment?->tracking_number)<p>Kurir: {{ $order->shipment->provider }} {{ $order->shipment->service }}<br>Resi: <strong>{{ $order->shipment->tracking_number }}</strong></p>@endif
-    </article>
-    <article class="order-status-card"><h2>Penerima</h2>
-      <p>{{ $order->recipient_name }}<br>{{ $order->recipient_phone }}<br>{{ $order->address }}<br>{{ $order->district }}, {{ $order->city }}<br>{{ $order->province }} {{ $order->postal_code }}</p>
-    </article>
-  </section>
-
-  <section class="order-items"><h2>Produk</h2>
-    <table class="admin-table"><thead><tr><th>Produk</th><th>SKU</th><th>Ukuran</th><th>Qty</th><th>Harga</th><th>Total</th></tr></thead><tbody>
-      @foreach($order->items as $item)<tr><td>{{ $item->product_name }}</td><td>{{ $item->sku }}</td><td>{{ $item->variant_size }}</td><td>{{ $item->quantity }}</td><td>Rp {{ number_format((float)$item->unit_price, 0, ',', '.') }}</td><td>Rp {{ number_format((float)$item->line_total, 0, ',', '.') }}</td></tr>@endforeach
-    </tbody></table>
-    <dl class="order-totals">
-      <div><dt>Subtotal</dt><dd>Rp {{ number_format((float)$order->subtotal, 0, ',', '.') }}</dd></div>
-      <div><dt>Diskon</dt><dd>−Rp {{ number_format((float)$order->discount_total, 0, ',', '.') }}</dd></div>
-      <div><dt>Ongkir ({{ $order->shipping_service }})</dt><dd>Rp {{ number_format((float)$order->shipping_cost, 0, ',', '.') }}</dd></div>
-      <div class="cart-grand"><dt>Grand total</dt><dd>Rp {{ number_format((float)$order->grand_total, 0, ',', '.') }}</dd></div>
-    </dl>
-  </section>
-
-  @if($order->payment_status !== \App\Enums\PaymentStatus::Paid && $order->order_status !== \App\Enums\OrderStatus::Cancelled)
-  <section class="order-payment"><h2>Pembayaran</h2>
-    @if($availableMethods)
-      <form method="post" action="{{ route('order.payment', $order) }}" class="admin-inline-form">
-        @csrf
-        <select name="method" required>
-          @foreach($availableMethods as $method => $label)<option value="{{ $method }}">{{ $label }}</option>@endforeach
-        </select>
-        <button class="button" type="submit">Buat instruksi pembayaran</button>
-      </form>
-    @else
-      <p class="notice">Belum ada metode pembayaran aktif. Hubungi admin toko.</p>
-    @endif
-    @foreach($order->payments as $payment)
-      <article class="payment-record">
-        <h3>{{ $payment->provider }} / {{ $payment->method }} — {{ $payment->status->label() }}</h3>
-        @if($payment->instructions)<pre class="payment-instructions">{{ $payment->instructions }}</pre>@endif
-        @if($payment->expires_at)<p>Berlaku hingga {{ $payment->expires_at->format('d/m/Y H:i') }} WIB</p>@endif
-        @if($payment->provider === 'manual' && $payment->status === \App\Enums\PaymentStatus::Pending)
-          <form method="post" action="{{ route('order.proof', $order) }}" enctype="multipart/form-data" class="admin-form inline">
-            @csrf
-            <input type="hidden" name="payment_id" value="{{ $payment->id }}">
-            <label>Bukti transfer <input type="file" name="proof" accept="image/jpeg,image/png,application/pdf" required></label>
-            <button class="button" type="submit">Unggah bukti</button>
-          </form>
-          @if($payment->proof_path)<p class="muted">Bukti sudah diunggah, menunggu verifikasi admin.</p>@endif
-        @endif
+  @if($tracking)
+    <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Beranda</a><span>/</span><a href="{{ $orderLink }}">Pesanan</a><span>/</span><span>Lacak pesanan</span></nav>
+    <div class="page-heading"><div><h1>Lacak pesanan</h1><p class="muted">{{ $order->order_number }} · {{ $order->shipment->service }}</p></div><span class="section-one-badge">{{ $order->order_status->label() }}</span></div>
+    <div class="section-one-tracking-grid">
+      <section class="section-one-panel">
+        <div class="status-box-head"><div><p class="muted">Nomor resi</p><h2 id="tracking-number">{{ $order->shipment->tracking_number }}</h2></div><button type="button" class="text-button" data-copy-target="tracking-number">Salin resi</button></div>
+        <ol class="section-one-timeline">
+          @forelse($order->histories->sortByDesc('created_at') as $history)
+            <li><strong>{{ \App\Enums\OrderStatus::tryFrom($history->to_status)?->label() ?? $history->to_status }}</strong><time datetime="{{ $history->created_at->toIso8601String() }}">{{ $history->created_at->format('d M Y · H:i') }} WIB</time>@if($history->note)<p>{{ $history->note }}</p>@endif</li>
+          @empty <li>Riwayat status belum tersedia.</li> @endforelse
+        </ol>
+      </section>
+      <aside class="section-one-panel">
+        <h2>Rincian pengiriman</h2><p class="muted">{{ $order->recipient_name }}<br>{{ $order->address }}, {{ $order->district }}, {{ $order->city }}, {{ $order->province }} {{ $order->postal_code }}</p>
+        <p class="cart-reminder">Kurir: {{ $order->shipment->provider }} · {{ $order->shipment->service }}<br>Informasi pengiriman mengikuti riwayat pesanan yang tersedia.</p>
+        <a class="button section-one-outline" href="/kontak">Bantuan pengiriman</a>
+        <a class="text-link" href="{{ $orderLink }}">Kembali ke detail pesanan</a>
+      </aside>
+    </div>
+  @elseif($chooseMethod)
+    <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Beranda</a><span>/</span><span>Checkout</span><span>/</span><span>Pembayaran</span></nav>
+    <div class="page-heading"><div><h1>Pilih pembayaran</h1><p class="muted">Periksa ringkasan pesanan sebelum melanjutkan.</p></div></div>
+    <form method="post" action="{{ route('order.payment', $order) }}" class="checkout-layout section-one-checkout-grid">
+      @csrf
+      <section class="checkout-payment-col">
+        <article class="section-one-panel"><h2>Kirim ke {{ $order->recipient_name }}</h2><p class="muted">{{ $order->address }}, {{ $order->district }}, {{ $order->city }} {{ $order->postal_code }}<br>{{ $order->recipient_phone }} · {{ $order->shipping_service }}</p></article>
+        <fieldset class="section-one-payment-methods"><legend>Metode pembayaran</legend>
+          @forelse($availableMethods as $method => $label)
+            <label class="checkout-option-card checkout-payment-card"><input type="radio" name="method" value="{{ $method }}" required @checked($loop->first)><span class="checkout-option-copy"><strong>{{ $label }}</strong><span>{{ $method === 'manual' ? 'Unggah bukti untuk diverifikasi admin.' : 'Ikuti instruksi dari penyedia pembayaran.' }}</span></span></label>
+          @empty
+            <p class="checkout-info-banner">Belum ada metode pembayaran aktif. <a href="/kontak" class="text-link">Hubungi admin toko</a>.</p>
+          @endforelse
+        </fieldset>
+        <p class="checkout-info-banner"><strong>Pembayaran di Planet Shoes</strong>Status pembayaran diperbarui setelah diverifikasi sistem atau admin melalui metode resmi.</p>
+      </section>
+      <aside class="cart-summary">
+        <h2>Ringkasan pembayaran</h2>
+        <dl><div><dt>Subtotal</dt><dd>{{ $money($order->subtotal) }}</dd></div><div class="cart-discount"><dt>Diskon</dt><dd>−{{ $money($order->discount_total) }}</dd></div><div><dt>Pengiriman</dt><dd>{{ $money($order->shipping_cost) }}</dd></div><div class="cart-grand"><dt>Total</dt><dd>{{ $money($order->grand_total) }}</dd></div></dl>
+        <label class="checkout-confirm-check"><input type="checkbox" required> Saya sudah memeriksa alamat, produk, dan ukuran pesanan.</label>
+        <button class="button checkout-primary-btn" type="submit" @disabled(empty($availableMethods))>Bayar pesanan</button>
+      </aside>
+    </form>
+  @elseif($paid)
+    <section class="checkout-status-card section-one-status">
+      <img class="section-one-state-icon" data-asset="f3debd90174799ef.svg" alt="">
+      <span class="section-one-badge section-one-badge-success">TERVERIFIKASI</span>
+      <h1>Pembayaran diterima</h1><p class="muted">Terima kasih, {{ $order->recipient_name }}. Berikut ringkasan pesananmu.</p>
+      <article class="status-box">
+        <div class="status-box-head"><strong>{{ $order->order_number }}</strong><span class="section-one-badge section-one-badge-success">{{ $order->order_status->label() }}</span></div>
+        <ul class="checkout-summary-items">
+          @foreach($order->items as $item)
+            <li class="checkout-summary-item">
+              <div class="checkout-summary-thumb">@if($item->variant?->product?->primary_image)<img class="is-loaded" src="{{ \Illuminate\Support\Facades\Storage::url($item->variant->product->primary_image) }}" alt="">@endif</div>
+              <div class="checkout-summary-meta"><strong>{{ $item->product_name }}</strong><span>{{ $item->variant_size }} · {{ $item->variant_color }} · {{ $item->quantity }} item</span></div>
+              <strong class="checkout-summary-price">{{ $money($item->line_total) }}</strong>
+            </li>
+          @endforeach
+        </ul>
+        <div class="status-total-row"><strong>Total dibayar</strong><strong>{{ $money($order->grand_total) }}</strong></div>
+        <p class="muted status-subnote">Alamat: {{ $order->address }}, {{ $order->city }}<br>{{ $order->shipping_service }}</p>
       </article>
-    @endforeach
-  </section>
+      <div class="status-actions"><a class="button" href="{{ $orderLink }}#order-details">Lihat detail pesanan</a><a class="button section-one-outline" href="/katalog">Lanjut belanja</a></div>
+      @if($order->shipment?->tracking_number)<a class="text-link" href="{{ $orderLink }}?lacak=1">Lacak pengiriman</a>@endif
+    </section>
+  @elseif($failed || $expired || $cancelled || $status === \App\Enums\PaymentStatus::Refunded)
+    <section class="checkout-status-card section-one-status">
+      <img data-asset="{{ $expired ? '0800837030e49890.svg' : '65ee6d8a736776f0.svg' }}" class="section-one-state-icon" alt="">
+      <span class="section-one-badge section-one-badge-danger">{{ $cancelled ? 'DIBATALKAN' : ($expired ? 'KEDALUWARSA' : ($failed ? 'GAGAL' : $status->label())) }}</span>
+      <h1>{{ $cancelled ? 'Pesanan dibatalkan' : ($expired ? 'Waktu pembayaran habis' : ($failed ? 'Pembayaran belum berhasil' : 'Pembayaran dikembalikan')) }}</h1>
+      <p class="muted">{{ $expired ? 'Batas waktu pembayaran telah lewat. Periksa kembali harga dan stok sebelum membuat pesanan baru.' : 'Periksa status pesanan melalui sistem dan hubungi toko jika membutuhkan bantuan.' }}</p>
+      <article class="status-box">
+        <dl class="section-one-status-details"><div><dt>Nomor pesanan</dt><dd>{{ $order->order_number }}</dd></div><div><dt>Total</dt><dd>{{ $money($order->grand_total) }}</dd></div><div><dt>Status</dt><dd>{{ $cancelled ? $order->order_status->label() : ($failed ? 'Gagal' : $status->label()) }}</dd></div></dl>
+      </article>
+      <div class="status-actions"><a class="button" href="{{ $expired || $cancelled ? route('cart') : $orderLink }}">{{ $expired || $cancelled ? 'Periksa keranjang' : 'Periksa status' }}</a><a class="button section-one-outline" href="/kontak">Hubungi bantuan</a></div>
+      @if($failed && !$cancelled && count($availableMethods))<a class="text-link" href="{{ $orderLink }}?metode=1">Lihat metode pembayaran yang tersedia</a>@endif
+    </section>
+  @else
+    <section class="checkout-status-card section-one-status">
+      <img class="section-one-state-icon" data-asset="9ff9a401289d694c.svg" alt="">
+      <h1>{{ $activePayment?->proof_path ? 'Menunggu verifikasi pembayaran' : 'Menunggu pembayaran' }}</h1><p class="muted">Pesanan {{ $order->order_number }} sudah dibuat.<br>{{ $activePayment?->proof_path ? 'Bukti transfer menunggu pemeriksaan admin.' : 'Selesaikan pembayaran sesuai instruksi sistem.' }}</p>
+      @if($activePayment?->expires_at)<p class="status-deadline-note">Bayar sebelum <strong>{{ $activePayment->expires_at->format('d M Y, H:i') }} WIB</strong></p>@endif
+      @foreach($order->payments->sortByDesc('id') as $record)
+        <article class="status-box">
+          <div class="status-box-head"><h2>{{ $availableMethods[$record->method] ?? $record->method }}</h2><span class="section-one-badge">{{ $record->status->label() }}</span></div>
+          @if($record->instructions)<pre class="payment-instructions" id="payment-instructions-{{ $record->id }}">{{ $record->instructions }}</pre><button class="text-button" type="button" data-copy-target="payment-instructions-{{ $record->id }}">Salin instruksi pembayaran</button>@endif
+          <div class="status-total-row"><strong>Total pembayaran</strong><strong>{{ $money($record->amount) }}</strong></div>
+          @if($record->provider === 'manual' && $record->status === \App\Enums\PaymentStatus::Pending)
+            <form method="post" action="{{ route('order.proof', $order) }}" enctype="multipart/form-data" class="checkout-form">
+              @csrf
+              <input type="hidden" name="payment_id" value="{{ $record->id }}">
+              <label>Bukti transfer<input type="file" name="proof" accept="image/jpeg,image/png,application/pdf" required></label>
+              <button class="button" type="submit">Unggah bukti</button>
+            </form>
+            @if($record->proof_path)<p class="status-subnote muted">Bukti sudah diunggah, menunggu verifikasi admin.</p>@endif
+          @endif
+        </article>
+      @endforeach
+      <article class="status-box"><h2>Cara membayar</h2><ol class="status-steps"><li>Ikuti instruksi metode pembayaran yang tersedia.</li><li>Periksa nominal pembayaran dan tujuan sebelum menyelesaikan transaksi.</li><li>Periksa status pembayaran setelah transaksi.</li></ol></article>
+      <a class="button" href="{{ $orderLink }}">Periksa status pembayaran</a>
+      @if(count($availableMethods))<a class="text-link" href="{{ $orderLink }}?metode=1">Pilih metode pembayaran</a>@endif
+      <a class="text-link" href="{{ $orderLink }}#order-details">Lihat detail pesanan</a>
+    </section>
   @endif
-
-  <section><h2>Histori status</h2>
-    <ol class="order-timeline">@foreach($order->histories->sortBy('created_at') as $history)<li><strong>{{ $history->to_status }}</strong> — {{ $history->note }} <small>{{ $history->created_at->format('d/m/Y H:i') }}</small></li>@endforeach</ol>
-  </section>
-  <p class="muted">Simpan tautan halaman ini; tautan berisi token akses rahasia untuk melihat pesanan.</p>
+  @unless($tracking)
+    <details class="section-one-order-details" id="order-details">
+      <summary>Detail pesanan {{ $order->order_number }}</summary>
+      <section class="order-status-grid">
+        <article class="order-status-card"><h2>Status</h2><p>Pesanan: {{ $order->order_status->label() }}<br>Pembayaran: {{ $order->payment_status->label() }}</p>@if($order->shipment?->tracking_number)<a class="text-link" href="{{ $orderLink }}?lacak=1">Lacak pengiriman · {{ $order->shipment->tracking_number }}</a>@endif</article>
+        <article class="order-status-card"><h2>Penerima</h2><p>{{ $order->recipient_name }}<br>{{ $order->recipient_phone }}<br>{{ $order->address }}<br>{{ $order->district }}, {{ $order->city }}, {{ $order->province }} {{ $order->postal_code }}</p></article>
+      </section>
+      <section class="order-items"><h2>Produk</h2>
+        <table class="admin-table"><thead><tr><th>Produk</th><th>SKU</th><th>Ukuran</th><th>Qty</th><th>Harga</th><th>Total</th></tr></thead><tbody>
+          @foreach($order->items as $item)<tr><td>{{ $item->product_name }}</td><td>{{ $item->sku }}</td><td>{{ $item->variant_size }}</td><td>{{ $item->quantity }}</td><td>{{ $money($item->unit_price) }}</td><td>{{ $money($item->line_total) }}</td></tr>@endforeach
+        </tbody></table>
+        <dl class="order-totals"><div><dt>Subtotal</dt><dd>{{ $money($order->subtotal) }}</dd></div><div><dt>Diskon</dt><dd>−{{ $money($order->discount_total) }}</dd></div><div><dt>Ongkir</dt><dd>{{ $money($order->shipping_cost) }}</dd></div><div class="cart-grand"><dt>Grand total</dt><dd>{{ $money($order->grand_total) }}</dd></div></dl>
+      </section>
+      <section><h2>Histori status</h2><ol class="order-timeline">@foreach($order->histories->sortByDesc('created_at') as $history)<li>{{ \App\Enums\OrderStatus::tryFrom($history->to_status)?->label() ?? $history->to_status }} — {{ $history->note }} <small>{{ $history->created_at->format('d/m/Y H:i') }}</small></li>@endforeach</ol></section>
+    </details>
+  @endunless
+  <p class="muted section-one-order-note">Simpan tautan halaman ini secara pribadi untuk melihat pesanan.</p>
 </main>
 @include('partials.footer')
 @include('partials.dialogs')

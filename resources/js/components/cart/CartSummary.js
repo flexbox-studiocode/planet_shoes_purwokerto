@@ -10,13 +10,15 @@ export function createCartSummary(totals, options = {}) {
     formatPrice = defaultFormatPrice,
     checkoutEnabled = false,
     checkoutUrl = '/checkout',
+    loginUrl = '',
+    stockChanged = false,
   } = options;
 
   const aside = document.createElement('aside');
   aside.className = 'cart-summary';
 
   const title = document.createElement('h2');
-  title.textContent = 'Ringkasan belanja';
+  title.textContent = stockChanged ? 'Ringkasan sementara' : 'Ringkasan belanja';
 
   const list = document.createElement('dl');
   const rows = [
@@ -49,8 +51,20 @@ export function createCartSummary(totals, options = {}) {
 
     const guestNote = document.createElement('p');
     guestNote.className = 'muted cart-guest-note';
-    guestNote.textContent = 'Kamu dapat checkout tanpa membuat akun.';
+    guestNote.textContent = loginUrl ? 'Kamu dapat checkout tanpa membuat akun.' : 'Periksa kembali ukuran dan jumlah produkmu.';
     aside.append(guestNote);
+    if (loginUrl) {
+      const loginLink = document.createElement('a');
+      loginLink.className = 'text-link cart-login-link';
+      loginLink.href = loginUrl;
+      loginLink.textContent = 'Masuk untuk checkout';
+      aside.append(loginLink);
+    }
+  } else if (stockChanged) {
+    const notice = document.createElement('p');
+    notice.className = 'cart-reminder';
+    notice.textContent = 'Sesuaikan jumlah atau hapus produk yang stoknya berubah sebelum checkout.';
+    aside.append(notice);
   } else {
     const unavailable = document.createElement('p');
     unavailable.className = 'checkout-unavailable';

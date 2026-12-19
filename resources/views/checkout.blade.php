@@ -1,44 +1,71 @@
 <!doctype html>
 <html lang="id"><head>@include('partials.head')</head>
-<body data-page="checkout">@include('partials.header')
-<main id="main" class="wrap inner-page checkout-page">
+<body data-page="checkout" class="customer-section-one">@include('partials.header')
+@include('partials.checkoutshippingstep')
+<main id="main" class="wrap inner-page checkout-page section-one-page">
   <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Beranda</a><span>/</span><a href="{{ route('cart') }}">Keranjang</a><span>/</span><span>Checkout</span></nav>
-  <div class="page-heading"><div><p class="eyebrow">PEMESANAN</p><h1>Checkout</h1><p class="muted">Guest checkout, tidak perlu membuat akun.</p></div></div>
-  @if($errors->any())<div class="admin-errors" role="alert"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
-  <div class="checkout-layout">
-    <form method="post" action="{{ route('checkout.store') }}" class="checkout-form" id="checkout-form">
+  <div class="page-heading"><div><h1>Alamat &amp; pengiriman</h1><p class="muted">Isi data penerima agar pesanan sampai ke alamat yang benar.</p></div></div>
+  @if($errors->any())
+    <div class="cart-reminder" role="alert"><strong>Periksa kembali pesananmu</strong><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul><a class="text-link" href="{{ route('cart') }}">Periksa keranjang</a></div>
+  @endif
+  <div class="checkout-layout section-one-checkout-grid">
+    <form method="post" action="{{ route('checkout.store') }}" class="checkout-form section-one-fields" id="checkout-form">
       @csrf
       <input type="hidden" name="checkout_token" value="{{ $checkoutToken }}">
-      <fieldset><legend>Informasi penerima</legend>
-        <label>Nama penerima<input name="recipient_name" value="{{ old('recipient_name') }}" required maxlength="255" autocomplete="name"></label>
-        <label>Nomor telepon<input name="recipient_phone" value="{{ old('recipient_phone') }}" required maxlength="32" inputmode="tel" autocomplete="tel"></label>
+      @auth('customer')
+        <p class="checkout-mode-banner">Masuk sebagai <strong>{{ auth('customer')->user()->name }}</strong> · <a href="/akun#alamat" class="text-link">Alamat tersimpan</a></p>
+        <label id="checkout-address-picker" hidden>Gunakan alamat tersimpan di perangkat
+          <select id="checkout-saved-address" data-customer-id="{{ auth('customer')->id() }}"><option value="">Pilih alamat</option></select>
+        </label>
+      @else
+        <p class="checkout-mode-banner">Belanja sebagai tamu. <a class="text-link" href="{{ route('checkout.login') }}">Masuk untuk checkout dengan akun</a></p>
+      @endauth
+      <fieldset class="section-one-address-fields"><legend class="sr-only">Informasi penerima</legend>
+        <div class="checkout-grid">
+          <label>Nama penerima<input name="recipient_name" value="{{ old('recipient_name', auth('customer')->user()?->name) }}" required maxlength="255" autocomplete="name"></label>
+          <label>Nomor WhatsApp<input name="recipient_phone" value="{{ old('recipient_phone', auth('customer')->user()?->phone) }}" required maxlength="32" inputmode="tel" autocomplete="tel"></label>
+        </div>
+        @auth('customer')
+          <label>Email akun<input type="email" value="{{ auth('customer')->user()->email }}" readonly><span class="checkout-field-note">Email terdaftar pada akunmu.</span></label>
+        @endauth
         <label>Alamat lengkap<textarea name="address" required maxlength="500" autocomplete="street-address">{{ old('address') }}</textarea></label>
         <div class="checkout-grid">
-          <label>Provinsi<input name="province" value="{{ old('province') }}" required maxlength="100"></label>
-          <label>Kota/Kabupaten<input name="city" value="{{ old('city') }}" required maxlength="100"></label>
-          <label>Kecamatan<input name="district" value="{{ old('district') }}" required maxlength="100"></label>
-          <label>Kode pos<input name="postal_code" value="{{ old('postal_code') }}" maxlength="10" inputmode="numeric"></label>
+          <label>Provinsi<input name="province" value="{{ old('province') }}" required maxlength="100" autocomplete="address-level1"></label>
+          <label>Kota/Kabupaten<input name="city" value="{{ old('city') }}" required maxlength="100" autocomplete="address-level2"></label>
+          <label>Kecamatan<input name="district" value="{{ old('district') }}" required maxlength="100" autocomplete="address-level3"></label>
+          <label>Kode pos<input name="postal_code" value="{{ old('postal_code') }}" maxlength="10" inputmode="numeric" autocomplete="postal-code"></label>
         </div>
-        <label>Catatan pesanan (opsional)<textarea name="notes" maxlength="500">{{ old('notes') }}</textarea></label>
+        <label>Catatan untuk kurir (opsional)<textarea name="notes" maxlength="500">{{ old('notes') }}</textarea><span class="checkout-field-note">Contoh: warna pagar atau patokan rumah.</span></label>
       </fieldset>
-      <fieldset><legend>Pengiriman</legend>
-        <button class="button" type="button" id="calculate-shipping">Hitung ongkir</button>
+      <fieldset class="section-one-shipping"><legend>Metode pengiriman</legend>
+        <button class="button section-one-outline" type="button" id="calculate-shipping">Hitung ongkir</button>
         <p id="shipping-message" role="status" aria-live="polite"></p>
-        <div id="shipping-rates">
+        <div id="shipping-rates" class="checkout-shipping-list">
           @foreach($shippingRates as $rate)
-            <label class="shipping-rate"><input type="radio" name="shipping_service" value="{{ $rate['service'] }}" required><span>{{ $rate['label'] }} — {{ \App\Support\Money::rupiah($rate['cost_cents']) }}@if($rate['is_mock']) <strong>(MOCK DEVELOPMENT)</strong>@endif</span></label>
+            <label class="checkout-option-card checkout-shipping-card"><input type="radio" name="shipping_service" value="{{ $rate['service'] }}" data-cost="{{ $rate['cost_cents'] }}" required @checked(old('shipping_service') === $rate['service'])><span class="checkout-option-copy"><strong>{{ $rate['label'] }}</strong><span>{{ $rate['etd'] }} @if($rate['is_mock'])(MOCK DEVELOPMENT)@endif</span></span><strong class="checkout-option-price">{{ \App\Support\Money::rupiah($rate['cost_cents']) }}</strong></label>
           @endforeach
         </div>
       </fieldset>
-      <label>Kode voucher (opsional)<input name="promotion_code" value="{{ old('promotion_code') }}" maxlength="64"></label>
-      <button class="button dark" type="submit" @disabled($cartTotals['lines']->isEmpty())>Buat pesanan</button>
+      <button class="button checkout-primary-btn" type="submit" @disabled($cartTotals['lines']->isEmpty())>Lanjut ke pembayaran</button>
     </form>
-    <aside class="cart-summary">
-      <h2>Ringkasan pesanan</h2>
-      <ul>@foreach($cartTotals['lines'] as $line)<li>{{ $line['product_name'] }} / {{ $line['size'] }} × {{ $line['item']->quantity }} — {{ \App\Support\Money::rupiah($line['line_total_cents']) }}</li>@endforeach</ul>
-      <p>Subtotal: {{ \App\Support\Money::rupiah($cartTotals['subtotal_cents']) }}</p>
-      <p>Diskon katalog: {{ \App\Support\Money::rupiah($cartTotals['discount_cents']) }}</p>
-      <p class="muted">Ongkir dan voucher dihitung ulang server saat membuat order.</p>
+    <aside class="cart-summary section-one-checkout-summary">
+      <h2>Pesananmu</h2>
+      <ul class="checkout-summary-items">@foreach($cartTotals['lines'] as $line)
+        <li class="checkout-summary-item">
+          <div class="checkout-summary-thumb">@if($line['variant']->product->primary_image)<img src="{{ \Illuminate\Support\Facades\Storage::url($line['variant']->product->primary_image) }}" class="is-loaded" alt="">@endif</div>
+          <div class="checkout-summary-meta"><strong>{{ $line['product_name'] }}</strong><span>{{ $line['size'] }} · {{ $line['color'] }} · {{ $line['item']->quantity }} item</span></div>
+          <strong class="checkout-summary-price">{{ \App\Support\Money::rupiah($line['line_total_cents']) }}</strong>
+        </li>
+      @endforeach</ul>
+      <div class="checkout-promo-box"><label for="promotion-code" class="checkout-promo-title">Kode voucher</label><div class="checkout-promo-row"><input id="promotion-code" form="checkout-form" name="promotion_code" value="{{ old('promotion_code') }}" maxlength="64" placeholder="Masukkan kode voucher"></div><p class="checkout-promo-hint muted">Kode voucher diperiksa oleh sistem saat pesanan dibuat.</p></div>
+      <dl>
+        <div><dt>Harga retail ({{ $cartTotals['quantity'] }} item)</dt><dd>{{ \App\Support\Money::rupiah($cartTotals['retail_cents']) }}</dd></div>
+        <div class="cart-discount"><dt>Diskon produk</dt><dd>−{{ \App\Support\Money::rupiah($cartTotals['discount_cents']) }}</dd></div>
+        <div><dt>Subtotal</dt><dd>{{ \App\Support\Money::rupiah($cartTotals['subtotal_cents']) }}</dd></div>
+        <div><dt>Pengiriman</dt><dd id="checkout-shipping-total">Hitung ongkir</dd></div>
+        <div class="cart-grand"><dt>Total sebelum voucher</dt><dd id="checkout-estimate" data-subtotal="{{ $cartTotals['subtotal_cents'] }}">{{ \App\Support\Money::rupiah($cartTotals['subtotal_cents']) }}</dd></div>
+      </dl>
+      <p class="muted">Ongkir dan voucher dihitung ulang server saat membuat pesanan.</p>
     </aside>
   </div>
 </main>@include('partials.footer')@include('partials.dialogs')
@@ -48,10 +75,52 @@
   const button = document.getElementById('calculate-shipping');
   const message = document.getElementById('shipping-message');
   const rates = document.getElementById('shipping-rates');
+  const submit = form.querySelector('[type=submit]');
+  const estimate = document.getElementById('checkout-estimate');
+  const currency = value => 'Rp ' + new Intl.NumberFormat('id-ID').format(value / 100);
+  function updateTotal() {
+    const rate = rates.querySelector('input:checked');
+    const cost = Number(rate?.dataset.cost || 0);
+    document.getElementById('checkout-shipping-total').textContent = rate ? currency(cost) : 'Hitung ongkir';
+    estimate.textContent = currency(Number(estimate.dataset.subtotal) + cost);
+    submit.disabled = !rate;
+  }
+  function invalidateRates() {
+    rates.replaceChildren();
+    message.textContent = 'Alamat berubah. Hitung ulang ongkir.';
+    updateTotal();
+  }
+  const saved = document.getElementById('checkout-saved-address');
+  if (saved) {
+    let addresses = [];
+    try { addresses = JSON.parse(localStorage.getItem('planet-shoes:account-addresses:' + saved.dataset.customerId) || '[]'); } catch {}
+    if (Array.isArray(addresses) && addresses.length) {
+      document.getElementById('checkout-address-picker').hidden = false;
+      addresses.forEach((address, index) => {
+        const option = document.createElement('option'); option.value = index; option.textContent = (address.label || 'Alamat') + ' · ' + (address.recipient_name || ''); saved.append(option);
+      });
+      saved.addEventListener('change', () => {
+        if (saved.value === '') return;
+        const address = addresses[Number(saved.value)];
+        for (const field of ['recipient_name', 'recipient_phone', 'address', 'province', 'city', 'district', 'postal_code']) {
+          form.elements[field].value = address[field] || '';
+        }
+        if (address.subdistrict) form.elements.address.value += ', ' + address.subdistrict;
+        invalidateRates();
+      });
+    }
+  }
+  rates.addEventListener('change', updateTotal);
+  ['province', 'city', 'district', 'postal_code'].forEach(name => form.elements[name].addEventListener('input', invalidateRates));
+  updateTotal();
   button.addEventListener('click', async () => {
+    const fields = ['province', 'city', 'district'];
+    for (const field of fields) if (!form.elements[field].reportValidity()) return;
     const payload = Object.fromEntries(new FormData(form));
     message.textContent = 'Menghitung ongkir…';
     button.disabled = true;
+    const addressSnapshot = JSON.stringify(fields.concat('postal_code').map(name => form.elements[name].value));
+    rates.replaceChildren(); updateTotal();
     try {
       const response = await fetch(@json(route('checkout.shipping-rates')), {
         method: 'POST',
@@ -60,16 +129,19 @@
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.message || 'Ongkir tidak dapat dihitung.');
-      rates.replaceChildren();
+      if (addressSnapshot !== JSON.stringify(fields.concat('postal_code').map(name => form.elements[name].value))) return;
       for (const rate of result.rates) {
-        const label = document.createElement('label'); label.className = 'shipping-rate';
-        const input = document.createElement('input'); input.type = 'radio'; input.name = 'shipping_service'; input.value = rate.service; input.required = true;
-        const text = document.createElement('span'); text.textContent = `${rate.label} — ${rate.cost}${rate.is_mock ? ' (MOCK DEVELOPMENT)' : ''}`;
-        label.append(input, text); rates.append(label);
+        const label = document.createElement('label'); label.className = 'checkout-option-card checkout-shipping-card';
+        const input = document.createElement('input'); input.type = 'radio'; input.name = 'shipping_service'; input.value = rate.service; input.required = true; input.dataset.cost = String(Number(rate.cost.replace(/[^0-9]/g, '')) * 100);
+        const copy = document.createElement('span'); copy.className = 'checkout-option-copy';
+        const title = document.createElement('strong'); title.textContent = rate.label;
+        const detail = document.createElement('span'); detail.textContent = (rate.etd || '') + (rate.is_mock ? ' (MOCK DEVELOPMENT)' : '');
+        const price = document.createElement('strong'); price.className = 'checkout-option-price'; price.textContent = rate.cost;
+        copy.append(title, detail); label.append(input, copy, price); rates.append(label);
       }
       message.textContent = result.rates.length ? 'Pilih layanan pengiriman.' : 'Tidak ada layanan tersedia.';
-    } catch (error) { message.textContent = error.message; rates.replaceChildren(); }
-    finally { button.disabled = false; }
+    } catch (error) { message.textContent = error.message; }
+    finally { button.disabled = false; updateTotal(); }
   });
 })();
 </script>
