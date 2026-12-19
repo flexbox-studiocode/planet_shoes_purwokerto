@@ -1,0 +1,83 @@
+
+  GET|HEAD        admin .................................................. admin.dashboard › Admin\DashboardController
+  GET|HEAD        admin/banners ................................... admin.banners.index › Admin\BannerController@index
+  POST            admin/banners ................................... admin.banners.store › Admin\BannerController@store
+  GET|HEAD        admin/banners/create .......................... admin.banners.create › Admin\BannerController@create
+  PUT|PATCH       admin/banners/{banner} ........................ admin.banners.update › Admin\BannerController@update
+  DELETE          admin/banners/{banner} ...................... admin.banners.destroy › Admin\BannerController@destroy
+  GET|HEAD        admin/banners/{banner}/edit ....................... admin.banners.edit › Admin\BannerController@edit
+  GET|HEAD        admin/branches ................................. admin.branches.index › Admin\BranchController@index
+  POST            admin/branches ................................. admin.branches.store › Admin\BranchController@store
+  GET|HEAD        admin/branches/create ........................ admin.branches.create › Admin\BranchController@create
+  PUT|PATCH       admin/branches/{branch} ...................... admin.branches.update › Admin\BranchController@update
+  DELETE          admin/branches/{branch} .................... admin.branches.destroy › Admin\BranchController@destroy
+  GET|HEAD        admin/branches/{branch}/edit ..................... admin.branches.edit › Admin\BranchController@edit
+  GET|HEAD        admin/brands ...................................... admin.brands.index › Admin\BrandController@index
+  POST            admin/brands ...................................... admin.brands.store › Admin\BrandController@store
+  GET|HEAD        admin/brands/create ............................. admin.brands.create › Admin\BrandController@create
+  PUT|PATCH       admin/brands/{brand} ............................ admin.brands.update › Admin\BrandController@update
+  DELETE          admin/brands/{brand} .......................... admin.brands.destroy › Admin\BrandController@destroy
+  GET|HEAD        admin/brands/{brand}/edit ........................... admin.brands.edit › Admin\BrandController@edit
+  GET|HEAD        admin/categories ........................... admin.categories.index › Admin\CategoryController@index
+  POST            admin/categories ........................... admin.categories.store › Admin\CategoryController@store
+  GET|HEAD        admin/categories/create .................. admin.categories.create › Admin\CategoryController@create
+  PUT|PATCH       admin/categories/{category} .............. admin.categories.update › Admin\CategoryController@update
+  DELETE          admin/categories/{category} ............ admin.categories.destroy › Admin\CategoryController@destroy
+  GET|HEAD        admin/categories/{category}/edit ............. admin.categories.edit › Admin\CategoryController@edit
+  GET|HEAD        admin/complaints .................... admin.complaints.index › Admin\OperationsController@complaints
+  GET|HEAD        admin/complaints/editor .......... admin.complaints.editor › Admin\OperationsController@ticketEditor
+  GET|HEAD        admin/content ............................. admin.content.index › Admin\OperationsController@content
+  DELETE          admin/content/featured/{product} admin.content.featured.destroy › Admin\OperationsController@destro…
+  GET|HEAD        admin/customers ....................... admin.customers.index › Admin\OperationsController@customers
+  GET|HEAD        admin/customers/{customer} .............. admin.customers.show › Admin\OperationsController@customer
+  GET|HEAD        admin/events ................................ admin.events.index › Admin\OperationsController@events
+  GET|HEAD        admin/events/editor ................... admin.events.editor › Admin\OperationsController@eventEditor
+  GET|HEAD        admin/inventory ............................ admin.inventory.index › Admin\InventoryController@index
+  GET|HEAD        admin/inventory/movements .......... admin.inventory.movements › Admin\InventoryController@movements
+  GET|HEAD        admin/inventory/{variant}/adjust admin.inventory.adjust.form › Admin\InventoryController@showAdjust…
+  POST            admin/inventory/{variant}/adjust ......... admin.inventory.adjust › Admin\InventoryController@adjust
+  GET|HEAD        admin/login ........................................... admin.login › Admin\AuthController@showLogin
+  POST            admin/login ........................................ admin.login.submit › Admin\AuthController@login
+  POST            admin/logout ............................................ admin.logout › Admin\AuthController@logout
+  GET|HEAD        admin/members ............................. admin.members.index › Admin\OperationsController@members
+  GET|HEAD        admin/members/accessories . admin.members.accessories › Admin\OperationsController@memberAccessories
+  GET|HEAD        admin/members/discount .......... admin.members.discount › Admin\OperationsController@memberDiscount
+  GET|HEAD        admin/orders ...................................... admin.orders.index › Admin\OrderController@index
+  GET|HEAD        admin/orders/export ............................. admin.orders.export › Admin\OrderController@export
+  GET|HEAD        admin/orders/{order} ................................ admin.orders.show › Admin\OrderController@show
+  POST            admin/orders/{order}/shipment ......... admin.orders.shipment › Admin\OrderController@updateShipment
+  POST            admin/orders/{order}/status ............... admin.orders.status › Admin\OrderController@updateStatus
+  GET|HEAD        admin/payments ................................ admin.payments.index › Admin\PaymentController@index
+  POST            admin/payments/{payment}/approve .......... admin.payments.approve › Admin\PaymentController@approve
+  GET|HEAD        admin/payments/{payment}/proof ................ admin.payments.proof › Admin\PaymentController@proof
+  POST            admin/payments/{payment}/reject ............. admin.payments.reject › Admin\PaymentController@reject
+  GET|HEAD        admin/products ................................ admin.products.index › Admin\ProductController@index
+  POST            admin/products ................................ admin.products.store › Admin\ProductController@store
+  GET|HEAD        admin/products/create ....................... admin.products.create › Admin\ProductController@create
+  PUT|PATCH       admin/products/{product} .................... admin.products.update › Admin\ProductController@update
+  DELETE          admin/products/{product} .................. admin.products.destroy › Admin\ProductController@destroy
+  GET|HEAD        admin/products/{product} ........................ admin.products.show › Admin\ProductController@show
+  GET|HEAD        admin/products/{product}/edit ................... admin.products.edit › Admin\ProductController@edit
+  POST            admin/products/{product}/images ... admin.products.images.store › Admin\ProductController@storeImage
+  DELETE          admin/products/{product}/images/{image} admin.products.images.destroy › Admin\ProductController@des…
+  POST            admin/products/{product}/variants admin.products.variants.store › Admin\ProductController@storeVari…
+  PUT             admin/products/{product}/variants/{variant} admin.products.variants.update › Admin\ProductControlle…
+  DELETE          admin/products/{product}/variants/{variant} admin.products.variants.destroy › Admin\ProductControll…
+  GET|HEAD        admin/promotions .......................... admin.promotions.index › Admin\PromotionController@index
+  POST            admin/promotions .......................... admin.promotions.store › Admin\PromotionController@store
+  GET|HEAD        admin/promotions/create ................. admin.promotions.create › Admin\PromotionController@create
+  PUT|PATCH       admin/promotions/{promotion} ............ admin.promotions.update › Admin\PromotionController@update
+  DELETE          admin/promotions/{promotion} .......... admin.promotions.destroy › Admin\PromotionController@destroy
+  GET|HEAD        admin/promotions/{promotion}/edit ........... admin.promotions.edit › Admin\PromotionController@edit
+  GET|HEAD        admin/reports ................................... admin.reports.index › Admin\ReportController@index
+  GET|HEAD        admin/reports/export .......................... admin.reports.export › Admin\ReportController@export
+  GET|HEAD        admin/reviews ................................... admin.reviews.index › Admin\ReviewController@index
+  DELETE          admin/reviews/{review} ...................... admin.reviews.destroy › Admin\ReviewController@destroy
+  POST            admin/reviews/{review}/approve .............. admin.reviews.approve › Admin\ReviewController@approve
+  GET|HEAD        admin/settings .......................... admin.settings.index › Admin\OperationsController@settings
+  GET|HEAD        admin/settings/activity .............. admin.settings.activity › Admin\OperationsController@activity
+  GET|HEAD        admin/settings/integrations .. admin.settings.integrations › Admin\OperationsController@integrations
+  GET|HEAD        admin/settings/roles ....................... admin.settings.roles › Admin\OperationsController@roles
+  GET|HEAD        admin/shipments ............................. admin.shipments.index › Admin\ShipmentController@index
+
+                                                                                                   Showing [80] routes

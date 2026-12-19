@@ -1,0 +1,62 @@
+{
+  "prefix": "QA Browser 1797671796061",
+  "productUrl": "/admin/products/30/edit",
+  "categoryId": "26",
+  "brandId": "51",
+  "productSlug": "qa-browser-1797671796061-product",
+  "photoUrl": "http://127.0.0.1:8764/storage/products/rgkm3mvwBqXFc2qB4C5foj4cOUxRlfGZ52F9ATSt.png",
+  "results": [
+    {
+      "label": "Category create/edit and search",
+      "pass": true
+    },
+    {
+      "label": "Brand create/edit and search",
+      "pass": true
+    },
+    {
+      "label": "Product create, variant, photo, update, storefront listing/detail",
+      "pass": false,
+      "error": "locator.click: Timeout 9500ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('a[href=\"/produk/qa-browser-1797671796061-product\"]').first()\u001b[22m\n\u001b[2m    - locator resolved to <a class=\"product-image-link\" href=\"/produk/qa-browser-1797671796061-product\" aria-label=\"Lihat detail QA Browser 1797671796061 Product\"></a>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <dialog open=\"\" id=\"branch-dialog\" class=\"branch-dialog\" aria-labelledby=\"branch-dialog-title\" aria-describedby=\"branch-dialog-desc\">…</dialog> intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m    - element is visible, enabled and stable\u001b[22m\n\u001b[2m    - scrolling into view if needed\u001b[22m\n\u001b[2m    - done scrolling\u001b[22m\n\u001b[2m    - <strong class=\"branch-option-name\">Planet Shoes Purwokerto</strong> from <dialog open=\"\" id=\"branch-dialog\" class=\"branch-dialog\" aria-labelledby=\"branch-dialog-title\" aria-describedby=\"branch-dialog-desc\">…</dialog> subtree intercepts pointer events\u001b[22m\n\u001b[2m  2 × retrying click action\u001b[22m\n\u001b[2m      - waiting 100ms\u001b[22m\n\u001b[2m      - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <dialog open=\"\" id=\"branch-dialog\" class=\"branch-dialog\" aria-labelledby=\"branch-dialog-title\" aria-describedby=\"branch-dialog-desc\">…</dialog> intercepts pointer events\u001b[22m\n\u001b[2m  4 × retrying click action\u001b[22m\n\u001b[2m      - waiting 500ms\u001b[22m\n\u001b[2m      - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <dialog open=\"\" id=\"branch-dialog\" class=\"branch-dialog\" aria-labelledby=\"branch-dialog-title\" aria-describedby=\"branch-dialog-desc\">…</dialog> intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 500ms\u001b[22m\n\u001b[2m      - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <strong class=\"branch-option-name\">Planet Shoes Purwokerto</strong> from <dialog open=\"\" id=\"branch-dialog\" class=\"branch-dialog\" aria-labelledby=\"branch-dialog-title\" aria-describedby=\"branch-dialog-desc\">…</dialog> subtree intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 500ms\u001b[22m\n\u001b[2m      - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <dialog open=\"\" id=\"branch-dialog\" class=\"branch-dialog\" aria-labelledby=\"branch-dialog-title\" aria-describedby=\"branch-dialog-desc\">…</dialog> intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 500ms\u001b[22m\n\u001b[2m      - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <dialog open=\"\" id=\"branch-dialog\" class=\"branch-dialog\" aria-labelledby=\"branch-dialog-title\" aria-describedby=\"branch-dialog-desc\">…</dialog> intercepts pointer events\u001b[22m\n\u001b[2m  - retrying click action\u001b[22m\n\u001b[2m    - waiting 500ms\u001b[22m\n"
+    },
+    {
+      "label": "Inventory adjustment and rejected overdraft",
+      "pass": true
+    },
+    {
+      "label": "Product photo archive visible state, product archive and storefront visibility",
+      "pass": true
+    },
+    {
+      "label": "Category and brand relationship archive",
+      "pass": true
+    },
+    {
+      "label": "Voucher create and invalid percent, then archive",
+      "pass": true
+    },
+    {
+      "label": "Order transition, tracking, shipment filter and download",
+      "pass": true
+    },
+    {
+      "label": "Customer listing and linked order",
+      "pass": true
+    },
+    {
+      "label": "Banner upload and storefront persistence",
+      "pass": false,
+      "error": "locator.click: Timeout 9500ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Simpan banner', exact: true })\u001b[22m\n\u001b[2m    - locator resolved to <button type=\"submit\" class=\"button dark\">Simpan banner</button>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m    - element is visible, enabled and stable\u001b[22m\n\u001b[2m    - scrolling into view if needed\u001b[22m\n\u001b[2m    - done scrolling\u001b[22m\n\u001b[2m    - performing click action\u001b[22m\n\u001b[2m    - click action done\u001b[22m\n\u001b[2m    - waiting for scheduled navigations to finish\u001b[22m\n"
+    },
+    {
+      "label": "Branch create, edit and archive",
+      "pass": false,
+      "error": "page.goto: Navigation to \"http://127.0.0.1:8764/admin/branches\" is interrupted by another navigation to \"http://127.0.0.1:8764/admin/banners\"\nCall log:\n\u001b[2m  - navigating to \"http://127.0.0.1:8764/admin/branches\", waiting until \"load\"\u001b[22m\n"
+    },
+    {
+      "label": "Payments filter and report export",
+      "pass": false,
+      "error": "page.goto: Navigation to \"http://127.0.0.1:8764/admin/payments\" is interrupted by another navigation to \"http://127.0.0.1:8764/admin/branches\"\nCall log:\n\u001b[2m  - navigating to \"http://127.0.0.1:8764/admin/payments\", waiting until \"load\"\u001b[22m\n"
+    }
+  ]
+}

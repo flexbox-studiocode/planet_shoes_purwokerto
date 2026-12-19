@@ -12,13 +12,15 @@
     "preview": "node scripts/preview.mjs",
     "build:vercel": "node scripts/prerender.mjs",
     "test:smoke": "node --test tests/Smoke/preview-http.mjs",
-    "test:vercel": "node --test tests/Smoke/prerender-dist.mjs"
+    "test:vercel": "node --test tests/Smoke/prerender-dist.mjs",
+    "test:admin-browser": "node tests/Browser/admin-sidebar.mjs"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.0",
+    "laravel-vite-plugin": "^2.0.0",
+    "playwright": "^1.66.1",
     "tailwindcss": "^4.1.0",
-    "vite": "^7.0.0",
-    "laravel-vite-plugin": "^2.0.0"
+    "vite": "^7.0.0"
   },
   "dependencies": {
     "alpinejs": "^3.14.0"

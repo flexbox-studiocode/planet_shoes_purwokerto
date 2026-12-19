@@ -1,7 +1,7 @@
 @extends('admin.layout')
 @section('title', 'Pesanan')
 @section('content')
-<div class="admin-title-row"><div><h1>Pesanan</h1><p class="admin-description">Kelola proses pesanan setelah pembayaran diverifikasi.</p></div><a class="button" href="{{ route('admin.orders.export',request()->except('page')) }}">Ekspor daftar</a></div>
+<div class="admin-title-row"><div><h1>Pesanan</h1><p class="admin-description">Kelola proses pesanan setelah pembayaran diverifikasi.</p></div><div class="admin-title-actions">@if(auth()->user()->canManage('view-orders'))<a class="button" href="{{ route('admin.shipments.index') }}">Pengiriman</a>@endif<a class="button" href="{{ route('admin.orders.export',request()->except('page')) }}">Ekspor daftar</a></div></div>
 <section class="admin-list">
 <nav class="admin-tabs" aria-label="Status pesanan">
   @foreach([''=>'Semua','pending_payment'=>'Menunggu bayar','processing'=>'Diproses','ready_to_ship'=>'Siap dikirim','shipped'=>'Dikirim','completed'=>'Selesai','cancelled'=>'Dibatalkan'] as $value=>$label)

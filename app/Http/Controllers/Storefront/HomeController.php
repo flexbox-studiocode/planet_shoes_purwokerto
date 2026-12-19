@@ -134,7 +134,7 @@ class HomeController extends Controller
         return Product::query()->public()->with([
             'category:id,name,slug', 'brand:id,name,slug',
             'variants' => fn (HasMany $q) => $q->where('is_active', true)->with('inventory'),
-            'images' => fn (HasMany $q) => $q->orderByDesc('is_primary')->orderBy('sort_order'),
+            'images' => fn (HasMany $q) => $q->where('is_active', true)->orderByDesc('is_primary')->orderBy('sort_order'),
             'reviews' => fn (HasMany $q) => $q->where('is_approved', true)->latest(),
         ]);
     }

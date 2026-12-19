@@ -1,0 +1,26 @@
+npm notice run build
+npm notice run vite build
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 24 modules transformed.
+rendering chunks...
+computing gzip size...
+public/build/assets/e1d89dabf8952350-BCH4oLOs.svg    0.55 kB │ gzip:  0.35 kB
+public/build/assets/e9b36c7ffce2ff67-BMq2QGwL.svg    0.55 kB │ gzip:  0.35 kB
+public/build/manifest.json                           3.18 kB │ gzip:  0.66 kB
+public/build/assets/500-C8OXljZJ.woff2               7.75 kB
+public/build/assets/700-Qrb0O0WB.woff2               7.82 kB
+public/build/assets/800-Bd8-pIP1.woff2               7.82 kB
+public/build/assets/400-cpxAROuN.woff2               7.88 kB
+public/build/assets/600-zEkxB9Mr.woff2               8.00 kB
+public/build/assets/admin-DrGVFVMl.css              15.40 kB │ gzip:  3.92 kB
+public/build/assets/app-l11iN-QO.css               129.69 kB │ gzip: 24.39 kB
+public/build/assets/category-rail-C_eSBa1s.js        0.77 kB │ gzip:  0.40 kB
+public/build/assets/brand-logos-RHuQzBed.js          0.87 kB │ gzip:  0.55 kB
+public/build/assets/brands-k6OEBzEX.js               1.99 kB │ gzip:  0.88 kB
+public/build/assets/account-DYZnELx3.js              2.20 kB │ gzip:  0.91 kB
+public/build/assets/home-interactions-D9jrL3_-.js    3.29 kB │ gzip:  1.47 kB
+public/build/assets/branch-BeMsaLSy.js               4.72 kB │ gzip:  1.68 kB
+public/build/assets/language-D9Df9uM1.js            24.17 kB │ gzip:  8.72 kB
+public/build/assets/app-C4AM9Zxq.js                 63.33 kB │ gzip: 19.86 kB
+✓ built in 2.58s

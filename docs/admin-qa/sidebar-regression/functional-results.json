@@ -1,0 +1,61 @@
+{
+  "prefix": "QA Browser 1797671606379",
+  "productUrl": "/admin/products/29/edit",
+  "categoryId": "25",
+  "brandId": "50",
+  "productSlug": "qa-browser-1797671606379-product",
+  "photoUrl": "http://127.0.0.1:8764/storage/products/T5FtnXNK6Cmt2pyvvzxOss85VABtyVbki9CLu3X1.png",
+  "results": [
+    {
+      "label": "Category create/edit and search",
+      "pass": true
+    },
+    {
+      "label": "Brand create/edit and search",
+      "pass": true
+    },
+    {
+      "label": "Product create, variant, photo, update, storefront listing/detail",
+      "pass": true
+    },
+    {
+      "label": "Inventory adjustment and rejected overdraft",
+      "pass": true
+    },
+    {
+      "label": "Product photo archive visible state, product archive and storefront visibility",
+      "pass": false,
+      "error": "Archived image is still exposed by storefront payload"
+    },
+    {
+      "label": "Category and brand relationship archive",
+      "pass": true
+    },
+    {
+      "label": "Voucher create and invalid percent, then archive",
+      "pass": false,
+      "error": "locator.click: Timeout 9500ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('tbody tr').filter({ hasText: 'QA Browser 1797671606379 Voucher' }).first().getByRole('link', { name: 'Edit', exact: true })\u001b[22m\n"
+    },
+    {
+      "label": "Order transition, tracking, shipment filter and download",
+      "pass": true
+    },
+    {
+      "label": "Customer listing and linked order",
+      "pass": true
+    },
+    {
+      "label": "Banner upload and storefront persistence",
+      "pass": false,
+      "error": "The input did not match the regular expression /QA Browser 1797671606379 Banner/. Input:\n\n'Lewati ke isi halaman\\n' +\n  'Beranda\\n' +\n  'Kategori\\n' +\n  'Daftar kategori\\n' +\n  'Brand\\n' +\n  'Daftar Brand\\n' +\n  'Kegiatan\\n' +\n  'Tentang Kami\\n' +\n  'Cabang\\n' +\n  'Cabang\\n' +\n  'ID\\n' +\n  '0\\n' +\n  '\\n' +\n  'BANYUMAS · PURBALINGGA\\n' +\n  '\\n' +\n  'DUA CABANG.\\n' +\n  'SATU TUJUAN.\\n' +\n  '\\n' +\n  'Temukan sepatu untuk aktivitasmu.\\n' +\n  '\\n' +\n  '1 dari 3: Dua cabang, satu tujuan\\n' +\n  '\\n' +\n  'BELANJA BERDASARKAN BRAND\\n' +\n  '\\n' +\n  'Pilihan brand dalam daftar koleksi\\n' +\n  '\\n' +\n  'ACME\\n' +\n  'Air Pro\\n' +\n  'ASIS\\n' +\n  'Ayres\\n' +\n  'Desle\\n' +\n  'Diego\\n' +\n  'FOX\\n' +\n  'Gavrill\\n' +\n  'GG\\n' +\n  'PGS\\n' +\n  'Pinto\\n' +\n  'PS\\n' +\n  'PS Apparel\\n' +\n  'Recoir\\n' +\n  'Reush\\n' +\n  'SAIFEINU\\n' +\n  'Speed\\n' +\n  'TKB\\n' +\n  'Volt Alva\\n' +\n  'Vpan\\n' +\n  'WHITAKER\\n' +\n  '\\n' +\n  'PILIHAN PLANET SHOES\\n' +\n  '\\n' +\n  'Temukan langkahmu.\\n' +\n  'Semua Produk\\n' +\n  'Lifestyle\\n' +\n  'Running\\n' +\n  'Aksesoris\\n' +\n  'Sepak Bola\\n' +\n  'Futsal\\n' +\n  'Mini Soccer\\n' +\n  'Voli\\n' +\n  'Basket\\n' +\n  'Urutkan produk\\n' +\n  'Pilihan kami\\n' +\n  'Harga terendah\\n' +\n  'Harga tertinggi\\n' +\n  '\\n' +\n  'SPECS · SEPATU FUTSAL\\n' +\n  '\\n' +\n  'Contoh Sepatu Futsal Control\\n' +\n  '\\n' +\n  'Rp 399.000\\n' +\n  'Rp 349.000\\n' +\n  '\\n' +\n  '+\\n' +\n  'Tambah Keranjang\\n' +\n  'Beli Sekarang\\n' +\n  '\\n' +\n  'NIKE · SEPATU RUNNING\\n' +\n  '\\n' +\n  'Contoh Sepatu Running Lite\\n' +\n  '\\n' +\n  'Rp 780.000\\n' +\n  '\\n' +\n  '+\\n' +\n  'Tambah Keranjang\\n' +\n  'Beli Sekarang\\n' +\n  '\\n' +\n  'ADIDAS · SEPATU VOLI\\n' +\n  '\\n' +\n  'Contoh Sepatu Voli Pro\\n' +\n  '\\n' +\n  'Rp 649.000\\n' +\n  'Rp 525.000\\n' +\n  '\\n' +\n  '+\\n' +\n  'Tambah Keranjang\\n' +\n  'Beli Sekarang\\n' +\n  '\\n' +\n  'QA BROWSER 1797671606379 BRAND · QA BROWSER 1797671606379 CATEGORY\\n' +\n  '\\n' +\n  'QA Browser 1797671606379 Product\\n' +\n  '\\n' +\n  'Rp 145.000\\n' +\n  'Rp 123.000\\n' +\n  '\\n' +\n  '+\\n' +\n  'Tambah Keranjang\\n' +\n  'Beli Sekarang\\n' +\n  '\\n' +\n  'MILLS · AKSESORIS\\n' +\n  '\\n' +\n  'Contoh Kaos Kaki Sport\\n' +\n  '\\n' +\n  'Rp 39.000\\n' +\n  '\\n' +\n  '+\\n' +\n  'Tambah Keranjang\\n' +\n  'Beli Sekarang\\n' +\n  '\\n' +\n  'PS APPAREL · T-SHIRT\\n' +\n  '\\n' +\n  'Contoh Kaos Olahraga\\n' +\n  '\\n' +\n  'Rp 149.000\\n' +\n  '\\n' +\n  '+\\n' +\n  'Tambah Keranjang\\n' +\n  'Beli Sekarang\\n' +\n  '\\n' +\n  'PUMA · SEPATU BASKET\\n' +\n  '\\n' +\n  'Contoh Sepatu Basket Air\\n' +\n  '\\n' +\n  'Rp 899.000\\n' +\n  '\\n' +\n  '+\\n' +\n  'Tambah Keranjang\\n' +\n  'Beli Sekarang\\n' +\n  'BELANJA BERDASARKAN KATEGORI\\n' +\n  '\\n' +\n  'Kategori untuk olahraga dan aktivitas sehari-hari\\n' +\n  '\\n' +\n  'VOLLEYBALL\\n' +\n  'SEPATU VOLI\\n' +\n  'SANDALS\\n' +\n  'SANDAL\\n' +\n  'APPAREL\\n' +\n  'JERSEY\\n' +\n  'RUNNING\\n' +\n  'SEPATU RUNNING\\n' +\n  'FUTSAL\\n' +\n  'SEPATU FUTSAL\\n' +\n  'FOOTBALL\\n' +\n  'SEPATU BOLA\\n' +\n  'CASUAL\\n' +\n  'SEPATU LIFESTYLE\\n' +\n  'BASKETBALL\\n' +\n  'SEPATU BASKET\\n' +\n  'ACCESSORIES\\n' +\n  'AKSESORIS\\n' +\n  'GOALKEEPER\\n' +\n  'SARUNG TANGAN KIPER\\n' +\n  '\\n' +\n  'PLANET SHOES COMMUNITY\\n' +\n  '\\n' +\n  'GOOD SHOES.\\n' +\n  'GREAT COMPANY.\\n' +\n  '\\n' +\n  'Ketemu teman baru. Temukan ritme baru.\\n' +\n  'Kenali event dan aktivitas Planet Shoes.\\n' +\n  '\\n' +\n  'Lihat Event\\n' +\n  '\\n' +\n  'COMMUNITY SESSION / CONCEPT EVENT\\n' +\n  '\\n' +\n  'THE BLACK\\n' +\n  'RUN CLUB\\n' +\n  '5K SOCIAL RUN\\n' +\n  'Segera hadir\\n' +\n  '✦ Cari Produk\\n' +\n  '\\n' +\n  'Temukan koleksi untuk langkahmu.\\n' +\n  '\\n' +\n  'Cari berdasarkan nama, brand, atau kategori\\n' +\n  '\\n' +\n  'PROFIL TOKO\\n' +\n  '\\n' +\n  'Kenali Planet Shoes.\\n' +\n  '\\n' +\n  'Planet Shoes menyediakan pilihan sepatu, apparel, dan perlengkapan olahraga dari beragam brand. Temukan kategori untuk kebutuhan olahraga dan aktivitas sehari-hari.\\n' +\n  '\\n' +\n  'Kenali Planet Shoes\\n' +\n  '“STEP UP\\n' +\n  'YOUR GAME”\\n' +\n  'Planet\\n' +\n  'Shoes\\n' +\n  'Ada yang bisa kami bantu?\\n' +\n  '\\n' +\n  'Pertanyaan, masukan, atau pengaduan. Kami siap mendengarkan.\\n' +\n  '\\n' +\n  'Hubungi Kami\\n' +\n  '\\n' +\n  'Dapatkan Update Koleksi &\\n' +\n  'Penawaran Spesial Melalui:\\n' +\n  '\\n' +\n  '@planetshoespwt.id\\n' +\n  '— buka Instagram di tab baru\\n' +\n  'Lihat dua cabang kami\\n' +\n  '\\n' +\n  'Pilihan sepatu, apparel, dan perlengkapan olahraga dari beragam brand untuk olahraga dan aktivitas sehari-hari.\\n' +\n  '\\n' +\n  'Planet Shoes\\n' +\n  'Tentang Kami\\n' +\n  'Semua Produk\\n' +\n  'Daftar Brand\\n' +\n  'Event & Komunitas\\n' +\n  'Kategori\\n' +\n  'Sepatu Bola\\n' +\n  'Sepatu Running\\n' +\n  'Sepatu Lifestyle\\n' +\n  'Sepatu Futsal\\n' +\n  'Aksesoris\\n' +\n  'Semua Kategori\\n' +\n  'Bantuan\\n' +\n  'Hubungi Kami\\n' +\n  'Panduan Ukuran\\n' +\n  'Keranjang Saya\\n' +\n  'Informasi Cabang\\n' +\n  '© 2026 Planet Shoes.\\n' +\n  'Katalog sedang disiapkan.\\n' +\n  '\\n' +\n  'PlanetShoes\\n' +\n  '\\n' +\n  'DEKAT DENGAN LANGKAHMU\\n' +\n  '\\n' +\n  'Pilih Cabang Planet Shoes\\n' +\n  '×\\n' +\n  '\\n' +\n  'Pilih cabang Planet Shoes yang ingin Anda kunjungi untuk mendapatkan pengalaman yang sesuai.\\n' +\n  '\\n' +\n  '01 / BANYUMAS\\n' +\n  'Planet Shoes Purwokerto\\n' +\n  'Purwokerto · Jawa Tengah\\n' +\n  'Pilih cabang ini\\n' +\n  '→\\n' +\n  '02 / PURBALINGGA\\n' +\n  'Planet Shoes Purbalingga\\n' +\n  'Purbalingga · Jawa Tengah\\n' +\n  'Pilih cabang ini\\n' +\n  '→\\n' +\n  'Lanjutkan tanpa memilih cabang\\n' +\n  'Lihat detail cabang'\n"
+    },
+    {
+      "label": "Branch create, edit and archive",
+      "pass": true
+    },
+    {
+      "label": "Payments filter and report export",
+      "pass": true
+    }
+  ]
+}

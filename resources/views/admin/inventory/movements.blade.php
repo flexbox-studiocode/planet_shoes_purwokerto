@@ -3,7 +3,7 @@
 @section('content')
 <div class="admin-title-row"><h1>Histori pergerakan stok</h1><a class="button" href="{{ route('admin.inventory.index') }}">Kembali ke stok</a></div>
 @if($movements->isEmpty())<p class="empty">Belum ada pergerakan stok.</p>@else
-<table class="admin-table">
+<div class="admin-table-scroll"><table class="admin-table">
   <thead><tr><th>Waktu</th><th>SKU</th><th>Produk</th><th>Tipe</th><th>Delta</th><th>Sebelum</th><th>Sesudah</th><th>Alasan</th><th>Admin</th></tr></thead>
   <tbody>
   @foreach($movements as $movement)
@@ -20,7 +20,7 @@
     </tr>
   @endforeach
   </tbody>
-</table>
-{{ $movements->links() }}
+</table></div>
+@include('admin.partials.pagination', ['records' => $movements])
 @endif
 @endsection

@@ -1,0 +1,632 @@
+[
+  {
+    "width": 320,
+    "route": "/admin/login",
+    "scroll": 320
+  },
+  {
+    "width": 360,
+    "route": "/admin/login",
+    "scroll": 360
+  },
+  {
+    "width": 390,
+    "route": "/admin/login",
+    "scroll": 390
+  },
+  {
+    "width": 430,
+    "route": "/admin/login",
+    "scroll": 430
+  },
+  {
+    "width": 760,
+    "route": "/admin/login",
+    "scroll": 760
+  },
+  {
+    "width": 761,
+    "route": "/admin/login",
+    "scroll": 761
+  },
+  {
+    "width": 768,
+    "route": "/admin/login",
+    "scroll": 768
+  },
+  {
+    "width": 1024,
+    "route": "/admin/login",
+    "scroll": 1024
+  },
+  {
+    "width": 1100,
+    "route": "/admin/login",
+    "scroll": 1100
+  },
+  {
+    "width": 1101,
+    "route": "/admin/login",
+    "scroll": 1101
+  },
+  {
+    "width": 1200,
+    "route": "/admin/login",
+    "scroll": 1200
+  },
+  {
+    "width": 1280,
+    "route": "/admin/login",
+    "scroll": 1280
+  },
+  {
+    "width": 1440,
+    "route": "/admin/login",
+    "scroll": 1440
+  },
+  {
+    "width": 1920,
+    "route": "/admin/login",
+    "scroll": 1920
+  },
+  {
+    "width": 320,
+    "route": "/admin",
+    "scroll": 320
+  },
+  {
+    "width": 360,
+    "route": "/admin",
+    "scroll": 360
+  },
+  {
+    "width": 390,
+    "route": "/admin",
+    "scroll": 390
+  },
+  {
+    "width": 430,
+    "route": "/admin",
+    "scroll": 430
+  },
+  {
+    "width": 760,
+    "route": "/admin",
+    "scroll": 760
+  },
+  {
+    "width": 761,
+    "route": "/admin",
+    "scroll": 761
+  },
+  {
+    "width": 768,
+    "route": "/admin",
+    "scroll": 768
+  },
+  {
+    "width": 1024,
+    "route": "/admin",
+    "scroll": 1024
+  },
+  {
+    "width": 1100,
+    "route": "/admin",
+    "scroll": 1100
+  },
+  {
+    "width": 1101,
+    "route": "/admin",
+    "scroll": 1101
+  },
+  {
+    "width": 1200,
+    "route": "/admin",
+    "scroll": 1200
+  },
+  {
+    "width": 1280,
+    "route": "/admin",
+    "scroll": 1280
+  },
+  {
+    "width": 1440,
+    "route": "/admin",
+    "scroll": 1440
+  },
+  {
+    "width": 1920,
+    "route": "/admin",
+    "scroll": 1920
+  },
+  {
+    "width": 320,
+    "route": "/admin/products",
+    "scroll": 320
+  },
+  {
+    "width": 360,
+    "route": "/admin/products",
+    "scroll": 360
+  },
+  {
+    "width": 390,
+    "route": "/admin/products",
+    "scroll": 390
+  },
+  {
+    "width": 430,
+    "route": "/admin/products",
+    "scroll": 430
+  },
+  {
+    "width": 760,
+    "route": "/admin/products",
+    "scroll": 760
+  },
+  {
+    "width": 761,
+    "route": "/admin/products",
+    "scroll": 761
+  },
+  {
+    "width": 768,
+    "route": "/admin/products",
+    "scroll": 768
+  },
+  {
+    "width": 1024,
+    "route": "/admin/products",
+    "scroll": 1024
+  },
+  {
+    "width": 1100,
+    "route": "/admin/products",
+    "scroll": 1100
+  },
+  {
+    "width": 1101,
+    "route": "/admin/products",
+    "scroll": 1101
+  },
+  {
+    "width": 1200,
+    "route": "/admin/products",
+    "scroll": 1200
+  },
+  {
+    "width": 1280,
+    "route": "/admin/products",
+    "scroll": 1280
+  },
+  {
+    "width": 1440,
+    "route": "/admin/products",
+    "scroll": 1440
+  },
+  {
+    "width": 1920,
+    "route": "/admin/products",
+    "scroll": 1920
+  },
+  {
+    "width": 320,
+    "route": "/admin/products/1/edit",
+    "scroll": 320
+  },
+  {
+    "width": 360,
+    "route": "/admin/products/1/edit",
+    "scroll": 360
+  },
+  {
+    "width": 390,
+    "route": "/admin/products/1/edit",
+    "scroll": 390
+  },
+  {
+    "width": 430,
+    "route": "/admin/products/1/edit",
+    "scroll": 430
+  },
+  {
+    "width": 760,
+    "route": "/admin/products/1/edit",
+    "scroll": 760
+  },
+  {
+    "width": 761,
+    "route": "/admin/products/1/edit",
+    "scroll": 761
+  },
+  {
+    "width": 768,
+    "route": "/admin/products/1/edit",
+    "scroll": 768
+  },
+  {
+    "width": 1024,
+    "route": "/admin/products/1/edit",
+    "scroll": 1024
+  },
+  {
+    "width": 1100,
+    "route": "/admin/products/1/edit",
+    "scroll": 1100
+  },
+  {
+    "width": 1101,
+    "route": "/admin/products/1/edit",
+    "scroll": 1101
+  },
+  {
+    "width": 1200,
+    "route": "/admin/products/1/edit",
+    "scroll": 1200
+  },
+  {
+    "width": 1280,
+    "route": "/admin/products/1/edit",
+    "scroll": 1280
+  },
+  {
+    "width": 1440,
+    "route": "/admin/products/1/edit",
+    "scroll": 1440
+  },
+  {
+    "width": 1920,
+    "route": "/admin/products/1/edit",
+    "scroll": 1920
+  },
+  {
+    "width": 320,
+    "route": "/admin/orders",
+    "scroll": 320
+  },
+  {
+    "width": 360,
+    "route": "/admin/orders",
+    "scroll": 360
+  },
+  {
+    "width": 390,
+    "route": "/admin/orders",
+    "scroll": 390
+  },
+  {
+    "width": 430,
+    "route": "/admin/orders",
+    "scroll": 430
+  },
+  {
+    "width": 760,
+    "route": "/admin/orders",
+    "scroll": 760
+  },
+  {
+    "width": 761,
+    "route": "/admin/orders",
+    "scroll": 761
+  },
+  {
+    "width": 768,
+    "route": "/admin/orders",
+    "scroll": 768
+  },
+  {
+    "width": 1024,
+    "route": "/admin/orders",
+    "scroll": 1024
+  },
+  {
+    "width": 1100,
+    "route": "/admin/orders",
+    "scroll": 1100
+  },
+  {
+    "width": 1101,
+    "route": "/admin/orders",
+    "scroll": 1101
+  },
+  {
+    "width": 1200,
+    "route": "/admin/orders",
+    "scroll": 1200
+  },
+  {
+    "width": 1280,
+    "route": "/admin/orders",
+    "scroll": 1280
+  },
+  {
+    "width": 1440,
+    "route": "/admin/orders",
+    "scroll": 1440
+  },
+  {
+    "width": 1920,
+    "route": "/admin/orders",
+    "scroll": 1920
+  },
+  {
+    "width": 320,
+    "route": "/admin/inventory",
+    "scroll": 320
+  },
+  {
+    "width": 360,
+    "route": "/admin/inventory",
+    "scroll": 360
+  },
+  {
+    "width": 390,
+    "route": "/admin/inventory",
+    "scroll": 390
+  },
+  {
+    "width": 430,
+    "route": "/admin/inventory",
+    "scroll": 430
+  },
+  {
+    "width": 760,
+    "route": "/admin/inventory",
+    "scroll": 760
+  },
+  {
+    "width": 761,
+    "route": "/admin/inventory",
+    "scroll": 761
+  },
+  {
+    "width": 768,
+    "route": "/admin/inventory",
+    "scroll": 768
+  },
+  {
+    "width": 1024,
+    "route": "/admin/inventory",
+    "scroll": 1024
+  },
+  {
+    "width": 1100,
+    "route": "/admin/inventory",
+    "scroll": 1100
+  },
+  {
+    "width": 1101,
+    "route": "/admin/inventory",
+    "scroll": 1101
+  },
+  {
+    "width": 1200,
+    "route": "/admin/inventory",
+    "scroll": 1200
+  },
+  {
+    "width": 1280,
+    "route": "/admin/inventory",
+    "scroll": 1280
+  },
+  {
+    "width": 1440,
+    "route": "/admin/inventory",
+    "scroll": 1440
+  },
+  {
+    "width": 1920,
+    "route": "/admin/inventory",
+    "scroll": 1920
+  },
+  {
+    "width": 320,
+    "route": "/admin/settings",
+    "scroll": 320
+  },
+  {
+    "width": 360,
+    "route": "/admin/settings",
+    "scroll": 360
+  },
+  {
+    "width": 390,
+    "route": "/admin/settings",
+    "scroll": 390
+  },
+  {
+    "width": 430,
+    "route": "/admin/settings",
+    "scroll": 430
+  },
+  {
+    "width": 760,
+    "route": "/admin/settings",
+    "scroll": 760
+  },
+  {
+    "width": 761,
+    "route": "/admin/settings",
+    "scroll": 761
+  },
+  {
+    "width": 768,
+    "route": "/admin/settings",
+    "scroll": 768
+  },
+  {
+    "width": 1024,
+    "route": "/admin/settings",
+    "scroll": 1024
+  },
+  {
+    "width": 1100,
+    "route": "/admin/settings",
+    "scroll": 1100
+  },
+  {
+    "width": 1101,
+    "route": "/admin/settings",
+    "scroll": 1101
+  },
+  {
+    "width": 1200,
+    "route": "/admin/settings",
+    "scroll": 1200
+  },
+  {
+    "width": 1280,
+    "route": "/admin/settings",
+    "scroll": 1280
+  },
+  {
+    "width": 1440,
+    "route": "/admin/settings",
+    "scroll": 1440
+  },
+  {
+    "width": 1920,
+    "route": "/admin/settings",
+    "scroll": 1920
+  },
+  {
+    "width": 320,
+    "route": "/admin/banners",
+    "scroll": 320
+  },
+  {
+    "width": 360,
+    "route": "/admin/banners",
+    "scroll": 360
+  },
+  {
+    "width": 390,
+    "route": "/admin/banners",
+    "scroll": 390
+  },
+  {
+    "width": 430,
+    "route": "/admin/banners",
+    "scroll": 430
+  },
+  {
+    "width": 760,
+    "route": "/admin/banners",
+    "scroll": 760
+  },
+  {
+    "width": 761,
+    "route": "/admin/banners",
+    "scroll": 761
+  },
+  {
+    "width": 768,
+    "route": "/admin/banners",
+    "scroll": 768
+  },
+  {
+    "width": 1024,
+    "route": "/admin/banners",
+    "scroll": 1024
+  },
+  {
+    "width": 1100,
+    "route": "/admin/banners",
+    "scroll": 1100
+  },
+  {
+    "width": 1101,
+    "route": "/admin/banners",
+    "scroll": 1101
+  },
+  {
+    "width": 1200,
+    "route": "/admin/banners",
+    "scroll": 1200
+  },
+  {
+    "width": 1280,
+    "route": "/admin/banners",
+    "scroll": 1280
+  },
+  {
+    "width": 1440,
+    "route": "/admin/banners",
+    "scroll": 1440
+  },
+  {
+    "width": 1920,
+    "route": "/admin/banners",
+    "scroll": 1920
+  },
+  {
+    "width": 320,
+    "route": "/admin/reviews",
+    "scroll": 320
+  },
+  {
+    "width": 360,
+    "route": "/admin/reviews",
+    "scroll": 360
+  },
+  {
+    "width": 390,
+    "route": "/admin/reviews",
+    "scroll": 390
+  },
+  {
+    "width": 430,
+    "route": "/admin/reviews",
+    "scroll": 430
+  },
+  {
+    "width": 760,
+    "route": "/admin/reviews",
+    "scroll": 760
+  },
+  {
+    "width": 761,
+    "route": "/admin/reviews",
+    "scroll": 761
+  },
+  {
+    "width": 768,
+    "route": "/admin/reviews",
+    "scroll": 768
+  },
+  {
+    "width": 1024,
+    "route": "/admin/reviews",
+    "scroll": 1024
+  },
+  {
+    "width": 1100,
+    "route": "/admin/reviews",
+    "scroll": 1100
+  },
+  {
+    "width": 1101,
+    "route": "/admin/reviews",
+    "scroll": 1101
+  },
+  {
+    "width": 1200,
+    "route": "/admin/reviews",
+    "scroll": 1200
+  },
+  {
+    "width": 1280,
+    "route": "/admin/reviews",
+    "scroll": 1280
+  },
+  {
+    "width": 1440,
+    "route": "/admin/reviews",
+    "scroll": 1440
+  },
+  {
+    "width": 1920,
+    "route": "/admin/reviews",
+    "scroll": 1920
+  }
+]

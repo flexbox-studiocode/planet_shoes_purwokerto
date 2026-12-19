@@ -1,0 +1,40 @@
+database_name	mysql_version	isolated_port
+planet_shoes_browser_qa	8.4.3	33316
+id	slug	status	category_id	brand_id	sku	size	price	quantity_on_hand
+29	qa-browser-1797671606379-product	active	25	50	QA-1797671655006	42	123000.00	10
+30	qa-browser-1797671796061-product	inactive	26	51	QA-1797671877302	42	123000.00	10
+31	qa-storefront-verified-1797672081946	active	1	1	QA-STOREFRONT-1797672111558	42	123000.00	6
+slug	is_active	is_primary
+qa-browser-1797671606379-product	0	0
+qa-browser-1797671796061-product	0	0
+qa-storefront-verified-1797672081946	1	1
+slug	quantity_delta	quantity_after	reason
+qa-browser-1797671606379-product	8	8	Stok awal varian
+qa-browser-1797671606379-product	2	10	QA browser stock adjustment
+qa-browser-1797671796061-product	8	8	Stok awal varian
+qa-browser-1797671796061-product	2	10	QA browser stock adjustment
+qa-storefront-verified-1797672081946	6	6	Stok awal varian
+order_number	order_status	payment_status	tracking_number
+QA-A	pending_payment	pending	NULL
+QA-B	shipped	paid	QA-TRACK-BROWSER
+QA-MANUAL-APPROVE	processing	paid	NULL
+QA-MANUAL-REJECT	pending_payment	pending	NULL
+order_number	provider	status	reviewed
+QA-A	mock	pending	0
+QA-B	mock	paid	0
+QA-MANUAL-APPROVE	manual	paid	1
+QA-MANUAL-REJECT	manual	failed	1
+is_approved	archived
+1	1
+slug	is_active	sort_order
+qa-browser-1797671606379-brand	1	7
+qa-browser-1797671796061-brand	0	7
+code	value	minimum_purchase	is_active
+QA1797671684065	15.00	0.00	1
+QA1797671988250	20.00	0.00	0
+title	is_active	sort_order
+QA Browser 1797671606379 Banner	0	0
+QA Browser 1797671796061 Banner	1	0
+slug	is_active
+qa-browser-1797671483472-branch	0
+qa-browser-1797671606379-branch	0

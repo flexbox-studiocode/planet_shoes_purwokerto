@@ -1,0 +1,10 @@
+PHPUnit 12.5.48 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.28
+Configuration: D:\Planet-shoes\planet_shoes_purwokerto\phpunit.xml
+
+.....................................                             37 / 37 (100%)
+
+Time: 00:33.707, Memory: 64.00 MB
+
+[30;42mOK (37 tests, 284 assertions)[0m
