@@ -119,24 +119,14 @@ class HomeController extends Controller
         return $this->renderStorefront('branches', 'branches', $request);
     }
 
-    public function login(Request $request): Response
-    {
-        return $this->renderStorefront('login', 'login', $request);
-    }
-
-    public function register(Request $request): RedirectResponse
-    {
-        return redirect()->route('customer.register');
-    }
-
     public function redirectToLogin(): RedirectResponse
     {
-        return to_route('login', [], 301);
+        return to_route('customer.login', [], 301);
     }
 
     public function redirectToRegister(): RedirectResponse
     {
-        return to_route('register', [], 301);
+        return to_route('customer.register', [], 301);
     }
 
     private function catalogQuery(): Builder

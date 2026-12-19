@@ -16,6 +16,7 @@ class CustomerAuthenticationTest extends TestCase
         $this->post(route('customer.register.submit'), [
             'name' => 'Customer QA', 'email' => 'customer@example.test',
             'password' => 'Password123!', 'password_confirmation' => 'Password123!',
+            'terms' => '1',
         ])->assertRedirect(route('customer.profile'));
 
         $customer = Customer::firstOrFail();

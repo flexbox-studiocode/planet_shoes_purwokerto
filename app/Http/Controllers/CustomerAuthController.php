@@ -26,19 +26,22 @@ class CustomerAuthController extends Controller
         ];
     }
 
-    public function showLogin(SeoManager $seo): View
+    public function showLogin(SeoManager $seo): \Illuminate\Http\Response
     {
-        return view('customer.login', $this->viewData($seo, 'login'));
+        return response()->view('customer.login', $this->viewData($seo, 'login'))
+            ->header('X-Robots-Tag', 'noindex, nofollow');
     }
 
-    public function showRegister(SeoManager $seo): View
+    public function showRegister(SeoManager $seo): \Illuminate\Http\Response
     {
-        return view('customer.register', $this->viewData($seo, 'register'));
+        return response()->view('customer.register', $this->viewData($seo, 'register'))
+            ->header('X-Robots-Tag', 'noindex, nofollow');
     }
 
-    public function showForgot(SeoManager $seo): View
+    public function showForgot(SeoManager $seo): \Illuminate\Http\Response
     {
-        return view('customer.forgot-password', $this->viewData($seo, 'forgot-password'));
+        return response()->view('customer.forgot-password', $this->viewData($seo, 'forgot-password'))
+            ->header('X-Robots-Tag', 'noindex, nofollow');
     }
 
     public function register(Request $request): RedirectResponse
@@ -47,6 +50,7 @@ class CustomerAuthController extends Controller
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:254', 'unique:customers,email'],
             'password' => ['required', 'confirmed', PasswordRule::defaults()],
+            'terms' => ['required', 'accepted'],
         ]);
 
         $customer = Customer::create($data);

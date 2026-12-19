@@ -20,17 +20,24 @@ Route::get('/kegiatan/sunday-5k-run', [HomeController::class, 'event'])->name('e
 Route::get('/katalog', [HomeController::class, 'catalog'])->name('catalog');
 Route::get('/produk/{product}', [HomeController::class, 'product'])->name('product');
 Route::get('/cabang', [HomeController::class, 'branches'])->name('branches');
-Route::get('/masuk', [HomeController::class, 'login'])->name('login');
-Route::get('/daftar', [HomeController::class, 'register'])->name('register');
+
+// Canonical customer auth URLs (Bahasa Indonesia). Named routes point here so
+// every link and form in the storefront targets a single, working endpoint.
+Route::middleware('guest:customer')->group(function () {
+    Route::get('/masuk', [CustomerAuthController::class, 'showLogin'])->name('customer.login');
+    Route::post('/masuk', [CustomerAuthController::class, 'login'])->name('customer.login.submit');
+    Route::get('/daftar', [CustomerAuthController::class, 'showRegister'])->name('customer.register');
+    Route::post('/daftar', [CustomerAuthController::class, 'register'])->name('customer.register.submit');
+});
+
+// Legacy English paths redirect to the canonical Bahasa URLs.
 Route::get('/login', [HomeController::class, 'redirectToLogin']);
 Route::get('/register', [HomeController::class, 'redirectToRegister']);
 
 Route::prefix('akun')->name('customer.')->group(function () {
     Route::middleware('guest:customer')->group(function () {
-        Route::get('/masuk', [CustomerAuthController::class, 'showLogin'])->name('login');
-        Route::post('/masuk', [CustomerAuthController::class, 'login'])->name('login.submit');
-        Route::get('/daftar', [CustomerAuthController::class, 'showRegister'])->name('register');
-        Route::post('/daftar', [CustomerAuthController::class, 'register'])->name('register.submit');
+        Route::get('/masuk', [CustomerAuthController::class, 'showLogin'])->name('login.alias');
+        Route::get('/daftar', [CustomerAuthController::class, 'showRegister'])->name('register.alias');
         Route::get('/lupa-kata-sandi', [CustomerAuthController::class, 'showForgot'])->name('password.request');
         Route::post('/lupa-kata-sandi', [CustomerAuthController::class, 'sendResetLink'])->name('password.email');
         Route::get('/reset-kata-sandi/{token}', [CustomerAuthController::class, 'showReset'])->name('password.reset');

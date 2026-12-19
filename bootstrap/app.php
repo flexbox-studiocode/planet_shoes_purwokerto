@@ -19,6 +19,15 @@ $app = Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'admin' => EnsureAdmin::class,
         ]);
+
+$middleware->redirectGuestsTo(fn () => route('customer.login'));
+        $middleware->redirectUsersTo(function () {
+            if (auth('customer')->check()) {
+                return route('customer.profile');
+            }
+
+            return auth('web')->check() ? route('admin.dashboard') : route('home');
+        });
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //

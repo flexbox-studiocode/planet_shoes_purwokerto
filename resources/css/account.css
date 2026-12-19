@@ -37,6 +37,15 @@
 .account-status{padding:12px 14px;border-left:3px solid #d3bf00;background:#fffce4;font-size:13px;line-height:21px;color:#4f4a24}
 .account-page .site-footer{margin-top:0}
 .account-page .header-actions a[aria-current="page"]{background:#fffbd2;border-radius:6px}
+.account-field-error{font-size:11px;line-height:18px;color:#b3261e}
+.account-errors ul{margin:6px 0 0;padding-left:18px}
+.account-status+.account-form{margin-top:18px}
+.account-errors{border-left-color:#b3261e;background:#fdecea;color:#7a1417}
+.account-layout-single{display:block}
+.account-content-wide{max-width:720px;margin-inline:auto}
+.account-section-title{font-size:20px;line-height:26px;font-weight:700;margin-top:36px}
+.account-orders{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:22px;color:#333}
+.account-logout{margin-top:32px}
 @media(max-width:940px) and (min-width:651px){
  .account-art{padding:40px 28px}
  .account-art h2{font-size:34px;line-height:39px}
