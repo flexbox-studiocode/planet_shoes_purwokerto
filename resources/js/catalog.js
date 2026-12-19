@@ -81,7 +81,7 @@ function resolveColorOptions(raw, variants, swatches) {
   const seen = new Set();
   for (const variant of variants) {
     const hex = typeof variant.color === 'string' && /^#[0-9a-f]{3,8}$/i.test(variant.color.trim()) ? variant.color.trim() : '';
-    const name = typeof variant.color_name === 'string' && variant.color_name.trim() !== '' ? variant.color_name.trim() : hex;
+    const name = typeof variant.color_name === 'string' && variant.color_name.trim() !== '' ? variant.color_name.trim() : String(variant.color || '').trim();
     if (!name || seen.has(name.toLowerCase())) continue;
     seen.add(name.toLowerCase());
     fromVariants.push({ name, hex: hex || '#171717' });
@@ -105,11 +105,11 @@ function resolveSizeStock(raw, variants, sizes, soldOut) {
     }
     return mapped;
   }
-  if (variants.some(v => Number.isFinite(Number(v.stock ?? v.quantity)))) {
+  if (variants.some(v => Number.isFinite(Number(v.stock ?? v.quantity ?? v.inventory?.quantity_on_hand)))) {
     const mapped = {};
     for (const variant of variants) {
       if (!variant.size) continue;
-      const qty = Math.max(0, Math.floor(Number(variant.stock ?? variant.quantity ?? 0)));
+      const qty = Math.max(0, Math.floor(Number(variant.stock ?? variant.quantity ?? variant.inventory?.quantity_on_hand ?? 0)));
       mapped[variant.size] = (mapped[variant.size] || 0) + qty;
     }
     for (const size of sizes) {
@@ -123,9 +123,10 @@ function resolveSizeStock(raw, variants, sizes, soldOut) {
 export function normalizeProduct(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const variants = Array.isArray(raw.variants) ? raw.variants.filter(v => v && v.is_active !== false) : [];
-  const price = toPriceNumber(raw.price ?? raw.starting_price ?? variants[0]?.price);
-  const oldPrice = toPriceNumber(raw.oldPrice ?? raw.starting_compare_at_price ?? variants[0]?.compare_at_price);
-  const discountPercent = Number.isFinite(raw.discount_percent) ? raw.discount_percent : null;
+  const firstVariant = variants.reduce((lowest, variant) => !lowest || Number(variant.price) < Number(lowest.price) ? variant : lowest, null);
+  const price = toPriceNumber(raw.price ?? raw.starting_price ?? firstVariant?.price);
+  const oldPrice = toPriceNumber(raw.oldPrice ?? raw.starting_compare_at_price ?? firstVariant?.compare_at_price);
+  const discountPercent = Number.isFinite(raw.discount_percent) ? raw.discount_percent : (oldPrice > price && oldPrice > 0 ? Math.floor((oldPrice - price) / oldPrice * 100) : null);
   const discount = typeof raw.discount === 'string'
     ? raw.discount
     : discountPercent && discountPercent > 0
@@ -143,7 +144,8 @@ export function normalizeProduct(raw) {
   const category = typeof raw.category === 'string' ? raw.category : (raw.category?.name || '');
   const id = String(raw.id ?? raw.slug ?? '');
   if (!id) return null;
-  const soldOut = Boolean(raw.soldOut ?? raw.is_sold_out);
+  const hasInventory = variants.length > 0 && variants.every(v => Object.hasOwn(v, 'inventory'));
+  const soldOut = Boolean(raw.soldOut ?? raw.is_sold_out ?? (hasInventory && variants.every(v => Number(v.inventory?.quantity_on_hand ?? 0) < 1)));
   const colorOptions = resolveColorOptions(raw, variants, swatches);
   const sizeStock = resolveSizeStock(raw, variants, sizes, soldOut);
 
@@ -151,7 +153,7 @@ export function normalizeProduct(raw) {
     id,
     key: String(raw.key ?? id),
     slug: String(raw.slug ?? id),
-    sku: String(raw.sku ?? raw.code ?? ''),
+    sku: String(raw.sku ?? raw.code ?? firstVariant?.sku ?? ''),
     name: String(raw.name ?? ''),
     brand,
     category,
@@ -166,6 +168,8 @@ export function normalizeProduct(raw) {
     colorOptions,
     sizes,
     sizeStock,
+    variants,
+    createdAt: String(raw.created_at ?? ''),
     soldOut,
     description: typeof raw.description === 'string' ? raw.description : '',
     details: typeof raw.details === 'string' ? raw.details : '',
