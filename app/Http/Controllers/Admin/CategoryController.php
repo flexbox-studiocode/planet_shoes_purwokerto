@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Admin\Concerns\HandlesBulkArchive;
+use App\Http\Controllers\Admin\Concerns\ManagesResourceActions;
 use App\Models\Category;
 use App\Services\Admin\BulkArchiveService;
 use Illuminate\Database\Eloquent\Builder;
@@ -15,6 +16,22 @@ use Illuminate\Validation\Rule;
 class CategoryController extends ResourceController
 {
     use HandlesBulkArchive;
+    use ManagesResourceActions;
+
+    public function previewUrl($record): ?string
+    {
+        return url('/katalog?category='.$record->slug);
+    }
+
+    protected function canForceDestroy(Model $record): bool
+    {
+        return ! $record->products()->exists();
+    }
+
+    protected function forceDestroyBlockedMessage(): string
+    {
+        return 'Kategori masih memiliki produk dan tidak dapat dihapus. Gunakan Arsip atau pindahkan produk terlebih dahulu.';
+    }
 
     protected function model(): string
     {
@@ -88,22 +105,6 @@ class CategoryController extends ResourceController
         $category->update(['is_active' => false]);
 
         return redirect()->route('admin.categories.index')->with('success', 'Kategori berhasil dinonaktifkan (arsip).');
-    }
-
-    /**
-     * Force delete category only when it has no products at all (safe).
-     */
-    public function forceDestroy($id): RedirectResponse
-    {
-        $category = Category::findOrFail($id);
-        if ($category->products()->exists()) {
-            return redirect()->route('admin.categories.index')
-                ->with('error', 'Kategori masih memiliki produk dan tidak dapat dihapus. Gunakan Arsip atau pindahkan produk terlebih dahulu.');
-        }
-
-        $category->delete();
-
-        return redirect()->route('admin.categories.index')->with('success', 'Kategori berhasil dihapus permanen.');
     }
 
     /**

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Admin\Concerns\HandlesBulkArchive;
+use App\Http\Controllers\Admin\Concerns\ManagesResourceActions;
 use App\Models\Banner;
 use App\Models\Brand;
 use App\Models\Category;
@@ -19,6 +20,19 @@ use Illuminate\View\View;
 class BannerController extends Controller
 {
     use HandlesBulkArchive;
+    use ManagesResourceActions;
+
+    public function previewUrl($record): ?string
+    {
+        return $record->link_url ? url($record->link_url) : url('/');
+    }
+
+    protected function afterForceDestroy($record): void
+    {
+        if ($record->image_path) {
+            Storage::disk('public')->delete($record->image_path);
+        }
+    }
 
     public function index(): View
     {

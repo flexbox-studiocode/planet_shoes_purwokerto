@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Admin\Concerns\HandlesBulkArchive;
+use App\Http\Controllers\Admin\Concerns\ManagesResourceActions;
 use App\Models\Brand;
 use App\Services\Admin\BulkArchiveService;
 use Illuminate\Database\Eloquent\Builder;
@@ -15,6 +16,22 @@ use Illuminate\Validation\Rule;
 class BrandController extends ResourceController
 {
     use HandlesBulkArchive;
+    use ManagesResourceActions;
+
+    public function previewUrl($record): ?string
+    {
+        return url('/katalog?brand='.$record->slug);
+    }
+
+    protected function canForceDestroy(Model $record): bool
+    {
+        return ! $record->products()->exists();
+    }
+
+    protected function forceDestroyBlockedMessage(): string
+    {
+        return 'Brand masih memiliki produk dan tidak dapat dihapus. Gunakan Arsip atau pindahkan produk terlebih dahulu.';
+    }
 
     protected function model(): string
     {

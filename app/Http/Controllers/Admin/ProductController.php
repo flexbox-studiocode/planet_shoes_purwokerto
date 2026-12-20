@@ -6,6 +6,7 @@ use App\Enums\InventoryMovementType;
 use App\Enums\ProductStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Admin\Concerns\HandlesBulkArchive;
+use App\Http\Controllers\Admin\Concerns\ManagesResourceActions;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
@@ -24,6 +25,56 @@ use Illuminate\View\View;
 class ProductController extends Controller
 {
     use HandlesBulkArchive;
+    use ManagesResourceActions;
+
+    public function previewUrl($record): ?string
+    {
+        return url('/produk/'.$record->slug);
+    }
+
+    /**
+     * Hard delete product: only permitted when no order item references any
+     * of its variants. Otherwise the admin must use Archive to preserve
+     * transaction history.
+     */
+    protected function canForceDestroy(\Illuminate\Database\Eloquent\Model $record): bool
+    {
+        return ! $record->variants()
+            ->whereExists(fn ($q) => $q->from('order_items')
+                ->whereColumn('order_items.product_variant_id', 'product_variants.id'))
+            ->exists();
+    }
+
+    protected function forceDestroyBlockedMessage(): string
+    {
+        return 'Tidak dapat menghapus produk yang memiliki histori pesanan. Gunakan Arsip untuk menonaktifkan produk ini sambil menjaga histori transaksi utuh.';
+    }
+
+    protected function beforeForceDestroy(\Illuminate\Database\Eloquent\Model $record): void
+    {
+        // Clean up files + related rows in one transaction.
+        DB::transaction(function () use ($record) {
+            foreach ($record->images as $img) {
+                Storage::disk('public')->delete($img->path);
+            }
+            foreach ($record->variants as $variant) {
+                $variant->inventory()->delete();
+                $variant->delete();
+            }
+            $record->images()->delete();
+        });
+    }
+
+    /** Restore product: re-activate archived (inactive) product. */
+    public function restore(Product $product): RedirectResponse
+    {
+        if ($product->status === ProductStatus::Active) {
+            return redirect()->route('admin.products.index')->with('error', 'Produk masih aktif.');
+        }
+        $product->update(['status' => ProductStatus::Active]);
+
+        return redirect()->route('admin.products.index')->with('success', 'Produk berhasil dipulihkan (aktif kembali).');
+    }
     public function index(Request $request): View
     {
         $products = Product::query()

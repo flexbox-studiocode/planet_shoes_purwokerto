@@ -49,8 +49,17 @@
     </td>
   @endforeach
   @if($canEdit)<td class="admin-actions">
+    @php($isArchived = is_bool($record->is_active ?? null) && ! $record->is_active)
+    @if(! $isArchived && ! $isBranch)<a href="{{ route($routeName.'.preview', $record) }}" target="_blank" rel="noopener">Preview</a>@endif
     <a href="{{ route($routeName.'.edit',$record) }}">Edit</a>
-    <form method="post" action="{{ route($routeName.'.destroy',$record) }}" class="inline-delete" data-confirm="Arsipkan {{ strtolower($title) }} ini?" data-confirm-message="{{ $isCategory ? 'Kategori tidak akan tampil lagi, tetapi produk dan histori transaksinya tetap aman.' : ($isPromotion ? 'Voucher tidak bisa dipakai saat checkout, tetapi histori pemakaian dan order lama tetap tersimpan.' : ($isBranch ? 'Cabang tidak akan tampil lagi di website.' : 'Data tidak akan tampil lagi, tetapi histori transaksi tetap disimpan.')) }}" data-confirm-label="Ya, Arsipkan">@csrf @method('delete')<button type="submit">Hapus</button></form>
+    @if($isArchived && ! $isBranch)
+      <form method="post" action="{{ route($routeName.'.restore', $record) }}" class="inline-delete" data-confirm="Pulihkan {{ strtolower($title) }} ini?" data-confirm-message="Data akan kembali aktif dan tampil di website." data-confirm-label="Ya, Pulihkan">@csrf<button type="submit">Pulihkan</button></form>
+    @endif
+    @if($isArchived && ! $isBranch)
+      <form method="post" action="{{ route($routeName.'.force-destroy', $record) }}" class="inline-delete" data-confirm="Hapus permanen {{ strtolower($title) }} ini?" data-confirm-message="Data akan dihapus dari database dan tidak bisa dikembalikan." data-confirm-label="Ya, Hapus Permanen">@csrf @method('delete')<button type="submit" class="text-danger">Hapus permanen</button></form>
+    @else
+      <form method="post" action="{{ route($routeName.'.destroy',$record) }}" class="inline-delete" data-confirm="Arsipkan {{ strtolower($title) }} ini?" data-confirm-message="{{ $isCategory ? 'Kategori tidak akan tampil lagi, tetapi produk dan histori transaksinya tetap aman.' : ($isPromotion ? 'Voucher tidak bisa dipakai saat checkout, tetapi histori pemakaian dan order lama tetap tersimpan.' : ($isBranch ? 'Cabang tidak akan tampil lagi di website.' : 'Data tidak akan tampil lagi, tetapi histori transaksi tetap disimpan.')) }}" data-confirm-label="Ya, Arsipkan">@csrf @method('delete')<button type="submit">Hapus</button></form>
+    @endif
   </td>@endif
 </tr>
 @empty<tr><td colspan="{{ count($columns) + ($canEdit ? ($bulkEndpoint ? 2 : 1) : 0) }}" class="empty">Belum ada data {{ strtolower($title) }}.</td></tr>@endforelse

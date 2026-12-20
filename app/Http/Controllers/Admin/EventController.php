@@ -128,6 +128,15 @@ class EventController extends Controller
         return redirect()->route('admin.events.index')->with('success', 'Event berhasil dihapus permanen.');
     }
 
+    /**
+     * Preview event on storefront. Draft/archived events are visible
+     * through this admin-only redirect (storefront public scope hides them).
+     */
+    public function preview(Event $event): RedirectResponse
+    {
+        return redirect()->away(url('/kegiatan/'.$event->slug));
+    }
+
     public function storeImage(Request $request, Event $event): RedirectResponse
     {
         $request->validate([

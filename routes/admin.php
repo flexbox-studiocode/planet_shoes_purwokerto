@@ -37,10 +37,18 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('categories/bulk-archive', [CategoryController::class, 'bulkArchive'])->name('categories.bulk-archive');
             Route::post('brands/bulk-archive', [BrandController::class, 'bulkArchive'])->name('brands.bulk-archive');
             Route::post('products/bulk-archive', [ProductController::class, 'bulkArchive'])->name('products.bulk-archive');
+            Route::get('categories/{category}/preview', [CategoryController::class, 'preview'])->name('categories.preview');
             Route::resource('categories', CategoryController::class)->except(['index', 'show']);
+            Route::post('categories/{category}/restore', [CategoryController::class, 'restore'])->name('categories.restore');
             Route::post('categories/{category}/force-destroy', [CategoryController::class, 'forceDestroy'])->name('categories.force-destroy');
+            Route::get('brands/{brand}/preview', [BrandController::class, 'preview'])->name('brands.preview');
             Route::resource('brands', BrandController::class)->except(['index', 'show']);
+            Route::post('brands/{brand}/restore', [BrandController::class, 'restore'])->name('brands.restore');
+            Route::post('brands/{brand}/force-destroy', [BrandController::class, 'forceDestroy'])->name('brands.force-destroy');
             Route::resource('products', ProductController::class)->except(['index', 'show']);
+            Route::get('products/{product}/preview', [ProductController::class, 'preview'])->name('products.preview');
+            Route::post('products/{product}/restore', [ProductController::class, 'restore'])->name('products.restore');
+            Route::post('products/{product}/force-destroy', [ProductController::class, 'forceDestroy'])->name('products.force-destroy');
             Route::post('products/{product}/variants', [ProductController::class, 'storeVariant'])->name('products.variants.store');
             Route::put('products/{product}/variants/{variant}', [ProductController::class, 'updateVariant'])->name('products.variants.update');
             Route::delete('products/{product}/variants/{variant}', [ProductController::class, 'destroyVariant'])->name('products.variants.destroy');
@@ -88,6 +96,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('events/{event}/archive', [EventController::class, 'archive'])->name('events.archive');
             Route::post('events/{event}/restore', [EventController::class, 'restore'])->name('events.restore');
             Route::post('events/{event}/force-destroy', [EventController::class, 'forceDestroy'])->name('events.force-destroy');
+            Route::get('events/{event}/preview', [EventController::class, 'preview'])->name('events.preview');
             Route::post('events/{event}/images', [EventController::class, 'storeImage'])->name('events.images.store');
             Route::delete('events/{event}/images/{image}', [EventController::class, 'destroyImage'])->name('events.images.destroy');
             Route::get('events/editor', [OperationsController::class, 'eventEditor'])->name('events.editor');
@@ -95,6 +104,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('content/featured/bulk-destroy', [OperationsController::class, 'bulkDestroyFeatured'])->name('content.featured.bulk-destroy');
             Route::delete('content/featured/{product}', [OperationsController::class, 'destroyFeatured'])->name('content.featured.destroy');
             Route::post('banners/bulk-archive', [BannerController::class, 'bulkArchive'])->name('banners.bulk-archive');
+            Route::get('banners/{banner}/preview', [BannerController::class, 'preview'])->name('banners.preview');
+            Route::post('banners/{banner}/restore', [BannerController::class, 'restore'])->name('banners.restore');
+            Route::post('banners/{banner}/force-destroy', [BannerController::class, 'forceDestroy'])->name('banners.force-destroy');
             Route::resource('banners', BannerController::class)->except(['show']);
         });
         Route::middleware('admin:manage-support')->group(function () {
