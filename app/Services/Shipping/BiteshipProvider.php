@@ -3,7 +3,6 @@
 namespace App\Services\Shipping;
 
 use Illuminate\Support\Facades\Http;
-use RuntimeException;
 
 class BiteshipProvider implements ShippingRateProvider
 {

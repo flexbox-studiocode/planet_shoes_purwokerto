@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 class PromotionController extends ResourceController
 {
     use HandlesBulkArchive;
+
     protected function model(): string
     {
         return Promotion::class;

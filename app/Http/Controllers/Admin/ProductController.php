@@ -4,9 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\InventoryMovementType;
 use App\Enums\ProductStatus;
-use App\Http\Controllers\Controller;
 use App\Http\Controllers\Admin\Concerns\HandlesBulkArchive;
 use App\Http\Controllers\Admin\Concerns\ManagesResourceActions;
+use App\Http\Controllers\Controller;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
@@ -14,6 +14,7 @@ use App\Models\ProductImage;
 use App\Models\ProductVariant;
 use App\Services\Admin\BulkArchiveService;
 use App\Services\Inventory\InventoryService;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -37,7 +38,7 @@ class ProductController extends Controller
      * of its variants. Otherwise the admin must use Archive to preserve
      * transaction history.
      */
-    protected function canForceDestroy(\Illuminate\Database\Eloquent\Model $record): bool
+    protected function canForceDestroy(Model $record): bool
     {
         return ! $record->variants()
             ->whereExists(fn ($q) => $q->from('order_items')
@@ -50,7 +51,7 @@ class ProductController extends Controller
         return 'Tidak dapat menghapus produk yang memiliki histori pesanan. Gunakan Arsip untuk menonaktifkan produk ini sambil menjaga histori transaksi utuh.';
     }
 
-    protected function beforeForceDestroy(\Illuminate\Database\Eloquent\Model $record): void
+    protected function beforeForceDestroy(Model $record): void
     {
         // Clean up files + related rows in one transaction.
         DB::transaction(function () use ($record) {
@@ -75,6 +76,7 @@ class ProductController extends Controller
 
         return redirect()->route('admin.products.index')->with('success', 'Produk berhasil dipulihkan (aktif kembali).');
     }
+
     public function index(Request $request): View
     {
         $products = Product::query()

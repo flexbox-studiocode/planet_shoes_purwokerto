@@ -8,6 +8,7 @@ use App\Services\SeoManager;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\RateLimiter;
@@ -26,13 +27,13 @@ class CustomerAuthController extends Controller
         ];
     }
 
-    public function showLogin(SeoManager $seo): \Illuminate\Http\Response
+    public function showLogin(SeoManager $seo): Response
     {
         return response()->view('customer.login', $this->viewData($seo, 'login'))
             ->header('X-Robots-Tag', 'noindex, nofollow');
     }
 
-    public function showCheckoutLogin(Request $request, SeoManager $seo): \Illuminate\Http\Response
+    public function showCheckoutLogin(Request $request, SeoManager $seo): Response
     {
         $request->session()->put('url.intended', route('checkout.show'));
 
@@ -40,13 +41,13 @@ class CustomerAuthController extends Controller
             ->header('X-Robots-Tag', 'noindex, nofollow');
     }
 
-    public function showRegister(SeoManager $seo): \Illuminate\Http\Response
+    public function showRegister(SeoManager $seo): Response
     {
         return response()->view('customer.register', $this->viewData($seo, 'register'))
             ->header('X-Robots-Tag', 'noindex, nofollow');
     }
 
-    public function showForgot(SeoManager $seo): \Illuminate\Http\Response
+    public function showForgot(SeoManager $seo): Response
     {
         return response()->view('customer.forgot-password', $this->viewData($seo, 'forgot-password'))
             ->header('X-Robots-Tag', 'noindex, nofollow');

@@ -28,7 +28,9 @@ class PaymentService
         if (config('payment.doit.enabled') && filled(config('payment.doit.api_key'))) {
             try {
                 foreach (app(DoitPaymentGateway::class)->methods() as $method) {
-                    if (($method['within_limits'] ?? true) !== true) continue;
+                    if (($method['within_limits'] ?? true) !== true) {
+                        continue;
+                    }
                     $key = ($method['rail'] ?? '') === 'va'
                         ? 'doit_va_'.($method['bank'] ?? $method['code'] ?? 'default')
                         : 'doit_qris';

@@ -24,6 +24,7 @@ if ($mode === 'stock-out' || $mode === 'stock-restore') {
     $variant = ProductVariant::where('sku', $sku)->firstOrFail();
     $variant->inventory()->update(['quantity_on_hand' => $mode === 'stock-out' ? 0 : 6]);
     echo "Isolated QA inventory updated.\n";
+
     return;
 }
 

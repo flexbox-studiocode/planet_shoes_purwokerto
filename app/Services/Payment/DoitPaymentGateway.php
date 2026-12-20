@@ -4,11 +4,10 @@ namespace App\Services\Payment;
 
 use App\Models\Payment;
 use App\Support\Money;
+use DomainException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Str;
-use DomainException;
 use RuntimeException;
 
 class DoitPaymentGateway implements PaymentGateway
@@ -30,6 +29,7 @@ class DoitPaymentGateway implements PaymentGateway
     public function methods(?int $amountCents = null): array
     {
         $query = $amountCents === null ? [] : ['amount' => intdiv($amountCents, 100)];
+
         return $this->client()->get('/v1/methods', $query)->throw()->json('data', []);
     }
 
@@ -82,10 +82,19 @@ class DoitPaymentGateway implements PaymentGateway
     private function instructions(array $response): string
     {
         $parts = [];
-        if (! empty($response['hosted_url'])) $parts[] = 'Bayar melalui: '.$response['hosted_url'];
-        if (! empty($response['va_number'])) $parts[] = 'Nomor VA: '.$response['va_number'];
-        if (! empty($response['va_bank'])) $parts[] = 'Bank: '.$response['va_bank'];
-        if (! empty($response['qr_content'])) $parts[] = 'QRIS tersedia di halaman pembayaran hosted.';
+        if (! empty($response['hosted_url'])) {
+            $parts[] = 'Bayar melalui: '.$response['hosted_url'];
+        }
+        if (! empty($response['va_number'])) {
+            $parts[] = 'Nomor VA: '.$response['va_number'];
+        }
+        if (! empty($response['va_bank'])) {
+            $parts[] = 'Bank: '.$response['va_bank'];
+        }
+        if (! empty($response['qr_content'])) {
+            $parts[] = 'QRIS tersedia di halaman pembayaran hosted.';
+        }
+
         return implode("\n", $parts);
     }
 

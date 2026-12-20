@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\InventoryMovementType;
-use App\Http\Controllers\Controller;
 use App\Http\Controllers\Admin\Concerns\HandlesBulkArchive;
+use App\Http\Controllers\Controller;
 use App\Models\Inventory;
 use App\Models\InventoryMovement;
 use App\Models\ProductVariant;

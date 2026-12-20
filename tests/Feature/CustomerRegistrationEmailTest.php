@@ -2,12 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Enums\InventoryMovementType;
-use App\Models\Category;
 use App\Models\Customer;
-use App\Models\Product;
-use App\Models\ProductVariant;
-use App\Services\Inventory\InventoryService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 

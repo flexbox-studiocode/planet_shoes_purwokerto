@@ -5,6 +5,7 @@ namespace App\Services\Admin;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -113,7 +114,7 @@ class BulkArchiveService
      *
      * @param  array{archived: int, failed: array<int, string>, missing: array<int, int>, total: int}  $result
      */
-    public function flash(array $result, string $singular, string $plural): \Illuminate\Http\RedirectResponse
+    public function flash(array $result, string $singular, string $plural): RedirectResponse
     {
         $message = sprintf('%d %s berhasil diarsipkan.', $result['archived'], $result['archived'] === 1 ? $singular : $plural);
 

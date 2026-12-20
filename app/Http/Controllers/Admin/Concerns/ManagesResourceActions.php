@@ -2,10 +2,8 @@
 
 namespace App\Http\Controllers\Admin\Concerns;
 
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 
 /**
  * Shared admin CRUD actions that are triggered from the generic resource
@@ -62,13 +60,9 @@ trait ManagesResourceActions
         return 'Data tidak dapat dihapus permanen.';
     }
 
-    protected function beforeForceDestroy(Model $record): void
-    {
-    }
+    protected function beforeForceDestroy(Model $record): void {}
 
-    protected function afterForceDestroy(Model $record): void
-    {
-    }
+    protected function afterForceDestroy(Model $record): void {}
 
     /**
      * Storefront URL for the preview action. Null hides the button.

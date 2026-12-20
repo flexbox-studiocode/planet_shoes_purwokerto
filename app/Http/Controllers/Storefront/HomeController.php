@@ -136,6 +136,7 @@ class HomeController extends Controller
             return $this->renderPublishedEvent($request, $event);
         }
         abort_if(Event::query()->where('slug', 'sunday-5k-run')->exists(), 404);
+
         return $this->renderStorefront('event', 'event', $request);
     }
 

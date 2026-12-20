@@ -2,14 +2,12 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Http\Controllers\Controller;
 use App\Http\Controllers\Admin\Concerns\HandlesBulkArchive;
 use App\Http\Controllers\Admin\Concerns\ManagesResourceActions;
+use App\Http\Controllers\Controller;
 use App\Models\Banner;
 use App\Models\Brand;
 use App\Models\Category;
-use App\Models\Event;
-use App\Models\Product;
 use App\Services\Admin\BulkArchiveService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;

@@ -20,7 +20,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
             'admin' => EnsureAdmin::class,
         ]);
 
-$middleware->redirectGuestsTo(fn () => route('customer.login'));
+        $middleware->redirectGuestsTo(fn () => route('customer.login'));
         $middleware->redirectUsersTo(function () {
             if (auth('customer')->check()) {
                 return route('customer.profile');

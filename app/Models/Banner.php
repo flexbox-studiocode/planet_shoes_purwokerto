@@ -2,11 +2,7 @@
 
 namespace App\Models;
 
-use App\Models\Brand;
-use App\Models\Category;
 use App\Models\Concerns\HasSortSlots;
-use App\Models\Event;
-use App\Models\Product;
 use Illuminate\Database\Eloquent\Model;
 
 class Banner extends Model
@@ -73,6 +69,7 @@ class Banner extends Model
         if (method_exists($destination, 'status') && $destination->status === 'archived') {
             return sprintf('Target %s "%s" dalam status arsip.', data_get($destination, 'name') ?? $destination->title_id ?? 'item', $destination->slug ?? '');
         }
+
         return null;
     }
 

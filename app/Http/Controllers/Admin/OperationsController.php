@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Http\Controllers\Controller;
 use App\Http\Controllers\Admin\Concerns\HandlesBulkArchive;
+use App\Http\Controllers\Controller;
 use App\Models\Banner;
 use App\Models\Branch;
 use App\Models\Customer;
@@ -23,6 +23,7 @@ use Illuminate\View\View;
 class OperationsController extends Controller
 {
     use HandlesBulkArchive;
+
     public function customers(Request $request): View
     {
         $customers = Customer::query()
