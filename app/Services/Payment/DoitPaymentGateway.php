@@ -8,6 +8,7 @@ use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use DomainException;
 use RuntimeException;
 
 class DoitPaymentGateway implements PaymentGateway
@@ -94,7 +95,11 @@ class DoitPaymentGateway implements PaymentGateway
         $secret = (string) config('payment.doit.webhook_secret');
         $expected = hash_hmac('sha256', $timestamp.'.'.$raw, $secret);
         if ($secret === '' || $timestamp === '' || $provided === '' || ! hash_equals($expected, $provided)) {
-            throw new RuntimeException('Signature webhook DOIT.id tidak valid.');
+            throw new DomainException('Signature webhook DOIT.id tidak valid.');
+        }
+
+        if ($timestamp !== '' && abs(time() - (int) $timestamp) > 300) {
+            throw new DomainException('Timestamp webhook DOIT.id kedaluwarsa.');
         }
 
         $payload = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
@@ -104,9 +109,9 @@ class DoitPaymentGateway implements PaymentGateway
 
         return [
             'event_id' => $payload['id'] ?? null,
-            'reference' => $data['reference'] ?? $data['merchant_order_id'] ?? '',
+            'reference' => $data['reference'] ?? $data['merchant_order_id'] ?? $data['metadata']['order_number'] ?? '',
             'status' => $status,
-            'amount_cents' => (int) ($data['amount'] ?? 0),
+            'amount_cents' => (int) ($data['amount'] ?? 0) * 100,
             'payload' => $payload,
         ];
     }
