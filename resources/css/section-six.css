@@ -9,7 +9,8 @@
 .section-six-search-icon,
 .section-six-empty-icon,
 .section-six-tracking-extra,
-.section-six-stock-review { display: none; }
+.section-six-stock-review,
+.section-six-brand-logo { display: none; }
 
 @media (max-width: 760px) {
   .site-header .header-inner { min-height: 72px; width: calc(100% - 32px); gap: 8px; }
@@ -378,8 +379,4 @@
   .section-one-support-grid .section-one-support-aside hr { border-color: #ddd; }
   .section-two-complaint-grid .section-one-panel { border-radius: 7px; }
   .section-two-complaint-grid .section-two-complaint-timeline { margin: 0; }
-}
-.section-six-brand-logo { display: none; }
-@media (max-width: 760px) {
-  .brands-page .section-six-brand-logo { display: block; }
 }
