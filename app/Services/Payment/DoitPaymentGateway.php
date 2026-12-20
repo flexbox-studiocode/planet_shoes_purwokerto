@@ -3,23 +3,111 @@
 namespace App\Services\Payment;
 
 use App\Models\Payment;
+use App\Support\Money;
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use RuntimeException;
 
-/**
- * DOIT.id skeleton. The real HTTP calls, endpoints, payloads and webhook signature
- * scheme are BLOCKED until the client provides merchant credentials and current
- * API/webhook documentation (BLOCKER-PAYMENT-01). Nothing here is guessed.
- */
 class DoitPaymentGateway implements PaymentGateway
 {
+    private function client(): PendingRequest
+    {
+        $key = (string) config('payment.doit.api_key');
+        if ($key === '' || ! str_starts_with($key, 'pb_test_')) {
+            throw new RuntimeException('DOIT.id sandbox API key belum dikonfigurasi.');
+        }
+
+        return Http::baseUrl(rtrim((string) config('payment.doit.base_url'), '/'))
+            ->withToken($key)
+            ->acceptJson()
+            ->asJson()
+            ->timeout(20);
+    }
+
+    public function methods(?int $amountCents = null): array
+    {
+        $query = $amountCents === null ? [] : ['amount' => intdiv($amountCents, 100)];
+        $response = $this->client()->get('/v1/methods', $query)->throw();
+
+        return $response->json('data', []);
+    }
+
     public function create(Payment $payment): array
     {
-        throw new RuntimeException('Integrasi DOIT.id belum diaktifkan: dokumentasi merchant belum tersedia atau kredensial belum dikonfigurasi.');
+        $order = $payment->order;
+        $rail = match ($payment->method) {
+            'doit_qris' => 'qris',
+            'doit_va' => 'va',
+            default => throw new RuntimeException('Metode DOIT.id tidak dikenal.'),
+        };
+        $reference = $order->order_number;
+        $idempotency = 'payment-'.$payment->id;
+        $payload = [
+            'amount' => intdiv(Money::toCents($payment->amount), 100),
+            'rail' => $rail,
+            'reference' => $reference,
+            'expires_in' => $rail === 'qris' ? 3600 : 86400,
+            'return_url' => route('order.status', $order),
+            'customer' => ['name' => $order->recipient_name, 'phone' => $order->recipient_phone],
+            'metadata' => ['order_number' => $reference, 'payment_id' => $payment->id],
+        ];
+
+        $response = $this->client()->withHeaders(['Idempotency-Key' => $idempotency])
+            ->post('/v1/payments', $payload)->throw()->json();
+
+        return [
+            'provider_reference' => (string) ($response['reference'] ?? $reference),
+            'instructions' => $this->instructions($response),
+            'expires_at' => $response['expires_at'] ?? null,
+            'metadata' => [
+                'doit_payment_id' => $response['id'] ?? null,
+                'hosted_url' => $response['hosted_url'] ?? null,
+                'qr_content' => $response['qr_content'] ?? null,
+                'va_number' => $response['va_number'] ?? null,
+                'va_bank' => $response['va_bank'] ?? null,
+                'fee_amount' => $response['fee_amount'] ?? null,
+                'total_amount' => $response['total_amount'] ?? null,
+                'rail' => $response['rail'] ?? $rail,
+            ],
+        ];
+    }
+
+    private function instructions(array $response): string
+    {
+        $parts = [];
+        if (! empty($response['hosted_url'])) $parts[] = 'Bayar melalui: '.$response['hosted_url'];
+        if (! empty($response['va_number'])) $parts[] = 'Nomor VA: '.$response['va_number'];
+        if (! empty($response['va_bank'])) $parts[] = 'Bank: '.$response['va_bank'];
+        if (! empty($response['qr_content'])) $parts[] = 'QRIS tersedia di halaman pembayaran hosted.';
+        return implode("\n", $parts);
     }
 
     public function verifyWebhook(Request $request): array
     {
-        throw new RuntimeException('Integrasi DOIT.id belum diaktifkan: dokumentasi merchant belum tersedia atau kredensial belum dikonfigurasi.');
+        $raw = $request->getContent();
+        $header = (string) $request->header('PayBridge-Signature');
+        parse_str(str_replace(',', '&', $header), $parts);
+        $timestamp = $parts['t'] ?? '';
+        $provided = $parts['v1'] ?? '';
+        $secret = (string) config('payment.doit.webhook_secret');
+        $expected = hash_hmac('sha256', $timestamp.'.'.$raw, $secret);
+        if ($secret === '' || $timestamp === '' || $provided === '' || ! hash_equals($expected, $provided)) {
+            throw new RuntimeException('Signature webhook DOIT.id tidak valid.');
+        }
+
+        $payload = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
+        $data = $payload['data'] ?? $payload;
+        $status = strtolower((string) ($payload['type'] ?? $data['status'] ?? 'pending'));
+        $status = str_replace('payment.', '', $status);
+
+        return [
+            'event_id' => $payload['id'] ?? null,
+            'reference' => $data['reference'] ?? $data['merchant_order_id'] ?? '',
+            'status' => $status,
+            'amount_cents' => (int) ($data['amount'] ?? 0),
+            'payload' => $payload,
+        ];
     }
 }

@@ -13,6 +13,7 @@ class ShippingService
 
         return match ($name) {
             'mock' => app(MockShippingProvider::class),
+            'biteship' => app(BiteshipProvider::class),
             default => new class implements ShippingRateProvider
             {
                 public function rates(ShippingAddress $address, array $packages): array
@@ -31,11 +32,19 @@ class ShippingService
     public function rates(ShippingAddress $address, Cart $cart): array
     {
         $packages = $cart->items()->with('variant')->get()->map(fn ($item) => [
-            'weight_grams' => (int) config('shipping.default_item_weight_grams', 1000) * $item->quantity,
+            'weight_grams' => (int) ($item->variant->weight_grams ?? config('shipping.default_item_weight_grams', 1000)) * $item->quantity,
             'quantity' => $item->quantity,
+            'value' => (int) round((float) $item->variant->price),
         ])->all();
 
-        $rates = $this->provider()->rates($address, $packages);
+        $rates = app(InstantDeliveryProvider::class)->rates($address);
+        try {
+            $rates = array_merge($rates, $this->provider()->rates($address, $packages));
+        } catch (ShippingUnavailableException $exception) {
+            if ($rates === []) {
+                throw $exception;
+            }
+        }
 
         Cache::put($this->cacheKey($cart), $rates, now()->addMinutes(30));
 

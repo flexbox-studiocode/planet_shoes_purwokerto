@@ -5,7 +5,7 @@ return [
         'enabled' => (bool) env('DOIT_ENABLED', false),
         'api_key' => env('DOIT_API_KEY', ''),
         'merchant_id' => env('DOIT_MERCHANT_ID', ''),
-        'base_url' => env('DOIT_BASE_URL', ''),
+        'base_url' => env('DOIT_BASE_URL', 'https://pay.doit.id'),
         'webhook_secret' => env('DOIT_WEBHOOK_SECRET', ''),
     ],
 

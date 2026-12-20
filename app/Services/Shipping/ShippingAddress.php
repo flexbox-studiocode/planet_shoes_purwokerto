@@ -10,6 +10,8 @@ final class ShippingAddress
         public readonly string $district,
         public readonly ?string $postalCode = null,
         public readonly ?string $address = null,
+        public readonly ?float $latitude = null,
+        public readonly ?float $longitude = null,
     ) {}
 
     public function toArray(): array
@@ -20,6 +22,8 @@ final class ShippingAddress
             'district' => $this->district,
             'postal_code' => $this->postalCode,
             'address' => $this->address,
+            'latitude' => $this->latitude,
+            'longitude' => $this->longitude,
         ];
     }
 }

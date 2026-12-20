@@ -25,7 +25,7 @@ class PaymentService
     {
         $methods = [];
 
-        if (config('payment.doit.enabled')) {
+        if (config('payment.doit.enabled') && filled(config('payment.doit.api_key'))) {
             $methods['doit_qris'] = 'QRIS (DOIT.id)';
             $methods['doit_va'] = 'Virtual Account (DOIT.id)';
         }
@@ -196,6 +196,14 @@ class PaymentService
 
             if ($payment->status === PaymentStatus::Paid) {
                 $notification->update(['processing_status' => 'duplicate', 'processed_at' => now()]);
+
+                return;
+            }
+
+            // Provider retries can arrive out of order. Never roll a terminal status
+            // back to pending; a late paid event is still reconciled below.
+            if ($event['status'] === 'pending' && $payment->status !== PaymentStatus::Pending) {
+                $notification->update(['processing_status' => 'stale', 'processed_at' => now()]);
 
                 return;
             }

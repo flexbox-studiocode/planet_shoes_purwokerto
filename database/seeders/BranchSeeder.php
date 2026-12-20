@@ -14,6 +14,9 @@ class BranchSeeder extends Seeder
 {
     public function run(): void
     {
+        $instantEnabled = env('SHIPPING_INSTANT_ENABLED', 'false') === 'true';
+        $radiusKm = (int) env('SHIPPING_INSTANT_RADIUS_KM', 15);
+
         $branches = [
             [
                 'slug' => 'purwokerto',
@@ -21,8 +24,12 @@ class BranchSeeder extends Seeder
                 'phone' => env('BRANCH_PURWOKERTO_PHONE'),
                 'whatsapp' => env('BRANCH_PURWOKERTO_WHATSAPP'),
                 'address' => env('SEO_BRANCH_PURWOKERTO_STREET'),
+                'latitude' => filter_var(env('SEO_BRANCH_PURWOKERTO_LAT', ''), FILTER_VALIDATE_FLOAT) ?: null,
+                'longitude' => filter_var(env('SEO_BRANCH_PURWOKERTO_LNG', ''), FILTER_VALIDATE_FLOAT) ?: null,
                 'opening_hours' => env('SEO_BRANCH_PURWOKERTO_HOURS'),
                 'google_maps_url' => env('SEO_BRANCH_PURWOKERTO_MAPS_URL'),
+                'instant_delivery_enabled' => $instantEnabled,
+                'instant_delivery_radius_km' => $radiusKm,
                 'sort_order' => 1,
             ],
             [
@@ -31,8 +38,12 @@ class BranchSeeder extends Seeder
                 'phone' => env('BRANCH_PURBALINGGA_PHONE'),
                 'whatsapp' => env('BRANCH_PURBALINGGA_WHATSAPP'),
                 'address' => env('SEO_BRANCH_PURBALINGGA_STREET'),
+                'latitude' => filter_var(env('SEO_BRANCH_PURBALINGGA_LAT', ''), FILTER_VALIDATE_FLOAT) ?: null,
+                'longitude' => filter_var(env('SEO_BRANCH_PURBALINGGA_LNG', ''), FILTER_VALIDATE_FLOAT) ?: null,
                 'opening_hours' => env('SEO_BRANCH_PURBALINGGA_HOURS'),
                 'google_maps_url' => env('SEO_BRANCH_PURBALINGGA_MAPS_URL'),
+                'instant_delivery_enabled' => $instantEnabled,
+                'instant_delivery_radius_km' => $radiusKm,
                 'sort_order' => 2,
             ],
         ];

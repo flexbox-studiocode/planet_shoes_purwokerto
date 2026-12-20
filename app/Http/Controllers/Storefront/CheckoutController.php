@@ -132,6 +132,9 @@ class CheckoutController extends Controller
             'district' => ['required', 'string', 'max:100'],
             'village' => ['nullable', 'string', 'max:255'],
             'postal_code' => ['nullable', 'string', 'max:10'],
+            'address' => ['nullable', 'string', 'max:500'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
         ]);
 
         // Invalidate any previously calculated rates before attempting a new calculation.
@@ -152,6 +155,8 @@ class CheckoutController extends Controller
                     $data['district'],
                     $data['postal_code'] ?? null,
                     $data['village'] ?? null,
+                    isset($data['latitude']) ? (float) $data['latitude'] : null,
+                    isset($data['longitude']) ? (float) $data['longitude'] : null,
                 ),
                 $cart
             );
