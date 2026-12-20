@@ -26,8 +26,17 @@ class PaymentService
         $methods = [];
 
         if (config('payment.doit.enabled') && filled(config('payment.doit.api_key'))) {
-            $methods['doit_qris'] = 'QRIS (DOIT.id)';
-            $methods['doit_va'] = 'Virtual Account (DOIT.id)';
+            try {
+                foreach (app(DoitPaymentGateway::class)->methods() as $method) {
+                    if (($method['within_limits'] ?? true) !== true) continue;
+                    $key = ($method['rail'] ?? '') === 'va'
+                        ? 'doit_va_'.($method['bank'] ?? $method['code'] ?? 'default')
+                        : 'doit_qris';
+                    $methods[$key] = ($method['label'] ?? $method['code'] ?? 'DOIT.id').' (DOIT.id)';
+                }
+            } catch (\Throwable) {
+                // Hide unavailable provider methods; never invent active methods.
+            }
         }
 
         if ($this->manualConfigured()) {
@@ -59,7 +68,10 @@ class PaymentService
         return match ($method) {
             'manual' => $this->createManual($order),
             'mock' => $this->createGateway($order, 'mock', $method, app(MockPaymentGateway::class)),
-            'doit_qris', 'doit_va' => $this->createGateway($order, 'doit', $method, app(DoitPaymentGateway::class)),
+            'doit_qris' => $this->createGateway($order, 'doit', $method, app(DoitPaymentGateway::class)),
+            default => str_starts_with($method, 'doit_va_')
+                ? $this->createGateway($order, 'doit', $method, app(DoitPaymentGateway::class))
+                : throw new \DomainException('Metode pembayaran tidak tersedia.'),
         };
     }
 

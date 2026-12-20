@@ -30,19 +30,22 @@ class DoitPaymentGateway implements PaymentGateway
     public function methods(?int $amountCents = null): array
     {
         $query = $amountCents === null ? [] : ['amount' => intdiv($amountCents, 100)];
-        $response = $this->client()->get('/v1/methods', $query)->throw();
+        return $this->client()->get('/v1/methods', $query)->throw()->json('data', []);
+    }
 
-        return $response->json('data', []);
+    public function get(string $providerId): array
+    {
+        return $this->client()->get('/v1/payments/'.$providerId)->throw()->json();
     }
 
     public function create(Payment $payment): array
     {
         $order = $payment->order;
-        $rail = match ($payment->method) {
+        $rail = str_starts_with($payment->method, 'doit_va_') ? 'va' : match ($payment->method) {
             'doit_qris' => 'qris',
-            'doit_va' => 'va',
             default => throw new RuntimeException('Metode DOIT.id tidak dikenal.'),
         };
+        $vaBank = $rail === 'va' ? substr($payment->method, strlen('doit_va_')) : null;
         $reference = $order->order_number;
         $idempotency = 'payment-'.$payment->id;
         $payload = [
@@ -50,6 +53,7 @@ class DoitPaymentGateway implements PaymentGateway
             'rail' => $rail,
             'reference' => $reference,
             'expires_in' => $rail === 'qris' ? 3600 : 86400,
+            ...($vaBank ? ['va_bank' => $vaBank] : []),
             'return_url' => route('order.status', $order),
             'customer' => ['name' => $order->recipient_name, 'phone' => $order->recipient_phone],
             'metadata' => ['order_number' => $reference, 'payment_id' => $payment->id],

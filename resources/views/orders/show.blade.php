@@ -134,6 +134,11 @@
         <article class="status-box">
           <div class="status-box-head"><h2>{{ $availableMethods[$record->method] ?? $record->method }}</h2><span class="section-one-badge">{{ $record->status->label() }}</span></div>
           @if($record->instructions)<pre class="payment-instructions" id="payment-instructions-{{ $record->id }}">{{ $record->instructions }}</pre><button class="text-button" type="button" data-copy-target="payment-instructions-{{ $record->id }}">Salin instruksi pembayaran</button>@endif
+          @if($record->provider === 'doit')
+            @if(data_get($record->metadata, 'hosted_url'))<a class="button" href="{{ data_get($record->metadata, 'hosted_url') }}" target="_blank" rel="noopener">Lanjutkan pembayaran</a>@endif
+            @if(data_get($record->metadata, 'va_number'))<p class="status-subnote">Nomor VA: <strong>{{ data_get($record->metadata, 'va_number') }}</strong>@if(data_get($record->metadata, 'va_bank')) · Bank: {{ data_get($record->metadata, 'va_bank') }}@endif</p>@endif
+            @if(data_get($record->metadata, 'qr_content'))<p class="status-subnote">QRIS tersedia pada halaman pembayaran DOIT.id.</p>@endif
+          @endif
           <div class="status-total-row"><strong>Total pembayaran</strong><strong>{{ $money($record->amount) }}</strong></div>
           @if($record->provider === 'manual' && $record->status === \App\Enums\PaymentStatus::Pending)
             <form method="post" action="{{ route('order.proof', $order) }}" enctype="multipart/form-data" class="checkout-form">
