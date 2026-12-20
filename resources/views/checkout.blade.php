@@ -74,7 +74,7 @@
       <ul class="checkout-summary-items">@foreach($cartTotals['lines'] as $line)
         <li class="checkout-summary-item">
           <div class="checkout-summary-thumb">@if($line['variant']->product->primary_image)<img src="{{ \Illuminate\Support\Facades\Storage::url($line['variant']->product->primary_image) }}" class="is-loaded" alt="">@endif</div>
-          <div class="checkout-summary-meta"><strong>{{ $line['product_name'] }}</strong><span>{{ $line['size'] }} · {{ $line['color'] }} · {{ $line['item']->quantity }} item</span></div>
+          <div class="checkout-summary-meta"><strong>{{ $line['product_name'] }}</strong><span>{{ collect([$line['size'], $line['color'], $line['item']->quantity . ' item'])->filter(fn ($part) => filled($part))->implode(' · ') }}</span></div>
           <strong class="checkout-summary-price">{{ \App\Support\Money::rupiah($line['line_total_cents']) }}</strong>
         </li>
       @endforeach</ul>

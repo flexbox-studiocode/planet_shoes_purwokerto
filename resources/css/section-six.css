@@ -335,6 +335,7 @@
   .account-hub-grid { grid-template-columns: minmax(0,1fr); gap: 22px; }
   .account-hub-sidebar { gap: 14px; }
   .account-hub-nav { display: flex; flex-direction: column; flex-wrap: nowrap; gap: 3px; align-items: stretch; }
+  .account-hub:not(.phase-four-compact-addresses) .account-hub-nav { padding: 8px; border-radius: 10px; background: #f7f7f7; }
   .account-hub-nav .account-nav-item { width: 100%; min-height: 44px; padding: 10px 13px; border: 1px solid transparent; font-size: 13px; border-radius: 8px; }
   .account-hub-nav .account-nav-item[aria-current="page"] { border-color: var(--yellow); background: var(--yellow); }
   .account-hub-grid > .account-help-box { padding: 18px; border-radius: 7px; }
@@ -365,6 +366,8 @@
   .brands-page .brand-feature-mark { justify-content: start; min-height: 56px; }
   .brands-page .brand-feature p { color: #e2e2e2; font-size: 13px; }
   .brands-page .brand-feature h2 { color: #fff; font-size: 22px; }
+  .brands-page .brand-controls-bar { flex-direction: column; align-items: stretch; gap: 12px; margin: 20px 0 16px; }
+  .brands-page .brand-controls-bar .brand-products-toolbar { margin-left: 0; }
   .brands-page .brand-products-toolbar { flex-wrap: wrap; gap: 8px; }
   .brands-page .brand-products-toolbar .sort { width: 100%; }
   .brands-page .brand-products-toolbar .sort select { width: 100%; }

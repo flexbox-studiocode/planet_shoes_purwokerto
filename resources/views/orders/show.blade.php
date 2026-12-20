@@ -17,6 +17,12 @@
     && ((! $payment && ! $failed) || request()->boolean('metode'));
   $money = fn ($value) => \App\Support\Money::rupiah(\App\Support\Money::toCents($value));
   $orderLink = route('order.status', $order);
+  $trackingBadgeClass = match ($order->order_status) {
+    \App\Enums\OrderStatus::Completed => 'section-one-badge-success',
+    \App\Enums\OrderStatus::Cancelled => 'section-one-badge-danger',
+    \App\Enums\OrderStatus::Processing, \App\Enums\OrderStatus::ReadyToShip, \App\Enums\OrderStatus::Shipped => 'section-one-badge-accent',
+    default => '',
+  };
 @endphp
 @if($chooseMethod && !$detail)
   <div class="section-one-stepper"><nav class="checkout-stepper" aria-label="Progres checkout"><span class="checkout-step"><span class="checkout-step-circle">1</span>Keranjang</span><span class="checkout-step-line"></span><span class="checkout-step"><span class="checkout-step-circle">2</span>Pengiriman</span><span class="checkout-step-line"></span><span class="checkout-step is-active" aria-current="step"><span class="checkout-step-circle">3</span>Pembayaran</span></nav></div>
@@ -28,10 +34,10 @@
     @include('orders.detail')
   @elseif($tracking)
     <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Beranda</a><span>/</span><a href="{{ $orderLink }}">Pesanan</a><span>/</span><span>Lacak pesanan</span></nav>
-    <div class="page-heading"><div><h1>Lacak pesanan</h1><p class="muted">{{ $order->order_number }} · {{ $order->shipment?->service ?? $order->shipping_service }}</p></div><span class="section-one-badge">{{ $order->order_status->label() }}</span></div>
+    <div class="page-heading"><div><h1>Lacak pesanan</h1><p class="muted">{{ $order->order_number }} · {{ $order->shipment?->service ?? $order->shipping_service }}</p></div><span class="section-one-badge {{ $trackingBadgeClass }}">{{ $order->order_status->label() }}</span></div>
     <div class="section-one-tracking-grid">
       <section class="section-one-panel">
-        <div class="section-six-tracking-extra"><p class="muted">Status pesanan</p><strong>{{ $order->order_number }}</strong><span class="section-one-badge">{{ $order->order_status->label() }}</span></div>
+        <div class="section-six-tracking-extra"><p class="muted">Status pesanan</p><strong>{{ $order->order_number }}</strong><span class="section-one-badge {{ $trackingBadgeClass }}">{{ $order->order_status->label() }}</span></div>
         <div class="status-box-head"><div><p class="muted">Nomor resi</p><h2 id="tracking-number">{{ $order->shipment?->tracking_number ?? 'Belum tersedia' }}</h2></div>@if($order->shipment?->tracking_number)<button type="button" class="text-button" data-copy-target="tracking-number">Salin resi</button>@endif</div>
         <ol class="section-one-timeline">
           @forelse($order->histories->sortByDesc('created_at') as $history)
@@ -55,7 +61,7 @@
       <section class="section-one-panel section-six-tracking-extra">
         <h2>Ringkasan pesanan</h2><ul class="checkout-summary-items">
           @foreach($order->items as $item)
-            <li class="checkout-summary-item"><div class="checkout-summary-thumb">@if($item->variant?->product?->primary_image)<img class="is-loaded" src="{{ \Illuminate\Support\Facades\Storage::url($item->variant->product->primary_image) }}" alt="">@endif</div><div class="checkout-summary-meta"><strong>{{ $item->product_name }}</strong><span>{{ $item->variant_size }} · {{ $item->variant_color }} · {{ $item->quantity }} item</span></div><strong class="checkout-summary-price">{{ $money($item->line_total) }}</strong></li>
+            <li class="checkout-summary-item"><div class="checkout-summary-thumb">@if($item->variant?->product?->primary_image)<img class="is-loaded" src="{{ \Illuminate\Support\Facades\Storage::url($item->variant->product->primary_image) }}" alt="">@endif</div><div class="checkout-summary-meta"><strong>{{ $item->product_name }}</strong><span>{{ collect([$item->variant_size, $item->variant_color, $item->quantity . ' item'])->filter(fn ($part) => filled($part))->implode(' · ') }}</span></div><strong class="checkout-summary-price">{{ $money($item->line_total) }}</strong></li>
           @endforeach
         </ul><div class="status-total-row"><strong>{{ $paid ? "Total dibayar" : "Total pesanan" }}</strong><strong>{{ $money($order->grand_total) }}</strong></div>
       </section>
@@ -95,7 +101,7 @@
           @foreach($order->items as $item)
             <li class="checkout-summary-item">
               <div class="checkout-summary-thumb">@if($item->variant?->product?->primary_image)<img class="is-loaded" src="{{ \Illuminate\Support\Facades\Storage::url($item->variant->product->primary_image) }}" alt="">@endif</div>
-              <div class="checkout-summary-meta"><strong>{{ $item->product_name }}</strong><span>{{ $item->variant_size }} · {{ $item->variant_color }} · {{ $item->quantity }} item</span></div>
+              <div class="checkout-summary-meta"><strong>{{ $item->product_name }}</strong><span>{{ collect([$item->variant_size, $item->variant_color, $item->quantity . ' item'])->filter(fn ($part) => filled($part))->implode(' · ') }}</span></div>
               <strong class="checkout-summary-price">{{ $money($item->line_total) }}</strong>
             </li>
           @endforeach
