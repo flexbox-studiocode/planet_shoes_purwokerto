@@ -195,7 +195,7 @@ input[type=checkbox] { accent-color: var(--ink); width: 15px; height: 15px; }
   .admin-login-main { padding: 36px 24px 48px; }
 }
 @media (max-width: 360px) { .admin-cards { grid-template-columns: 1fr; } }
-@media (prefers-reduced-motion: reduce) { .button { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .button { transition: none; } .admin-modal-content { animation: none; } }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .admin-list-heading { padding: 20px; margin: 0; }
 .admin-list-heading h2 { margin: 0; }
@@ -214,10 +214,6 @@ input[type=checkbox] { accent-color: var(--ink); width: 15px; height: 15px; }
 .admin-panel .admin-form { border: 0; padding: 0; margin: 10px 0; }
 .admin-table-scroll { position: relative; }
 .admin-list, .admin-panel, .admin-form { overflow-wrap: anywhere; }
-@media (max-width: 760px) {
-  .admin-panel > .admin-table, .admin-list > .admin-table { display: block; overflow-x: auto; }
-}
-
 /* Independent sidebar scroll on desktop; mobile menu stays normal. */
 @media (min-width: 761px) {
   .admin-page { min-height: 100vh; }
@@ -237,6 +233,7 @@ input[type=checkbox] { accent-color: var(--ink); width: 15px; height: 15px; }
    ------------------------------------------------- */
 .admin-bulk-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   padding: 12px 16px;
@@ -254,6 +251,8 @@ input[type=checkbox] { accent-color: var(--ink); width: 15px; height: 15px; }
   height: auto;
   overflow: visible;
   clip: auto;
+  clip-path: none;
+  white-space: normal;
 }
 .admin-bulk-bar [data-bulk-count] {
   font-size: 12px;
@@ -354,10 +353,10 @@ input[type=checkbox] { accent-color: var(--ink); width: 15px; height: 15px; }
   background: #e0e0e0;
 }
 
-/* Bulk action bar responsiveness */
 @media (max-width: 760px) {
+  .admin-panel > .admin-table, .admin-list > .admin-table { display: block; overflow-x: auto; }
   .admin-bulk-bar { padding: 8px 12px; min-height: auto; }
-  .admin-bulk-bar .admin-bulk-action { margin-left: 8px; }
+  .admin-bulk-bar .admin-bulk-action { margin-left: 0; }
   .admin-modal-content { padding: 16px; }
 }
 
