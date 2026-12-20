@@ -10,7 +10,7 @@
   $failed = $status === \App\Enums\PaymentStatus::Failed || ($status === \App\Enums\PaymentStatus::Pending && ! $activePayment && $payment?->status === \App\Enums\PaymentStatus::Failed);
   $expired = $status === \App\Enums\PaymentStatus::Expired || ($status === \App\Enums\PaymentStatus::Pending && ! $activePayment && $payment?->status === \App\Enums\PaymentStatus::Expired);
   $cancelled = $order->order_status === \App\Enums\OrderStatus::Cancelled;
-  $tracking = $order->shipment?->tracking_number && request()->boolean('lacak');
+  $tracking = request()->boolean('lacak') && ($paid || $order->shipment?->tracking_number);
   $detail = request()->boolean('detail');
   $chooseMethod = ! $paid && ! $expired && ! $cancelled
     && ($status === \App\Enums\PaymentStatus::Pending || $status === \App\Enums\PaymentStatus::Failed)
@@ -28,10 +28,11 @@
     @include('orders.detail')
   @elseif($tracking)
     <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Beranda</a><span>/</span><a href="{{ $orderLink }}">Pesanan</a><span>/</span><span>Lacak pesanan</span></nav>
-    <div class="page-heading"><div><h1>Lacak pesanan</h1><p class="muted">{{ $order->order_number }} · {{ $order->shipment->service }}</p></div><span class="section-one-badge">{{ $order->order_status->label() }}</span></div>
+    <div class="page-heading"><div><h1>Lacak pesanan</h1><p class="muted">{{ $order->order_number }} · {{ $order->shipment?->service ?? $order->shipping_service }}</p></div><span class="section-one-badge">{{ $order->order_status->label() }}</span></div>
     <div class="section-one-tracking-grid">
       <section class="section-one-panel">
-        <div class="status-box-head"><div><p class="muted">Nomor resi</p><h2 id="tracking-number">{{ $order->shipment->tracking_number }}</h2></div><button type="button" class="text-button" data-copy-target="tracking-number">Salin resi</button></div>
+        <div class="section-six-tracking-extra"><p class="muted">Status pesanan</p><strong>{{ $order->order_number }}</strong><span class="section-one-badge">{{ $order->order_status->label() }}</span></div>
+        <div class="status-box-head"><div><p class="muted">Nomor resi</p><h2 id="tracking-number">{{ $order->shipment?->tracking_number ?? 'Belum tersedia' }}</h2></div>@if($order->shipment?->tracking_number)<button type="button" class="text-button" data-copy-target="tracking-number">Salin resi</button>@endif</div>
         <ol class="section-one-timeline">
           @forelse($order->histories->sortByDesc('created_at') as $history)
             <li><strong>{{ \App\Enums\OrderStatus::tryFrom($history->to_status)?->label() ?? $history->to_status }}</strong><time datetime="{{ $history->created_at->toIso8601String() }}">{{ $history->created_at->format('d M Y · H:i') }} WIB</time>@if($history->note)<p>{{ $history->note }}</p>@endif</li>
@@ -40,10 +41,25 @@
       </section>
       <aside class="section-one-panel">
         <h2>Rincian pengiriman</h2><p class="muted">{{ $order->recipient_name }}<br>{{ $order->address }}, {{ $order->district }}, {{ $order->city }}, {{ $order->province }} {{ $order->postal_code }}</p>
-        <p class="cart-reminder">Kurir: {{ $order->shipment->provider }} · {{ $order->shipment->service }}<br>Informasi pengiriman mengikuti riwayat pesanan yang tersedia.</p>
+        <p class="cart-reminder">Kurir: {{ $order->shipment?->provider ?? 'Belum tercatat' }} · {{ $order->shipment?->service ?? $order->shipping_service }}<br>Informasi pengiriman mengikuti riwayat pesanan yang tersedia.</p>
         <a class="button section-one-outline" href="/kontak">Bantuan pengiriman</a>
-        <a class="text-link" href="{{ $orderLink }}">Kembali ke detail pesanan</a>
+        <a class="text-link" href="{{ $orderLink }}?detail=1">Kembali ke detail pesanan</a>
       </aside>
+      <section class="section-one-panel section-six-tracking-extra">
+        <h2>Informasi pengiriman</h2><dl class="section-six-tracking-facts">
+          <div><dt>Layanan</dt><dd>{{ $order->shipment?->service ?? $order->shipping_service }}</dd></div>
+          <div><dt>Nomor resi</dt><dd>{{ $order->shipment?->tracking_number ?? 'Belum tersedia' }}</dd></div>
+          <div><dt>Tanggal dikirim</dt><dd>{{ $order->shipment?->shipped_at?->format('d M Y · H:i') ?? 'Belum tercatat' }}</dd></div>
+        </dl><p class="muted">Peta dan estimasi tiba belum tersedia. Perkembangan pengiriman mengikuti informasi yang tercatat pada pesanan.</p>
+      </section>
+      <section class="section-one-panel section-six-tracking-extra">
+        <h2>Ringkasan pesanan</h2><ul class="checkout-summary-items">
+          @foreach($order->items as $item)
+            <li class="checkout-summary-item"><div class="checkout-summary-thumb">@if($item->variant?->product?->primary_image)<img class="is-loaded" src="{{ \Illuminate\Support\Facades\Storage::url($item->variant->product->primary_image) }}" alt="">@endif</div><div class="checkout-summary-meta"><strong>{{ $item->product_name }}</strong><span>{{ $item->variant_size }} · {{ $item->variant_color }} · {{ $item->quantity }} item</span></div><strong class="checkout-summary-price">{{ $money($item->line_total) }}</strong></li>
+          @endforeach
+        </ul><div class="status-total-row"><strong>{{ $paid ? "Total dibayar" : "Total pesanan" }}</strong><strong>{{ $money($order->grand_total) }}</strong></div>
+      </section>
+      <section class="section-one-panel section-six-tracking-extra"><h2>Butuh bantuan?</h2><p class="muted">Hubungi Planet Shoes jika kamu perlu informasi pengiriman atau bantuan terkait pesananmu.</p><a class="button" href="/pengaduan?pesanan={{ urlencode($order->order_number) }}">Hubungi kami</a></section>
     </div>
   @elseif($chooseMethod)
     <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Beranda</a><span>/</span><span>Checkout</span><span>/</span><span>Pembayaran</span></nav>
@@ -87,8 +103,9 @@
         <div class="status-total-row"><strong>Total dibayar</strong><strong>{{ $money($order->grand_total) }}</strong></div>
         <p class="muted status-subnote">Alamat: {{ $order->address }}, {{ $order->city }}<br>{{ $order->shipping_service }}</p>
       </article>
+      <article class="status-box section-six-tracking-extra"><h2>Tracking pesanan</h2><p class="muted">Status pesanan: {{ $order->order_status->label() }}<br>Nomor resi: {{ $order->shipment?->tracking_number ?? 'Belum tersedia' }}</p><a class="button" href="{{ $orderLink }}?lacak=1">Lacak pesanan</a></article>
       <div class="status-actions"><a class="button" href="{{ $orderLink }}?detail=1">Lihat detail pesanan</a><a class="button section-one-outline" href="/katalog">Lanjut belanja</a></div>
-      @if($order->shipment?->tracking_number)<a class="text-link" href="{{ $orderLink }}?lacak=1">Lacak pengiriman</a>@endif
+      @if($order->shipment?->tracking_number)<a class="text-link section-six-desktop-tracking" href="{{ $orderLink }}?lacak=1">Lacak pengiriman</a>@endif
     </section>
   @elseif($failed || $expired || $cancelled || $status === \App\Enums\PaymentStatus::Refunded)
     <section class="checkout-status-card section-one-status">
