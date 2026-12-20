@@ -78,9 +78,9 @@
   .phase-four-compact-orders .account-hub-sidebar,
   .phase-four-compact-orders .account-help-box { display: none; }
   .phase-four-compact-orders .account-hub-grid { display: block; }
-  .phase-four-compact-orders .account-filter-pills { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 8px; border-bottom: 1px solid #ddd; }
+  .phase-four-compact-orders .account-filter-pills { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; border-bottom: 1px solid #ddd; }
   .phase-four-compact-orders .account-filter-pills .account-pill {
-    flex: 0 0 auto; padding: 10px 6px; min-height: 44px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: #fff; font-size: 12px;
+    flex: 0 0 auto; padding: 10px 4px; min-height: 44px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: #fff; font-size: 11.5px;
   }
   .phase-four-compact-orders .account-filter-pills .account-pill.is-active { border-bottom-color: #171717; color: #111; font-weight: 700; }
   .phase-four-compact-orders .account-order-tab-count { display: none; }
