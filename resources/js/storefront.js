@@ -162,6 +162,11 @@ const layoutLink = document.querySelector('.section-six-layout-link');
 const accountHelpBox = document.querySelector('.account-help-box');
 const accountSidebar = document.querySelector('.account-hub-sidebar');
 const accountGrid = document.querySelector('.account-hub-grid');
+const accountArt = document.querySelector('[data-page="login"] .account-art');
+const accountContent = document.querySelector('[data-page="login"] .account-content');
+const layoutReturn = document.querySelector('.phase-four-layout-return');
+const profileLayoutLink = document.querySelector('.phase-four-secondary-layout');
+const contactLayoutLink = document.querySelector('.phase-four-contact-layout');
 function syncMobileHeader() {
   if (accountHelpBox && accountSidebar && accountGrid) {
     if (mobileStorefront.matches) accountGrid.append(accountHelpBox);
@@ -177,19 +182,54 @@ function syncMobileHeader() {
       menuTrigger.removeAttribute('aria-expanded');
     }
   }
-  const compact = mobileStorefront.matches && document.body.dataset.page === 'home'
-    && new URLSearchParams(location.search).get('tampilan') === 'ringkas';
+  const page = document.body.dataset.page;
+  const mobile = mobileStorefront.matches;
+  const view = new URLSearchParams(location.search).get('tampilan');
+  const section = location.hash.slice(1);
+  const compactAccount = page === 'profile' && ['pesanan', 'alamat'].includes(section);
+  const supportsCompact = ['home', 'login', 'about', 'events', 'complaint'].includes(page) || compactAccount;
+  const compact = mobile && page === 'home' && view === 'ringkas';
+  const compactOrder = mobile && page === 'profile' && section === 'pesanan' && view === 'ringkas';
+  const compactAddress = mobile && page === 'profile' && section === 'alamat' && view === 'ringkas';
+  const collectionProfile = mobile && page === 'about' && ['ringkas', 'profil'].includes(view);
+  const officialComplaint = mobile && page === 'complaint' && view === 'kontak';
+  const legacyHeader = mobile && (
+    (['login', 'about', 'events', 'complaint'].includes(page) && view === 'ringkas')
+    || compactOrder || officialComplaint
+  );
+  document.body.classList.toggle('phase-four-compact-header', legacyHeader);
+  document.body.classList.toggle('phase-four-compact-orders', compactOrder);
+  document.body.classList.toggle('phase-four-compact-addresses', compactAddress);
+  document.body.classList.toggle('phase-four-collection-profile', collectionProfile);
+  document.body.classList.toggle('phase-four-official-complaint', officialComplaint);
+  if (accountArt && accountContent) {
+    if (legacyHeader) accountContent.after(accountArt);
+    else accountContent.before(accountArt);
+  }
+  const alternate = legacyHeader || compactAddress || collectionProfile;
+  const layoutPath = new URL(location.href);
+  layoutPath.searchParams.delete('tampilan');
+  if (layoutReturn) {
+    layoutReturn.hidden = !alternate;
+    layoutReturn.href = layoutPath.pathname + layoutPath.search + layoutPath.hash;
+  }
+  if (profileLayoutLink) profileLayoutLink.hidden = !mobile || page !== 'about' || collectionProfile;
+  if (contactLayoutLink) contactLayoutLink.hidden = !mobile || page !== 'complaint' || officialComplaint;
   const layoutChanged = document.body.classList.contains('section-six-compact-home') !== compact;
   document.body.classList.toggle('section-six-compact-home', compact);
   if (layoutLink) {
-    layoutLink.hidden = !mobileStorefront.matches || document.body.dataset.page !== 'home';
-    layoutLink.href = compact ? '/' : '/?tampilan=ringkas';
-    layoutLink.textContent = compact ? 'Tampilan lengkap' : 'Tampilan ringkas';
+    layoutLink.hidden = !mobile || !supportsCompact;
+    if (!compact && !alternate) layoutPath.searchParams.set('tampilan', 'ringkas');
+    layoutLink.href = layoutPath.pathname + layoutPath.search + layoutPath.hash;
+    layoutLink.textContent = compact || alternate ? 'Tampilan lengkap' : 'Tampilan ringkas';
   }
   if (layoutChanged) document.dispatchEvent(new Event('storefront:home-layout-changed'));
 }
 syncMobileHeader();
 mobileStorefront.addEventListener('change', syncMobileHeader);
+window.addEventListener('hashchange', syncMobileHeader);
+window.addEventListener('popstate', syncMobileHeader);
+document.addEventListener('storefront:account-section-changed', syncMobileHeader);
 if (mobileMenu && menuTrigger) {
   menuTrigger.addEventListener('click', event => {
     if (!mobileStorefront.matches) return;

@@ -15,6 +15,7 @@
       <div><h2>Bantuan</h2><a href="/kontak">Hubungi Kami</a><a href="/pengaduan">Pengaduan</a><button type="button" data-size-guide>Panduan Ukuran</button><a href="/akun#pesanan">Pesanan Saya</a><a href="/keranjang">Keranjang Saya</a><a href="/cabang">Informasi Cabang</a></div>
     </div>
     <div class="copyright"><span>© 2026 Planet Shoes.</span><span>Planet Shoes Purwokerto &amp; Purbalingga.</span></div>
+    <a class="phase-four-layout-return" href="/" hidden>Tampilan lengkap</a>
     <p class="footer-wordmark" aria-hidden="true">PlanetShoes</p>
   </div>
 </footer>

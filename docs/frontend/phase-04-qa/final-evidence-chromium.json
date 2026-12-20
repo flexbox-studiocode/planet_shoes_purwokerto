@@ -1,0 +1,85 @@
+{
+  "engine": "chromium",
+  "checks": [
+    {
+      "label": "11-login",
+      "width": 390,
+      "documentWidth": 390,
+      "broken": [],
+      "compactHeader": true,
+      "visibleDialogs": 0
+    },
+    {
+      "label": "11-about",
+      "width": 390,
+      "documentWidth": 390,
+      "broken": [],
+      "compactHeader": true,
+      "visibleDialogs": 0
+    },
+    {
+      "label": "09-about-instagram",
+      "width": 390,
+      "documentWidth": 390,
+      "broken": [],
+      "compactHeader": false,
+      "visibleDialogs": 0
+    },
+    {
+      "label": "08-about",
+      "width": 390,
+      "documentWidth": 390,
+      "broken": [],
+      "compactHeader": false,
+      "visibleDialogs": 0
+    },
+    {
+      "label": "11-events",
+      "width": 390,
+      "documentWidth": 390,
+      "broken": [],
+      "compactHeader": true,
+      "visibleDialogs": 0
+    },
+    {
+      "label": "08-complaint-contact",
+      "width": 390,
+      "documentWidth": 390,
+      "broken": [],
+      "compactHeader": true,
+      "visibleDialogs": 0
+    },
+    {
+      "label": "11-complaint",
+      "width": 390,
+      "documentWidth": 390,
+      "broken": [],
+      "compactHeader": true,
+      "visibleDialogs": 0
+    },
+    {
+      "label": "11-orders",
+      "width": 390,
+      "documentWidth": 390,
+      "broken": [],
+      "compactHeader": true,
+      "visibleDialogs": 0
+    },
+    {
+      "label": "08-addresses",
+      "width": 390,
+      "documentWidth": 390,
+      "broken": [],
+      "compactHeader": false,
+      "visibleDialogs": 0
+    }
+  ],
+  "actions": [
+    "Compact login, mobile language switch, search and password toggle.",
+    "Both collection profile variants, official store profile and actual size guide link.",
+    "Compact event listing opens an actual event detail.",
+    "Complaint variants, valid draft, feedback and edit; no external message sent.",
+    "Authenticated orders, status filter, search, detail, account navigation, address CRUD and persistence, form cancellation, breakpoint restore and logout."
+  ],
+  "errors": []
+}

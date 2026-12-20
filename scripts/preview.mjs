@@ -100,7 +100,7 @@ export async function getPreviewCss() {
   if (!previewCssPromise) {
     previewCssPromise = Promise.all([
       'storefront.css', 'pages.css', 'home.css', 'navigation.css',
-      'interactions.css', 'account.css', 'language.css', 'categories.css', 'editorial.css', 'section-one.css', 'section-two.css', 'section-six.css',
+      'interactions.css', 'account.css', 'language.css', 'categories.css', 'editorial.css', 'section-one.css', 'section-two.css', 'section-six.css', 'phase-four.css',
     ].map(file => readFile(path.join(root, 'resources/css', file), 'utf8')))
       .then(chunks => minifyCss(chunks.join('\n').replaceAll('../../public/assets/', '/assets/')));
   }
@@ -148,6 +148,7 @@ export async function renderPreview(view, depth = 0, context = {}) {
     .replace(/\{\{ auth\('customer'\)->check\(\) \? 'true' : 'false' \}\}/g, 'false')
     .replace(/@if\(\$errors->any\(\)\)<div class="admin-errors" role="alert">\{\{ \$errors->first\(\) \}\}<\/div>@endif/g, '')
     // A static preview always represents the guest state; no customer session exists.
+    .replace(/@if\s*\(session\('logout_success'\)\)[\s\S]*?@endif/g, '')
     .replace(/@auth\('customer'\)[\s\S]*?@else([\s\S]*?)@endauth/g, '$1')
     .replace(/@csrf\b/g, '')
     .replace(/href="\/akun#(?:pesanan|pengaduan|alamat)"/g, 'href="/masuk"')

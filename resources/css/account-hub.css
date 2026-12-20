@@ -1582,7 +1582,7 @@
   text-align: right;
 }
 
-.account-switch {
+button.account-switch {
   position: relative;
   width: 44px;
   height: 24px;
@@ -1836,7 +1836,7 @@
       color var(--motion-micro) var(--ease-standard);
   }
 
-  .account-switch {
+  button.account-switch {
     transition: background-color var(--motion-micro) var(--ease-standard);
   }
 
@@ -1850,7 +1850,7 @@
   .account-btn,
   .account-pill,
   .account-pw-toggle,
-  .account-switch,
+  button.account-switch,
   .account-switch-thumb {
     transition: none;
   }

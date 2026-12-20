@@ -19,5 +19,7 @@
     </details>
     <div class="section-six-menu-language"><p>BAHASA</p><div translate="no" role="group" aria-label="Bahasa"><button type="button" data-mobile-language="id" aria-pressed="true">ID</button><button type="button" data-mobile-language="en" aria-pressed="false">EN</button></div></div>
     <a class="section-six-layout-link text-link" href="/?tampilan=ringkas" hidden>Tampilan ringkas</a>
+    <a class="section-six-layout-link text-link phase-four-secondary-layout" href="/tentang?tampilan=profil" hidden>Profil koleksi</a>
+    <a class="section-six-layout-link text-link phase-four-contact-layout" href="/pengaduan?tampilan=kontak" hidden>Pengaduan & kontak resmi</a>
   </nav>
 </dialog>

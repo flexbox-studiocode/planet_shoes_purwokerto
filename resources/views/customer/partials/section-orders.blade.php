@@ -46,7 +46,7 @@
           role="tab"
           aria-selected="{{ $tab['key'] === 'all' ? 'true' : 'false' }}"
           data-order-filter="{{ $tab['key'] }}"
-        >{{ $tab['label'] }} ({{ $counts[$tab['key']] }})</button>
+        ><span>{{ $tab['label'] }}</span> <span class="account-order-tab-count">({{ $counts[$tab['key']] }})</span></button>
       @endforeach
     </div>
   </div>

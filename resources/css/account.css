@@ -31,8 +31,8 @@
 .account-divider{display:flex;align-items:center;gap:13px;margin:3px 0;color:#646464;font-size:12px;line-height:18px}
 .account-divider::before,.account-divider::after{content:'';height:1px;background:#ddd;flex:1}
 .account-form .account-guest{background:#fff;border-color:#c9c9c9}
-.account-switch{text-align:center;font-size:13px;line-height:20px;margin-top:28px}
-.account-switch a{text-decoration:underline;text-underline-offset:3px}
+p.account-switch{text-align:center;font-size:13px;line-height:20px;margin-top:28px}
+p.account-switch a{text-decoration:underline;text-underline-offset:3px}
 .account-preview{color:#686868;font-size:13px;line-height:22px;margin-top:30px}
 .account-status{padding:12px 14px;border-left:3px solid #d3bf00;background:#fffce4;font-size:13px;line-height:21px;color:#4f4a24}
 .account-page .site-footer{margin-top:0}
@@ -76,7 +76,7 @@
  .account-options{gap:8px}
  .account-check,.account-options .text-button{font-size:11px}
  .account-consent{line-height:20px}
- .account-switch{font-size:12px;margin-top:25px}
+ p.account-switch{font-size:12px;margin-top:25px}
  .account-preview{font-size:12px;line-height:20px;margin-top:26px}
 }
 @media(hover:hover) and (pointer:fine){
@@ -85,7 +85,7 @@
 @media(prefers-reduced-motion:no-preference){
  .account-field>input,.account-password{transition:border-color var(--motion-micro) var(--ease-standard),box-shadow var(--motion-micro) var(--ease-standard)}
  .account-password button{transition:color var(--motion-micro) var(--ease-standard),background-color var(--motion-micro) var(--ease-standard)}
- .account-switch a{transition:color var(--motion-micro) var(--ease-standard)}
+ p.account-switch a{transition:color var(--motion-micro) var(--ease-standard)}
  .account-status:not([hidden]){animation:toast-enter var(--motion-standard) var(--ease-enter)}
  .logout-success-toast{
   animation:toast-enter var(--motion-standard) var(--ease-enter);

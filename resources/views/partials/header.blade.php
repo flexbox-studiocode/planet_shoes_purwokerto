@@ -43,13 +43,19 @@
       <button class="icon-button" id="open-search" type="button" aria-label="Cari produk" aria-expanded="false" aria-controls="header-search">@include('partials.iconsearch')<img class="section-six-header-icon is-loaded" src="/assets/9969b9e9a6593670.svg" alt="" width="22" height="22" data-asset="9969b9e9a6593670.svg"></button>
       @auth('customer')
         <a class="icon-button" id="open-account" href="{{ route('customer.profile') }}" aria-label="Akun Saya" aria-current="page">@include('partials.iconaccount')<img class="section-six-header-icon is-loaded" src="/assets/091637c6ec74ac56.svg" alt="" width="22" height="22" data-asset="091637c6ec74ac56.svg"></a>
-        <a class="icon-button" href="{{ route('customer.profile') }}#keluar" aria-label="Keluar" title="Keluar">@include('partials.iconlogout')</a>
+        <a class="icon-button header-logout" href="{{ route('customer.profile') }}#keluar" aria-label="Keluar" title="Keluar">@include('partials.iconlogout')</a>
       @else
         <a class="icon-button" id="open-account" href="{{ route('customer.login') }}" aria-label="Masuk atau daftar akun">@include('partials.iconaccount')<img class="section-six-header-icon is-loaded" src="/assets/091637c6ec74ac56.svg" alt="" width="22" height="22" data-asset="091637c6ec74ac56.svg"></a>
       @endauth
       <a class="icon-button" id="open-cart" href="/keranjang" aria-label="Buka keranjang">@include('partials.iconbag')<img class="section-six-header-icon is-loaded" src="/assets/d1031dee73c4eb18.svg" alt="" width="22" height="22" data-asset="d1031dee73c4eb18.svg"><span id="cart-count" class="count" aria-hidden="true">0</span></a>
     </div>
   </div>
+  <nav class="phase-four-compact-nav" aria-label="Navigasi utama ringkas">
+    <a href="/katalog">Koleksi</a>
+    <a href="/brand">Brand</a>
+    <a href="/kegiatan?tampilan=ringkas">Event</a>
+    <a href="/tentang?tampilan=ringkas">Tentang Kami</a>
+  </nav>
   <div id="header-search" class="header-search" hidden>
     <form id="search-form" class="header-search-form" role="search" action="/katalog" method="get">
       <label class="sr-only" for="query">Nama, kategori, atau brand</label>

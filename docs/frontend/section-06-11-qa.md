@@ -1,5 +1,7 @@
 # Fase 3 — Section 06–11 storefront mobile
 
+Tindak lanjut sembilan referensi variasi frontend mobile tercatat pada [laporan Tahap 4](phase-04-qa.md).
+
 Basis: `origin/main` pada `c17333d`, setelah integrasi PR #25 dan #26.
 
 ## Inventaris desain

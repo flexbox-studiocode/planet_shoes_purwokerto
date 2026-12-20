@@ -1,0 +1,122 @@
+/* Alternate mobile screens from Figma sections 08, 09 and 11. */
+.phase-four-compact-nav,
+.phase-four-layout-return,
+.phase-four-collection-profile-copy,
+.phase-four-mobile-icon,
+.phase-four-account-avatar,
+.phase-four-address-add { display: none; }
+
+@media (max-width: 760px) {
+  .site-header .header-actions > .header-logout { display: none; }
+  .phase-four-compact-header .site-header .header-inner { min-height: 70px; }
+  .phase-four-compact-header .site-header .header-inner > .logo { width: clamp(116px, 36vw, 141px); }
+  .phase-four-compact-header .site-header .navigation,
+  .phase-four-compact-header .site-header #open-account { display: none; }
+  .phase-four-compact-header .site-header .header-actions > .language-picker { display: block; }
+  .phase-four-compact-header .language-picker .locale { min-height: 44px; padding: 0 4px; border: 0; border-radius: 0; box-shadow: none; font-size: 11px; }
+  .phase-four-compact-header .language-picker .locale img { display: none; }
+  .phase-four-compact-header .language-picker .locale::before { border: 0; box-shadow: none; }
+  html[lang="id"] .phase-four-compact-header #language-code::after { content: ' / EN'; }
+  html[lang="en"] .phase-four-compact-header #language-code::before { content: 'ID / '; }
+  .phase-four-compact-header .phase-four-compact-nav {
+    display: grid; grid-template-columns: repeat(3,minmax(0,1fr)) minmax(0,1.25fr); border-top: 1px solid #e3e3e3; min-height: 49px;
+  }
+  .phase-four-compact-nav a {
+    display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 6px 4px;
+    font-size: clamp(11px,3.2vw,13px); font-weight: 500; text-align: center; white-space: nowrap;
+  }
+  .phase-four-compact-nav a:focus-visible { outline-offset: -3px; }
+  .site-footer .phase-four-layout-return:not([hidden]) {
+    display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 12px; font-size: 12px; text-decoration: underline;
+  }
+
+  /* Form first, followed by the existing account brand art. */
+  [data-page="login"].phase-four-compact-header .account-layout { gap: 26px; padding: 38px 20px 28px; }
+  [data-page="login"].phase-four-compact-header .account-content { padding: 0 3px; }
+  [data-page="login"].phase-four-compact-header .account-content h1 { font-size: 30px; line-height: 1.2; }
+  [data-page="login"].phase-four-compact-header .account-art { min-height: 230px; padding: 18px; border-radius: 10px; }
+  [data-page="login"].phase-four-compact-header .account-art .logo { width: 105px; }
+  [data-page="login"].phase-four-compact-header .account-art h2 { font-size: 26px; line-height: 1.2; }
+  [data-page="login"].phase-four-compact-header .account-art-caption { position: absolute; top: 58px; left: 18px; font-size: 10px; }
+
+  /* Profile and Instagram alternatives share the genuine store information. */
+  .about-page .about-profile-hero { gap: 27px; }
+  .customer-section-one .about-page .about-profile-media { min-height: 180px; border-radius: 0; margin-inline: -20px; padding: 22px; }
+  .about-page .about-profile-media .logo { width: min(240px,84%); }
+  .about-page .about-profile-copy h1 { font-size: 28px; line-height: 1.2; }
+  .about-page .about-profile-copy > p:not(.eyebrow) { font-size: 14px; line-height: 1.65; }
+  .about-page .about-pillar { padding: 22px 24px; gap: 8px; }
+  .about-page .about-pillar-head { margin-bottom: 8px; }
+  .phase-four-desktop-icon { display: none; }
+  .phase-four-mobile-icon { display: block; flex: none; }
+  .about-page .about-faq h2 { font-size: 23px; }
+  .phase-four-collection-profile .about-page .about-profile-media {
+    margin-inline: 0; background: linear-gradient(90deg,#141719 0%,#1b1f24 45%,#2b313a 100%);
+  }
+  .phase-four-collection-profile .phase-four-official-profile-copy { display: none; }
+  .phase-four-collection-profile .phase-four-collection-profile-copy { display: block; }
+  .phase-four-collection-profile span.phase-four-collection-profile-copy { display: inline; }
+  .phase-four-collection-profile .about-pillars.phase-four-collection-profile-copy { display: grid; }
+  .phase-four-collection-profile .about-pillar li a { display: inline-block; min-height: 28px; }
+  .phase-four-collection-profile .about-pillar li a:hover { text-decoration: underline; }
+  .about-page .section-one-banner {
+    display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; background: #f3f3f1;
+    color: #111; border: 1px solid #ddd; border-radius: 0; padding: 22px; gap: 12px;
+  }
+  .about-page .section-one-banner::before, .about-page .section-one-banner::after { display: none; }
+  .about-page .section-one-banner h2 { font-size: clamp(14px,4vw,17px); overflow-wrap: anywhere; }
+  .about-page .section-one-banner p { font-size: 12px; }
+  .about-page .section-one-banner .button {
+    background: #fff; color: #111; border: 1px solid #ddd; min-width: 92px; max-width: 105px; padding: 10px;
+    min-height: 44px; font-size: 12px; line-height: 1.35; white-space: normal;
+  }
+  [data-page="about"] .site-footer .footer-contact { display: block; }
+  .phase-four-collection-profile .site-footer .footer-contact { display: none; }
+  .phase-four-collection-profile .site-footer .footer-description { display: block; }
+
+  /* Orders remain in the same account page with working search and status filters. */
+  .phase-four-compact-orders .account-hub-sidebar,
+  .phase-four-compact-orders .account-help-box { display: none; }
+  .phase-four-compact-orders .account-hub-grid { display: block; }
+  .phase-four-compact-orders .account-filter-pills { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 8px; border-bottom: 1px solid #ddd; }
+  .phase-four-compact-orders .account-filter-pills .account-pill {
+    flex: 0 0 auto; padding: 10px 6px; min-height: 44px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: #fff; font-size: 12px;
+  }
+  .phase-four-compact-orders .account-filter-pills .account-pill.is-active { border-bottom-color: #171717; color: #111; font-weight: 700; }
+  .phase-four-compact-orders .account-order-tab-count { display: none; }
+  .phase-four-compact-orders .account-order-card { border-radius: 0; padding: 0; gap: 0; }
+  .phase-four-compact-orders .account-order-head { gap: 8px; padding: 12px; background: #f5f5f5; border-bottom: 1px solid #ddd; }
+  .phase-four-compact-orders .account-order-number { font-size: 12px; overflow-wrap: anywhere; }
+  .phase-four-compact-orders .account-order-date { font-size: 11px; }
+  .phase-four-compact-orders .account-order-item { padding: 16px; gap: 10px; flex-wrap: wrap; }
+  .phase-four-compact-orders .account-order-thumb { width: 72px; height: 72px; flex-basis: 72px; }
+  .phase-four-compact-orders .account-order-item-title { font-size: 14px; line-height: 1.4; }
+  .phase-four-compact-orders .account-order-item-meta { font-size: 11px; }
+  .phase-four-compact-orders .account-order-item-price { width: auto; text-align: right; font-size: 13px; margin-left: auto; }
+  .phase-four-compact-orders .account-order-footer {
+    padding: 12px; flex-direction: row; flex-wrap: wrap; align-items: center; border-top: 1px solid #ddd; background: #fff;
+  }
+  .phase-four-compact-orders .account-order-total-value { font-size: 13px; line-height: 1.4; }
+  .phase-four-compact-orders .account-order-actions { width: auto; flex: 1 1 auto; flex-direction: row; flex-wrap: wrap; justify-content: end; gap: 6px; }
+  .phase-four-compact-orders .account-order-actions .account-btn { width: auto; min-height: 44px; font-size: 11px; padding-inline: 10px; }
+
+  /* Saved addresses are condensed until the customer opens the real form. */
+  .phase-four-compact-addresses .phase-four-account-avatar {
+    display: grid; place-items: center; background: var(--yellow); color: #111; width: 44px; height: 44px; font-weight: 700; margin-bottom: 12px;
+  }
+  .phase-four-compact-addresses .account-nav-item[aria-current="page"] { background: #f5f5f5; border-color: transparent; border-left: 2px solid #171717; }
+  .phase-four-compact-addresses .phase-four-address-add { display: inline-flex; margin-block: 14px; min-height: 46px; }
+  .phase-four-compact-addresses [data-address-form]:not(.phase-four-address-form-open) { display: none; }
+  .phase-four-compact-addresses .phase-four-address-add[aria-expanded="true"] { display: none; }
+  .phase-four-compact-addresses .account-address-card { border-radius: 10px; gap: 10px; }
+  .phase-four-compact-addresses .account-address-card .account-soft-badge { background: var(--yellow); color: #111; }
+  .phase-four-compact-addresses .account-address-footer { background: transparent; }
+
+  .phase-four-compact-header .events-page .event-visual { height: auto; min-height: 0; aspect-ratio: 350 / 320; }
+  .phase-four-compact-header .events-page .event-card-body { padding: 20px 22px; }
+  .phase-four-compact-header .events-page .event-card-body > .button { min-height: 44px; }
+  .phase-four-compact-header .section-one-support-grid .section-one-attachment { border-style: solid; border-radius: 0; background: #fafafa; }
+  .phase-four-compact-header .section-one-support-grid .section-one-support-aside { border-radius: 0; padding: 22px; }
+  .phase-four-official-complaint .section-one-support-grid .section-one-support-aside { background: var(--yellow); border-radius: 10px; }
+  .phase-four-official-complaint .section-one-support-grid .section-one-support-aside hr { border-color: #afa000; }
+}

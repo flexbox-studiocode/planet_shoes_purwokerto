@@ -26,7 +26,9 @@
     </div>
   </div>
 
+  <button class="account-btn account-btn-outline phase-four-address-add" type="button" data-address-add aria-controls="account-address-form" aria-expanded="false">Tambah alamat</button>
   <form
+    id="account-address-form"
     class="account-card"
     data-address-form
     data-backend-contract="customer-addresses"

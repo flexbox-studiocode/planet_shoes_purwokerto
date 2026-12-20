@@ -14,6 +14,7 @@
 @endphp
 <aside class="account-hub-sidebar" aria-label="Navigasi akun">
   <div class="account-hub-identity">
+    <span class="phase-four-account-avatar" aria-hidden="true">{{ mb_strtoupper(collect(preg_split('/\s+/', trim($customer->name)))->filter()->take(2)->map(fn ($part) => mb_substr($part, 0, 1))->implode('')) }}</span>
     <p class="account-hub-eyebrow">AKUN SAYA</p>
     <p class="account-hub-name">{{ $customer->name }}</p>
     <p class="account-hub-email" title="{{ $customer->email }}">{{ $customer->email }}</p>
