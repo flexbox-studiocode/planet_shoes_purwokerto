@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="id">
 <head>@include('partials.head')</head>
-<body class="antialiased account-page" data-page="login">
+<body class="antialiased account-page customer-section-one customer-section-two section-two-auth" data-page="login">
 @include('partials.header')
 <main id="main" class="account-layout">
   @include('partials.accountart')
@@ -28,6 +28,8 @@
           <a class="text-button" href="/daftar">Daftar</a>
         </div>
         <button class="button account-submit" type="submit">Masuk</button>
+        <div class="account-divider">atau</div>
+        <a class="button account-guest" href="/katalog">Lanjut belanja tanpa akun</a>
       </form>
       <p class="account-switch">Belum punya akun? <a href="/daftar">Daftar</a></p>
     </div>

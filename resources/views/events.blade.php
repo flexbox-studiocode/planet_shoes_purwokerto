@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="id"><head>@include('partials.head')</head>
-<body data-page="events">@include('partials.header')
-<script>window.__PLANET_SHOES_EVENTS__ = @json($events);</script>
-<main id="main" class="wrap inner-page editorial-page events-page">
+<body data-page="events" class="customer-section-one customer-section-two">@include('partials.header')
+<script>window.__PLANET_SHOES_EVENTS__ = @json($events);window.__PLANET_SHOES_EVENTS_MANAGED__ = @json($hasManagedEvents);</script>
+<main id="main" class="wrap inner-page section-two-page editorial-page events-page">
   <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Beranda</a><span>/</span><span aria-current="page">Event</span></nav>
   <div class="editorial-heading"><h1>Event Planet Shoes</h1><p>Kegiatan toko dan komunitas. Jadwal akan diumumkan setelah terkonfirmasi.</p></div>
   <div class="event-cards" id="events-cards">
@@ -15,5 +15,5 @@
       <div class="event-card-body"><span class="event-status">Segera hadir</span><h2>Sesi fitting sepatu</h2><p>Kenali ukuran dan pilih sepatu yang sesuai.<br>Jadwal dan lokasi: akan diumumkan.</p><a class="button outline-button" href="https://wa.me/628981103354" target="_blank" rel="noopener noreferrer">Tanya informasi event</a></div>
     </article>
   </div>
-  <p class="editorial-note">Kedua event di atas adalah usulan konten desain. Pendaftaran dibuka setelah jadwal dan lokasi resmi tersedia.</p>
+  <p class="editorial-note" id="events-note">Kedua event di atas adalah usulan konten desain. Pendaftaran dibuka setelah jadwal dan lokasi resmi tersedia.</p>
 </main>@include('partials.footer')@include('partials.dialogs')</body></html>

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="id"><head>@include('partials.head')</head>
+<body data-page="event" class="customer-section-one customer-section-two">@include('partials.header')
+<main id="main" class="wrap inner-page section-two-page editorial-page event-page">
+  <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Beranda</a><span>/</span><a href="/kegiatan">Event</a><span>/</span><span aria-current="page">{{ $event->title_id }}</span></nav>
+  <div class="event-detail-layout">
+    @if($event->banner_path)
+      <figure class="section-two-event-image"><img class="is-loaded" src="{{ \Illuminate\Support\Facades\Storage::url($event->banner_path) }}" alt="{{ $event->title_id }}"></figure>
+    @else
+      <div class="event-visual"><p class="event-kicker">PLANET SHOES / COMMUNITY</p><h2 class="event-poster-title">{{ $event->title_id }}</h2></div>
+    @endif
+    <section class="event-detail-copy" aria-labelledby="event-title">
+      <span class="event-status">{{ $event->starts_at ? 'Jadwal event' : 'Segera hadir' }}</span>
+      <h1 id="event-title">{{ $event->title_id }}</h1><p class="section-two-event-description">{{ $event->description_id }}</p>
+      <dl class="event-facts"><div><dt>Tanggal</dt><dd>{{ $event->starts_at?->format('d M Y · H:i') ?? 'Akan diumumkan' }}</dd></div><div><dt>Lokasi</dt><dd>{{ $event->location ?: 'Akan diumumkan' }}</dd></div></dl>
+      <a class="button event-register" href="/kontak">Tanya informasi event</a>
+      <p>Informasi pendaftaran dapat dikonfirmasi melalui kontak resmi toko.</p>
+    </section>
+  </div>
+  <div class="event-help"><section><h2>Informasi kegiatan</h2><p>Pantau halaman event untuk jadwal dan informasi resmi terbaru.</p></section><section><h2>Pertanyaan tentang event?</h2><p>Hubungi Planet Shoes untuk informasi kegiatan.</p><a class="text-link" href="/kontak">Hubungi layanan pelanggan</a></section></div>
+  <a class="text-link event-back" href="/kegiatan">Kembali ke daftar event</a>
+</main>@include('partials.footer')@include('partials.dialogs')</body></html>

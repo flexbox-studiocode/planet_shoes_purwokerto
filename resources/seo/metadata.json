@@ -130,6 +130,17 @@
       "indexable": false,
       "sitemap": false
     },
+    "sizeguide": {
+      "path": "/panduan-ukuran",
+      "title": "Panduan Ukuran Sepatu — Planet Shoes",
+      "description": "Cara mengukur panjang kaki sebelum memilih ukuran sepatu serta informasi bantuan ukuran Planet Shoes.",
+      "robots": "index, follow, max-image-preview:large",
+      "ogType": "website",
+      "indexable": true,
+      "sitemap": true,
+      "changefreq": "monthly",
+      "priority": "0.5"
+    },
     "events": {
       "path": "/kegiatan",
       "title": "Event & Komunitas Lari Purwokerto — Planet Shoes",
@@ -151,6 +162,15 @@
       "sitemap": true,
       "changefreq": "weekly",
       "priority": "0.6"
+    },
+    "managed-event": {
+      "path": "/kegiatan",
+      "title": "Event Planet Shoes",
+      "description": "Informasi kegiatan Planet Shoes.",
+      "robots": "index, follow, max-image-preview:large",
+      "ogType": "website",
+      "indexable": true,
+      "sitemap": false
     },
     "product": {
       "path": "/produk",

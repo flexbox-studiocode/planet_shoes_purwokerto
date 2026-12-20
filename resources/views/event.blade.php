@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="id"><head>@include('partials.head')</head>
-<body data-page="event">@include('partials.header')
-<main id="main" class="wrap inner-page editorial-page event-page">
+<body data-page="event" class="customer-section-one customer-section-two">@include('partials.header')
+<main id="main" class="wrap inner-page section-two-page editorial-page event-page">
   <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Beranda</a><span>/</span><a href="/kegiatan">Event</a><span>/</span><span aria-current="page">Sunday 5K Run</span></nav>
   <div class="event-detail-layout">
     @include('partials.eventposter')

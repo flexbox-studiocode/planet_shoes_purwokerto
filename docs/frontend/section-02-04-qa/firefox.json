@@ -1,0 +1,438 @@
+{
+  "results": [
+    {
+      "engine": "firefox",
+      "label": "02-01-catalog",
+      "width": 390,
+      "documentWidth": 390,
+      "heading": "Semua produk",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "02-01-catalog",
+      "width": 1200,
+      "documentWidth": 1200,
+      "heading": "Semua produk",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "04-01-sort",
+      "width": 1200,
+      "documentWidth": 1200,
+      "heading": "Semua produk",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "02-02-lifestyle",
+      "width": 390,
+      "documentWidth": 390,
+      "heading": "Lifestyle",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "02-02-lifestyle",
+      "width": 1200,
+      "documentWidth": 1200,
+      "heading": "Lifestyle",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "02-03-running",
+      "width": 390,
+      "documentWidth": 390,
+      "heading": "Running",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "02-03-running",
+      "width": 1200,
+      "documentWidth": 1200,
+      "heading": "Running",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "02-04-accessories",
+      "width": 390,
+      "documentWidth": 390,
+      "heading": "Aksesoris",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "02-04-accessories",
+      "width": 1200,
+      "documentWidth": 1200,
+      "heading": "Aksesoris",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "02-25-search",
+      "width": 390,
+      "documentWidth": 390,
+      "heading": "Cari produk",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "02-25-search",
+      "width": 1200,
+      "documentWidth": 1200,
+      "heading": "Cari produk",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "02-26-empty-search",
+      "width": 390,
+      "documentWidth": 390,
+      "heading": "Cari produk",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "02-26-empty-search",
+      "width": 1200,
+      "documentWidth": 1200,
+      "heading": "Cari produk",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "02-19-brand",
+      "width": 390,
+      "documentWidth": 390,
+      "heading": "Brand",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "02-19-brand",
+      "width": 1200,
+      "documentWidth": 1200,
+      "heading": "Brand",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "02-24-size-guide",
+      "width": 390,
+      "documentWidth": 390,
+      "heading": "Panduan ukuran",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "02-24-size-guide",
+      "width": 1200,
+      "documentWidth": 1200,
+      "heading": "Panduan ukuran",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "02-20-events",
+      "width": 390,
+      "documentWidth": 390,
+      "heading": "Event Planet Shoes",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "02-20-events",
+      "width": 1200,
+      "documentWidth": 1200,
+      "heading": "Event Planet Shoes",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "02-21-event-detail",
+      "width": 390,
+      "documentWidth": 390,
+      "heading": "Komunitas QA Section 02",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "02-21-event-detail",
+      "width": 1200,
+      "documentWidth": 1200,
+      "heading": "Komunitas QA Section 02",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "02-21-event-concept",
+      "width": 1200,
+      "documentWidth": 1200,
+      "heading": "Sunday 5K Run",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "02-16-order-detail",
+      "width": 390,
+      "documentWidth": 390,
+      "heading": "Detail pesanan",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "02-16-order-detail",
+      "width": 1200,
+      "documentWidth": 1200,
+      "heading": "Detail pesanan",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "02-22-complaint",
+      "width": 390,
+      "documentWidth": 390,
+      "heading": "Bantuan & pengaduan",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "02-22-complaint",
+      "width": 1200,
+      "documentWidth": 1200,
+      "heading": "Bantuan & pengaduan",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "02-23-complaint-local-status",
+      "width": 390,
+      "documentWidth": 390,
+      "heading": "Pengaduan saya",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "02-23-complaint-local-status",
+      "width": 1200,
+      "documentWidth": 1200,
+      "heading": "Pengaduan saya",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "02-13-register",
+      "width": 390,
+      "documentWidth": 390,
+      "heading": "Buat akun",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "02-13-register",
+      "width": 1200,
+      "documentWidth": 1200,
+      "heading": "Buat akun",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "02-12-login",
+      "width": 390,
+      "documentWidth": 390,
+      "heading": "Masuk akun",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "02-12-login",
+      "width": 1200,
+      "documentWidth": 1200,
+      "heading": "Masuk akun",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "02-14-forgot",
+      "width": 390,
+      "documentWidth": 390,
+      "heading": "Lupa kata sandi?",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "02-14-forgot",
+      "width": 1200,
+      "documentWidth": 1200,
+      "heading": "Lupa kata sandi?",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "02-15-reset-confirmation",
+      "width": 390,
+      "documentWidth": 390,
+      "heading": "Periksa emailmu",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "02-15-reset-confirmation",
+      "width": 1200,
+      "documentWidth": 1200,
+      "heading": "Periksa emailmu",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "03-01-profile",
+      "width": 390,
+      "documentWidth": 390,
+      "heading": "Profil saya",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "03-01-profile",
+      "width": 1200,
+      "documentWidth": 1200,
+      "heading": "Profil saya",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "03-02-orders",
+      "width": 390,
+      "documentWidth": 390,
+      "heading": "Pesanan saya",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "03-02-orders",
+      "width": 1200,
+      "documentWidth": 1200,
+      "heading": "Pesanan saya",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "03-03-addresses",
+      "width": 390,
+      "documentWidth": 390,
+      "heading": "Alamat tersimpan",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "03-03-addresses",
+      "width": 1200,
+      "documentWidth": 1200,
+      "heading": "Alamat tersimpan",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "03-04-member",
+      "width": 390,
+      "documentWidth": 390,
+      "heading": "Member Planet Shoes",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "03-04-member",
+      "width": 1200,
+      "documentWidth": 1200,
+      "heading": "Member Planet Shoes",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "03-05-gift",
+      "width": 390,
+      "documentWidth": 390,
+      "heading": "Detail hadiah member",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "03-05-gift",
+      "width": 1200,
+      "documentWidth": 1200,
+      "heading": "Detail hadiah member",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "03-06-draft-detail",
+      "width": 1200,
+      "documentWidth": 1200,
+      "heading": "Pengaduan saya",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "03-06-complaints",
+      "width": 390,
+      "documentWidth": 390,
+      "heading": "Pengaduan saya",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "03-06-complaints",
+      "width": 1200,
+      "documentWidth": 1200,
+      "heading": "Pengaduan saya",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "03-07-settings",
+      "width": 390,
+      "documentWidth": 390,
+      "heading": "Pengaturan akun",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "03-07-settings",
+      "width": 1200,
+      "documentWidth": 1200,
+      "heading": "Pengaturan akun",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "03-08-logout",
+      "width": 390,
+      "documentWidth": 390,
+      "heading": "Keluar akun",
+      "broken": []
+    },
+    {
+      "engine": "firefox",
+      "label": "03-08-logout",
+      "width": 1200,
+      "documentWidth": 1200,
+      "heading": "Keluar akun",
+      "broken": []
+    }
+  ],
+  "actions": [
+    "Catalog category, brand, size, price, optional real color, removable chip, reset, all sort controls, reload",
+    "Search results, no-result state, reset",
+    "Brand collection and sort, size guide pointer navigation and return",
+    "Published event list/detail, order detail and verified tracking",
+    "Public complaint draft review and edit without sending",
+    "Password reset confirmation using array mail, login, account address create/reload/edit/delete",
+    "Member and gift informational states, local complaint draft persistence, preferences persistence, cancel and confirm logout"
+  ],
+  "errors": []
+}

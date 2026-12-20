@@ -1,7 +1,7 @@
 <section class="account-panel" data-account-panel="pengaduan" aria-labelledby="heading-pengaduan" @if ($initialSection !== 'pengaduan') hidden @endif>
   <header class="account-panel-header">
     <h1 id="heading-pengaduan">Pengaduan saya</h1>
-    <p>Sampaikan kendala dan pantau tanggapan dari admin.</p>
+    <p>Siapkan rincian pengaduan di perangkat ini untuk dikirim melalui WhatsApp resmi toko.</p>
   </header>
 
   <div class="account-complaint-list" data-complaint-list></div>
@@ -62,33 +62,33 @@
     </div>
 
     <div class="account-action-bar">
-      <p>Balasan admin dapat dilihat di detail tiket.</p>
+      <p>Pengaduan disimpan sebagai draf lokal. Kamu dapat membukanya dan mengirimkan rincian melalui WhatsApp.</p>
       <div class="account-action-buttons">
-        <button type="submit" class="account-btn account-btn-primary account-btn-sm">Kirim pengaduan</button>
+        <button type="submit" class="account-btn account-btn-primary account-btn-sm">Simpan draf pengaduan</button>
       </div>
     </div>
   </form>
 
-  <p class="account-footnote">Contoh tampilan pengaduan. Data tiket disimpan di perangkat ini hingga backend pengaduan aktif.</p>
+  <p class="account-footnote">Tiket resmi dan balasan admin melalui website belum tersedia. Lampiran perlu dikirim langsung melalui WhatsApp.</p>
 
   <dialog class="account-ticket-dialog" data-ticket-dialog aria-labelledby="ticket-dialog-title">
     <div class="account-ticket-dialog-body">
       <div class="account-ticket-dialog-head">
         <div>
-          <p class="account-gift-eyebrow" data-ticket-dialog-id>PS-CS-001</p>
-          <h2 id="ticket-dialog-title" data-ticket-dialog-subject>Detail tiket pengaduan</h2>
+          <p class="account-gift-eyebrow" data-ticket-dialog-id>Draf lokal</p>
+          <h2 id="ticket-dialog-title" data-ticket-dialog-subject>Detail pengaduan</h2>
         </div>
-        <span class="account-soft-badge" data-ticket-dialog-status>Diterima</span>
+        <span class="account-soft-badge" data-ticket-dialog-status>Draf lokal</span>
       </div>
       <p class="account-ticket-dialog-topic" data-ticket-dialog-topic></p>
       <p class="account-ticket-dialog-message" data-ticket-dialog-message></p>
       <p class="account-ticket-dialog-meta" data-ticket-dialog-meta></p>
       <div class="account-ticket-update-box">
-        <strong data-ticket-dialog-note-title>Pengaduan telah dicatat</strong>
-        <p data-ticket-dialog-note-body>Tim layanan pelanggan akan memeriksa rincian kendalamu.</p>
+        <strong data-ticket-dialog-note-title>Tersimpan di perangkat</strong>
+        <p data-ticket-dialog-note-body>Pengaduan belum diterima oleh admin melalui website.</p>
       </div>
       <div class="account-ticket-dialog-actions">
-        <a href="https://wa.me/628981103354" target="_blank" rel="noopener noreferrer" class="account-btn account-btn-outline account-btn-sm">Hubungi via WhatsApp</a>
+        <a href="https://wa.me/628981103354" data-ticket-whatsapp target="_blank" rel="noopener noreferrer" class="account-btn account-btn-outline account-btn-sm">Hubungi via WhatsApp</a>
         <button type="button" class="account-btn account-btn-primary account-btn-sm" data-ticket-dialog-close>Tutup</button>
       </div>
     </div>

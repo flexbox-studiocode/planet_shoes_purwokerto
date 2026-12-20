@@ -40,6 +40,7 @@ class AdminEventManagementTest extends TestCase
         $this->assertSame('published', $event->status);
         $this->assertTrue($event->is_published);
         $this->get(route('events'))->assertOk()->assertSee('__PLANET_SHOES_EVENTS__', false)->assertSee('Sunday 5K Run QA');
+        $this->get(route('events.detail', $event->slug))->assertOk()->assertSee('Sunday 5K Run QA')->assertSee('Purwokerto');
 
         $this->put(route('admin.events.update', $event), [
             'title_id' => 'Sunday 5K Run QA Updated',
@@ -53,6 +54,7 @@ class AdminEventManagementTest extends TestCase
         $this->assertFalse($event->fresh()->is_active);
         $this->assertFalse($event->fresh()->is_published);
         $this->get(route('events'))->assertOk()->assertDontSee('Sunday 5K Run QA Updated');
+        $this->get(route('events.detail', $event->slug))->assertNotFound();
     }
 
     public function test_event_bulk_archive_handles_several_events(): void

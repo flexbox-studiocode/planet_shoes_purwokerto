@@ -18,6 +18,7 @@ export const routeViews = new Map([
   ['/tentang', 'about'],
   ['/kontak', 'contact'],
   ['/pengaduan', 'complaint'],
+  ['/panduan-ukuran', 'sizeguide'],
   ['/kegiatan', 'events'],
   ['/kegiatan/sunday-5k-run', 'event'],
   ['/katalog', 'catalog'],
@@ -99,7 +100,7 @@ export async function getPreviewCss() {
   if (!previewCssPromise) {
     previewCssPromise = Promise.all([
       'storefront.css', 'pages.css', 'home.css', 'navigation.css',
-      'interactions.css', 'account.css', 'language.css', 'categories.css', 'editorial.css', 'section-one.css',
+      'interactions.css', 'account.css', 'language.css', 'categories.css', 'editorial.css', 'section-one.css', 'section-two.css',
     ].map(file => readFile(path.join(root, 'resources/css', file), 'utf8')))
       .then(chunks => minifyCss(chunks.join('\n').replaceAll('../../public/assets/', '/assets/')));
   }
@@ -140,6 +141,7 @@ export async function renderPreview(view, depth = 0, context = {}) {
     .replace(/@json\(\$availableAssets\)/g, assetsJson)
     .replace(/@json\(\$catalogProducts\)/g, '[]')
     .replace(/@json\(\$events\)/g, '[]')
+    .replace(/@json\(\$hasManagedEvents\)/g, 'false')
     .replace(/@json\(\$banners\)/g, '[]')
     .replace(/@json\(\$product\)/g, '{}')
     .replace(/@json\(\$cartTotals\)/g, '{"lines":[],"quantity":0,"retail_cents":0,"subtotal_cents":0,"discount_cents":0}')

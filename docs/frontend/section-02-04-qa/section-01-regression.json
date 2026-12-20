@@ -1,0 +1,398 @@
+[
+  {
+    "label": "01-home",
+    "engine": "chromium",
+    "width": 1200,
+    "viewport": 1200,
+    "documentWidth": 1200,
+    "title": "SEPATUHITAM.",
+    "brokenImages": []
+  },
+  {
+    "label": "03-contact",
+    "engine": "chromium",
+    "width": 1200,
+    "viewport": 1200,
+    "documentWidth": 1200,
+    "title": "Hubungi Planet Shoes",
+    "brokenImages": []
+  },
+  {
+    "label": "15-complaint",
+    "engine": "chromium",
+    "width": 1200,
+    "viewport": 1200,
+    "documentWidth": 1200,
+    "title": "Bantuan & pengaduan",
+    "brokenImages": []
+  },
+  {
+    "label": "02-profile",
+    "engine": "chromium",
+    "width": 1200,
+    "viewport": 1200,
+    "documentWidth": 1200,
+    "title": "Planet Shoes",
+    "brokenImages": []
+  },
+  {
+    "label": "04-product",
+    "engine": "chromium",
+    "width": 1200,
+    "viewport": 1200,
+    "documentWidth": 1200,
+    "title": "QA Storefront verified 1797672081946",
+    "brokenImages": []
+  },
+  {
+    "label": "05-cart",
+    "engine": "chromium",
+    "width": 1200,
+    "viewport": 1200,
+    "documentWidth": 1200,
+    "title": "Keranjang belanja",
+    "brokenImages": []
+  },
+  {
+    "label": "cart-filled-390",
+    "engine": "chromium",
+    "width": 390,
+    "viewport": 390,
+    "documentWidth": 390,
+    "title": "Keranjang belanja",
+    "brokenImages": []
+  },
+  {
+    "label": "cart-filled-1200",
+    "engine": "chromium",
+    "width": 1200,
+    "viewport": 1200,
+    "documentWidth": 1200,
+    "title": "Keranjang belanja",
+    "brokenImages": []
+  },
+  {
+    "label": "06-checkout-login",
+    "engine": "chromium",
+    "width": 1200,
+    "viewport": 1200,
+    "documentWidth": 1200,
+    "title": "Masuk untuk checkout",
+    "brokenImages": []
+  },
+  {
+    "label": "07-checkout",
+    "engine": "chromium",
+    "width": 1200,
+    "viewport": 1200,
+    "documentWidth": 1200,
+    "title": "Alamat & pengiriman",
+    "brokenImages": []
+  },
+  {
+    "label": "checkout-390",
+    "engine": "chromium",
+    "width": 390,
+    "viewport": 390,
+    "documentWidth": 390,
+    "title": "Alamat & pengiriman",
+    "brokenImages": []
+  },
+  {
+    "label": "checkout-1200",
+    "engine": "chromium",
+    "width": 1200,
+    "viewport": 1200,
+    "documentWidth": 1200,
+    "title": "Alamat & pengiriman",
+    "brokenImages": []
+  },
+  {
+    "label": "08-payment-method",
+    "engine": "chromium",
+    "width": 1200,
+    "viewport": 1200,
+    "documentWidth": 1200,
+    "title": "Pilih pembayaran",
+    "brokenImages": []
+  },
+  {
+    "label": "payment-method-390",
+    "engine": "chromium",
+    "width": 390,
+    "viewport": 390,
+    "documentWidth": 390,
+    "title": "Pilih pembayaran",
+    "brokenImages": []
+  },
+  {
+    "label": "payment-method-1200",
+    "engine": "chromium",
+    "width": 1200,
+    "viewport": 1200,
+    "documentWidth": 1200,
+    "title": "Pilih pembayaran",
+    "brokenImages": []
+  },
+  {
+    "label": "09-pending",
+    "engine": "chromium",
+    "width": 1200,
+    "viewport": 1200,
+    "documentWidth": 1200,
+    "title": "Menunggu pembayaran",
+    "brokenImages": []
+  },
+  {
+    "label": "10-paid",
+    "engine": "chromium",
+    "width": 1200,
+    "viewport": 1200,
+    "documentWidth": 1200,
+    "title": "Pembayaran diterima",
+    "brokenImages": []
+  },
+  {
+    "label": "11-failed",
+    "engine": "chromium",
+    "width": 1200,
+    "viewport": 1200,
+    "documentWidth": 1200,
+    "title": "Pembayaran belum berhasil",
+    "brokenImages": []
+  },
+  {
+    "label": "12-expired",
+    "engine": "chromium",
+    "width": 1200,
+    "viewport": 1200,
+    "documentWidth": 1200,
+    "title": "Waktu pembayaran habis",
+    "brokenImages": []
+  },
+  {
+    "label": "14-tracking",
+    "engine": "chromium",
+    "width": 1200,
+    "viewport": 1200,
+    "documentWidth": 1200,
+    "title": "Lacak pesanan",
+    "brokenImages": []
+  },
+  {
+    "label": "home-390",
+    "engine": "chromium",
+    "width": 390,
+    "viewport": 390,
+    "documentWidth": 390,
+    "title": "SEPATUHITAM.",
+    "brokenImages": []
+  },
+  {
+    "label": "home-1200",
+    "engine": "chromium",
+    "width": 1200,
+    "viewport": 1200,
+    "documentWidth": 1200,
+    "title": "SEPATUHITAM.",
+    "brokenImages": []
+  },
+  {
+    "label": "profile-390",
+    "engine": "chromium",
+    "width": 390,
+    "viewport": 390,
+    "documentWidth": 390,
+    "title": "Planet Shoes",
+    "brokenImages": []
+  },
+  {
+    "label": "profile-1200",
+    "engine": "chromium",
+    "width": 1200,
+    "viewport": 1200,
+    "documentWidth": 1200,
+    "title": "Planet Shoes",
+    "brokenImages": []
+  },
+  {
+    "label": "contact-390",
+    "engine": "chromium",
+    "width": 390,
+    "viewport": 390,
+    "documentWidth": 390,
+    "title": "Hubungi Planet Shoes",
+    "brokenImages": []
+  },
+  {
+    "label": "contact-1200",
+    "engine": "chromium",
+    "width": 1200,
+    "viewport": 1200,
+    "documentWidth": 1200,
+    "title": "Hubungi Planet Shoes",
+    "brokenImages": []
+  },
+  {
+    "label": "complaint-390",
+    "engine": "chromium",
+    "width": 390,
+    "viewport": 390,
+    "documentWidth": 390,
+    "title": "Bantuan & pengaduan",
+    "brokenImages": []
+  },
+  {
+    "label": "complaint-1200",
+    "engine": "chromium",
+    "width": 1200,
+    "viewport": 1200,
+    "documentWidth": 1200,
+    "title": "Bantuan & pengaduan",
+    "brokenImages": []
+  },
+  {
+    "label": "product-390",
+    "engine": "chromium",
+    "width": 390,
+    "viewport": 390,
+    "documentWidth": 390,
+    "title": "QA Storefront verified 1797672081946",
+    "brokenImages": []
+  },
+  {
+    "label": "product-1200",
+    "engine": "chromium",
+    "width": 1200,
+    "viewport": 1200,
+    "documentWidth": 1200,
+    "title": "QA Storefront verified 1797672081946",
+    "brokenImages": []
+  },
+  {
+    "label": "cart-empty-390",
+    "engine": "chromium",
+    "width": 390,
+    "viewport": 390,
+    "documentWidth": 390,
+    "title": "Keranjang belanja",
+    "brokenImages": []
+  },
+  {
+    "label": "cart-empty-1200",
+    "engine": "chromium",
+    "width": 1200,
+    "viewport": 1200,
+    "documentWidth": 1200,
+    "title": "Keranjang belanja",
+    "brokenImages": []
+  },
+  {
+    "label": "login-390",
+    "engine": "chromium",
+    "width": 390,
+    "viewport": 390,
+    "documentWidth": 390,
+    "title": "Masuk untuk checkout",
+    "brokenImages": []
+  },
+  {
+    "label": "login-1200",
+    "engine": "chromium",
+    "width": 1200,
+    "viewport": 1200,
+    "documentWidth": 1200,
+    "title": "Masuk untuk checkout",
+    "brokenImages": []
+  },
+  {
+    "label": "pending-390",
+    "engine": "chromium",
+    "width": 390,
+    "viewport": 390,
+    "documentWidth": 390,
+    "title": "Menunggu pembayaran",
+    "brokenImages": []
+  },
+  {
+    "label": "pending-1200",
+    "engine": "chromium",
+    "width": 1200,
+    "viewport": 1200,
+    "documentWidth": 1200,
+    "title": "Menunggu pembayaran",
+    "brokenImages": []
+  },
+  {
+    "label": "paid-390",
+    "engine": "chromium",
+    "width": 390,
+    "viewport": 390,
+    "documentWidth": 390,
+    "title": "Pembayaran diterima",
+    "brokenImages": []
+  },
+  {
+    "label": "paid-1200",
+    "engine": "chromium",
+    "width": 1200,
+    "viewport": 1200,
+    "documentWidth": 1200,
+    "title": "Pembayaran diterima",
+    "brokenImages": []
+  },
+  {
+    "label": "failed-390",
+    "engine": "chromium",
+    "width": 390,
+    "viewport": 390,
+    "documentWidth": 390,
+    "title": "Pembayaran belum berhasil",
+    "brokenImages": []
+  },
+  {
+    "label": "failed-1200",
+    "engine": "chromium",
+    "width": 1200,
+    "viewport": 1200,
+    "documentWidth": 1200,
+    "title": "Pembayaran belum berhasil",
+    "brokenImages": []
+  },
+  {
+    "label": "expired-390",
+    "engine": "chromium",
+    "width": 390,
+    "viewport": 390,
+    "documentWidth": 390,
+    "title": "Waktu pembayaran habis",
+    "brokenImages": []
+  },
+  {
+    "label": "expired-1200",
+    "engine": "chromium",
+    "width": 1200,
+    "viewport": 1200,
+    "documentWidth": 1200,
+    "title": "Waktu pembayaran habis",
+    "brokenImages": []
+  },
+  {
+    "label": "tracking-390",
+    "engine": "chromium",
+    "width": 390,
+    "viewport": 390,
+    "documentWidth": 390,
+    "title": "Lacak pesanan",
+    "brokenImages": []
+  },
+  {
+    "label": "tracking-1200",
+    "engine": "chromium",
+    "width": 1200,
+    "viewport": 1200,
+    "documentWidth": 1200,
+    "title": "Lacak pesanan",
+    "brokenImages": []
+  }
+]
