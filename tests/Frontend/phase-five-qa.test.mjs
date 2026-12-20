@@ -94,3 +94,40 @@ test('brand controls sit in a shared toolbar row and mobile account nav uses #f7
   assert.match(s6, /\.brands-page \.brand-controls-bar\s*\{[^}]*flex-direction:\s*column;/);
   assert.match(s6, /\.account-hub:not\(\.phase-four-compact-addresses\) \.account-hub-nav\s*\{[^}]*background:\s*#f7f7f7;/);
 });
+
+test('148-frame pixel audit fixes: commerce footer accent, search discount pill, stock warning pill, sort select', async () => {
+  const s1 = await read('resources/css/section-one.css');
+  const s2 = await read('resources/css/section-two.css');
+  assert.match(s1, /\.customer-section-one:is\(\[data-page="cart"\], \[data-page="checkout"\], \[data-page="order-status"\]\) \.site-footer \.footer-accent\s*\{\s*display:\s*none;\s*\}/);
+  assert.match(s1, /\.section-one-stock-warning\s*\{[^}]*background:\s*#fff0ed;[^}]*border-radius:\s*4px;/);
+  assert.match(s1, /\.section-one-status \.status-deadline-note\s*\{[^}]*background:\s*#fff9db;[^}]*border-radius:\s*6px;/);
+  assert.match(s2, /\.catalog-page\.is-search-results \.product-card \.discount\s*\{[^}]*background:\s*#171717;[^}]*transform:\s*none;/);
+  assert.match(s2, /\.section-two-page \.catalog-topline \.sort select\s*\{[^}]*min-height:\s*40px;[^}]*border-radius:\s*6px;/);
+  assert.doesNotMatch(s1, /transition:\s*all\b/);
+  assert.doesNotMatch(s2, /transition:\s*all\b/);
+});
+
+test('148-frame pixel audit fixes: mobile filter close button, menu language divider, auth banner, compact tabs', async () => {
+  const s6 = await read('resources/css/section-six.css');
+  const p4 = await read('resources/css/phase-four.css');
+  assert.match(s6, /\.section-six-filter-drawer \.section-six-drawer-close\s*\{[^}]*background:\s*#f3f3f3;/);
+  assert.doesNotMatch(s6, /\.section-six-menu-language\s*\{[^}]*border-top:/);
+  assert.match(s6, /\[data-page="register"\] \.account-art, \[data-page="forgot-password"\] \.account-art\s*\{[^}]*min-height:\s*380px;/);
+  assert.match(p4, /\.phase-four-compact-orders \.account-filter-pills \.account-pill\s*\{[^}]*font-size:\s*11\.5px;/);
+  assert.doesNotMatch(s6, /transition:\s*all\b/);
+  assert.doesNotMatch(p4, /transition:\s*all\b/);
+});
+
+test('148-frame pixel audit fixes: admin integrations status layout and member benefit switcher', async () => {
+  const integrations = await read('resources/views/admin/operations/integrations.blade.php');
+  const discount = await read('resources/views/admin/operations/member-discount.blade.php');
+  const accessories = await read('resources/views/admin/operations/member-accessories.blade.php');
+  const adminCss = await read('resources/css/admin.css');
+  assert.match(integrations, /class="admin-integration-status"/);
+  assert.match(integrations, /'biteship'\s*=>\s*'Biteship'/);
+  assert.doesNotMatch(integrations, /kontrak API belum tersedia/);
+  assert.match(discount, /class="admin-benefit-switch"/);
+  assert.match(accessories, /class="admin-benefit-switch"/);
+  assert.match(adminCss, /\.admin-integration-status\s*\{[^}]*justify-content:\s*space-between;/);
+  assert.match(adminCss, /\.admin-benefit-switch\s*\{[^}]*justify-content:\s*flex-start;/);
+});
