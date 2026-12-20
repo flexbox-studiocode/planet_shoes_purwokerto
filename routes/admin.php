@@ -85,6 +85,11 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('events/{event}/edit', [EventController::class, 'edit'])->name('events.edit');
             Route::put('events/{event}', [EventController::class, 'update'])->name('events.update');
             Route::delete('events/{event}', [EventController::class, 'destroy'])->name('events.destroy');
+            Route::post('events/{event}/archive', [EventController::class, 'archive'])->name('events.archive');
+            Route::post('events/{event}/restore', [EventController::class, 'restore'])->name('events.restore');
+            Route::post('events/{event}/force-destroy', [EventController::class, 'forceDestroy'])->name('events.force-destroy');
+            Route::post('events/{event}/images', [EventController::class, 'storeImage'])->name('events.images.store');
+            Route::delete('events/{event}/images/{image}', [EventController::class, 'destroyImage'])->name('events.images.destroy');
             Route::get('events/editor', [OperationsController::class, 'eventEditor'])->name('events.editor');
             Route::get('content', [OperationsController::class, 'content'])->name('content.index');
             Route::post('content/featured/bulk-destroy', [OperationsController::class, 'bulkDestroyFeatured'])->name('content.featured.bulk-destroy');

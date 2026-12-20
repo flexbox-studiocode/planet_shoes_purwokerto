@@ -3,10 +3,10 @@
 @section('content')
 <div class="admin-title-row"><div><h1>{{ $event->exists ? 'Edit event' : 'Tambah event' }}</h1><p class="admin-description">Atur informasi, jadwal, dan status publikasi event.</p></div><a class="button" href="{{ route('admin.events.index') }}">Kembali</a></div>
 @if($event->exists)
-<form method="post" action="{{ route('admin.events.update', $event) }}" class="admin-form">
+<form method="post" action="{{ route('admin.events.update', $event) }}" class="admin-form" enctype="multipart/form-data">
   @csrf @method('put')
 @else
-<form method="post" action="{{ route('admin.events.store') }}" class="admin-form">
+<form method="post" action="{{ route('admin.events.store') }}" class="admin-form" enctype="multipart/form-data">
   @csrf
 @endif
   <div class="admin-grid">
@@ -27,7 +27,34 @@
   </div>
   <label>Deskripsi (Bahasa Indonesia)<textarea name="description_id" maxlength="5000">{{ old('description_id', $event->description_id) }}</textarea></label>
   <label>Description (English)<textarea name="description_en" maxlength="5000">{{ old('description_en', $event->description_en) }}</textarea></label>
+  <label>Foto utama event (JPG/PNG/WebP, maks 4 MB)<input type="file" name="banner" accept="image/jpeg,image/png,image/webp"></label>
+  @if($event->exists && $event->banner_path)
+    <div><img src="{{ asset('storage/'.$event->banner_path) }}" alt="{{ $event->title_id }}" width="240"><small>Foto utama saat ini (biarkan kosong untuk mempertahankan).</small></div>
+  @endif
   <label class="check"><input name="is_active" type="checkbox" value="1" @checked(old('is_active', $event->is_active ?? true))> Aktif (nonaktifkan untuk mengarsipkan)</label>
   <div class="admin-form-actions"><a class="button" href="{{ route('admin.events.index') }}">Batal</a><button class="button primary" type="submit">Simpan event</button></div>
 </form>
+@if($event->exists)
+  <section class="admin-panel">
+    <h2>Galeri gambar event</h2>
+    <div class="admin-images">
+      @forelse($event->images as $image)
+        <figure>
+          <img src="{{ asset('storage/'.$image->path) }}" alt="{{ $image->alt }}">
+          <figcaption>
+            <form method="post" action="{{ route('admin.events.images.destroy', [$event, $image]) }}" data-confirm="Hapus gambar ini?" data-confirm-message="File gambar akan dihapus dari penyimpanan." data-confirm-label="Ya, Hapus">@csrf @method('delete')<button class="text-button">Hapus</button></form>
+          </figcaption>
+        </figure>
+      @empty
+        <p class="muted">Belum ada gambar tambahan.</p>
+      @endforelse
+    </div>
+    <form method="post" action="{{ route('admin.events.images.store', $event) }}" enctype="multipart/form-data" class="admin-form">
+      @csrf
+      <label>Gambar tambahan<input type="file" name="image" accept="image/jpeg,image/png,image/webp" required></label>
+      <label>Alt gambar<input type="text" name="alt" maxlength="255"></label>
+      <button class="button">Unggah gambar</button>
+    </form>
+  </section>
+@endif
 @endsection

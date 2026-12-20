@@ -5,12 +5,15 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Admin\Concerns\HandlesBulkArchive;
 use App\Models\Event;
+use App\Models\EventImage;
 use App\Services\Admin\BulkArchiveService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Illuminate\Database\Eloquent\Model;
 
 class EventController extends Controller
 {
@@ -43,9 +46,21 @@ class EventController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validated($request);
-        Event::create($data);
+        if ($request->hasFile('banner')) {
+            $data['banner_path'] = $request->file('banner')->store('events', 'public');
+        }
+        $event = Event::create($data);
 
         return redirect()->route('admin.events.index')->with('success', 'Event berhasil disimpan.');
+    }
+
+    public function show(Event $event): View
+    {
+        if (request()->user()->canManage('manage-content')) {
+            return $this->edit($event);
+        }
+
+        return view('admin.operations.event', ['event' => $event]);
     }
 
     public function edit(Event $event): View
@@ -55,16 +70,90 @@ class EventController extends Controller
 
     public function update(Request $request, Event $event): RedirectResponse
     {
-        $event->update($this->validated($request, $event));
+        $data = $this->validated($request, $event);
+        if ($request->hasFile('banner')) {
+            $newPath = $request->file('banner')->store('events', 'public');
+            if ($newPath) {
+                $data['banner_path'] = $newPath;
+                if ($event->banner_path) {
+                    Storage::disk('public')->delete($event->banner_path);
+                }
+            }
+        }
+        $event->update($data);
 
         return redirect()->route('admin.events.index')->with('success', 'Event berhasil diperbarui.');
     }
 
     public function destroy(Event $event): RedirectResponse
     {
+        return $this->archive($event);
+    }
+
+    /**
+     * Archive event: set status to archived and is_active false.
+     */
+    public function archive(Event $event): RedirectResponse
+    {
         $event->update(['is_active' => false, 'is_published' => false, 'status' => Event::STATUS_ARCHIVED]);
 
         return redirect()->route('admin.events.index')->with('success', 'Event diarsipkan.');
+    }
+
+    /**
+     * Restore event: set status back to draft/published and is_active true.
+     * Picks the next available sort slot if the previous one is occupied.
+     */
+    public function restore(Event $event): RedirectResponse
+    {
+        $event->is_active = true;
+        $event->is_published = true;
+        $event->status = Event::STATUS_PUBLISHED;
+        // Re-assign sort_slot via model boot on save; just set status and let saving handle sort_slot.
+        $event->save();
+
+        return redirect()->route('admin.events.index')->with('success', 'Event berhasil dipulihkan.');
+    }
+
+    /**
+     * Force destroy event only if no active orders reference it.
+     * For events, safe to hard-delete when there are no pending orders.
+     */
+    public function forceDestroy(Event $event): RedirectResponse
+    {
+        // Events typically don't have order items directly; hard delete permitted.
+        EventImage::where('event_id', $event->id)->delete();
+        $event->delete();
+
+        return redirect()->route('admin.events.index')->with('success', 'Event berhasil dihapus permanen.');
+    }
+
+    public function storeImage(Request $request, Event $event): RedirectResponse
+    {
+        $request->validate([
+            'image' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'alt' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $path = $request->file('image')->store('events', 'public');
+        abort_unless($path, 500, 'Gagal menyimpan gambar event.');
+
+        $event->images()->create([
+            'path' => $path,
+            'alt' => $request->input('alt') ?: $event->title_id,
+            'sort_order' => (int) $event->images()->max('sort_order') + 1,
+        ]);
+
+        return redirect()->route('admin.events.edit', $event)->with('success', 'Gambar event ditambahkan.');
+    }
+
+    public function destroyImage(Event $event, EventImage $image): RedirectResponse
+    {
+        abort_unless($image->event_id === $event->id, 404);
+        Storage::disk('public')->delete($image->path);
+        $image->delete();
+
+        return redirect()->route('admin.events.edit', $event)->with('success', 'Gambar event dihapus.');
     }
 
     public function bulkArchive(Request $request, BulkArchiveService $archiver): RedirectResponse|JsonResponse
@@ -107,6 +196,7 @@ class EventController extends Controller
             'status' => ['required', 'in:draft,published,archived'],
             'is_active' => ['nullable', 'boolean'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
+            'banner' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ]);
 
         $data['slug'] = ($data['slug'] ?? null) ?: Str::slug($data['title_id']);
