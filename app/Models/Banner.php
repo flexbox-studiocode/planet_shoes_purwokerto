@@ -2,7 +2,11 @@
 
 namespace App\Models;
 
+use App\Models\Brand;
+use App\Models\Category;
 use App\Models\Concerns\HasSortSlots;
+use App\Models\Event;
+use App\Models\Product;
 use Illuminate\Database\Eloquent\Model;
 
 class Banner extends Model
@@ -42,7 +46,7 @@ class Banner extends Model
             'event' => $this->destination_id
                 ? route('events.detail', $this->destination_id)
                 : '#',
-            'external' => $this->destination_url ?? '#',
+            'external' => $this->link_url ?? '#',
             default => '#',
         };
     }
@@ -71,8 +75,6 @@ class Banner extends Model
         }
         return null;
     }
-}
-
 
     protected function casts(): array
     {

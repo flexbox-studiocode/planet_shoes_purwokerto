@@ -7,7 +7,15 @@
   @if($banner->exists) @method('put') @endif
   <label>Judul <input name="title" value="{{ old('title', $banner->title) }}" required maxlength="255"></label>
   <label>Subjudul <input name="subtitle" value="{{ old('subtitle', $banner->subtitle) }}" maxlength="255"></label>
-  <label>Link tujuan <input name="link_url" value="{{ old('link_url', $banner->link_url) }}" maxlength="2048" placeholder="/katalog"></label>
+  <label>Jenis tujuan
+    <select name="destination_type" required>
+      @foreach(['home'=>'Beranda','catalog'=>'Katalog','category'=>'Kategori','brand'=>'Brand','product'=>'Produk','branch'=>'Cabang','about'=>'Tentang','contact'=>'Kontak','event'=>'Event','external'=>'URL eksternal'] as $value => $label)
+        <option value="{{ $value }}" @selected(old('destination_type', $banner->destination_type ?? 'home') === $value)>{{ $label }}</option>
+      @endforeach
+    </select>
+  </label>
+  <label>ID tujuan <input type="number" name="destination_id" value="{{ old('destination_id', $banner->destination_id) }}" min="1" placeholder="Untuk kategori, brand, produk, event"></label>
+  <label>URL eksternal <input name="destination_url" value="{{ old('destination_url', $banner->link_url) }}" maxlength="2048" placeholder="https://contoh.com"></label>
   <label>Gambar <input type="file" name="image" accept="image/jpeg,image/png,image/webp" @required(!$banner->exists)></label>
   @if($banner->exists)<img src="{{ asset('storage/'.$banner->image_path) }}" alt="" width="240">@endif
   <div class="admin-grid">
