@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers\Storefront;
 
+use App\Enums\OrderStatus;
+use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Storefront\Concerns\RendersStorefrontPage;
 use App\Models\Banner;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Event;
+use App\Models\OrderItem;
 use App\Models\Product;
 use App\Services\SeoManager;
 use Illuminate\Database\Eloquent\Builder;
@@ -48,16 +51,18 @@ class HomeController extends Controller
             'category' => ['nullable', 'string', 'max:255'],
             'brand' => ['nullable', 'string', 'max:255'],
             'size' => ['nullable', 'string', 'max:32'],
+            'color' => ['nullable', 'string', 'max:100'],
             'q' => ['nullable', 'string', 'max:100'],
             'minimum' => ['nullable', 'numeric', 'min:0'],
             'maximum' => ['nullable', 'numeric', 'min:0'],
-            'sort' => ['nullable', 'in:featured,low,high,newest'],
+            'sort' => ['nullable', 'in:featured,low,high,newest,popular,discount'],
         ]);
 
         $query = $this->catalogQuery();
         $query->when($filters['category'] ?? null, fn (Builder $q, string $slug) => $q->whereHas('category', fn (Builder $q) => $q->where('slug', $slug)->orWhere('name', $slug)))
             ->when($filters['brand'] ?? null, fn (Builder $q, string $slug) => $q->whereHas('brand', fn (Builder $q) => $q->where('slug', $slug)->orWhere('name', $slug)))
             ->when($filters['size'] ?? null, fn (Builder $q, string $size) => $q->whereHas('variants', fn (Builder $q) => $q->where('size', $size)->where('is_active', true)))
+            ->when($filters['color'] ?? null, fn (Builder $q, string $color) => $q->whereHas('variants', fn (Builder $q) => $q->where('color', $color)->where('is_active', true)))
             ->when($filters['q'] ?? null, function (Builder $q, string $term) {
                 $term = '%'.$term.'%';
                 $q->where(fn (Builder $q) => $q->where('name', 'like', $term)->orWhereHas('brand', fn (Builder $q) => $q->where('name', 'like', $term)));
@@ -69,11 +74,14 @@ class HomeController extends Controller
             'low' => $query->orderByRaw('(select min(price) from product_variants where product_variants.product_id = products.id and is_active = 1) asc'),
             'high' => $query->orderByRaw('(select min(price) from product_variants where product_variants.product_id = products.id and is_active = 1) desc'),
             'newest' => $query->latest(),
+            'popular' => $query->orderByDesc('sold_units')->latest(),
             default => $query->orderByDesc('is_featured')->latest(),
         };
 
         return $this->renderStorefront('catalog', 'catalog', $request, [
-            'catalogProducts' => $query->get(),
+            // The catalog controls filter the public catalog in the browser, including
+            // clearing filters originally applied through a direct URL.
+            'catalogProducts' => $this->catalogQuery()->orderByDesc('is_featured')->latest()->get(),
             'products' => $query->paginate(16)->withQueryString(),
             'categories' => Category::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get(),
             'brands' => Brand::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get(),
@@ -84,7 +92,10 @@ class HomeController extends Controller
 
     public function brands(Request $request, SeoManager $seo): Response
     {
-        return $this->renderStorefront('brands', 'brands', $request, ['seoBrandDirectory' => $seo->renderBrandDirectoryHtml()]);
+        return $this->renderStorefront('brands', 'brands', $request, [
+            'seoBrandDirectory' => $seo->renderBrandDirectoryHtml(),
+            'catalogProducts' => $this->catalogQuery()->orderByDesc('is_featured')->latest()->get(),
+        ]);
     }
 
     public function about(Request $request): Response
@@ -102,9 +113,15 @@ class HomeController extends Controller
         return $this->renderStorefront('complaint', 'complaint', $request);
     }
 
+    public function sizeGuide(Request $request): Response
+    {
+        return $this->renderStorefront('sizeguide', 'sizeguide', $request);
+    }
+
     public function events(Request $request): Response
     {
         return $this->renderStorefront('events', 'events', $request, [
+            'hasManagedEvents' => Event::query()->exists(),
             'events' => Event::query()
                 ->public()
                 ->orderBy('sort_order')
@@ -115,7 +132,27 @@ class HomeController extends Controller
 
     public function event(Request $request): Response
     {
+        if ($event = Event::query()->public()->where('slug', 'sunday-5k-run')->first()) {
+            return $this->renderPublishedEvent($request, $event);
+        }
+        abort_if(Event::query()->where('slug', 'sunday-5k-run')->exists(), 404);
         return $this->renderStorefront('event', 'event', $request);
+    }
+
+    public function publishedEvent(Request $request, string $slug): Response
+    {
+        $event = Event::query()->public()->where('slug', $slug)->firstOrFail();
+
+        return $this->renderPublishedEvent($request, $event);
+    }
+
+    private function renderPublishedEvent(Request $request, Event $event): Response
+    {
+        return $this->renderStorefront('managed-event', 'managed-event', $request, ['event' => $event], [
+            'name' => $event->title_id,
+            'slug' => $event->slug,
+            'description' => strip_tags($event->description_id ?? ''),
+        ]);
     }
 
     public function product(string $product, Request $request): Response
@@ -148,7 +185,15 @@ class HomeController extends Controller
 
     private function catalogQuery(): Builder
     {
-        return Product::query()->public()->with([
+        return Product::query()->public()->addSelect([
+            'sold_units' => OrderItem::query()
+                ->join('orders', 'orders.id', '=', 'order_items.order_id')
+                ->join('product_variants', 'product_variants.id', '=', 'order_items.product_variant_id')
+                ->whereColumn('product_variants.product_id', 'products.id')
+                ->where('orders.payment_status', PaymentStatus::Paid->value)
+                ->where('orders.order_status', '!=', OrderStatus::Cancelled->value)
+                ->selectRaw('COALESCE(SUM(order_items.quantity), 0)'),
+        ])->with([
             'category:id,name,slug', 'brand:id,name,slug',
             'variants' => fn (HasMany $q) => $q->where('is_active', true)->with('inventory'),
             'images' => fn (HasMany $q) => $q->where('is_active', true)->orderByDesc('is_primary')->orderBy('sort_order'),

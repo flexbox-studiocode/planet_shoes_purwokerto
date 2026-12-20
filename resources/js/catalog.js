@@ -157,6 +157,8 @@ export function normalizeProduct(raw) {
     name: String(raw.name ?? ''),
     brand,
     category,
+    brandSlug: raw.brand?.slug || raw.brandSlug || '',
+    categorySlug: raw.category?.slug || raw.categorySlug || '',
     image: typeof raw.image === 'string' ? raw.image : '',
     imageUrl: resolveProductImageUrl(raw),
     price,
@@ -170,6 +172,7 @@ export function normalizeProduct(raw) {
     sizeStock,
     variants: variants.map(variant => ({ ...variant, stock: variant.inventory?.quantity_on_hand ?? variant.stock ?? variant.quantity ?? 0 })),
     createdAt: String(raw.created_at ?? raw.createdAt ?? ''),
+    soldUnits: Number(raw.sold_units ?? raw.soldUnits ?? 0),
     soldOut,
     description: typeof raw.description === 'string' ? raw.description : '',
     details: typeof raw.details === 'string' ? raw.details : '',
@@ -219,17 +222,27 @@ export function cartTotals(cart, catalog = products) {
   }, { quantity: 0, retail: 0, subtotal: 0, discount: 0 });
 }
 
-export function filterProducts({ category = '', brand = '', query = '', minimum = 0, maximum = Infinity, size = '', sort = 'featured' } = {}, catalog = products) {
+export function filterProducts({ category = '', brand = '', query = '', minimum = 0, maximum = Infinity, size = '', color = '', sort = 'featured' } = {}, catalog = products) {
   const words = query.toLocaleLowerCase('id').trim().split(/\s+/).filter(Boolean);
   const result = catalog.filter(product => {
-    const keywords = `${product.name} ${product.brand} ${product.category} ${product.keywords || ''}`.toLocaleLowerCase('id');
+    const colorNames = (product.colorOptions || []).map(option => option.name);
+    const keywords = `${product.name} ${product.brand} ${product.category} ${product.keywords || ''} ${colorNames.join(' ')}`.toLocaleLowerCase('id');
     return (!category || product.category === category)
       && (!brand || product.brand === brand)
       && words.every(word => keywords.includes(word))
       && product.price >= minimum && product.price <= maximum
-      && (!size || product.sizes.includes(size));
+      && (!size || product.sizes.includes(size))
+      && (!color || colorNames.includes(color))
+      && (!(size && color && product.variants?.length) || product.variants.some(variant =>
+        String(variant.size) === String(size) && String(variant.color_name || variant.color || '') === color));
   });
   if (sort === 'low') result.sort((a, b) => a.price - b.price);
   if (sort === 'high') result.sort((a, b) => b.price - a.price);
+  if (sort === 'newest') result.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+  if (sort === 'popular') result.sort((a, b) => (b.soldUnits || 0) - (a.soldUnits || 0));
+  if (sort === 'discount') {
+    const discount = product => product.oldPrice > product.price ? (product.oldPrice - product.price) / product.oldPrice : 0;
+    result.sort((a, b) => discount(b) - discount(a));
+  }
   return result;
 }

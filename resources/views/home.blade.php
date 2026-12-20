@@ -45,7 +45,7 @@
     </section>
     <section class="wrap section-one-product-group home-revised" aria-labelledby="bestseller-title">
       <div class="section-one-section-head"><h2 id="bestseller-title">Terlaris</h2><a class="button" href="/katalog">Lihat semua</a></div>
-      <p class="section-one-empty-note muted">Data produk terlaris belum tersedia. Jelajahi koleksi Planet Shoes melalui katalog.</p>
+      <div id="home-bestsellers" class="product-grid"></div><p id="home-bestsellers-empty" class="section-one-empty-note muted">Belum ada data penjualan produk yang terbayar.</p>
     </section>
     <section class="wrap section-one-product-group home-revised" aria-labelledby="special-title">
       <div class="section-one-section-head"><h2 id="special-title">Penawaran khusus</h2><a class="button" href="/katalog">Lihat produk</a></div>

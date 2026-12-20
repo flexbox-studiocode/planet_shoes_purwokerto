@@ -87,9 +87,17 @@ hydrateImages();
 
 const complaintDraft = byId('complaint-draft');
 if (complaintDraft) {
+  complaintDraft.elements.order.value = (new URLSearchParams(location.search).get('pesanan') || '').slice(0, 64);
   const result = byId('complaint-result');
   const link = byId('complaint-whatsapp');
-  complaintDraft.addEventListener('input', () => { result.hidden = true; });
+  const formRegion = byId('complaint-form-region');
+  const heading = byId('complaint-heading');
+  byId('complaint-edit').addEventListener('click', () => {
+    result.hidden = true;
+    formRegion.hidden = false;
+    heading.hidden = false;
+    complaintDraft.elements.name.focus();
+  });
   complaintDraft.addEventListener('submit', event => {
     event.preventDefault();
     const fields = new FormData(complaintDraft);
@@ -102,9 +110,22 @@ if (complaintDraft) {
       'Rincian: ' + fields.get('message'),
     ].join('\n');
     link.href = 'https://wa.me/628981103354?text=' + encodeURIComponent(message);
+    byId('complaint-result-order').textContent = fields.get('order') ? 'Pesanan ' + fields.get('order') : 'Pengaduan umum';
+    byId('complaint-result-topic').textContent = fields.get('topic');
+    byId('complaint-result-summary').textContent = fields.get('topic');
+    byId('complaint-result-message').textContent = fields.get('message');
+    byId('complaint-result-author').textContent = 'Disiapkan oleh ' + fields.get('name');
+    formRegion.hidden = true;
+    heading.hidden = true;
     result.hidden = false;
-    link.focus();
+    byId('complaint-result-title').focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: 'instant' });
   });
+}
+const sizeGuideReturn = byId('size-guide-return');
+if (sizeGuideReturn && document.referrer) {
+  const previous = new URL(document.referrer);
+  if (previous.origin === location.origin && previous.pathname.startsWith('/produk/')) sizeGuideReturn.href = previous.href;
 }
 
 function toast(message) {
@@ -368,7 +389,7 @@ if (byId('brand-list') || byId('brand-directory')) {
       initBrandRail(brandList);
     }
     if (byId('brand-directory')) {
-      import('./brands.js').then(({ initBrands }) => initBrands({ image, brands }));
+      import('./brands.js').then(({ initBrands }) => initBrands({ image, brands, catalog: getRealCatalog(), createProductImage, formatPrice: money }));
     }
   });
 }
@@ -477,6 +498,16 @@ if (byId('product-grid')) {
     location.assign('/katalog?q=' + encodeURIComponent(byId('quick-query').value.trim()));
   });
   renderHome();
+  const bestsellers = byId('home-bestsellers');
+  if (bestsellers) {
+    const sold = getRealCatalog().filter(item => item.soldUnits > 0).sort((a, b) => b.soldUnits - a.soldUnits).slice(0, 4);
+    renderProductGrid(bestsellers, sold, {
+      createImage: createProductImage,
+      formatPrice: money,
+      getProductUrl: item => productUrl(item.slug || item.id),
+    });
+    byId('home-bestsellers-empty').hidden = sold.length > 0;
+  }
   const deals = byId('home-discounts');
   if (deals) {
     const discounted = getRealCatalog().filter(item => item.oldPrice > item.price).slice(0, 4);
@@ -492,112 +523,165 @@ if (byId('product-grid')) {
 if (byId('catalog-grid')) {
   const params = new URLSearchParams(location.search);
   const form = byId('catalog-filters');
-  function radios(target, name, options, selected) {
+  const catalogPage = document.querySelector('.catalog-page');
+  const sorts = ['featured', 'high', 'low', 'popular', 'newest', 'discount'];
+  const resolved = resolveCatalogData({
+    realProducts: readRealCatalogProducts(),
+    realError: readRealCatalogError(),
+  });
+  const items = resolved.items;
+  const labels = { category: 'Semua produk', brand: 'Semua brand', size: 'Semua ukuran', color: 'Semua warna' };
+
+  function filterOptions(target, name, options, selected, count) {
     const fragment = document.createDocumentFragment();
-    for (const value of options) {
+    for (const value of ['', ...new Set(options.filter(Boolean)), ...[selected].filter(value => value && !options.includes(value))]) {
       const label = document.createElement('label');
       label.className = 'filter-option';
       const input = document.createElement('input');
-      input.type = 'radio'; input.name = name; input.value = value;
+      input.type = 'radio';
+      input.name = name;
+      input.value = value;
       input.checked = value === selected;
-      label.append(input, document.createTextNode(value || ({ category: 'Semua produk', brand: 'Semua brand', size: 'Semua ukuran' }[name])));
+      label.append(input, document.createTextNode(value || labels[name]));
+      if (count) {
+        const total = document.createElement('span');
+        total.className = 'catalog-filter-count';
+        total.textContent = String(count(value));
+        label.append(total);
+      }
       fragment.append(label);
     }
     target.replaceChildren(fragment);
   }
-  function syncCatalogFilterOptions(catalogItems) {
-    const currentFields = new FormData(form);
-    const currentCategory = currentFields.get('category') || params.get('category') || '';
-    const currentBrand = currentFields.get('brand') || params.get('brand') || '';
-    const currentSize = currentFields.get('size') || params.get('size') || '';
-    radios(byId('catalog-categories'), 'category', ['', ...navigationCategories.map(item => item.value), ...new Set(catalogItems.map(p => p.category)), ...[currentCategory].filter(Boolean)].filter((v, i, a) => a.indexOf(v) === i), currentCategory);
-    radios(byId('catalog-brands'), 'brand', ['', ...new Set(catalogItems.map(p => p.brand)), ...[currentBrand].filter(Boolean)].filter((v, i, a) => a.indexOf(v) === i), currentBrand);
-    radios(byId('catalog-sizes'), 'size', ['', '38', '39', '40', '41', '42', '43', '44', 'One size'], currentSize);
-  }
-  syncCatalogFilterOptions(readRealCatalogProducts().map(normalizeProduct).filter(Boolean));
+
+  const categoryParam = params.get('category') || '';
+  const brandParam = params.get('brand') || '';
+  const sameName = (left, right) => String(left || '').toLocaleLowerCase('id') === String(right || '').toLocaleLowerCase('id');
+  const navCategory = navigationCategories.find(entry => sameName(entry.value, categoryParam) || sameName(entry.label, categoryParam));
+  const category = categoryParam ? items.find(item => sameName(item.categorySlug, categoryParam) || sameName(item.category, categoryParam) || (navCategory && sameName(item.category, navCategory.label)))?.category || categoryParam : '';
+  const brand = brandParam ? items.find(item => sameName(item.brandSlug, brandParam) || sameName(item.brand, brandParam))?.brand || brandParam : '';
+  const categories = items.map(item => item.category);
+  const brands = items.map(item => item.brand);
+  const sizes = [...new Set(items.flatMap(item => item.sizes))].sort((a, b) => a.localeCompare(b, 'id', { numeric: true }));
+  const colors = items.flatMap(item => (item.colorOptions || []).map(value => value.name));
+  filterOptions(byId('catalog-categories'), 'category', categories, category, value => items.filter(item => !value || item.category === value).length);
+  filterOptions(byId('catalog-brands'), 'brand', brands, brand, value => items.filter(item => !value || item.brand === value).length);
+  filterOptions(byId('catalog-sizes'), 'size', sizes, params.get('size') || '');
+  filterOptions(byId('catalog-colors'), 'color', colors, params.get('color') || '');
   byId('catalog-query').value = params.get('q') || '';
-  byId('catalog-sort').value = ['low', 'high'].includes(params.get('sort')) ? params.get('sort') : 'featured';
+  byId('catalog-sort').value = sorts.includes(params.get('sort')) ? params.get('sort') : 'featured';
+  for (const field of ['minimum', 'maximum']) if (params.has(field)) form.elements[field].value = params.get(field);
+
   const baseCatalogTitle = !location.search
     ? document.title
     : 'Katalog Sepatu & Perlengkapan Olahraga — Planet Shoes Purwokerto';
-  const screen = matchMedia('(max-width: 750px)');
+  const screen = matchMedia('(max-width: 760px)');
   const sidebar = byId('catalog-sidebar');
-  const sync = () => { sidebar.open = !screen.matches; }; sync(); screen.addEventListener('change', sync);
+  const sync = () => { sidebar.open = !screen.matches; };
+  sync();
+  screen.addEventListener('change', sync);
+
+  function clearField(name) {
+    if (['category', 'brand', 'size', 'color'].includes(name)) {
+      form.querySelector('input[name="' + name + '"][value=""]').checked = true;
+    } else {
+      form.elements[name].value = '';
+    }
+    renderCatalog();
+  }
+
   function renderCatalog() {
     const fields = new FormData(form);
     const query = byId('catalog-query').value.trim();
     const category = fields.get('category') || '';
     const brand = fields.get('brand') || '';
     const size = fields.get('size') || '';
+    const color = fields.get('color') || '';
     const minimum = fields.get('minimum') ? Math.max(0, Number(fields.get('minimum'))) : 0;
     const maximum = fields.get('maximum') ? Math.max(0, Number(fields.get('maximum'))) : Infinity;
     const sort = byId('catalog-sort').value;
-    const context = catalogContext({ category, brand });
-    byId('catalog-title').textContent = context.title;
+    const navCategory = navigationCategories.find(entry => sameName(entry.value, category) || sameName(entry.label, category));
+    const context = catalogContext({ category: navCategory?.value || category, brand });
+    catalogPage.classList.toggle('is-search-results', Boolean(query));
+    byId('catalog-crumb').textContent = query ? 'Pencarian' : 'Katalog';
+    byId('catalog-title').textContent = query ? 'Cari produk' : (category && !context.category ? category : context.title);
     byId('catalog-description').textContent = context.description;
-    byId('catalog-category-breadcrumb').textContent = context.breadcrumb;
-    byId('catalog-category-breadcrumb').hidden = !context.breadcrumb;
-    byId('catalog-category-separator').hidden = !context.breadcrumb;
-    const searchTitle = query ? `Pencarian: ${query} — Katalog Planet Shoes Purwokerto`
-      : category && !brand ? `${category} — Koleksi di Planet Shoes Purwokerto`
-      : `${context.title} — Katalog Planet Shoes Purwokerto`;
-    if (query || brand || category || sort !== 'featured' || minimum > 0 || Number.isFinite(maximum)) {
-      document.title = searchTitle;
+    byId('catalog-category-breadcrumb').textContent = context.breadcrumb || category;
+    const hasBreadcrumb = Boolean(!query && (context.breadcrumb || category));
+    byId('catalog-category-breadcrumb').hidden = !hasBreadcrumb;
+    byId('catalog-category-separator').hidden = !hasBreadcrumb;
+    if (query || brand || category || sort !== 'featured' || minimum > 0 || Number.isFinite(maximum) || size || color) {
+      document.title = query ? 'Pencarian: ' + query + ' — Planet Shoes' : byId('catalog-title').textContent + ' — Planet Shoes';
     } else {
       document.title = baseCatalogTitle;
     }
-    const resolved = resolveCatalogData({
-      realProducts: readRealCatalogProducts(),
-      realError: readRealCatalogError(),
-    });
-    const found = filterProducts({ category, brand, size, query, minimum, maximum, sort }, resolved.items);
+
+    const found = filterProducts({ category, brand, size, color, query, minimum, maximum, sort }, items);
     renderProductGrid(byId('catalog-grid'), found, {
       createImage: createProductImage,
       formatPrice: money,
       getProductUrl: item => productUrl(item.slug || item.id),
+      detailed: true,
+      searchResult: Boolean(query),
     });
     document.dispatchEvent(new Event('storefront:products-rendered'));
-    byId('catalog-count').textContent = resolved.source === 'error'
-      ? 'Katalog gagal dimuat'
-      : found.length ? found.length + ' produk' : 'Katalog sedang disiapkan';
+    byId('catalog-count').textContent = found.length + ' produk';
+    byId('catalog-result-count').textContent = query ? found.length + ' hasil untuk “' + query + '”' : 'Menampilkan ' + found.length + ' produk';
+
     const emptyEl = byId('catalog-empty');
     emptyEl.hidden = found.length > 0;
     emptyEl.classList.toggle('is-catalog-error', resolved.source === 'error');
     const emptyTitle = emptyEl.querySelector('h2');
     const emptyText = emptyEl.querySelector('p');
     if (resolved.source === 'error') {
-      if (emptyTitle) emptyTitle.textContent = 'Katalog gagal dimuat';
-      if (emptyText) emptyText.textContent = 'Terjadi gangguan saat memuat data katalog. Muat ulang halaman untuk mencoba lagi.';
-    } else if (resolved.items.length > 0 && found.length === 0) {
-      if (emptyTitle) emptyTitle.textContent = 'Produk tidak ditemukan';
-      if (emptyText) emptyText.textContent = 'Ubah filter atau kata kunci pencarian untuk melihat produk lainnya.';
+      emptyTitle.textContent = 'Katalog gagal dimuat';
+      emptyText.textContent = 'Muat ulang halaman untuk mencoba lagi.';
+    } else if (items.length > 0 || query) {
+      emptyTitle.textContent = 'Produk tidak ditemukan';
+      emptyText.textContent = query ? 'Tidak ada hasil untuk “' + query + '”. Coba kata kunci atau kategori lain.' : 'Ubah filter untuk melihat produk lainnya.';
     } else {
-      if (emptyTitle) emptyTitle.textContent = 'Katalog sedang disiapkan';
-      if (emptyText) emptyText.textContent = 'Foto, harga, varian, dan ketersediaan produk akan tampil setelah katalog terhubung ke database.';
+      emptyTitle.textContent = 'Katalog sedang disiapkan';
+      emptyText.textContent = 'Foto, harga, varian, dan ketersediaan produk akan tampil setelah katalog terhubung ke database.';
     }
-    byId('catalog-reset').hidden = resolved.items.length === 0;
-    byId('catalog-active').hidden = !query;
-    byId('catalog-active').querySelector('span').textContent = 'Pencarian: ' + query;
+    byId('catalog-reset').hidden = !items.length && !query && !category && !brand && !size && !color;
+    byId('catalog-clear-query').hidden = !query;
+
+    const chips = byId('catalog-active');
+    chips.replaceChildren();
+    const active = { category, brand, size, color, minimum: minimum || '', maximum: Number.isFinite(maximum) ? maximum : '' };
+    for (const [key, value] of Object.entries(active)) {
+      if (value === '') continue;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'catalog-filter-chip';
+      button.textContent = (key === 'color' ? 'Warna: ' : key === 'size' ? 'Ukuran: ' : key === 'minimum' ? 'Minimum: ' : key === 'maximum' ? 'Maksimum: ' : '') + value + ' ×';
+      button.setAttribute('aria-label', 'Hapus filter ' + value);
+      button.addEventListener('click', () => clearField(key));
+      chips.append(button);
+    }
+    chips.hidden = !chips.childElementCount;
     const next = new URLSearchParams();
-    for (const [key, value] of Object.entries({ category, brand, size, q: query, sort: sort === 'featured' ? '' : sort, minimum: minimum || '', maximum: Number.isFinite(maximum) ? maximum : '' })) if (value !== '') next.set(key, value);
+    for (const [key, value] of Object.entries({ ...active, q: query, sort: sort === 'featured' ? '' : sort })) {
+      if (value !== '') next.set(key, value);
+    }
     if (location.protocol !== 'file:') history.replaceState(null, '', '/katalog' + (next.size ? '?' + next : ''));
     document.dispatchEvent(new CustomEvent('storefront:catalog-updated'));
   }
-  for (const field of ['minimum', 'maximum']) if (params.has(field)) form.elements[field].value = params.get(field);
   form.addEventListener('change', renderCatalog);
   byId('catalog-sort').addEventListener('change', renderCatalog);
   byId('catalog-search').addEventListener('submit', event => { event.preventDefault(); renderCatalog(); });
   byId('catalog-query').addEventListener('search', renderCatalog);
   byId('catalog-clear-query').addEventListener('click', () => { byId('catalog-query').value = ''; renderCatalog(); });
-  const reset = () => {
-    form.reset();
-    for (const name of ['category', 'brand', 'size']) form.querySelector('input[name="' + name + '"][value=""]').checked = true;
-    form.elements.minimum.value = ''; form.elements.maximum.value = '';
-    byId('catalog-query').value = ''; byId('catalog-sort').value = 'featured';
+  form.addEventListener('reset', event => {
+    event.preventDefault();
+    for (const input of form.querySelectorAll('input[type="radio"]')) input.checked = input.value === '';
+    form.elements.minimum.value = '';
+    form.elements.maximum.value = '';
+    byId('catalog-query').value = '';
+    byId('catalog-sort').value = 'featured';
     renderCatalog();
-  };
-  form.addEventListener('reset', event => { event.preventDefault(); for (const input of form.querySelectorAll('input[type="radio"]')) input.checked = input.value === ''; form.elements.minimum.value = ''; form.elements.maximum.value = ''; byId('catalog-query').value = ''; byId('catalog-sort').value = 'featured'; renderCatalog(); });
-  byId('catalog-reset').addEventListener('click', reset);
+  });
+  byId('catalog-reset').addEventListener('click', () => form.reset());
   renderCatalog();
 }
 
@@ -837,7 +921,7 @@ window.addEventListener('hashchange', () => {
 });
 
 /**
- * Render admin-managed (published) events above the static community cards.
+ * Render admin-managed (published) events in the community card layout.
  * Data is emitted by resources/views/events.blade.php as
  * window.__PLANET_SHOES_EVENTS__.
  */
@@ -845,12 +929,43 @@ function renderManagedEvents() {
   const container = byId('events-cards');
   const raw = Array.isArray(window.__PLANET_SHOES_EVENTS__) ? window.__PLANET_SHOES_EVENTS__ : [];
   const events = raw.filter(event => event && event.is_active !== false && event.is_published !== false);
-  if (!container || events.length === 0) return;
+  if (!container) return;
+  if (!events.length) {
+    if (window.__PLANET_SHOES_EVENTS_MANAGED__) {
+      const empty = document.createElement('p');
+      empty.className = 'empty';
+      empty.textContent = 'Belum ada kegiatan yang diterbitkan.';
+      container.replaceChildren(empty);
+      if (byId('events-note')) byId('events-note').hidden = true;
+    }
+    return;
+  }
 
   const fragment = document.createDocumentFragment();
   for (const event of events) {
     const card = document.createElement('article');
     card.className = 'event-card';
+    const href = '/kegiatan/' + encodeURIComponent(event.slug);
+    const poster = document.createElement('a');
+    poster.className = 'event-poster-link section-two-event-poster';
+    poster.href = href;
+    poster.setAttribute('aria-label', 'Lihat detail ' + event.title_id);
+    if (event.banner_path) {
+      const cover = document.createElement('img');
+      cover.src = '/storage/' + event.banner_path.split('/').map(encodeURIComponent).join('/');
+      cover.alt = '';
+      cover.loading = 'lazy';
+      markLoadedOnReady(cover);
+      poster.append(cover);
+    } else {
+      const artwork = document.createElement('div');
+      artwork.className = 'event-visual';
+      const title = document.createElement('p');
+      title.className = 'event-poster-title';
+      title.textContent = event.title_id;
+      artwork.append(title);
+      poster.append(artwork);
+    }
 
     const body = document.createElement('div');
     body.className = 'event-card-body';
@@ -867,13 +982,17 @@ function renderManagedEvents() {
     if (event.location) {
       description.append(document.createElement('br'), 'Lokasi: ' + event.location);
     }
-
-    body.append(status, heading, description);
-    card.append(body);
+    const detail = document.createElement('a');
+    detail.className = 'button outline-button';
+    detail.href = href;
+    detail.textContent = 'Lihat detail event';
+    body.append(status, heading, description, detail);
+    card.append(poster, body);
     fragment.append(card);
   }
 
-  container.prepend(...fragment.childNodes);
+  container.replaceChildren(fragment);
+  if (byId('events-note')) byId('events-note').textContent = 'Informasi kegiatan mengikuti event yang telah diterbitkan oleh Planet Shoes.';
 }
 renderManagedEvents();
 

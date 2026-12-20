@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="id"><head>@include('partials.head')</head>
-<body data-page="order-status" class="customer-section-one" data-cart-cleared="{{ session('success') && str_starts_with(session('success'), 'Pesanan ') ? 'true' : 'false' }}">
+<body data-page="order-status" class="customer-section-one{{ request()->boolean('detail') ? ' customer-section-two' : '' }}" data-cart-cleared="{{ session('success') && str_starts_with(session('success'), 'Pesanan ') ? 'true' : 'false' }}">
 @include('partials.header')
 @php
   $status = $order->payment_status;
@@ -11,19 +11,22 @@
   $expired = $status === \App\Enums\PaymentStatus::Expired || ($status === \App\Enums\PaymentStatus::Pending && ! $activePayment && $payment?->status === \App\Enums\PaymentStatus::Expired);
   $cancelled = $order->order_status === \App\Enums\OrderStatus::Cancelled;
   $tracking = $order->shipment?->tracking_number && request()->boolean('lacak');
+  $detail = request()->boolean('detail');
   $chooseMethod = ! $paid && ! $expired && ! $cancelled
     && ($status === \App\Enums\PaymentStatus::Pending || $status === \App\Enums\PaymentStatus::Failed)
     && ((! $payment && ! $failed) || request()->boolean('metode'));
   $money = fn ($value) => \App\Support\Money::rupiah(\App\Support\Money::toCents($value));
   $orderLink = route('order.status', $order);
 @endphp
-@if($chooseMethod)
+@if($chooseMethod && !$detail)
   <div class="section-one-stepper"><nav class="checkout-stepper" aria-label="Progres checkout"><span class="checkout-step"><span class="checkout-step-circle">1</span>Keranjang</span><span class="checkout-step-line"></span><span class="checkout-step"><span class="checkout-step-circle">2</span>Pengiriman</span><span class="checkout-step-line"></span><span class="checkout-step is-active" aria-current="step"><span class="checkout-step-circle">3</span>Pembayaran</span></nav></div>
 @endif
 <main id="main" class="wrap inner-page order-status-page section-one-page">
   @if(session('success'))<p class="admin-flash" role="status">{{ session('success') }}</p>@endif
   @if($errors->any())<div class="admin-errors" role="alert"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
-  @if($tracking)
+  @if($detail)
+    @include('orders.detail')
+  @elseif($tracking)
     <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Beranda</a><span>/</span><a href="{{ $orderLink }}">Pesanan</a><span>/</span><span>Lacak pesanan</span></nav>
     <div class="page-heading"><div><h1>Lacak pesanan</h1><p class="muted">{{ $order->order_number }} · {{ $order->shipment->service }}</p></div><span class="section-one-badge">{{ $order->order_status->label() }}</span></div>
     <div class="section-one-tracking-grid">
@@ -84,7 +87,7 @@
         <div class="status-total-row"><strong>Total dibayar</strong><strong>{{ $money($order->grand_total) }}</strong></div>
         <p class="muted status-subnote">Alamat: {{ $order->address }}, {{ $order->city }}<br>{{ $order->shipping_service }}</p>
       </article>
-      <div class="status-actions"><a class="button" href="{{ $orderLink }}#order-details">Lihat detail pesanan</a><a class="button section-one-outline" href="/katalog">Lanjut belanja</a></div>
+      <div class="status-actions"><a class="button" href="{{ $orderLink }}?detail=1">Lihat detail pesanan</a><a class="button section-one-outline" href="/katalog">Lanjut belanja</a></div>
       @if($order->shipment?->tracking_number)<a class="text-link" href="{{ $orderLink }}?lacak=1">Lacak pengiriman</a>@endif
     </section>
   @elseif($failed || $expired || $cancelled || $status === \App\Enums\PaymentStatus::Refunded)
@@ -126,7 +129,7 @@
       <a class="text-link" href="{{ $orderLink }}#order-details">Lihat detail pesanan</a>
     </section>
   @endif
-  @unless($tracking)
+  @unless($tracking || $detail)
     <details class="section-one-order-details" id="order-details">
       <summary>Detail pesanan {{ $order->order_number }}</summary>
       <section class="order-status-grid">
