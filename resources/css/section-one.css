@@ -215,6 +215,13 @@
 .section-one-badge { display: inline-flex; width: fit-content; padding: 5px 10px; border-radius: 4px; background: #f0f0ed; font-size: 12px; }
 .section-one-badge-success { color: #325b39; background: #eaf2e9; }
 .section-one-badge-danger { color: #ae2014; background: #fff0ed; }
+.section-one-badge-accent { color: var(--ink); background: var(--yellow); font-weight: 700; }
+.section-one-status .status-box .checkout-summary-items,
+.section-six-tracking-extra .checkout-summary-items {
+  border-bottom: 0;
+  margin-bottom: 0 !important;
+  padding-bottom: 2px !important;
+}
 .section-one-order-details { margin-top: 32px; padding: 18px; border: 1px solid var(--line); border-radius: 8px; }
 .section-one-order-details > summary { font-size: 14px; font-weight: 600; cursor: pointer; }
 .section-one-order-details[open] > summary { margin-bottom: 24px; }

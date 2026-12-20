@@ -314,14 +314,91 @@ try {
   await page.locator('#mobile-nav-dialog').waitFor({ state: 'hidden' });
   report.actions.push('Catalog breakpoint restoration (1280->761->760->390->761->1100->1101->1280), filter drawer, and bilingual mobile menu verified.');
 
-  // Size guide modal open/Escape on product page
+  // Size guide modal open/Escape + full product detail clickability
   await page.setViewportSize({ width: 1200, height: 844 });
   await go(page, `/produk/${productSlug}`);
   await page.locator('[data-size-guide]').first().click();
   await page.locator('#size-dialog[open]').waitFor();
   await page.keyboard.press('Escape');
   await page.locator('#size-dialog').waitFor({ state: 'hidden' });
-  report.actions.push('Product size guide dialog open and Escape close verified.');
+
+  // Product detail size selection, quantity +/-, and description tabs
+  const sizeLabels = page.locator('.size-buttons label');
+  if ((await sizeLabels.count()) > 1) {
+    await sizeLabels.nth(1).click();
+  }
+  const qtyInput = page.locator('.detail-quantity input[type="number"], .detail-quantity input').first();
+  const plusBtn = page.locator('.detail-quantity button').last();
+  const minusBtn = page.locator('.detail-quantity button').first();
+  if (await qtyInput.isVisible().catch(() => false)) {
+    const initialQty = Number(await qtyInput.inputValue());
+    await plusBtn.click();
+    const afterPlus = Number(await qtyInput.inputValue());
+    assert.equal(afterPlus, initialQty + 1, 'Expected quantity + button to increment');
+    await minusBtn.click();
+    assert.equal(Number(await qtyInput.inputValue()), initialQty, 'Expected quantity - button to decrement');
+  }
+  const detailTabBtns = page.locator('.detail-tabs [role="tab"], .detail-tabs button');
+  if ((await detailTabBtns.count()) >= 3) {
+    await detailTabBtns.nth(1).click();
+    assert.equal(await detailTabBtns.nth(1).getAttribute('aria-selected'), 'true');
+    await detailTabBtns.nth(2).click();
+    assert.equal(await detailTabBtns.nth(2).getAttribute('aria-selected'), 'true');
+    await detailTabBtns.nth(0).click();
+    assert.equal(await detailTabBtns.nth(0).getAttribute('aria-selected'), 'true');
+  }
+
+  // Brand page desktop toolbar alignment & sort interaction
+  await go(page, '/brand?brand=Adidas');
+  const brandToolbarAlign = await page.evaluate(() => {
+    const pills = document.querySelector('#brand-collection-links');
+    const toolbar = document.querySelector('.brand-products-toolbar');
+    if (!pills || !toolbar) return null;
+    const pr = pills.getBoundingClientRect();
+    const tr = toolbar.getBoundingClientRect();
+    return { pillsY: Math.round(pr.y), toolbarY: Math.round(tr.y), deltaY: Math.abs(pr.y - tr.y) };
+  });
+  if (brandToolbarAlign && brandToolbarAlign.deltaY >= 16) {
+    report.findings.push({ type: 'brand-toolbar-misaligned', route: '/brand?brand=Adidas', width: 1200, detail: brandToolbarAlign });
+  }
+  await page.locator('#brand-sort').selectOption('low');
+  await page.waitForFunction(() => location.search.includes('sort=low'));
+  await page.locator('#brand-sort').selectOption('featured');
+
+  // Paid order summary divider + double-dot check & tracking yellow badge check
+  await go(page, `/pesanan/${fixtureToken('paid')}`);
+  const paidCheck = await page.evaluate(() => {
+    const metas = [...document.querySelectorAll('.checkout-summary-meta')].map(el => el.textContent.trim());
+    const hasDoubleDot = metas.some(text => /·\s*·/.test(text));
+    const list = document.querySelector('.section-one-status .status-box .checkout-summary-items');
+    const borderBottomWidth = list ? getComputedStyle(list).borderBottomWidth : null;
+    return { metas, hasDoubleDot, borderBottomWidth };
+  });
+  if (paidCheck.hasDoubleDot) {
+    report.findings.push({ type: 'double-middle-dot', route: '/pesanan/paid', detail: paidCheck });
+  }
+  if (paidCheck.borderBottomWidth && paidCheck.borderBottomWidth !== '0px') {
+    report.findings.push({ type: 'duplicate-summary-divider', route: '/pesanan/paid', detail: paidCheck });
+  }
+
+  await go(page, `/pesanan/${fixtureToken('paid')}?lacak=1`);
+  const trackingCheck = await page.evaluate(() => {
+    const badge = document.querySelector('.page-heading .section-one-badge');
+    const copyBtn = document.querySelector('[data-copy-target="tracking-number"]');
+    return {
+      hasAccentClass: badge ? badge.classList.contains('section-one-badge-accent') : false,
+      badgeBg: badge ? getComputedStyle(badge).backgroundColor : null,
+      hasCopyBtn: Boolean(copyBtn),
+    };
+  });
+  if (!trackingCheck.hasAccentClass) {
+    report.findings.push({ type: 'tracking-badge-style', route: '/pesanan/paid?lacak=1', detail: trackingCheck });
+  }
+  if (trackingCheck.hasCopyBtn) {
+    await page.locator('[data-copy-target="tracking-number"]').click();
+  }
+
+  report.actions.push(`Product detail tabs/qty/size, brand toolbar alignment (${JSON.stringify(brandToolbarAlign)}), paid summary (${JSON.stringify(paidCheck)}), and tracking badge (${JSON.stringify(trackingCheck)}) verified.`);
   await guestContext.close();
 
   // ---- AUTHENTICATED CUSTOMER CHECK (aria-current bug check + account views) ----
@@ -346,6 +423,20 @@ try {
   if (onHomeAria === 'page') {
     report.findings.push({ type: 'a11y-aria-current', route: '/', detail: '#open-account has aria-current="page" outside account page' });
   }
+
+  // Mobile account hub nav card container & tab clickability at 390px
+  await cPage.setViewportSize({ width: 390, height: 844 });
+  await go(cPage, '/akun#profil');
+  await cPage.waitForFunction(() => window.innerWidth === 390);
+  const mobileNavBg = await cPage.locator('.account-hub-nav').evaluate(el => getComputedStyle(el).backgroundColor);
+  if (mobileNavBg !== 'rgb(247, 247, 247)') {
+    report.findings.push({ type: 'mobile-account-nav-bg', route: '/akun#profil', width: 390, actual: mobileNavBg });
+  }
+  for (const key of ['pesanan', 'alamat', 'member', 'pengaturan', 'profil']) {
+    await cPage.locator(`.account-hub-nav [data-account-nav="${key}"]`).click();
+    await cPage.locator(`[data-account-panel="${key}"]:not([hidden])`).waitFor({ state: 'visible' });
+  }
+  report.actions.push(`Mobile account nav container background="${mobileNavBg}" and 5 tab switches verified.`);
   await custContext.close();
 
   // ---- ADMIN AUDIT ----
@@ -353,6 +444,16 @@ try {
   const aPage = await adminContext.newPage();
   aPage.on('pageerror', err => report.errors.push(`[admin] ${err.message}`));
   await auditRoute(aPage, 'admin-login', '/admin/login', { shotWidths: [1200], isAdmin: true, expectWidths: [390, 760, 761, 1024, 1200] });
+  // Verify Admin Login "Lupa kata sandi?" details disclosure toggles by real click and keyboard
+  const forgotSummary = aPage.locator('.admin-login-options summary');
+  await forgotSummary.click();
+  assert.equal(await aPage.locator('.admin-login-options details').evaluate(el => el.open), true, 'Expected forgot password details to open on click');
+  await forgotSummary.press('Enter');
+  assert.equal(await aPage.locator('.admin-login-options details').evaluate(el => el.open), false, 'Expected forgot password details to close on Enter');
+  const forgotMarker = await forgotSummary.evaluate(el => getComputedStyle(el).listStyleType);
+  if (forgotMarker !== 'none') {
+    report.findings.push({ type: 'admin-login-summary-marker', actual: forgotMarker });
+  }
   await aPage.locator('#email').fill(adminEmail);
   await aPage.locator('#password').fill(adminPassword);
   await aPage.getByRole('button', { name: 'Masuk sebagai admin' }).click();
@@ -369,6 +470,40 @@ try {
   for (const [label, route, shotWidths] of adminRoutes) {
     await auditRoute(aPage, label, route, { shotWidths, isAdmin: true, expectWidths: matrixWidths });
   }
+
+  // Verify Admin Dashboard Figma fidelity (action list typography, header link alignment, localized status)
+  await aPage.setViewportSize({ width: 1200, height: 844 });
+  await go(aPage, '/admin');
+  const dashboardCheck = await aPage.evaluate(() => {
+    const titles = [...document.querySelectorAll('.admin-action-list li > div > span')].map(el => ({
+      text: el.textContent.trim(),
+      fontSize: parseFloat(getComputedStyle(el).fontSize),
+    }));
+    const headH2 = document.querySelector('.admin-panel-head h2');
+    const headLink = document.querySelector('.admin-panel-head a');
+    const headDeltaY = headH2 && headLink
+      ? Math.abs(headH2.getBoundingClientRect().top - headLink.getBoundingClientRect().top)
+      : null;
+    const timelineText = document.querySelector('.admin-timeline')?.textContent || '';
+    return { titles, headDeltaY, hasRawPendingPayment: timelineText.includes('pending_payment') };
+  });
+  if (dashboardCheck.titles.length === 0 || dashboardCheck.titles.some(t => t.fontSize > 14)) {
+    report.findings.push({ type: 'admin-dashboard-action-typography', detail: dashboardCheck });
+  }
+  if (dashboardCheck.headDeltaY !== null && dashboardCheck.headDeltaY > 12) {
+    report.findings.push({ type: 'admin-dashboard-activity-header', detail: dashboardCheck });
+  }
+  if (dashboardCheck.hasRawPendingPayment) {
+    report.findings.push({ type: 'admin-dashboard-raw-status', detail: dashboardCheck });
+  }
+
+  // Verify Admin Orders filter bar interaction at 1200px
+  await go(aPage, '/admin/orders');
+  await aPage.locator('.admin-orders-filters input[name="q"]').fill('QA-SECTION01');
+  await aPage.locator('.admin-orders-filters select[name="status"]').selectOption('shipped');
+  await aPage.locator('.admin-orders-filters button[type="submit"]').click();
+  await aPage.waitForURL(url => url.pathname === '/admin/orders' && url.searchParams.get('q') === 'QA-SECTION01');
+  report.actions.push(`Admin login disclosure, dashboard fidelity (${JSON.stringify(dashboardCheck)}), and orders filter submit verified.`);
 
   // Test admin bulk bar wrap & reduced-motion modal animation
   await aPage.setViewportSize({ width: 320, height: 844 });

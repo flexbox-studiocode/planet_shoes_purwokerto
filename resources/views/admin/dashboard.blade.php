@@ -9,19 +9,19 @@
 </div>
 <div class="admin-columns">
   <section class="admin-panel"><h2>Perlu ditindaklanjuti</h2>
-    <div class="admin-totals">
-      @if($ordersProcessing !== null)<div><span>Pesanan siap diproses · {{ $ordersProcessing }}</span><a href="{{ route('admin.orders.index',['status'=>'processing']) }}">Proses</a></div>@endif
-      @if($lowStock !== null)<div><span>Varian stok rendah · {{ $lowStock }}</span><a href="{{ route('admin.inventory.index') }}">Periksa</a></div>@endif
-      @if(auth()->user()->canManage('manage-support'))<div><span>Pengaduan belum terintegrasi</span><a href="{{ route('admin.complaints.index') }}">Lihat modul</a></div>@endif
-    </div>
+    <ul class="admin-action-list">
+      @if($ordersProcessing !== null)<li><strong class="admin-action-count">{{ $ordersProcessing }}</strong><div><span>Pesanan siap diproses</span><small>Pembayaran sudah diterima sistem.</small></div><a href="{{ route('admin.orders.index',['status'=>'processing']) }}">Proses</a></li>@endif
+      @if($lowStock !== null)<li><strong class="admin-action-count">{{ $lowStock }}</strong><div><span>Varian stok rendah</span><small>Periksa sebelum menerima pesanan baru.</small></div><a href="{{ route('admin.inventory.index') }}">Periksa</a></li>@endif
+      @if(auth()->user()->canManage('manage-support'))<li><strong class="admin-action-count">—</strong><div><span>Pengaduan belum terintegrasi</span><small>Modul tiket pengaduan belum tersedia.</small></div><a href="{{ route('admin.complaints.index') }}">Lihat modul</a></li>@endif
+    </ul>
   </section>
-  <section class="admin-panel"><h2>Aktivitas terbaru</h2>
+  <section class="admin-panel">
+    <div class="admin-panel-head"><h2>Aktivitas terbaru</h2>@if(auth()->user()->canManage('view-order-logs'))<a href="{{ route('admin.settings.activity') }}">Lihat log</a>@endif</div>
     <ul class="admin-timeline">
-    @foreach($orderActivity as $history)<li><strong>{{ $history->created_at->format('H:i') }} · {{ $history->to_status }}</strong><small>{{ $history->order?->order_number }}</small></li>@endforeach
+    @foreach($orderActivity as $history)<li><strong>{{ $history->created_at->format('H:i') }} · {{ \App\Enums\OrderStatus::tryFrom($history->to_status)?->label() ?? $history->to_status }}</strong><small>{{ $history->order?->order_number }}</small></li>@endforeach
     @foreach($stockActivity as $movement)<li><strong>{{ $movement->created_at->format('H:i') }} · Stok diperbarui</strong><small>{{ $movement->variant?->sku }} · {{ $movement->quantity_delta }}</small></li>@endforeach
     @if($orderActivity->isEmpty() && $stockActivity->isEmpty())<li>Belum ada aktivitas yang dapat ditampilkan.</li>@endif
     </ul>
-    @if(auth()->user()->canManage('view-order-logs'))<a href="{{ route('admin.settings.activity') }}">Lihat log</a>@endif
   </section>
 </div>
 @if($ordersToday !== null)

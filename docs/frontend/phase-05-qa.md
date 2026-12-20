@@ -1,13 +1,13 @@
 # Phase 5 — Final Frontend Fidelity & Quality Assurance
 
 Tanggal audit: 20 Desember 2026
-Branch kerja: `codex/phase-05-frontend-finalization` (basis `origin/main` pada `e03dc52`)
+Branch kerja: `codex/phase-05-final-fidelity-qa` (basis `origin/main` pada `3ed87d7`, setelah PR #29 di-merge)
 Sumber desain: [Figma Planet Shoes (`WRIPRKhhZwSr1NxxEvVTCR`)](https://www.figma.com/design/WRIPRKhhZwSr1NxxEvVTCR/Planet-Shoes?node-id=0-1&m=dev)
 
 ## 1. Ringkasan Audit Pra-Implementasi & Re-Audit Figma
 
 ### Sinkronisasi Git & PR sebelumnya
-- PR #22 (Admin sidebar), PR #25 (Tahap 1 — Section 01), PR #26 (Tahap 2 — Section 02–04), PR #27 (Tahap 3 — Section 06–11), dan PR #28 (Tahap 4 — alternatif mobile Section 08/09/11) seluruhnya terkonfirmasi **MERGED** pada `origin/main` (`e03dc52`).
+- PR #22 (Admin sidebar), PR #25 (Tahap 1 — Section 01), PR #26 (Tahap 2 — Section 02–04), PR #27 (Tahap 3 — Section 06–11), PR #28 (Tahap 4 — alternatif mobile Section 08/09/11), dan PR #29 (Phase 5 Round 1 — `P5-01`..`P5-06`) seluruhnya terkonfirmasi **MERGED** pada `origin/main` (`3ed87d7`).
 - Perubahan tim terbaru (`9740cf6` auto-select alamat utama & kolom `village`/`desa`, serta `9246636` unified customer logout & CSRF safeguard) dipertahankan sepenuhnya.
 - Tidak ada perubahan pada controller, route, model, migrasi, service, business rule, hak akses admin, maupun folder `.docs/` dan `.planet_shoes-planning/`.
 
@@ -35,10 +35,11 @@ Metadata terbaru file `WRIPRKhhZwSr1NxxEvVTCR` (`0:1`) mengonfirmasi **struktur 
 | 11 · Mobile — Alternatif akun dan layanan | `25:19286` | 5 |
 | **Total** | | **148** |
 
-Screenshot referensi utama (`25:110`, `25:572`, `25:2383`, `25:7054`, `25:11940`, `25:19018`) diperiksa ulang via Figma MCP dan dibandingkan langsung terhadap render aktual website.
+Screenshot referensi utama (`25:110`, `25:572`, `25:1028`, `25:1117`, `25:1818`, `25:2134`, `25:2383`, `25:4725`, `25:5635`, `25:7028`, `25:7054`, `25:7253`, `25:8450`, `25:11769`, `25:11940`, `25:12594`, `25:16569`, `25:19018`) diperiksa ulang via Figma MCP dan dibandingkan langsung terhadap render aktual website (13 referensi disimpan di `docs/frontend/phase-05-qa/figma/` untuk perbandingan tiga-arah).
 
 ## 2. Defect Register & Perbaikan yang Diterapkan
 
+### Round 1 (Merged di PR #29)
 | ID | Prioritas | Temuan & Penyebab | Perbaikan | File |
 | --- | --- | --- | --- | --- |
 | P5-01 (RESP-01) | P1 | Header pelanggan terautentikasi overflow horizontal **25px** pada lebar tepat `1101px` (`/akun#profil`, `.header-actions` `right: 1126px`) karena ukuran logo/gap/font tetap saat ikon `.header-logout` tampil. | Ganti ukuran tetap di `@media (min-width: 1101px)` menjadi fluid `clamp()` (mencapai ukuran Figma penuh pada `1280px` ke atas dan aman pada `1101px`). | `resources/css/section-one.css` |
@@ -48,36 +49,53 @@ Screenshot referensi utama (`25:110`, `25:572`, `25:2383`, `25:7054`, `25:11940`
 | P5-05 (CSS-01) | P2 | Animasi `.admin-modal-content` belum dinonaktifkan pada `prefers-reduced-motion: reduce`; `.admin-bulk-bar .admin-flash .sr-only` masih terpotong oleh `clip-path: inset(50%)`; `.admin-bulk-bar` belum `flex-wrap: wrap`; dan terdapat blok `@media (max-width: 760px)` redundan. | Nonaktifkan animasi modal pada reduced motion, tambahkan `clip-path: none; white-space: normal;`, aktifkan `flex-wrap: wrap`, dan konsolidasikan override `@media (max-width: 760px)` setelah aturan dasar. | `resources/css/admin.css` |
 | P5-06 (CSS-02) | P3 | Deklarasi `.section-six-brand-logo` duplikat di akhir stylesheet mobile. | Pindahkan `.section-six-brand-logo` ke daftar hidden utama dan hapus blok duplikat di baris akhir. | `resources/css/section-six.css` |
 
-Catatan diagnostik QA script: pada percobaan awal `after` audit Chromium, resize langsung `1200 -> 320` di `/akun#profil` melaporkan transient `overflowPx: 100` dengan `offenders: []`. Verifikasi ulang mandiri pada `320px` menghasilkan `scrollWidth: 320`, `headerSW: 320`, `wider: []`, `rightOut: []`. Script `tests/Browser/storefront-phase-five.mjs` diperbarui dengan sinkronisasi `waitForFunction(() => window.innerWidth === expected)` dan penungguan transisi `matchMedia` pada WebKit.
-
-## 3. Perbandingan Screenshot Before–After
-
-Seluruh screenshot *before* dan *after* diambil pada Chromium dengan database QA terisolasi. Pengambilan *after* menyertakan *lazy-load scroll* pada halaman panjang (`home`, `catalog`, `brand-adidas`, `about`) agar seluruh foto kategori, foto toko, galeri Instagram, dan peta footer termuat penuh sebelum capture.
-
-| Tampilan | Viewport | Before | After | Catatan |
+### Round 2 (Branch `codex/phase-05-final-fidelity-qa`)
+| ID | Prioritas | Temuan & Penyebab | Perbaikan | File |
 | --- | --- | --- | --- | --- |
-| Home Clean Retail | 1280px | [before](phase-05-qa/before/home-1280.jpg) | [after](phase-05-qa/after/home-1280.jpg) | Aset *lazy* (kategori, toko, Instagram, peta footer) termuat penuh; header fluid. |
-| Home sesuai dokumen | 1200px | [before](phase-05-qa/before/home-1200.jpg) | [after](phase-05-qa/after/home-1200.jpg) | Panah kiri carousel tidak lagi menumpuk copy `"SEPATU HITAM."`. |
-| Home mobile | 390px | [before](phase-05-qa/before/home-390.jpg) | [after](phase-05-qa/after/home-390.jpg) | Pill filter kategori membungkus 2 baris rapi sesuai Figma `25:11940`. |
-| Home ringkas mobile | 390px | [before](phase-05-qa/before/home-compact-390.jpg) | [after](phase-05-qa/after/home-compact-390.jpg) | Konsisten; aset *lazy* termuat penuh. |
-| Katalog | 1200px | [before](phase-05-qa/before/catalog-1200.jpg) | [after](phase-05-qa/after/catalog-1200.jpg) | Selaras struktur Figma `25:2383`. |
-| Katalog mobile | 390px | [before](phase-05-qa/before/catalog-390.jpg) | [after](phase-05-qa/after/catalog-390.jpg) | Grid 2 kolom, tombol filter dan sort responsif. |
-| Drawer filter mobile | 390px | [before](phase-05-qa/before/catalog-filter-drawer-390.jpg) | [after](phase-05-qa/after/catalog-filter-drawer-390.jpg) | Dialog native 326px dengan Escape & restore fokus. |
-| Menu samping ID/EN | 390px | [before](phase-05-qa/before/mobile-menu-390.jpg) | [after](phase-05-qa/after/mobile-menu-390.jpg) | Selaras struktur Figma `25:19018`. |
-| Brand Adidas | 1200px | [before](phase-05-qa/before/brand-adidas-1200.jpg) | [after](phase-05-qa/after/brand-adidas-1200.jpg) | Konsisten. |
-| Brand Adidas mobile | 390px | [before](phase-05-qa/before/brand-adidas-390.jpg) | [after](phase-05-qa/after/brand-adidas-390.jpg) | Zero overflow; logo mobile tampil tanpa aturan duplikat. |
-| Akun profil | 1200px | [before](phase-05-qa/before/account-profile-1200.jpg) | [after](phase-05-qa/after/account-profile-1200.jpg) | Header `1101px` terverifikasi bebas overflow; `aria-current` akurat. |
-| Akun pesanan ringkas | 390px | [before](phase-05-qa/before/account-orders-compact-390.jpg) | [after](phase-05-qa/after/account-orders-compact-390.jpg) | Konsisten. |
-| Admin Dashboard | 1200px | [before](phase-05-qa/before/admin-dashboard-1200.jpg) | [after](phase-05-qa/after/admin-dashboard-1200.jpg) | Sidebar sticky 3 bagian, badge, dan kartu konsisten. |
-| Admin Orders tablet | 1024px | [before](phase-05-qa/before/admin-orders-1024.jpg) | [after](phase-05-qa/after/admin-orders-1024.jpg) | Sidebar 170px tanpa overlap workspace. |
-| Admin Products mobile | 390px | [before](phase-05-qa/before/admin-products-390.jpg) | [after](phase-05-qa/after/admin-products-390.jpg) | Bulk bar `flex-wrap: wrap` dan zero overflow pada `320px`. |
+| P5B-01 | P1 | Admin Dashboard `"Perlu ditindaklanjuti"` menggunakan `.admin-totals` sehingga baris terakhir membesar ke `19px` (style grand-total), `"Lihat log"` berada di bawah timeline, dan status aktivitas menampilkan slug mentah `pending_payment` (Figma `25:7054`). | Ganti ke `<ul class="admin-action-list">` 3 kolom (angka tebal, judul + subjudul, link aksi), sejajarkan `"Aktivitas terbaru"` dan `"Lihat log"` dalam `.admin-panel-head`, serta lokalkan status via `OrderStatus::tryFrom($history->to_status)?->label()`. | `resources/views/admin/dashboard.blade.php`, `resources/views/admin/orders/show.blade.php`, `resources/css/admin.css` |
+| P5B-02 | P3 | Link `"Lupa kata sandi?"` pada halaman login admin masih menampilkan segitiga disclosure bawaan `<details><summary>` (Figma `25:7028`). | Tambahkan `list-style: none` dan `::-webkit-details-marker { display: none; }` pada `.admin-login-options summary`. | `resources/css/admin.css` |
+| P5B-03 | P2 | Toolbar filter pada `/admin/orders` tidak sejajar vertikal karena `<label>Cari pesanan</label>` berada di atas input search (Figma `25:8450`, `25:11769`). | Gunakan `.admin-orders-filters` dengan `<span class="sr-only">Cari pesanan</span>` (aksesibilitas tetap terjaga) serta tata letak flex yang rapi hingga mobile `320px`. | `resources/views/admin/orders/index.blade.php`, `resources/css/admin.css` |
+| P5B-04 | P2 | Garis pemisah horizontal ganda muncul di antara daftar item dan total pada kartu `"Pembayaran diterima"` serta ringkasan tracking mobile (Figma `25:1818`, `25:13956`). | Hapus `border-bottom` pada `.checkout-summary-items` di dalam `.section-one-status .status-box` dan `.section-six-tracking-extra`. | `resources/css/section-one.css` |
+| P5B-05 | P2 | Metadata item pesanan menampilkan titik tengah ganda (`39 ·  · 1 item`) ketika warna varian kosong. | Filter bagian kosong menggunakan `collect([...])->filter(fn ($part) => filled($part))->implode(' · ')` pada ringkasan pesanan dan checkout. | `resources/views/orders/show.blade.php`, `resources/views/orders/detail.blade.php`, `resources/views/checkout.blade.php` |
+| P5B-06 | P2 | Badge status `"Dikirim"` pada halaman tracking (`/pesanan/{token}?lacak=1`) berwarna abu netral, berbeda dari aksen kuning Figma `25:2134`. | Tambahkan `.section-one-badge-accent` (`background: var(--yellow)`) dan mapping `$trackingBadgeClass` berdasarkan `OrderStatus`. | `resources/css/section-one.css`, `resources/views/orders/show.blade.php` |
+| P5B-07 | P2 | Pill kategori brand dan toolbar sort pada `/brand?brand=Adidas` menumpuk vertikal pada desktop, berbeda dari satu baris pada Figma `25:4725`. | Bungkus `#brand-collection-links` dan `.brand-products-toolbar` dalam `.brand-controls-bar` (baris flex desktop, stack rapi di mobile `<= 760px`). | `resources/views/brands.blade.php`, `resources/css/section-two.css`, `resources/css/section-six.css` |
+| P5B-08 | P2 | Navigasi akun mobile (`390px`) belum terbungkus kontainer abu lembut `#f7f7f7` sesuai Figma `25:16569`. | Tambahkan `padding: 8px; border-radius: 10px; background: #f7f7f7;` pada `.account-hub:not(.phase-four-compact-addresses) .account-hub-nav` di `@media (max-width: 760px)`. | `resources/css/section-six.css` |
 
-## 4. Hasil Pengujian Responsif, Lintas-Browser, Regresi & Otomasi
+Catatan diagnostik QA script: pada percobaan awal `after` audit Round 1 Chromium, resize langsung `1200 -> 320` di `/akun#profil` melaporkan transient `overflowPx: 100` dengan `offenders: []`; verifikasi ulang mandiri pada `320px` menghasilkan `scrollWidth: 320`. Demikian pula pada percobaan pertama `storefront-section-two.mjs` Round 2, `02-23-complaint-local-status` sempat melaporkan transient `documentWidth: 420` (reproduksi langsung maupun resize `1200 -> 390` menghasilkan `docSW: 390, offenders: []`, dan rerun suite penuh lulus **53/53**).
+
+## 3. Perbandingan Visual Tiga-Arah (Figma | Before | After)
+
+Referensi Figma diambil langsung via Figma MCP ke `docs/frontend/phase-05-qa/figma/`. Screenshot *before* Round 1 berada di `before/`, *before* Round 2 (kondisi `3ed87d7`) berada di `before-r2/`, dan hasil *after* terbaru berada di `after/`.
+
+| Tampilan | Viewport | Figma | Before | After | Catatan |
+| --- | --- | --- | --- | --- | --- |
+| Admin Dashboard | 1200px | [figma](phase-05-qa/figma/25-7054-admin-dashboard.png) | [before-r2](phase-05-qa/before-r2/admin-dashboard-1200.jpg) | [after](phase-05-qa/after/admin-dashboard-1200.jpg) | `.admin-action-list` 3 kolom, `Lihat log` sejajar di atas, status terlokalisasi `Menunggu pembayaran` (P5B-01). |
+| Admin Login | 1200px | [figma](phase-05-qa/figma/25-7028-admin-login.png) | [before-r2](phase-05-qa/before-r2/admin-login-1200.jpg) | [after](phase-05-qa/after/admin-login-1200.jpg) | Segitiga disclosure `Lupa kata sandi?` hilang (P5B-02). |
+| Admin Orders | 1200px | [figma](phase-05-qa/figma/25-8450-admin-orders.png) | [before-r2](phase-05-qa/before-r2/admin-orders-1200.jpg) | [after](phase-05-qa/after/admin-orders-1200.jpg) | Toolbar filter sejajar vertikal dan bebas clipping (P5B-03). |
+| Admin Orders tablet | 1024px | [figma](phase-05-qa/figma/25-11769-admin-orders-tablet.png) | [before-r2](phase-05-qa/before-r2/admin-orders-1024.jpg) | [after](phase-05-qa/after/admin-orders-1024.jpg) | Sidebar 170px tanpa overlap workspace; filter rapi (P5B-03). |
+| Admin Products | 1200px | [figma](phase-05-qa/figma/25-7253-admin-products.png) | [before](phase-05-qa/before/admin-products-1200.jpg) | [after](phase-05-qa/after/admin-products-1200.jpg) | Bulk bar `flex-wrap: wrap` & reduced motion modal (P5-05). |
+| Brand Adidas | 1200px | [figma](phase-05-qa/figma/25-4725-brand-adidas-desktop.png) | [before-r2](phase-05-qa/before-r2/brand-adidas-1200.jpg) | [after](phase-05-qa/after/brand-adidas-1200.jpg) | Pill filter dan sort berada satu baris (P5B-07). |
+| Lacak pengiriman | 1200px | [figma](phase-05-qa/figma/25-2134-tracking-desktop.png) | [before-r2](phase-05-qa/before-r2/order-tracking-1200.jpg) | [after](phase-05-qa/after/order-tracking-1200.jpg) | Badge `Dikirim` aksen kuning `#ffea00` (P5B-06). |
+| Lacak pengiriman mobile | 390px | [figma](phase-05-qa/figma/25-2134-tracking-desktop.png) | [before-r2](phase-05-qa/before-r2/order-tracking-390.jpg) | [after](phase-05-qa/after/order-tracking-390.jpg) | Tanpa divider ganda & titik tengah ganda (P5B-04, P5B-05, P5B-06). |
+| Pembayaran diterima | 1200px | [figma](phase-05-qa/figma/25-1818-payment-paid-desktop.png) | [before-r2](phase-05-qa/before-r2/payment-paid-1200.jpg) | [after](phase-05-qa/after/payment-paid-1200.jpg) | Garis divider tunggal; `39 · 1 item` bersih (P5B-04, P5B-05). |
+| Pembayaran diterima mobile | 390px | [figma](phase-05-qa/figma/25-1818-payment-paid-desktop.png) | [before-r2](phase-05-qa/before-r2/payment-paid-390.jpg) | [after](phase-05-qa/after/payment-paid-390.jpg) | Garis divider tunggal; `39 · 1 item` bersih (P5B-04, P5B-05). |
+| Detail pesanan mobile | 390px | — | [before-r2](phase-05-qa/before-r2/order-detail-390.jpg) | [after](phase-05-qa/after/order-detail-390.jpg) | Metadata `39 · 1 item` tanpa titik tengah ganda (P5B-05). |
+| Akun profil mobile | 390px | [figma](phase-05-qa/figma/25-16569-account-profile-mobile.png) | [before-r2](phase-05-qa/before-r2/account-profile-390.jpg) | [after](phase-05-qa/after/account-profile-390.jpg) | Menu akun terbungkus kartu `#f7f7f7` (P5B-08). |
+| Akun profil desktop | 1200px | [figma](phase-05-qa/figma/25-5635-account-profile-desktop.png) | [before](phase-05-qa/before/account-profile-1200.jpg) | [after](phase-05-qa/after/account-profile-1200.jpg) | Header `1101px` bebas overflow; `aria-current` akurat (P5-01, P5-04). |
+| Detail produk desktop | 1200px | [figma](phase-05-qa/figma/25-1117-product-desktop.png) | [before](phase-05-qa/before/product-1200.jpg) | [after](phase-05-qa/after/product-1200.jpg) | Tabs, ukuran, kuantitas `+/-`, dan dialog panduan ukuran lulus klikabilitas. |
+| Detail produk mobile | 390px | [figma](phase-05-qa/figma/25-12594-product-mobile.png) | [before](phase-05-qa/before/product-390.jpg) | [after](phase-05-qa/after/product-390.jpg) | Layout dan bottom nav konsisten. |
+| Kontak resmi | 1200px | [figma](phase-05-qa/figma/25-1028-contact-desktop.png) | [before](phase-05-qa/before/contact-1200.jpg) | [after](phase-05-qa/after/contact-1200.jpg) | Konsisten dengan data resmi yang tersedia. |
+| Home Clean Retail | 1280px | — | [before](phase-05-qa/before/home-1280.jpg) | [after](phase-05-qa/after/home-1280.jpg) | Aset *lazy* termuat penuh; header fluid. |
+| Home sesuai dokumen | 1200px | — | [before](phase-05-qa/before/home-1200.jpg) | [after](phase-05-qa/after/home-1200.jpg) | Panah kiri carousel bebas tumpang tindih (P5-02). |
+| Home mobile | 390px | — | [before](phase-05-qa/before/home-390.jpg) | [after](phase-05-qa/after/home-390.jpg) | Pill filter kategori membungkus 2 baris (P5-03). |
+| Admin Products mobile | 390px | — | [before](phase-05-qa/before/admin-products-390.jpg) | [after](phase-05-qa/after/admin-products-390.jpg) | Bulk bar `flex-wrap: wrap` & zero overflow pada `320px`. |
+
+## 4. Hasil Pengujian Responsif, Klikabilitas, Lintas-Browser, Regresi & Otomasi
 
 ### Automated tests & build
 | Pemeriksaan | Hasil |
 | --- | --- |
-| `npm test` (termasuk `tests/Frontend/phase-five-qa.test.mjs`) | **79/79 PASS** |
+| `npm test` (termasuk 10 test di `tests/Frontend/phase-five-qa.test.mjs`) | **84/84 PASS** |
 | `npm run build` (Vite production) | **PASS** |
 | `npm run build:vercel` (prerender statis) | **PASS** |
 | `npm run test:vercel` (`tests/Smoke/prerender-dist.mjs`) | **PASS (1/1)** |
@@ -88,19 +106,20 @@ Seluruh screenshot *before* dan *after* diambil pada Chromium dengan database QA
 Lebar Chromium: `320, 360, 390, 430, 760, 761, 768, 1024, 1100, 1101, 1200, 1280, 1440, 1920` (14 lebar).
 Lebar Firefox & WebKit: `320, 390, 760, 761, 1024, 1100, 1101, 1200, 1280` (9 lebar termasuk kedua batas breakpoint kritis).
 
-| Engine | Pemeriksaan | Temuan | JS Errors | Interaksi & A11Y | Bukti JSON |
+| Engine | Pemeriksaan | Temuan | JS Errors | Interaksi, Klikabilitas & A11Y | Bukti JSON |
 | --- | ---: | ---: | ---: | --- | --- |
-| Chromium | 429 | 0 | 0 | 5/5 grup lulus | [JSON](phase-05-qa/after/phase5-chromium.json) |
-| Firefox | 126 | 0 | 0 | 5/5 grup lulus | [JSON](phase-05-qa/after/phase5-firefox.json) |
-| WebKit | 126 | 0 | 0 | 5/5 grup lulus | [JSON](phase-05-qa/after/phase5-webkit.json) |
-| **Total Phase 5** | **681** | **0** | **0** | **15/15** | — |
+| Chromium | 429 | 0 | 0 | 7/7 grup lulus | [JSON](phase-05-qa/after/phase5-chromium.json) |
+| Firefox | 126 | 0 | 0 | 7/7 grup lulus | [JSON](phase-05-qa/after/phase5-firefox.json) |
+| WebKit | 126 | 0 | 0 | 7/7 grup lulus | [JSON](phase-05-qa/after/phase5-webkit.json) |
+| **Total Phase 5** | **681** | **0** | **0** | **21/21** | — |
 
-Asersi yang diverifikasi pada ketiga browser:
+Asersi yang diverifikasi pada ketiga browser (tanpa `force: true` maupun synthetic JS click):
 - Zero horizontal overflow (`scrollWidth <= innerWidth + 1`), zero header overflow, zero header control overlap, zero admin sidebar/workspace overlap, zero broken loaded images, zero unexpected open dialogs.
 - Transisi breakpoint katalog & restorasi layout (`1280 -> 761 -> 760 -> 390 -> 761 -> 1100 -> 1101 -> 1280`) mengembalikan `.catalog-sidebar` antara dialog mobile dan kolom desktop dengan akurat.
 - Search overlay buka/Escape, toggle bahasa ID/EN desktop dan menu mobile, hero carousel prev/next, dropdown kategori/cabang + Escape, dialog panduan ukuran + Escape.
+- **Klikabilitas & fidelitas Round 2**: detail produk (ukuran, `+`/`-` kuantitas, 3 tab deskripsi `aria-selected`), toolbar brand `#brand-collection-links` & `.brand-products-toolbar` satu baris + sort `low`/`featured`, ringkasan bayar lunas tanpa `·  ·` & `borderBottomWidth: 0px`, badge tracking kuning `.section-one-badge-accent` & klik `Salin resi`, menu akun mobile `#f7f7f7` & 5 perpindahan tab, `<details>` `Lupa kata sandi?` admin (klik + Enter + `list-style-type: none`), dashboard `.admin-action-list` (`fontSize <= 14px`, header `Lihat log` sejajar, tanpa slug `pending_payment`), dan submit filter `/admin/orders`.
 - `#open-account` `aria-current`: `"page"` di `/akun`, `"null"` di `/`.
-- Bulk bar admin `320px`: `flexWrap: "wrap"`, `scrollWidth: 290`, `clientWidth: 290`, `docOverflow: 0`.
+- Bulk bar admin `320px`: `flexWrap: "wrap"`, `docOverflow: 0`, modal reduced motion `animationName: "none"`.
 
 ### Suite regresi antarmodul (Chromium)
 | Suite | Hasil |
@@ -285,4 +304,4 @@ Status valid: `PASS`, `FAIL`, `BLOCKED`, `NOT TESTED`.
 
 **CONDITIONAL PASS**
 
-Seluruh cakupan frontend lokal (148 referensi across Section 01–11, 14 lebar viewport termasuk batas `760/761px` dan `1100/1101px`, Chromium/Firefox/WebKit, 79 frontend tests, 89 Laravel tests, Vite/Vercel/Smoke build, dan seluruh suite regresi browser) **lulus tanpa defect kritis maupun temuan JS error**. Klaim kesiapan produksi penuh dan kesetaraan pixel-perfect atas data dinamis/integrasi eksternal belum dinyatakan sampai seluruh blocker backend dan keputusan bisnis pada bagian 6 diselesaikan.
+Seluruh cakupan frontend lokal (148 referensi across Section 01–11, 14 lebar viewport termasuk batas `760/761px` dan `1100/1101px`, Chromium/Firefox/WebKit, 84 frontend tests, 89 Laravel tests, Vite/Vercel/Smoke build, 21/21 grup interaksi & klikabilitas lintas-browser, dan seluruh 6 suite regresi browser) **lulus tanpa defect kritis maupun temuan JS error**. Klaim kesiapan produksi penuh dan kesetaraan pixel-perfect atas data dinamis/integrasi eksternal belum dinyatakan sampai seluruh blocker backend dan keputusan bisnis pada bagian 6 diselesaikan.
