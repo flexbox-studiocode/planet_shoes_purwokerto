@@ -6457,8 +6457,10 @@
   "actions": [
     "Desktop header search/Escape, ID/EN toggle, hero carousel, dropdowns verified.",
     "Catalog breakpoint restoration (1280->761->760->390->761->1100->1101->1280), filter drawer, and bilingual mobile menu verified.",
-    "Product size guide dialog open and Escape close verified.",
+    "Product detail tabs/qty/size, brand toolbar alignment ({\"pillsY\":556,\"toolbarY\":560,\"deltaY\":4}), paid summary ({\"metas\":[\"Contoh Sepatu Running Lite39 · 1 item\"],\"hasDoubleDot\":false,\"borderBottomWidth\":\"0px\"}), and tracking badge ({\"hasAccentClass\":true,\"badgeBg\":\"rgb(255, 234, 0)\",\"hasCopyBtn\":true}) verified.",
     "Authenticated #open-account aria-current: on /akun=\"page\", on /=\"null\"",
+    "Mobile account nav container background=\"rgb(247, 247, 247)\" and 5 tab switches verified.",
+    "Admin login disclosure, dashboard fidelity ({\"titles\":[{\"text\":\"Pesanan siap diproses\",\"fontSize\":13},{\"text\":\"Varian stok rendah\",\"fontSize\":13},{\"text\":\"Pengaduan belum terintegrasi\",\"fontSize\":13}],\"headDeltaY\":2.421875,\"hasRawPendingPayment\":false}), and orders filter submit verified.",
     "Admin 320px bulk bar check: {\"flexWrap\":\"wrap\",\"scrollWidth\":290,\"clientWidth\":290,\"docOverflow\":0}, reduced-motion modal animationName: null"
   ],
   "errors": [],
