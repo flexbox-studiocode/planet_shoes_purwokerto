@@ -18,3 +18,9 @@
     <p class="footer-wordmark" aria-hidden="true">PlanetShoes</p>
   </div>
 </footer>
+<nav class="section-six-bottom-nav" aria-label="Navigasi cepat">
+  <a href="/" data-mobile-section="home"><span class="section-six-nav-icon"><img class="is-loaded" src="/assets/afd12b072f58e929.svg" alt="" width="22" height="22" data-asset="afd12b072f58e929.svg"></span><span>Home</span></a>
+  <a href="/katalog" data-mobile-section="catalog"><span class="section-six-nav-icon"><img class="is-loaded" src="/assets/88f802caa33bccc5.svg" alt="" width="22" height="22" data-asset="88f802caa33bccc5.svg"></span><span>Katalog</span></a>
+  <a href="/kegiatan" data-mobile-section="event"><span class="section-six-nav-icon"><img class="is-loaded" src="/assets/c0060156727f7c5a.svg" alt="" width="22" height="22" data-asset="c0060156727f7c5a.svg"></span><span>Event</span></a>
+  <a href="/akun" data-mobile-section="account"><span class="section-six-nav-icon"><img class="is-loaded" src="/assets/02ddccdf7d0c949f.svg" alt="" width="22" height="22" data-asset="02ddccdf7d0c949f.svg"></span><span>Akun</span></a>
+</nav>

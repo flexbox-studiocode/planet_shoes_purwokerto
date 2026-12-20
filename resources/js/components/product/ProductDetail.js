@@ -123,11 +123,11 @@ export function renderProductDetail(container, product, options = {}) {
 
   const shippingLine = document.createElement('p');
   shippingLine.className = 'detail-service-row';
-  shippingLine.innerHTML = SHIPPING_ICON + '<span>Pengiriman dihitung saat checkout.</span>';
+  shippingLine.innerHTML = SHIPPING_ICON + '<img class="section-six-service-icon is-loaded" src="/assets/5e57336b3870681c.svg" alt="" width="22" height="22"><span>Pengiriman dihitung saat checkout.</span>';
 
   const helpLine = document.createElement('p');
   helpLine.className = 'detail-service-row';
-  helpLine.innerHTML = HELP_ICON + '<span>Perlu bantuan memilih ukuran?<br><a class="text-link" href="https://wa.me/628981103354" target="_blank" rel="noopener noreferrer">Hubungi layanan pelanggan ↗</a></span>';
+  helpLine.innerHTML = HELP_ICON + '<img class="section-six-service-icon is-loaded" src="/assets/676de284f18e522e.svg" alt="" width="22" height="22"><span>Perlu bantuan memilih ukuran?<br><a class="text-link" href="https://wa.me/628981103354" target="_blank" rel="noopener noreferrer">Hubungi layanan pelanggan ↗</a></span>';
 
   serviceBox.append(shippingLine, helpLine);
   info.append(serviceBox);

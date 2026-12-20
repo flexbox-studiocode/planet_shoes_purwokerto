@@ -64,7 +64,11 @@ export function createCartSummary(totals, options = {}) {
     const notice = document.createElement('p');
     notice.className = 'cart-reminder';
     notice.textContent = 'Sesuaikan jumlah atau hapus produk yang stoknya berubah sebelum checkout.';
-    aside.append(notice);
+    const review = document.createElement('a');
+    review.className = 'button section-six-stock-review';
+    review.href = '#page-cart-items';
+    review.textContent = 'Selesaikan perubahan stok';
+    aside.append(review, notice);
   } else {
     const unavailable = document.createElement('p');
     unavailable.className = 'checkout-unavailable';

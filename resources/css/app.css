@@ -13,4 +13,5 @@
 @import "./editorial.css";
 @import "./section-one.css";
 @import "./section-two.css";
+@import "./section-six.css";
 @source "../views/**/*.blade.php";

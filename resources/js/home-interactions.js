@@ -51,7 +51,8 @@ export function initHomeInteractions() {
     const preference = matchMedia('(prefers-reduced-motion: reduce)');
     const animations = new Set();
     const originalHome = matchMedia('(max-width: 760px), (min-width: 1280px)');
-    const preferredSlide = () => originalHome.matches ? slides.findIndex(slide => slide.classList.contains('hero')) : 0;
+    const preferredSlide = () => originalHome.matches && !document.body.classList.contains('section-six-compact-home')
+      ? slides.findIndex(slide => slide.classList.contains('hero')) : 0;
     let current = Math.max(0, preferredSlide());
     let sequence = 0;
     function show(index) {
@@ -98,12 +99,14 @@ export function initHomeInteractions() {
       if (status) status.textContent = `${current + 1} dari ${slides.length}: ${slides[current].dataset.title}`;
     };
     resetSlides();
-    originalHome.addEventListener('change', () => {
+    const syncLayoutSlide = () => {
       if (current < 2) {
         current = Math.max(0, preferredSlide());
         resetSlides();
       }
-    });
+    };
+    originalHome.addEventListener('change', syncLayoutSlide);
+    document.addEventListener('storefront:home-layout-changed', syncLayoutSlide);
     preference.addEventListener('change', () => {
       if (preference.matches) resetSlides();
     });
@@ -138,6 +141,6 @@ export function initHomeInteractions() {
       event.stopPropagation();
       swiped = false;
     }, true);
-    show(0);
+    show(current);
   }
 }

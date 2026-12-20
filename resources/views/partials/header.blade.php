@@ -3,7 +3,7 @@
   <div class="wrap header-inner">
     <a class="logo" href="/" aria-label="Planet Shoes, beranda"><span>planet<span>shoes</span></span><img src="/assets/551d40425f15fd56.webp" data-asset="551d40425f15fd56.png" alt="" width="146" height="50" decoding="async"></a>
     <details class="navigation" open>
-      <summary aria-label="Buka menu navigasi"><img src="/assets/f825d6ce4984f221.svg" data-asset="f825d6ce4984f221.svg" alt="" width="22" height="22"><span class="sr-only">Menu</span></summary>
+      <summary aria-label="Buka menu navigasi"><img src="/assets/f825d6ce4984f221.svg" data-asset="f825d6ce4984f221.svg" alt="" width="22" height="22"><img class="section-six-menu-icon is-loaded" src="/assets/8d92fda6a701962d.svg" alt="" width="44" height="44" data-asset="8d92fda6a701962d.svg"><span class="sr-only">Menu</span></summary>
       <nav aria-label="Navigasi utama">
         <a href="/" class="nav-home"><span class="nav-label">Beranda</span></a>
         <div class="nav-dropdown category-dropdown has-page-link"><a href="/kategori" class="nav-page-link nav-category-link"><span class="nav-label">Kategori</span></a><button type="button" class="nav-trigger nav-category-toggle" data-nav-toggle="nav-categories" aria-label="Buka daftar kategori" aria-expanded="false" aria-controls="nav-categories"><span class="sr-only">Daftar kategori</span><span class="nav-chevron" aria-hidden="true"></span></button>
@@ -33,9 +33,9 @@
         <button class="locale" id="language-toggle" type="button" aria-label="Ubah bahasa ke Inggris" title="Ubah bahasa ke Inggris"><img src="/assets/60195c9fab881f16.svg" data-asset="60195c9fab881f16.svg" alt="" width="19" height="19"><span id="language-code">ID</span></button>
         <span class="sr-only" id="language-status" role="status" aria-live="polite" aria-atomic="true"></span>
       </div>
-      <button class="icon-button" id="open-search" type="button" aria-label="Cari produk" aria-expanded="false" aria-controls="header-search">@include('partials.iconsearch')</button>
+      <button class="icon-button" id="open-search" type="button" aria-label="Cari produk" aria-expanded="false" aria-controls="header-search">@include('partials.iconsearch')<img class="section-six-header-icon is-loaded" src="/assets/9969b9e9a6593670.svg" alt="" width="22" height="22" data-asset="9969b9e9a6593670.svg"></button>
       @auth('customer')
-        <a class="icon-button" id="open-account" href="{{ route('customer.profile') }}" aria-label="Akun Saya" aria-current="page">@include('partials.iconaccount')</a>
+        <a class="icon-button" id="open-account" href="{{ route('customer.profile') }}" aria-label="Akun Saya" aria-current="page">@include('partials.iconaccount')<img class="section-six-header-icon is-loaded" src="/assets/091637c6ec74ac56.svg" alt="" width="22" height="22" data-asset="091637c6ec74ac56.svg"></a>
         @if(Route::has('customer.logout'))
           <form class="header-logout" method="post" action="{{ route('customer.logout') }}">
             @csrf
@@ -43,9 +43,9 @@
           </form>
         @endif
       @else
-        <a class="icon-button" id="open-account" href="{{ route('customer.login') }}" aria-label="Masuk atau daftar akun">@include('partials.iconaccount')</a>
+        <a class="icon-button" id="open-account" href="{{ route('customer.login') }}" aria-label="Masuk atau daftar akun">@include('partials.iconaccount')<img class="section-six-header-icon is-loaded" src="/assets/091637c6ec74ac56.svg" alt="" width="22" height="22" data-asset="091637c6ec74ac56.svg"></a>
       @endauth
-      <a class="icon-button" id="open-cart" href="/keranjang" aria-label="Buka keranjang">@include('partials.iconbag')<span id="cart-count" class="count" aria-hidden="true">0</span></a>
+      <a class="icon-button" id="open-cart" href="/keranjang" aria-label="Buka keranjang">@include('partials.iconbag')<img class="section-six-header-icon is-loaded" src="/assets/d1031dee73c4eb18.svg" alt="" width="22" height="22" data-asset="d1031dee73c4eb18.svg"><span id="cart-count" class="count" aria-hidden="true">0</span></a>
     </div>
   </div>
   <div id="header-search" class="header-search" hidden>
@@ -56,4 +56,5 @@
       <button id="close-search" class="icon-button" type="button" aria-label="Tutup pencarian">&times;</button>
     </form>
   </div>
+  @include('partials.mobilemenu')
 </header>
