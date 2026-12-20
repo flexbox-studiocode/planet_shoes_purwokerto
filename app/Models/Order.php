@@ -21,6 +21,7 @@ class Order extends Model
         'province',
         'city',
         'district',
+        'village',
         'postal_code',
         'notes',
         'subtotal',

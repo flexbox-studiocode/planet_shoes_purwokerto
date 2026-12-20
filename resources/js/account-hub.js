@@ -500,9 +500,30 @@ export function initAccountHub() {
     for (const level of levelNames) {
       const config = levels[level];
       if (!config?.select) continue;
-      config.search?.addEventListener('input', () => renderLevel(level, config.select.value));
+      // Sync search <-> select: when select changes, update search value; when search changes, update select
+      config.search?.addEventListener('input', () => {
+        const query = (config.search.value || '').trim().toLowerCase();
+        // If search has a value, try to find matching item and select it
+        if (query) {
+          const match = levelItems[level].find(item =>
+            item.name.toLowerCase().includes(query) || String(item.code || '').includes(query)
+          );
+          if (match) {
+            config.select.value = String(match.id);
+            renderLevel(level, String(match.id));
+          }
+        } else {
+          // If search is empty, reset to previous select value or first item
+          renderLevel(level, config.select.value);
+        }
+      });
       config.select.addEventListener('change', () => {
         const value = config.select.value;
+        // Update search input to show the selected region name
+        const selectedItem = levelItems[level].find(item => String(item.id) === value);
+        if (selectedItem && config.search) {
+          config.search.value = selectedItem.name;
+        }
         if (level === 'province') {
           loadChildren('regency', value);
         } else if (level === 'regency') {
@@ -620,9 +641,19 @@ export function initAccountHub() {
       try {
         await loadProvinces(String(address.province_id || ''));
         levels.province.select.value = String(address.province_id || '');
+        // Sync search inputs with saved values
+        if (levels.province.search) levels.province.search.value = String(address.province || '');
         await loadChildren('regency', address.province_id, String(address.regency_id || ''));
+        if (levels.regency.search) levels.regency.search.value = String(address.regency || '');
         await loadChildren('district', address.regency_id, String(address.district_id || ''));
+        if (levels.district.search) levels.district.search.value = String(address.district || '');
         await loadChildren('village', address.district_id, String(address.village_id || ''));
+        if (levels.village.search) levels.village.search.value = String(address.village || '');
+        // Also set select values to match
+        levels.province.select.value = String(address.province_id || '');
+        levels.regency.select.value = String(address.regency_id || '');
+        levels.district.select.value = String(address.district_id || '');
+        levels.village.select.value = String(address.village_id || '');
         addressForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
         labelInput.focus();
       } finally {

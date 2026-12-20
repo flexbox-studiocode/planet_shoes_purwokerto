@@ -9,7 +9,7 @@
     <div class="cart-reminder" role="alert"><strong>Periksa kembali pesananmu</strong><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul><a class="text-link" href="{{ route('cart') }}">Periksa keranjang</a></div>
   @endif
   <div class="checkout-layout section-one-checkout-grid">
-    <form method="post" action="{{ route('checkout.store') }}" class="checkout-form section-one-fields" id="checkout-form">
+    <form method="post" action="{{ route('checkout.store') }}" class="checkout-form section-one-fields" id="checkout-form" data-has-old-address="{{ old('address') !== null ? '1' : '0' }}">
       @csrf
       <input type="hidden" name="checkout_token" value="{{ $checkoutToken }}">
       @auth('customer')
@@ -18,19 +18,20 @@
         <fieldset class="section-one-address-fields">
           <legend>Gunakan alamat tersimpan</legend>
           <label>Pilih alamat
-            <select id="saved-address-select">
-              <option value="">Isi manual di bawah</option>
+            <select id="saved-address-select" name="saved_address_id">
+              <option value="" @selected(old('saved_address_id', $selectedSavedAddressId) === null || old('saved_address_id', $selectedSavedAddressId) === '')>Isi manual di bawah</option>
               @foreach ($savedAddresses as $savedAddress)
                 <option
-                  value="{{ $savedAddress->id }}"
+                  value="{{ $savedAddress->id }}" @selected((string) old('saved_address_id', $selectedSavedAddressId) === (string) $savedAddress->id)
                   data-recipient-name="{{ $savedAddress->recipient_name }}"
                   data-recipient-phone="{{ $savedAddress->recipient_phone }}"
                   data-address="{{ $savedAddress->address }}"
                   data-province="{{ $savedAddress->province?->name }}"
                   data-city="{{ $savedAddress->regency?->name }}"
                   data-district="{{ $savedAddress->district?->name }}"
+                  data-village="{{ $savedAddress->village?->name }}"
                   data-postal-code="{{ $savedAddress->postal_code }}"
-                >{{ $savedAddress->label }}{{ $savedAddress->is_primary ? ' (Utama)' : '' }} — {{ $savedAddress->recipient_name }}</option>
+                >{{ $savedAddress->label }}{{ $savedAddress->is_primary ? ' (Utama)' : '' }} — {{ $savedAddress->recipient_name }} — {{ $savedAddress->district?->name ?? $savedAddress->regency?->name ?? $savedAddress->province?->name }}</option>
               @endforeach
             </select>
           </label>
@@ -41,18 +42,19 @@
       @endauth
       <fieldset class="section-one-address-fields"><legend class="sr-only">Informasi penerima</legend>
         <div class="checkout-grid">
-          <label>Nama penerima<input name="recipient_name" value="{{ old('recipient_name', auth('customer')->user()?->name) }}" required maxlength="255" autocomplete="name"></label>
-          <label>Nomor WhatsApp<input name="recipient_phone" value="{{ old('recipient_phone', auth('customer')->user()?->phone) }}" required maxlength="32" inputmode="tel" autocomplete="tel"></label>
+          <label>Nama penerima<input name="recipient_name" value="{{ old('recipient_name', $prefill['recipient_name'] ?? auth('customer')->user()?->name) }}" required maxlength="255" autocomplete="name"></label>
+          <label>Nomor WhatsApp<input name="recipient_phone" value="{{ old('recipient_phone', $prefill['recipient_phone'] ?? auth('customer')->user()?->phone) }}" required maxlength="32" inputmode="tel" autocomplete="tel"></label>
         </div>
         @auth('customer')
           <label>Email akun<input type="email" value="{{ auth('customer')->user()->email }}" readonly><span class="checkout-field-note">Email terdaftar pada akunmu.</span></label>
         @endauth
-        <label>Alamat lengkap<textarea name="address" required maxlength="500" autocomplete="street-address">{{ old('address') }}</textarea></label>
+        <label>Alamat lengkap<textarea name="address" required maxlength="500" autocomplete="street-address">{{ old('address', $prefill['address'] ?? '') }}</textarea></label>
         <div class="checkout-grid">
-          <label>Provinsi<input name="province" value="{{ old('province') }}" required maxlength="100" autocomplete="address-level1"></label>
-          <label>Kota/Kabupaten<input name="city" value="{{ old('city') }}" required maxlength="100" autocomplete="address-level2"></label>
-          <label>Kecamatan<input name="district" value="{{ old('district') }}" required maxlength="100" autocomplete="address-level3"></label>
-          <label>Kode pos<input name="postal_code" value="{{ old('postal_code') }}" maxlength="10" inputmode="numeric" autocomplete="postal-code"></label>
+          <label>Provinsi<input name="province" value="{{ old('province', $prefill['province'] ?? '') }}" required maxlength="100" autocomplete="address-level1"></label>
+          <label>Kota/Kabupaten<input name="city" value="{{ old('city', $prefill['city'] ?? '') }}" required maxlength="100" autocomplete="address-level2"></label>
+          <label>Kecamatan<input name="district" value="{{ old('district', $prefill['district'] ?? '') }}" required maxlength="100" autocomplete="address-level3"></label>
+          <label>Desa/Kelurahan<input name="village" value="{{ old('village', $prefill['village'] ?? '') }}" required maxlength="255" autocomplete="address-level4"></label>
+          <label>Kode pos<input name="postal_code" value="{{ old('postal_code', $prefill['postal_code'] ?? '') }}" maxlength="10" inputmode="numeric" autocomplete="postal-code"></label>
         </div>
         <label>Catatan untuk kurir (opsional)<textarea name="notes" maxlength="500">{{ old('notes') }}</textarea><span class="checkout-field-note">Contoh: warna pagar atau patokan rumah.</span></label>
       </fieldset>
@@ -61,7 +63,7 @@
         <p id="shipping-message" role="status" aria-live="polite"></p>
         <div id="shipping-rates" class="checkout-shipping-list">
           @foreach($shippingRates as $rate)
-            <label class="checkout-option-card checkout-shipping-card"><input type="radio" name="shipping_service" value="{{ $rate['service'] }}" data-cost="{{ $rate['cost_cents'] }}" required @checked(old('shipping_service') === $rate['service'])><span class="checkout-option-copy"><strong>{{ $rate['label'] }}</strong><span>{{ $rate['etd'] }} @if($rate['is_mock'])(MOCK DEVELOPMENT)@endif</span></span><strong class="checkout-option-price">{{ \App\Support\Money::rupiah($rate['cost_cents']) }}</strong></label>
+            <label class="checkout-option-card checkout-shipping-card"><input type="radio" name="shipping_service" value="{{ $rate['service'] }}" data-cost="{{ $rate['cost_cents'] }}" required @checked(old('shipping_service') === $rate['service'] && !empty($shippingRates))><span class="checkout-option-copy"><strong>{{ $rate['label'] }}</strong><span>{{ $rate['etd'] }} @if($rate['is_mock'])(MOCK DEVELOPMENT)@endif</span></span><strong class="checkout-option-price">{{ \App\Support\Money::rupiah($rate['cost_cents']) }}</strong></label>
           @endforeach
         </div>
       </fieldset>
@@ -96,6 +98,9 @@
   const rates = document.getElementById('shipping-rates');
   const submit = form.querySelector('[type=submit]');
   const estimate = document.getElementById('checkout-estimate');
+  // Ambil CSRF token dari meta tag (selalu fresh) sebagai fallback
+  const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+  const csrfToken = csrfMeta?.getAttribute('content') || form.querySelector('[name=_token]')?.value || '';
   const currency = value => 'Rp ' + new Intl.NumberFormat('id-ID').format(value / 100);
   function updateTotal() {
     const rate = rates.querySelector('input:checked');
@@ -110,6 +115,9 @@
     updateTotal();
   }
   const savedAddressSelect = document.getElementById('saved-address-select');
+  // Data alamat awal sudah dirender server (prefill); hanya isi jika halaman gagal
+  // memuat nilai old input saat kembali dari validasi.
+  // Saat ganti pilihan, salin semua field dari atribut data-* opsi terpilih.
   savedAddressSelect?.addEventListener('change', () => {
     const option = savedAddressSelect.selectedOptions[0];
     if (!option || !option.value) return;
@@ -123,15 +131,16 @@
     assign('province', option.dataset.province);
     assign('city', option.dataset.city);
     assign('district', option.dataset.district);
+    assign('village', option.dataset.village);
     assign('postal_code', option.dataset.postalCode);
     invalidateRates();
   });
 
   rates.addEventListener('change', updateTotal);
-  ['province', 'city', 'district', 'postal_code'].forEach(name => form.elements[name].addEventListener('input', invalidateRates));
+  ['province', 'city', 'district', 'village', 'postal_code'].forEach(name => form.elements[name].addEventListener('input', invalidateRates));
   updateTotal();
   button.addEventListener('click', async () => {
-    const fields = ['province', 'city', 'district'];
+    const fields = ['province', 'city', 'district', 'village'];
     for (const field of fields) if (!form.elements[field].reportValidity()) return;
     const payload = Object.fromEntries(new FormData(form));
     message.textContent = 'Menghitung ongkir…';
@@ -141,7 +150,8 @@
     try {
       const response = await fetch(@json(route('checkout.shipping-rates')), {
         method: 'POST',
-        headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': form.querySelector('[name=_token]').value},
+        credentials: 'same-origin',
+        headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken},
         body: JSON.stringify(payload),
       });
       const result = await response.json();

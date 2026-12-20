@@ -100,6 +100,7 @@ class CheckoutService
             'province' => $data['province'],
             'city' => $data['city'],
             'district' => $data['district'],
+            'village' => $data['village'],
             'postal_code' => $data['postal_code'] ?? null,
             'notes' => $data['notes'] ?? null,
             'subtotal' => Money::fromCents($subtotal),

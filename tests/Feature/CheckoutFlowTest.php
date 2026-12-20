@@ -90,6 +90,7 @@ class CheckoutFlowTest extends TestCase
             'province' => 'Jawa Tengah',
             'city' => 'Purwokerto',
             'district' => 'Baturraden',
+            'village' => 'Purwokerto Kulon',
         ])->assertOk()->json('rates');
 
         $this->assertNotEmpty($rates);
@@ -103,6 +104,7 @@ class CheckoutFlowTest extends TestCase
             'province' => 'Jawa Tengah',
             'city' => 'Purwokerto',
             'district' => 'Baturraden',
+            'village' => 'Purwokerto Kulon',
             'shipping_service' => $service,
             // A tampered total in the request must be ignored: the field is not read.
             'grand_total' => '1000.00',
@@ -129,6 +131,7 @@ class CheckoutFlowTest extends TestCase
             'province' => 'Jawa Tengah',
             'city' => 'Purwokerto',
             'district' => 'Baturraden',
+            'village' => 'Purwokerto Kulon',
         ])->json('rates.0.service');
 
         $payload = [
@@ -139,6 +142,7 @@ class CheckoutFlowTest extends TestCase
             'province' => 'Jawa Tengah',
             'city' => 'Purwokerto',
             'district' => 'Baturraden',
+            'village' => 'Purwokerto Kulon',
             'shipping_service' => $service,
         ];
 
@@ -233,6 +237,7 @@ class CheckoutFlowTest extends TestCase
             'province' => 'Jawa Tengah',
             'city' => 'Purwokerto',
             'district' => 'Baturraden',
+            'village' => 'Purwokerto Kulon',
         ])->json('rates.0.service');
 
         $this->actingAs($customer, 'customer')->post(route('checkout.store'), [
@@ -243,6 +248,7 @@ class CheckoutFlowTest extends TestCase
             'province' => 'Jawa Tengah',
             'city' => 'Purwokerto',
             'district' => 'Baturraden',
+            'village' => 'Purwokerto Kulon',
             'shipping_service' => $service,
         ])->assertRedirect();
 
@@ -263,6 +269,7 @@ class CheckoutFlowTest extends TestCase
             'province' => 'Jawa Tengah',
             'city' => 'Purwokerto',
             'district' => 'Baturraden',
+            'village' => 'Purwokerto Kulon',
         ])->json('rates.0.service');
 
         $this->post(route('checkout.store'), [
@@ -273,6 +280,7 @@ class CheckoutFlowTest extends TestCase
             'province' => 'Jawa Tengah',
             'city' => 'Purwokerto',
             'district' => 'Baturraden',
+            'village' => 'Purwokerto Kulon',
             'shipping_service' => $service,
         ])->assertRedirect();
 
