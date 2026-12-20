@@ -155,7 +155,80 @@ if (navigation) {
   });
 }
 
+const mobileStorefront = matchMedia('(max-width: 760px)');
+const mobileMenu = byId('mobile-nav-dialog');
+const menuTrigger = document.querySelector('.navigation > summary');
+const layoutLink = document.querySelector('.section-six-layout-link');
+const accountHelpBox = document.querySelector('.account-help-box');
+const accountSidebar = document.querySelector('.account-hub-sidebar');
+const accountGrid = document.querySelector('.account-hub-grid');
+function syncMobileHeader() {
+  if (accountHelpBox && accountSidebar && accountGrid) {
+    if (mobileStorefront.matches) accountGrid.append(accountHelpBox);
+    else accountSidebar.append(accountHelpBox);
+  }
+  if (!mobileStorefront.matches && mobileMenu?.open) mobileMenu.close();
+  if (menuTrigger) {
+    if (mobileStorefront.matches) {
+      menuTrigger.setAttribute('aria-haspopup', 'dialog');
+      menuTrigger.setAttribute('aria-expanded', String(Boolean(mobileMenu?.open)));
+    } else {
+      menuTrigger.removeAttribute('aria-haspopup');
+      menuTrigger.removeAttribute('aria-expanded');
+    }
+  }
+  const compact = mobileStorefront.matches && document.body.dataset.page === 'home'
+    && new URLSearchParams(location.search).get('tampilan') === 'ringkas';
+  const layoutChanged = document.body.classList.contains('section-six-compact-home') !== compact;
+  document.body.classList.toggle('section-six-compact-home', compact);
+  if (layoutLink) {
+    layoutLink.hidden = !mobileStorefront.matches || document.body.dataset.page !== 'home';
+    layoutLink.href = compact ? '/' : '/?tampilan=ringkas';
+    layoutLink.textContent = compact ? 'Tampilan lengkap' : 'Tampilan ringkas';
+  }
+  if (layoutChanged) document.dispatchEvent(new Event('storefront:home-layout-changed'));
+}
+syncMobileHeader();
+mobileStorefront.addEventListener('change', syncMobileHeader);
+if (mobileMenu && menuTrigger) {
+  menuTrigger.addEventListener('click', event => {
+    if (!mobileStorefront.matches) return;
+    event.preventDefault();
+    if (mobileMenu.open) mobileMenu.close();
+    else openDialog(mobileMenu, menuTrigger);
+  });
+  mobileMenu.addEventListener('close', () => menuTrigger.setAttribute('aria-expanded', 'false'));
+  mobileMenu.addEventListener('click', event => {
+    if (event.target.closest('a[href]')) mobileMenu.close();
+  });
+  for (const group of mobileMenu.querySelectorAll('.section-six-menu-group')) {
+    group.addEventListener('toggle', () => {
+      if (group.open) {
+        for (const other of mobileMenu.querySelectorAll('.section-six-menu-group[open]')) {
+          if (other !== group) other.open = false;
+        }
+      }
+    });
+  }
+}
+
+function syncMobileNavigation() {
+  const page = document.body.dataset.page;
+  const section = ['catalog', 'product', 'categories', 'brands', 'cart', 'checkout', 'checkout-login', 'sizeguide'].includes(page)
+    ? 'catalog'
+    : ['event', 'events'].includes(page)
+      ? 'event'
+      : ['login', 'register', 'profile', 'forgot-password', 'reset-password', 'order-status'].includes(page) || location.pathname.startsWith('/akun')
+        ? 'account'
+        : page === 'home' ? 'home' : '';
+  for (const link of document.querySelectorAll('[data-mobile-section]')) {
+    if (link.dataset.mobileSection === section) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+}
+
 function syncActiveNav() {
+  syncMobileNavigation();
   const currentPath = { home: '/', categories: '/kategori', brands: '/brand', events: '/kegiatan', event: '/kegiatan', about: '/tentang', catalog: '/katalog', cart: '/keranjang', branches: '/cabang', login: '/masuk', register: '/daftar' }[document.body.dataset.page] || location.pathname;
   const currentParams = new URLSearchParams(location.search);
   const topHashLinks = [...document.querySelectorAll('.navigation nav > a[href*="#"]')];
@@ -246,6 +319,7 @@ function openDialog(dialog, trigger = null) {
   closeHeaderOverlays();
   document.documentElement.classList.add('has-modal-open');
   dialog.showModal();
+  if (dialog === mobileMenu) menuTrigger?.setAttribute('aria-expanded', 'true');
 }
 
 document.addEventListener('click', event => {
@@ -459,7 +533,7 @@ if (byId('product-grid')) {
     });
     const found = isFiltered
       ? filterProducts({ ...homeState, sort }, resolved.items)
-      : originalHome.matches
+      : originalHome.matches && !document.body.classList.contains('section-six-compact-home')
         ? resolved.items
         : [...resolved.items].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 4);
     renderProductGrid(byId('product-grid'), found, {
@@ -497,6 +571,7 @@ if (byId('product-grid')) {
     event.preventDefault();
     location.assign('/katalog?q=' + encodeURIComponent(byId('quick-query').value.trim()));
   });
+  document.addEventListener('storefront:home-layout-changed', renderHome);
   renderHome();
   const bestsellers = byId('home-bestsellers');
   if (bestsellers) {
@@ -577,7 +652,23 @@ if (byId('catalog-grid')) {
     : 'Katalog Sepatu & Perlengkapan Olahraga — Planet Shoes Purwokerto';
   const screen = matchMedia('(max-width: 760px)');
   const sidebar = byId('catalog-sidebar');
-  const sync = () => { sidebar.open = !screen.matches; };
+  const mobileFilter = byId('mobile-catalog-filter');
+  const filterDialog = byId('mobile-filter-dialog');
+  const results = document.querySelector('.catalog-results');
+  const sync = () => {
+    if (screen.matches) byId('mobile-filter-content').append(sidebar);
+    else {
+      if (filterDialog.open) filterDialog.close();
+      document.querySelector('.catalog-layout').insertBefore(sidebar, results);
+    }
+    sidebar.open = true;
+    mobileFilter.setAttribute('aria-expanded', String(filterDialog.open));
+  };
+  mobileFilter.addEventListener('click', () => {
+    openDialog(filterDialog, mobileFilter);
+    mobileFilter.setAttribute('aria-expanded', String(filterDialog.open));
+  });
+  filterDialog.addEventListener('close', () => mobileFilter.setAttribute('aria-expanded', 'false'));
   sync();
   screen.addEventListener('change', sync);
 
@@ -617,6 +708,7 @@ if (byId('catalog-grid')) {
     }
 
     const found = filterProducts({ category, brand, size, color, query, minimum, maximum, sort }, items);
+    catalogPage.classList.toggle('is-search-empty', Boolean(query && !found.length));
     renderProductGrid(byId('catalog-grid'), found, {
       createImage: createProductImage,
       formatPrice: money,
@@ -851,10 +943,11 @@ function renderCartPage() {
   if (!activeLines.length) return;
 
   const stockChanged = activeLines.some(line => line.quantity > line.maxQuantity);
+  document.body.classList.toggle('section-six-stock-changed', stockChanged);
   if (stockChanged) {
     heading.querySelector('h1').textContent = 'Periksa kembali keranjangmu';
     const warning = document.createElement('div');
-    warning.className = 'cart-reminder';
+    warning.className = 'cart-reminder section-six-stock-alert';
     warning.setAttribute('role', 'alert');
     warning.innerHTML = '<strong>Stok produk berubah</strong><p>Sesuaikan jumlah atau pilih ukuran lain sebelum checkout.</p>';
     page.before(warning);
@@ -1024,6 +1117,7 @@ if (document.querySelector('[data-account-hub]')) {
 }
 
 function closeHeaderOverlays() {
+  if (mobileMenu?.open) mobileMenu.close();
   document.dispatchEvent(new CustomEvent('navigation:close-panels'));
   for (const button of document.querySelectorAll('[data-nav-toggle][aria-expanded="true"]')) {
     button.setAttribute('aria-expanded', 'false');
@@ -1053,5 +1147,23 @@ if (initialLang === 'en') {
   byId('language-toggle')?.addEventListener('click', () => loadLanguage({ switchNow: true }), { once: true });
   window.addEventListener('storage', event => {
     if (event.key === 'planet-shoes:language' && event.newValue === 'en') loadLanguage();
+  });
+}
+
+function syncMobileLanguage(language) {
+  const branchLabel = document.querySelector('[data-mobile-menu-branch-label]');
+  if (branchLabel) branchLabel.textContent = language === 'en' ? 'Branches' : 'Cabang';
+  const allProducts = document.querySelector('[data-mobile-menu-all-products]');
+  if (allProducts) allProducts.textContent = language === 'en' ? 'All Products' : 'Semua Produk';
+  for (const button of document.querySelectorAll('[data-mobile-language]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.mobileLanguage === language));
+  }
+}
+syncMobileLanguage(initialLang);
+document.addEventListener('storefront:language-changed', event => syncMobileLanguage(event.detail.language));
+for (const button of document.querySelectorAll('[data-mobile-language]')) {
+  button.addEventListener('click', async () => {
+    await loadLanguage();
+    document.dispatchEvent(new CustomEvent('storefront:language-request', { detail: { language: button.dataset.mobileLanguage } }));
   });
 }

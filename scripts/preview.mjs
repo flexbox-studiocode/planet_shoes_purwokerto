@@ -100,7 +100,7 @@ export async function getPreviewCss() {
   if (!previewCssPromise) {
     previewCssPromise = Promise.all([
       'storefront.css', 'pages.css', 'home.css', 'navigation.css',
-      'interactions.css', 'account.css', 'language.css', 'categories.css', 'editorial.css', 'section-one.css', 'section-two.css',
+      'interactions.css', 'account.css', 'language.css', 'categories.css', 'editorial.css', 'section-one.css', 'section-two.css', 'section-six.css',
     ].map(file => readFile(path.join(root, 'resources/css', file), 'utf8')))
       .then(chunks => minifyCss(chunks.join('\n').replaceAll('../../public/assets/', '/assets/')));
   }

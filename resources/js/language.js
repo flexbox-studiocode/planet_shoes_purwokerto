@@ -1,5 +1,15 @@
 // Curated interface copy. Brand names, URLs, form values and artwork stay intact.
 export const english = {
+  'JELAJAHI': 'EXPLORE',
+  'BAHASA': 'LANGUAGE',
+  'Navigasi mobile': 'Mobile navigation',
+  'Tutup menu': 'Close menu',
+  'Tutup filter': 'Close filters',
+  'Tampilan ringkas': 'Compact layout',
+  'Tampilan lengkap': 'Full layout',
+  'Selesaikan perubahan stok': 'Review stock changes',
+  'Peta dan estimasi tiba belum tersedia. Perkembangan pengiriman mengikuti informasi yang tercatat pada pesanan.': 'Map and estimated arrival are unavailable. Shipment progress follows the recorded order information.',
+  'Nomor resi:': 'Tracking number:',
   'Diskon terbesar': 'Biggest discount',
   'Semua warna': 'All colors',
   'Produk belum tersedia': 'Products not available yet',
@@ -336,6 +346,10 @@ export function initLanguage({ switchNow = false } = {}) {
     if (status) status.textContent = language === 'en' ? 'Language changed to English.' : 'Bahasa diubah ke Indonesia.';
   };
   toggle.addEventListener('click', handleToggleClick);
+  document.addEventListener('storefront:language-request', event => {
+    const next = event.detail?.language;
+    if (next === 'id' || next === 'en') setLanguage(next);
+  });
   window.addEventListener('storage', event => { if (event.key === 'planet-shoes:language') setLanguage(event.newValue === 'en' ? 'en' : 'id', false); });
   if (switchNow && language === 'id') handleToggleClick();
   else setLanguage(language, false);

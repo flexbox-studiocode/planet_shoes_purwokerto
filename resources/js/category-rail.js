@@ -5,7 +5,14 @@ export function initCategoryRail() {
   const rail = document.getElementById('category-grid');
   if (!rail) return;
   initBrandRail(rail);
-  rail.setAttribute('aria-label', 'Pilihan kategori, geser ke samping');
+  const mobile = matchMedia('(max-width: 760px)');
+  const sync = () => {
+    const isGrid = mobile.matches && document.body.dataset.page === 'home';
+    rail.setAttribute('aria-label', isGrid ? 'Pilihan kategori' : 'Pilihan kategori, geser ke samping');
+    rail.tabIndex = isGrid ? -1 : 0;
+  };
+  sync();
+  mobile.addEventListener('change', sync);
 }
 
 export function initCategoryDirectory() {

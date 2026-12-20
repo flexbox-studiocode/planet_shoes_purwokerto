@@ -44,11 +44,11 @@
       <div><h2>Cari sepatu untuk lari</h2><p>Bandingkan pilihan sepatu running.</p></div><img data-asset="52c3c0ba26f8b62e.png" alt="" loading="lazy"><a class="button dark" href="/katalog?category=Running">Lihat running</a>
     </section>
     <section class="wrap section-one-product-group home-revised" aria-labelledby="bestseller-title">
-      <div class="section-one-section-head"><h2 id="bestseller-title">Terlaris</h2><a class="button" href="/katalog">Lihat semua</a></div>
+      <div class="section-one-section-head"><h2 id="bestseller-title">Terlaris</h2><a class="button" href="/katalog?sort=popular">Lihat semua</a></div>
       <div id="home-bestsellers" class="product-grid"></div><p id="home-bestsellers-empty" class="section-one-empty-note muted">Belum ada data penjualan produk yang terbayar.</p>
     </section>
     <section class="wrap section-one-product-group home-revised" aria-labelledby="special-title">
-      <div class="section-one-section-head"><h2 id="special-title">Penawaran khusus</h2><a class="button" href="/katalog">Lihat produk</a></div>
+      <div class="section-one-section-head"><h2 id="special-title">Penawaran khusus</h2><a class="button" href="/katalog?sort=discount">Lihat produk</a></div>
       <div id="home-discounts" class="product-grid"></div><p id="home-discounts-empty" class="section-one-empty-note muted">Belum ada produk dengan potongan harga.</p>
     </section>
     <section class="wrap section-one-banner home-revised"><div><h2>Event Planet Shoes</h2><p>Ikuti agenda dan informasi kegiatan toko.</p></div><a class="button dark" href="/kegiatan">Lihat event</a></section>
