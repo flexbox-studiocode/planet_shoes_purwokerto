@@ -371,6 +371,8 @@ input[type=checkbox] { accent-color: var(--ink); width: 15px; height: 15px; }
 .admin-orders-filters .admin-filter-search input { width: 100%; }
 .admin-orders-filters .admin-date-filter { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
 .admin-orders-filters .admin-date-filter input { width: 140px; }
+.admin-integration-status { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.admin-benefit-switch { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 10px; margin-bottom: 16px; }
 
 @media (max-width: 760px) {
   .admin-panel > .admin-table, .admin-list > .admin-table { display: block; overflow-x: auto; }
