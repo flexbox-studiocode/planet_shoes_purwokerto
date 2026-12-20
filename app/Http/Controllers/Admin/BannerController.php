@@ -91,7 +91,9 @@ class BannerController extends Controller
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'subtitle' => ['nullable', 'string', 'max:255'],
-            'link_url' => ['nullable', 'string', 'max:2048'],
+            'destination_type' => ['required', 'string', 'max:32'],
+            'destination_id' => ['nullable', 'integer', 'min:1'],
+            'destination_url' => ['nullable', 'string', 'max:2048', 'url'],
             'starts_at' => ['nullable', 'date'],
             'ends_at' => ['nullable', 'date', 'after_or_equal:starts_at'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
@@ -102,8 +104,39 @@ class BannerController extends Controller
             $data['sort_order'] = 0;
         }
         $data['is_active'] = $request->boolean('is_active');
+        // Build link_url from destination fields (kept in sync for backwards compatibility).
+        $data['link_url'] = $this->buildLinkUrl(
+            $data['destination_type'] ?? null,
+            $data['destination_id'] ?? null,
+            $data['destination_url'] ?? null
+        );
         unset($data['image']);
 
         return $data;
+    }
+
+    private function buildLinkUrl(?string $destinationType, ?int $destinationId, ?string $destinationUrl): string
+    {
+        return match ($destinationType) {
+            'home' => '/',
+            'catalog' => route('catalog'),
+            'category' => $destinationId
+                ? route('catalog', ['category' => Category::find($destinationId)?->slug ?? ''])
+                : '#',
+            'brand' => $destinationId
+                ? route('catalog', ['brand' => Brand::find($destinationId)?->slug ?? ''])
+                : '#',
+            'product' => $destinationId
+                ? route('product', $destinationId)
+                : '#',
+            'branch' => route('branches'),
+            'about' => route('about'),
+            'contact' => route('contact'),
+            'event' => $destinationId
+                ? route('events.detail', $destinationId)
+                : '#',
+            'external' => $destinationUrl ?? '#',
+            default => '#',
+        };
     }
 }

@@ -11,7 +11,7 @@
 @include('admin.partials.bulk-bar', ['endpoint' => route('admin.events.bulk-archive'), 'resource' => 'event'])
 <div class="admin-table-scroll"><table class="admin-table"><thead><tr>
   <th class="admin-check"><input type="checkbox" data-bulk-all aria-label="Pilih semua event di halaman ini"></th>
-  <th>Event</th><th>Jadwal</th><th>Lokasi</th><th>Status</th><th>Aksi</th></tr></thead><tbody>
+  <th>Event</th><th>Jadwal</th><th>Lokasi</th><th>Urutan</th><th>Status</th><th>Aksi</th></tr></thead><tbody>
 @forelse($events as $event)
 <tr>
   <td class="admin-check"><input type="checkbox" data-bulk-item value="{{ $event->id }}" aria-label="Pilih {{ $event->title_id }}"></td>
