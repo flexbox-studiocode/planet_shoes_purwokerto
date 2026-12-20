@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasSortSlots;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Storefront event / community activity.
@@ -13,6 +15,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 class Event extends Model
 {
+    use HasSortSlots;
+
     public const STATUS_DRAFT = 'draft';
 
     public const STATUS_PUBLISHED = 'published';
@@ -53,6 +57,16 @@ class Event extends Model
         $query->where('is_active', true)
             ->where('is_published', true)
             ->where('status', self::STATUS_PUBLISHED);
+    }
+
+    public function images(): HasMany
+    {
+        return $this->hasMany(EventImage::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    public function sortSlotLabel(): string
+    {
+        return $this->title_id;
     }
 
     public function statusLabel(): string

@@ -10,6 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class CategoryController extends ResourceController
 {
@@ -59,7 +60,14 @@ class CategoryController extends ResourceController
             'slug' => ['nullable', 'string', 'max:255', 'unique:categories,slug,'.($record?->id ?? 'NULL')],
             'description' => ['nullable', 'string', 'max:5000'],
             'image_path' => ['nullable', 'string', 'max:255'],
-            'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
+            'sort_order' => [
+                'nullable', 'integer', 'min:0', 'max:9999',
+                function ($attribute, $value, $fail) use ($record, $request) {
+                    if ($request->boolean('is_active', true) && ! (new Category)->isSortOrderUnique($value, $record?->id)) {
+                        $fail('Nomor urutan sudah digunakan kategori aktif lain.');
+                    }
+                },
+            ],
             'is_active' => ['nullable', 'boolean'],
         ];
     }

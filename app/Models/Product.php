@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ProductStatus;
+use App\Models\Concerns\HasSortSlots;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -11,6 +12,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Product extends Model
 {
+    use HasSortSlots;
+
     protected $fillable = [
         'category_id',
         'brand_id',
@@ -21,6 +24,7 @@ class Product extends Model
         'is_featured',
         'meta_title',
         'meta_description',
+        'sort_order',
     ];
 
     protected $appends = ['primary_image'];

@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -56,13 +57,26 @@ abstract class ResourceController extends Controller
 
     public function create(): View
     {
-        return view('admin.resource.form', ['title' => $this->title(), 'record' => new ($this->model()), 'fields' => $this->fields(), 'routeName' => $this->routeName()]);
+        $model = $this->model();
+        $record = new $model;
+
+        return view('admin.resource.form', [
+            'title' => $this->title(),
+            'record' => $record,
+            'fields' => $this->fields(),
+            'routeName' => $this->routeName(),
+            'sortSlots' => method_exists($model, 'sortSlotOverview') ? $model::sortSlotOverview() : [],
+        ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validated($request);
-        ($this->model())::query()->create($data);
+        try {
+            ($this->model())::query()->create($data);
+        } catch (QueryException $exception) {
+            return back()->withInput()->withErrors(['sort_order' => 'Slot urutan baru saja dipakai admin lain. Pilih slot lain.']);
+        }
 
         return redirect()->route($this->routeName().'.index')->with('success', $this->title().' berhasil ditambahkan.');
     }
@@ -71,14 +85,26 @@ abstract class ResourceController extends Controller
     {
         $record = ($this->model())::query()->findOrFail($id);
 
-        return view('admin.resource.form', ['title' => $this->title(), 'record' => $record, 'fields' => $this->fields(), 'routeName' => $this->routeName()]);
+        $model = $this->model();
+
+        return view('admin.resource.form', [
+            'title' => $this->title(),
+            'record' => $record,
+            'fields' => $this->fields(),
+            'routeName' => $this->routeName(),
+            'sortSlots' => method_exists($model, 'sortSlotOverview') ? $model::sortSlotOverview($record->id) : [],
+        ]);
     }
 
     public function update(Request $request, $id): RedirectResponse
     {
         $record = ($this->model())::query()->findOrFail($id);
         $data = $this->validated($request, $record);
-        $record->update($data);
+        try {
+            $record->update($data);
+        } catch (QueryException $exception) {
+            return back()->withInput()->withErrors(['sort_order' => 'Slot urutan baru saja dipakai admin lain. Pilih slot lain.']);
+        }
 
         return redirect()->route($this->routeName().'.index')->with('success', $this->title().' berhasil diperbarui.');
     }
@@ -99,8 +125,13 @@ abstract class ResourceController extends Controller
         }
 
         $data = $request->validate($rules);
-        // Blank optional numeric inputs use the existing non-null database defaults.
-        foreach (['sort_order', 'minimum_purchase'] as $field) {
+        if (array_key_exists('sort_order', $data) && empty($data['sort_order'])) {
+            $model = $this->model();
+            $data['sort_order'] = method_exists($model, 'nextSortSlot')
+                ? $model::nextSortSlot($record?->id)
+                : 1;
+        }
+        foreach (['minimum_purchase'] as $field) {
             if (array_key_exists($field, $data) && $data[$field] === null) {
                 $data[$field] = 0;
             }

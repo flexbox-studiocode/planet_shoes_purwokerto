@@ -218,6 +218,14 @@ class ProductController extends Controller
             'is_featured' => ['nullable', 'boolean'],
             'meta_title' => ['nullable', 'string', 'max:255'],
             'meta_description' => ['nullable', 'string', 'max:320'],
+            'sort_order' => [
+                'nullable', 'integer', 'min:0', 'max:9999',
+                function ($attribute, $value, $fail) use ($product, $request) {
+                    if ($request->input('status') === ProductStatus::Active->value && ! (new Product)->isSortOrderUnique($value, $product?->id)) {
+                        $fail('Nomor urutan sudah digunakan produk aktif lain.');
+                    }
+                },
+            ],
         ]);
         $data['is_featured'] = $request->boolean('is_featured');
 
