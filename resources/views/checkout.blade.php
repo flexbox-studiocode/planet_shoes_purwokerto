@@ -14,9 +14,28 @@
       <input type="hidden" name="checkout_token" value="{{ $checkoutToken }}">
       @auth('customer')
         <p class="checkout-mode-banner">Masuk sebagai <strong>{{ auth('customer')->user()->name }}</strong> · <a href="/akun#alamat" class="text-link">Alamat tersimpan</a></p>
-        <label id="checkout-address-picker" hidden>Gunakan alamat tersimpan di perangkat
-          <select id="checkout-saved-address" data-customer-id="{{ auth('customer')->id() }}"><option value="">Pilih alamat</option></select>
-        </label>
+      @if ($savedAddresses->isNotEmpty())
+        <fieldset class="section-one-address-fields">
+          <legend>Gunakan alamat tersimpan</legend>
+          <label>Pilih alamat
+            <select id="saved-address-select">
+              <option value="">Isi manual di bawah</option>
+              @foreach ($savedAddresses as $savedAddress)
+                <option
+                  value="{{ $savedAddress->id }}"
+                  data-recipient-name="{{ $savedAddress->recipient_name }}"
+                  data-recipient-phone="{{ $savedAddress->recipient_phone }}"
+                  data-address="{{ $savedAddress->address }}"
+                  data-province="{{ $savedAddress->province?->name }}"
+                  data-city="{{ $savedAddress->regency?->name }}"
+                  data-district="{{ $savedAddress->district?->name }}"
+                  data-postal-code="{{ $savedAddress->postal_code }}"
+                >{{ $savedAddress->label }}{{ $savedAddress->is_primary ? ' (Utama)' : '' }} — {{ $savedAddress->recipient_name }}</option>
+              @endforeach
+            </select>
+          </label>
+        </fieldset>
+      @endif
       @else
         <p class="checkout-mode-banner">Belanja sebagai tamu. <a class="text-link" href="{{ route('checkout.login') }}">Masuk untuk checkout dengan akun</a></p>
       @endauth
@@ -90,26 +109,24 @@
     message.textContent = 'Alamat berubah. Hitung ulang ongkir.';
     updateTotal();
   }
-  const saved = document.getElementById('checkout-saved-address');
-  if (saved) {
-    let addresses = [];
-    try { addresses = JSON.parse(localStorage.getItem('planet-shoes:account-addresses:' + saved.dataset.customerId) || '[]'); } catch {}
-    if (Array.isArray(addresses) && addresses.length) {
-      document.getElementById('checkout-address-picker').hidden = false;
-      addresses.forEach((address, index) => {
-        const option = document.createElement('option'); option.value = index; option.textContent = (address.label || 'Alamat') + ' · ' + (address.recipient_name || ''); saved.append(option);
-      });
-      saved.addEventListener('change', () => {
-        if (saved.value === '') return;
-        const address = addresses[Number(saved.value)];
-        for (const field of ['recipient_name', 'recipient_phone', 'address', 'province', 'city', 'district', 'postal_code']) {
-          form.elements[field].value = address[field] || '';
-        }
-        if (address.subdistrict) form.elements.address.value += ', ' + address.subdistrict;
-        invalidateRates();
-      });
-    }
-  }
+  const savedAddressSelect = document.getElementById('saved-address-select');
+  savedAddressSelect?.addEventListener('change', () => {
+    const option = savedAddressSelect.selectedOptions[0];
+    if (!option || !option.value) return;
+    const assign = (name, value) => {
+      const field = form.elements.namedItem(name);
+      if (field && value !== undefined && value !== null) field.value = value;
+    };
+    assign('recipient_name', option.dataset.recipientName);
+    assign('recipient_phone', option.dataset.recipientPhone);
+    assign('address', option.dataset.address);
+    assign('province', option.dataset.province);
+    assign('city', option.dataset.city);
+    assign('district', option.dataset.district);
+    assign('postal_code', option.dataset.postalCode);
+    invalidateRates();
+  });
+
   rates.addEventListener('change', updateTotal);
   ['province', 'city', 'district', 'postal_code'].forEach(name => form.elements[name].addEventListener('input', invalidateRates));
   updateTotal();

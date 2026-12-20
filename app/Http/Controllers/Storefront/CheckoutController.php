@@ -39,12 +39,18 @@ class CheckoutController extends Controller
         $request->session()->put('checkout_token', $token);
 
         $shippingRates = $request->session()->get('checkout_rates', []);
+        $savedAddresses = $request->user('customer')?->addresses()
+            ->with(['province', 'regency', 'district', 'village'])
+            ->orderByDesc('is_primary')
+            ->orderBy('id')
+            ->get() ?? collect();
 
         return $this->renderStorefront('checkout', 'checkout', $request, [
             'cartTotals' => $totals,
             'checkoutToken' => $token,
             'shippingRates' => $shippingRates,
             'availableMethods' => app(PaymentService::class)->availableMethods(),
+            'savedAddresses' => $savedAddresses,
         ]);
     }
 

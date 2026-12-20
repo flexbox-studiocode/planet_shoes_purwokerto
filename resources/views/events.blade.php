@@ -1,10 +1,11 @@
 <!doctype html>
 <html lang="id"><head>@include('partials.head')</head>
 <body data-page="events">@include('partials.header')
+<script>window.__PLANET_SHOES_EVENTS__ = @json($events);</script>
 <main id="main" class="wrap inner-page editorial-page events-page">
   <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Beranda</a><span>/</span><span aria-current="page">Event</span></nav>
   <div class="editorial-heading"><h1>Event Planet Shoes</h1><p>Kegiatan toko dan komunitas. Jadwal akan diumumkan setelah terkonfirmasi.</p></div>
-  <div class="event-cards">
+  <div class="event-cards" id="events-cards">
     <article class="event-card">
       <a class="event-poster-link" href="/kegiatan/sunday-5k-run" aria-label="Lihat detail Sunday 5K Run">@include('partials.eventposter')</a>
       <div class="event-card-body"><span class="event-status">Segera hadir</span><h2>Sunday 5K Run</h2><p>Lari santai 5 km bersama komunitas Planet Shoes.<br>Jadwal dan lokasi: akan diumumkan.</p><a class="button outline-button" href="/kegiatan/sunday-5k-run">Lihat detail event</a></div>

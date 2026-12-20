@@ -621,6 +621,43 @@ if (byId('product-page')) {
     document.title = product.name + ' — Planet Shoes';
 
     const focusBuyNow = new URLSearchParams(location.search).get('action') === 'buy';
+
+    /**
+     * Find the database variant matching the selected size (and colour, when
+     * the product has multiple colours). Returns null when no active variant
+     * exists or when the variant has no remaining stock.
+     */
+    function resolveVariant(item, size, color) {
+      const variants = Array.isArray(item.variants) ? item.variants : [];
+      const active = variants.filter(v => v && v.is_active !== false && v.id != null);
+      if (active.length === 0) return null;
+      const bySize = active.filter(v => String(v.size) === String(size));
+      if (bySize.length === 0) return null;
+      if (bySize.length === 1) return bySize[0];
+      if (color) {
+        const byColor = bySize.find(v => String(v.color || '') === String(color));
+        if (byColor) return byColor;
+      }
+      return bySize[0];
+    }
+
+    /** Send the add-to-cart request and return the parsed JSON payload. */
+    async function postCartItem(variantId, quantity) {
+      const response = await fetch('/keranjang/items', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+        },
+        credentials: 'same-origin',
+        body: JSON.stringify({ variant_id: variantId, quantity }),
+      });
+      let payload = null;
+      try { payload = await response.json(); } catch { /* non-JSON response */ }
+      return { response, payload };
+    }
+
     renderProductDetail(page, product, {
       createImage: createProductImage,
       formatPrice: money,
@@ -633,41 +670,32 @@ if (byId('product-page')) {
           openDialog(byId('photo-dialog'), trigger);
         }
       },
-      onAddToCart(selection) {
-        addProduct(selection, '/keranjang');
+      async onAddToCart({ product: item, size, color, quantity, variant: selectedVariant }) {
+        const variant = selectedVariant || resolveVariant(item, size, color);
+        if (!variant?.id) return toast('Varian produk tidak tersedia.');
+        await completeCartAction(() => postCartItem(variant.id, quantity), '/keranjang');
       },
-      onBuyNow(selection) {
-        addProduct(selection, '/checkout');
+      async onBuyNow({ product: item, size, color, quantity, variant: selectedVariant }) {
+        const variant = selectedVariant || resolveVariant(item, size, color);
+        if (!variant?.id) return toast('Varian produk tidak tersedia.');
+        await completeCartAction(() => postCartItem(variant.id, quantity), '/checkout');
       },
     });
   }
 }
 
 let addingProduct = false;
-async function addProduct({ variant, quantity }, target) {
-  if (addingProduct || !variant?.id) return;
+async function completeCartAction(post, target) {
+  if (addingProduct) return;
   addingProduct = true;
   const controls = [...document.querySelectorAll('#detail-form [data-action]')];
   controls.forEach(control => { control.disabled = true; });
   try {
-    const response = await fetch('/keranjang/items', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
-      },
-      body: JSON.stringify({ variant_id: variant.id, quantity }),
-    });
-    if (!response.ok || !response.redirected || new URL(response.url).pathname !== '/keranjang') {
-      throw new Error('Produk tidak dapat ditambahkan. Periksa stok dan jumlah, lalu coba kembali.');
+    const { response, payload } = await post();
+    if (!response.ok || !Number.isInteger(payload?.quantity)) {
+      throw new Error(payload?.message || 'Produk tidak dapat ditambahkan. Periksa stok dan jumlah, lalu coba kembali.');
     }
-    const page = new DOMParser().parseFromString(await response.text(), 'text/html');
-    const totals = JSON.parse(page.getElementById('server-cart-data')?.textContent || '{}');
-    if (page.querySelector('.admin-errors') || !Array.isArray(totals.lines)) {
-      throw new Error('Keranjang tidak dapat diperbarui. Silakan muat ulang dan periksa stok.');
-    }
-    updateCartCount(totals.quantity);
+    updateCartCount(payload.quantity);
     location.assign(target);
   } catch (error) {
     toast(error.message);
@@ -807,6 +835,47 @@ if (byId('order-details') && location.hash === '#order-details') byId('order-det
 window.addEventListener('hashchange', () => {
   if (byId('order-details') && location.hash === '#order-details') byId('order-details').open = true;
 });
+
+/**
+ * Render admin-managed (published) events above the static community cards.
+ * Data is emitted by resources/views/events.blade.php as
+ * window.__PLANET_SHOES_EVENTS__.
+ */
+function renderManagedEvents() {
+  const container = byId('events-cards');
+  const raw = Array.isArray(window.__PLANET_SHOES_EVENTS__) ? window.__PLANET_SHOES_EVENTS__ : [];
+  const events = raw.filter(event => event && event.is_active !== false && event.is_published !== false);
+  if (!container || events.length === 0) return;
+
+  const fragment = document.createDocumentFragment();
+  for (const event of events) {
+    const card = document.createElement('article');
+    card.className = 'event-card';
+
+    const body = document.createElement('div');
+    body.className = 'event-card-body';
+
+    const status = document.createElement('span');
+    status.className = 'event-status';
+    status.textContent = event.starts_at ? new Date(event.starts_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Segera hadir';
+
+    const heading = document.createElement('h2');
+    heading.textContent = event.title_id || '';
+
+    const description = document.createElement('p');
+    description.textContent = event.description_id || '';
+    if (event.location) {
+      description.append(document.createElement('br'), 'Lokasi: ' + event.location);
+    }
+
+    body.append(status, heading, description);
+    card.append(body);
+    fragment.append(card);
+  }
+
+  container.prepend(...fragment.childNodes);
+}
+renderManagedEvents();
 
 initNavigation();
 syncActiveNav();

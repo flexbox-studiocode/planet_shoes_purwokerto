@@ -4,16 +4,21 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\InventoryMovementType;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Admin\Concerns\HandlesBulkArchive;
 use App\Models\Inventory;
 use App\Models\InventoryMovement;
 use App\Models\ProductVariant;
+use App\Services\Admin\BulkArchiveService;
 use App\Services\Inventory\InventoryService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class InventoryController extends Controller
 {
+    use HandlesBulkArchive;
+
     public function index(Request $request): View
     {
         $variants = ProductVariant::query()
@@ -81,5 +86,32 @@ class InventoryController extends Controller
             ->paginate(50);
 
         return view('admin.inventory.movements', ['movements' => $movements]);
+    }
+
+    /**
+     * Bulk archive product variants (SKUs) by setting is_active = false.
+     * Inventories and inventory_movements are never deleted or altered.
+     */
+    public function bulkArchive(Request $request, BulkArchiveService $archiver): RedirectResponse|JsonResponse
+    {
+        $parsed = $archiver->parseIds($request);
+        if ($parsed['ids'] === []) {
+            return $this->bulkError($request, 'Pilih minimal satu SKU untuk diarsipkan.');
+        }
+        if (count($parsed['ids']) > BulkArchiveService::MAX_IDS) {
+            return $this->bulkError($request, 'Maksimal '.BulkArchiveService::MAX_IDS.' SKU per permintaan.');
+        }
+
+        $result = $archiver->archive(ProductVariant::class, $parsed['ids'], function (ProductVariant $variant) {
+            if (! $variant->is_active) {
+                return $variant->sku.' sudah nonaktif.';
+            }
+            // Archive only: quantity_on_hand and inventory_movements stay intact.
+            $variant->update(['is_active' => false]);
+
+            return null;
+        });
+
+        return $this->bulkSuccess($request, $archiver, $result, 'SKU', 'SKU');
     }
 }

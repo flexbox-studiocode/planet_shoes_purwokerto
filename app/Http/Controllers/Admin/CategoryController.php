@@ -2,14 +2,19 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Concerns\HandlesBulkArchive;
 use App\Models\Category;
+use App\Services\Admin\BulkArchiveService;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 
 class CategoryController extends ResourceController
 {
+    use HandlesBulkArchive;
+
     protected function model(): string
     {
         return Category::class;
@@ -68,5 +73,34 @@ class CategoryController extends ResourceController
         $category->update(['is_active' => false]);
 
         return redirect()->route('admin.categories.index')->with('success', 'Kategori berhasil dinonaktifkan (arsip).');
+    }
+
+    /**
+     * Bulk archive categories. Categories that still own active products are skipped
+     * with a clear reason so the admin knows exactly which rows failed and why.
+     */
+    public function bulkArchive(Request $request, BulkArchiveService $archiver): RedirectResponse|JsonResponse
+    {
+        $parsed = $archiver->parseIds($request);
+        if ($parsed['ids'] === []) {
+            return $this->bulkError($request, 'Pilih minimal satu kategori untuk diarsipkan.');
+        }
+        if (count($parsed['ids']) > BulkArchiveService::MAX_IDS) {
+            return $this->bulkError($request, 'Maksimal '.BulkArchiveService::MAX_IDS.' kategori per permintaan.');
+        }
+
+        $result = $archiver->archive(Category::class, $parsed['ids'], function (Category $category) {
+            if (! $category->is_active) {
+                return $category->name.' sudah nonaktif.';
+            }
+            if ($category->products()->where('status', 'active')->exists()) {
+                return $category->name.' masih memiliki produk aktif sehingga tidak dapat diarsipkan.';
+            }
+            $category->update(['is_active' => false]);
+
+            return null;
+        });
+
+        return $this->bulkSuccess($request, $archiver, $result, 'kategori', 'kategori');
     }
 }

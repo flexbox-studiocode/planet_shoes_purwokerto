@@ -6,6 +6,7 @@
   <title>@yield('title', 'Admin') — Planet Shoes</title>
   <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
   @vite('resources/css/admin.css')
+  @vite('resources/js/admin.js')
 </head>
 <body class="admin-page">
 @php

@@ -32,6 +32,6 @@
   </div>@if($title === 'Voucher')<p class="admin-note">Voucher mendukung diskon persentase atau nominal, minimum belanja, periode dan kuota total. Batas per pelanggan dan maksimum nominal persentase belum tersedia pada sistem guest checkout.</p>@elseif($title === 'Brand')<p class="admin-note">Deskripsi bilingual dan sumber referensi brand belum memiliki penyimpanan.</p>@elseif($title === 'Kategori')<p class="admin-note">Nama English belum memiliki kolom tersendiri.</p>@endif<div class="admin-form-actions"><a class="button" href="{{ route($routeName.'.index') }}">Kembali</a><button class="button primary" type="submit">Simpan</button></div>
 </form>
 @if($record->exists)
-  <form method="post" action="{{ route($routeName.'.destroy',$record) }}" onsubmit="return confirm('Hapus data ini?')">@csrf @method('delete')<button class="text-button" type="submit">Hapus {{ strtolower($title) }}</button></form>
+  <form method="post" action="{{ route($routeName.'.destroy',$record) }}" data-confirm="Arsipkan {{ strtolower($title) }} ini?" data-confirm-message="Data tidak akan tampil lagi, tetapi histori transaksi tetap disimpan." data-confirm-label="Ya, Arsipkan">@csrf @method('delete')<button class="text-button" type="submit">Hapus {{ strtolower($title) }}</button></form>
 @endif
 @endsection

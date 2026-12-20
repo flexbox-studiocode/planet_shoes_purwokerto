@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\BranchController;
 use App\Http\Controllers\Admin\BrandController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\EventController;
 use App\Http\Controllers\Admin\InventoryController;
 use App\Http\Controllers\Admin\OperationsController;
 use App\Http\Controllers\Admin\OrderController;
@@ -33,6 +34,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('products', [ProductController::class, 'index'])->name('products.index');
         });
         Route::middleware('admin:manage-catalog')->group(function () {
+            Route::post('categories/bulk-archive', [CategoryController::class, 'bulkArchive'])->name('categories.bulk-archive');
+            Route::post('brands/bulk-archive', [BrandController::class, 'bulkArchive'])->name('brands.bulk-archive');
+            Route::post('products/bulk-archive', [ProductController::class, 'bulkArchive'])->name('products.bulk-archive');
             Route::resource('categories', CategoryController::class)->except(['index', 'show']);
             Route::resource('brands', BrandController::class)->except(['index', 'show']);
             Route::resource('products', ProductController::class)->except(['index', 'show']);
@@ -44,6 +48,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         });
         Route::get('products/{product}', [ProductController::class, 'show'])->middleware('admin:view-catalog')->name('products.show');
         Route::get('inventory', [InventoryController::class, 'index'])->middleware('admin:view-inventory')->name('inventory.index');
+        Route::post('inventory/bulk-archive', [InventoryController::class, 'bulkArchive'])->middleware('admin:manage-inventory')->name('inventory.bulk-archive');
         Route::get('inventory/movements', [InventoryController::class, 'movements'])->middleware('admin:manage-inventory')->name('inventory.movements');
         Route::get('inventory/{variant}/adjust', [InventoryController::class, 'showAdjustment'])->middleware('admin:manage-inventory')->name('inventory.adjust.form');
         Route::post('inventory/{variant}/adjust', [InventoryController::class, 'adjust'])->middleware('admin:manage-inventory')->name('inventory.adjust');
@@ -72,10 +77,18 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('customers/{customer}', [OperationsController::class, 'customer'])->name('customers.show');
         });
         Route::middleware('admin:manage-content')->group(function () {
-            Route::get('events', [OperationsController::class, 'events'])->name('events.index');
+            Route::get('events', [EventController::class, 'index'])->name('events.index');
+            Route::get('events/create', [EventController::class, 'create'])->name('events.create');
+            Route::post('events', [EventController::class, 'store'])->name('events.store');
+            Route::post('events/bulk-archive', [EventController::class, 'bulkArchive'])->name('events.bulk-archive');
+            Route::get('events/{event}/edit', [EventController::class, 'edit'])->name('events.edit');
+            Route::put('events/{event}', [EventController::class, 'update'])->name('events.update');
+            Route::delete('events/{event}', [EventController::class, 'destroy'])->name('events.destroy');
             Route::get('events/editor', [OperationsController::class, 'eventEditor'])->name('events.editor');
             Route::get('content', [OperationsController::class, 'content'])->name('content.index');
+            Route::post('content/featured/bulk-destroy', [OperationsController::class, 'bulkDestroyFeatured'])->name('content.featured.bulk-destroy');
             Route::delete('content/featured/{product}', [OperationsController::class, 'destroyFeatured'])->name('content.featured.destroy');
+            Route::post('banners/bulk-archive', [BannerController::class, 'bulkArchive'])->name('banners.bulk-archive');
             Route::resource('banners', BannerController::class)->except(['show']);
         });
         Route::middleware('admin:manage-support')->group(function () {
@@ -87,6 +100,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('members/discount', [OperationsController::class, 'memberDiscount'])->name('members.discount');
             Route::get('members/accessories', [OperationsController::class, 'memberAccessories'])->name('members.accessories');
         });
+        Route::post('promotions/bulk-archive', [PromotionController::class, 'bulkArchive'])->middleware('admin:manage-promotions')->name('promotions.bulk-archive');
         Route::resource('promotions', PromotionController::class)->except(['show'])->middleware('admin:manage-promotions');
         Route::middleware('admin:manage-reviews')->group(function () {
             Route::get('reviews', [ReviewController::class, 'index'])->name('reviews.index');

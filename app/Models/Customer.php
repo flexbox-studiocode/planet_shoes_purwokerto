@@ -29,6 +29,15 @@ class Customer extends Authenticatable
 
     protected $hidden = ['password', 'remember_token'];
 
+    /**
+     * Emails are always stored trimmed and lowercased so uniqueness checks
+     * stay reliable regardless of how the value arrived.
+     */
+    public function setEmailAttribute(?string $value): void
+    {
+        $this->attributes['email'] = $value === null ? null : mb_strtolower(trim($value));
+    }
+
     protected function casts(): array
     {
         return [
@@ -44,6 +53,11 @@ class Customer extends Authenticatable
     public function orders()
     {
         return $this->hasMany(Order::class);
+    }
+
+    public function addresses()
+    {
+        return $this->hasMany(CustomerAddress::class);
     }
 
     public function isMember(): bool
