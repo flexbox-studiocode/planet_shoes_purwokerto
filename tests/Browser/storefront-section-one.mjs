@@ -148,6 +148,7 @@ for (const [engine, launcher] of Object.entries(engines)) {
   await page.locator('[name=province]').fill('Jawa Tengah');
   await page.locator('[name=city]').fill('Banyumas');
   await page.locator('[name=district]').fill('Purwokerto');
+  await page.locator('[name=village]').fill('Purwokerto');
   await page.locator('[name=postal_code]').fill('53100');
   await page.getByRole('button', { name: 'Hitung ongkir' }).click();
   await page.locator('#shipping-rates input').first().waitFor();

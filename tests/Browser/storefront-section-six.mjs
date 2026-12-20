@@ -98,6 +98,7 @@ async function fillShipping() {
   await page.locator('[name=province]').fill('Jawa Tengah');
   await page.locator('[name=city]').fill('Banyumas');
   await page.locator('[name=district]').fill('Purwokerto');
+  await page.locator('[name=village]').fill('Purwokerto');
   await page.locator('[name=postal_code]').fill('53100');
   await page.getByRole('button', { name: 'Hitung ongkir' }).click();
   await page.locator('#shipping-rates input').first().waitFor();
@@ -121,13 +122,13 @@ try {
   await page.waitForFunction(() => document.getElementById('language-code')?.textContent === 'EN');
   await page.locator('[data-mobile-language=id]').click();
   await page.waitForFunction(() => document.getElementById('language-code')?.textContent === 'ID');
-  await page.locator('.section-six-layout-link').click();
+  await page.locator('.section-six-layout-link:not([hidden])').click();
   await page.waitForURL('**/?tampilan=ringkas');
   await page.locator('.section-one-benefits').waitFor();
   await page.locator('.hero-collection:not([hidden])').waitFor();
   await audit('home-01-compact');
   await page.locator('.navigation > summary').click();
-  await page.locator('.section-six-layout-link').click();
+  await page.locator('.section-six-layout-link:not([hidden])').click();
   await page.waitForURL(base + '/');
   await page.waitForLoadState('networkidle');
   await page.locator('[data-mobile-section=catalog]').click();
