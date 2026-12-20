@@ -1,0 +1,10 @@
+{
+  "checks": [
+    "Complaint state focus, viewport and screenshot 1200",
+    "Complaint state focus, viewport and screenshot 390",
+    "Browser registration creates a customer session with the submitted email",
+    "Browser profile update persists after reload",
+    "Customer logout succeeds"
+  ],
+  "errors": []
+}
