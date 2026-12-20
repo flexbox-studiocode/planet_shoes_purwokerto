@@ -46,7 +46,7 @@
   <div><dt>Total</dt><dd>Rp{{ number_format((float)$order->grand_total,0,',','.') }}</dd></div>
 </dl>
 </section>
-<section class="admin-panel"><h2>Riwayat status</h2><ul class="admin-timeline">@forelse($order->histories as $history)<li><strong>{{ $history->to_status }}</strong><small>{{ $history->created_at->format('d M Y H:i') }} · {{ $history->note }}</small></li>@empty<li>Belum ada riwayat status.</li>@endforelse</ul></section>
+<section class="admin-panel"><h2>Riwayat status</h2><ul class="admin-timeline">@forelse($order->histories as $history)<li><strong>{{ \App\Enums\OrderStatus::tryFrom($history->to_status)?->label() ?? $history->to_status }}</strong><small>{{ $history->created_at->format('d M Y H:i') }} · {{ $history->note }}</small></li>@empty<li>Belum ada riwayat status.</li>@endforelse</ul></section>
 </div>
 </div>
 @endsection
