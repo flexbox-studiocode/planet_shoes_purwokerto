@@ -148,7 +148,7 @@
   [data-page="cart"] .cart-item-price > button { padding: 8px 20px; min-width: 80px; background: var(--yellow); border: 0; border-radius: 5px; text-decoration: none; align-self: end; font-size: 12px; }
   [data-page="cart"] .cart-guide-button { background: transparent; padding: 0; min-height: 36px; border: 0; text-decoration: underline; font-weight: 500; }
   [data-page="cart"] .cart-reminder { background: #f5f5f5; border-color: transparent; padding: 16px; margin-block: 18px 8px; font-size: 13px; line-height: 1.65; }
-  [data-page="cart"] .section-six-stock-alert { background: #fffbe7; border: 1px solid #e4dba2; border-radius: 9px; }
+  [data-page="cart"] .section-six-stock-alert { background: #fffbe7; border: 1px solid #e4dba2; border-radius: 9px; padding: 14px 16px; }
   [data-page="cart"] .section-six-stock-alert strong { display: block; margin-bottom: 5px; font-size: 16px; }
   [data-page="cart"] .section-one-stock-warning { background: #fff0ec; padding: 5px 8px; border-radius: 4px; width: fit-content; }
   [data-page="cart"] .cart-empty { padding: 8px 0 14px; margin: 0; }
@@ -289,7 +289,7 @@
   .section-six-drawer-head h2 { font-size: 20px; line-height: 1.3; margin: 0; letter-spacing: -.3px; }
   .section-six-drawer-head .logo { width: 113px; aspect-ratio: 113/39; }
   .section-six-drawer-close { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #f5f5f3; flex: none; }
-  .section-six-filter-drawer .section-six-drawer-close { border-radius: 11px; }
+  .section-six-filter-drawer .section-six-drawer-close { border-radius: 8px; background: #f3f3f3; border-color: transparent; }
   .section-six-drawer-close > img { display: block; }
   .section-six-drawer-head form { margin: 0; }
   .section-six-menu-content { padding: 14px 12px 30px; min-width: 0; }
@@ -305,7 +305,7 @@
   .section-six-menu-links { display: grid; gap: 0; margin: 3px 14px 8px; padding-left: 16px; border-left: 1px solid #ddd; }
   .section-six-menu-links a, .section-six-menu-links button { display: flex; align-items: center; min-height: 44px; font-size: 13px; font-weight: 500; text-align: left; }
   .section-six-menu-links button { background: none; border: 0; padding: 0; }
-  .section-six-menu-language { border-top: 1px solid #e2e2de; margin: 14px 8px 0; padding-top: 18px; }
+  .section-six-menu-language { margin: 18px 8px 0; padding-top: 8px; }
   .section-six-menu-language p { font-size: 11px; font-weight: 600; color: #565656; }
   .section-six-menu-language > div { display: flex; gap: 8px; margin-top: 8px; }
   .section-six-menu-language button { min-width: 48px; min-height: 44px; border: 0; border-radius: 8px; background: #f3f3f1; font-size: 13px; font-weight: 600; }
