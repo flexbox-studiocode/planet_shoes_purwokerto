@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="id">
 <head>@include('partials.head')</head>
-<body class="antialiased account-page" data-page="register">
+<body class="antialiased account-page customer-section-one customer-section-two section-two-auth" data-page="register">
 @include('partials.header')
 <main id="main" class="account-layout">
   @include('partials.accountart')
@@ -60,7 +60,7 @@
         @error('terms')<p class="account-field-error">{{ $message }}</p>@enderror
         <button class="button account-submit" type="submit">Daftar</button>
       </form>
-      <p class="account-switch">Sudah punya akun? <a href="{{ route('customer.login') }}">Masuk</a></p>
+      <p class="account-switch"><a href="{{ route('customer.login') }}">Kembali ke halaman masuk</a></p>
     </div>
   </section>
 </main>

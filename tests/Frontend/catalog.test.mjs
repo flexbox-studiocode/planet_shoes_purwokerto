@@ -46,3 +46,14 @@ test('category, size, brand, price range and sort combine correctly', () => {
   const low = filterProducts({ sort: 'low' });
   assert.ok(low.every((p,i) => !i || low[i-1].price <= p.price));
 });
+
+test('catalog sorts genuine sales, creation dates and discount ratios, and filters a matching variant', () => {
+  const items = [
+    { id: 'a', name: 'A', brand: 'QA', category: 'Shoe', price: 100, oldPrice: 200, createdAt: '2026-01-01', soldUnits: 3, sizes: ['42', '43'], colorOptions: [{ name: 'Black' }, { name: 'Red' }], variants: [{ size: '42', color: 'Black' }, { size: '43', color: 'Red' }] },
+    { id: 'b', name: 'B', brand: 'QA', category: 'Shoe', price: 200, oldPrice: 250, createdAt: '2026-02-01', soldUnits: 10, sizes: ['42'], colorOptions: [{ name: 'Red' }], variants: [{ size: '42', color: 'Red' }] },
+  ];
+  assert.deepEqual(filter({ sort: 'popular' }, items).map(p => p.id), ['b', 'a']);
+  assert.deepEqual(filter({ sort: 'newest' }, items).map(p => p.id), ['b', 'a']);
+  assert.deepEqual(filter({ sort: 'discount' }, items).map(p => p.id), ['a', 'b']);
+  assert.deepEqual(filter({ size: '42', color: 'Red' }, items).map(p => p.id), ['b']);
+});

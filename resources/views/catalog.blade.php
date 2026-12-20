@@ -1,25 +1,30 @@
 <!doctype html>
 <html lang="id"><head>@include('partials.head')</head>
-<body data-page="catalog">@include('partials.header')
+<body data-page="catalog" class="customer-section-one customer-section-two">@include('partials.header')
 <script>window.__PLANET_SHOES_CATALOG__ = @json($catalogProducts);</script>
-<main id="main" class="wrap inner-page">
-  <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Beranda</a><span>/</span><a href="/katalog">Katalog</a><span id="catalog-category-separator" hidden>/</span><span id="catalog-category-breadcrumb" aria-current="page" hidden></span></nav>
-  <div class="page-heading"><div><p class="eyebrow">KOLEKSI PLANET SHOES</p><h1 id="catalog-title">Semua produk</h1><p id="catalog-description" class="muted">Temukan sepatu dan perlengkapan untuk aktivitasmu.</p></div><p id="catalog-count" class="muted" role="status"></p></div>
+<main id="main" class="wrap inner-page section-two-page catalog-page">
+  <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Beranda</a><span>/</span><a id="catalog-crumb" href="/katalog">Katalog</a><span id="catalog-category-separator" hidden>/</span><span id="catalog-category-breadcrumb" aria-current="page" hidden></span></nav>
+  <div class="page-heading"><div><p class="eyebrow" id="catalog-eyebrow">KOLEKSI PLANET SHOES</p><h1 id="catalog-title">Semua produk</h1><p id="catalog-description" class="muted">Temukan sepatu dan perlengkapan untuk aktivitasmu.</p></div><p id="catalog-count" class="muted" role="status"></p></div>
+  <form id="catalog-search" class="section-two-catalog-search" role="search" action="/katalog">
+    <span class="catalog-search-icon">@include('partials.iconsearch')</span>
+    <label class="sr-only" for="catalog-query">Cari koleksi</label><input id="catalog-query" name="q" type="search" maxlength="100" placeholder="Cari nama produk atau merek"><button type="submit" aria-label="Cari">Cari</button>
+  </form>
   <div class="catalog-layout">
     <details class="catalog-sidebar" id="catalog-sidebar" open><summary>Filter produk</summary>
       <form id="catalog-filters">
-        <fieldset><legend>Kategori</legend><div id="catalog-categories"></div></fieldset>
-        <fieldset><legend>Brand</legend><div id="catalog-brands"></div></fieldset>
-        <fieldset><legend>Ukuran (contoh)</legend><div class="size-filter" id="catalog-sizes"></div></fieldset>
-        <fieldset><legend>Harga</legend><div class="price-range"><label><span class="sr-only">Harga minimum</span><input name="minimum" type="number" min="0" placeholder="Minimum"></label><label><span class="sr-only">Harga maksimum</span><input name="maximum" type="number" min="0" placeholder="Maksimum"></label></div></fieldset>
+        <details class="catalog-filter-group" open><summary>Kategori</summary><div id="catalog-categories"></div></details>
+        <details class="catalog-filter-group" open><summary>Brand</summary><div id="catalog-brands"></div></details>
+        <details class="catalog-filter-group" open><summary>Ukuran (EU)</summary><div class="size-filter" id="catalog-sizes"></div></details>
+        <details class="catalog-filter-group" open><summary>Harga</summary><div class="price-range"><label><span class="sr-only">Harga minimum</span><input name="minimum" type="number" min="0" placeholder="Minimum"></label><label><span class="sr-only">Harga maksimum</span><input name="maximum" type="number" min="0" placeholder="Maksimum"></label></div></details>
+        <details class="catalog-filter-group" open><summary>Warna</summary><div id="catalog-colors"></div></details>
         <button type="reset" class="text-button">Reset filter</button>
       </form>
     </details>
     <section class="catalog-results" aria-label="Hasil katalog">
-      <div class="catalog-topline"><form id="catalog-search" class="catalog-search"><label class="sr-only" for="catalog-query">Cari koleksi</label><input id="catalog-query" type="search" placeholder="Cari nama produk atau merek"><button type="submit" aria-label="Cari">Cari</button></form><label class="sort"><span class="sr-only">Urutkan produk</span><select id="catalog-sort"><option value="featured">Pilihan kami</option><option value="low">Harga terendah</option><option value="high">Harga tertinggi</option></select></label></div>
-      <div id="catalog-active" class="active-filter" hidden><span></span><button type="button" id="catalog-clear-query">Hapus pencarian</button></div>
+      <div class="catalog-topline"><p id="catalog-result-count" class="muted" role="status"></p><label class="sort"><span class="sr-only">Urutkan produk</span><select id="catalog-sort"><option value="featured">Pilihan kami</option><option value="high">Termahal</option><option value="low">Termurah</option><option value="popular">Terlaris</option><option value="newest">Paling baru</option><option value="discount">Diskon terbesar</option></select></label><button class="button" id="catalog-clear-query" type="button" hidden>Hapus pencarian</button></div>
+      <div id="catalog-active" class="active-filter" hidden aria-label="Filter aktif"></div>
       <div id="catalog-grid" class="product-grid"></div>
-      <div id="catalog-empty" class="empty" hidden><span class="catalog-placeholder-icon" aria-hidden="true">&#9633;</span><h2>Katalog sedang disiapkan</h2><p>Foto, harga, varian, dan ketersediaan produk akan tampil setelah katalog terhubung ke database.</p><button class="button" type="button" id="catalog-reset">Lihat semua produk</button></div>
+      <div id="catalog-empty" class="empty" hidden><span class="catalog-placeholder-icon" aria-hidden="true">@include('partials.iconsearch')</span><h2>Katalog sedang disiapkan</h2><p>Foto, harga, varian, dan ketersediaan produk akan tampil setelah katalog terhubung ke database.</p><button class="button" type="button" id="catalog-reset">Lihat semua produk</button></div>
     </section>
   </div>
 </main>@include('partials.footer')@include('partials.dialogs')</body></html>

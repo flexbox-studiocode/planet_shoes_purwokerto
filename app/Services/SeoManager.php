@@ -146,6 +146,16 @@ class SeoManager
             $robots = $resolved['robots'];
             $canonicalPath = $resolved['canonicalPath'];
             $breadcrumbItems = $resolved['breadcrumbs'];
+        } elseif ($page === 'managed-event' && $product !== []) {
+            $name = (string) ($product['name'] ?? 'Event Planet Shoes');
+            $title = $name.' — Planet Shoes Purwokerto';
+            $description = (string) ($product['description'] ?: 'Informasi event dan komunitas Planet Shoes.');
+            $canonicalPath = '/kegiatan/'.rawurlencode((string) $product['slug']);
+            $breadcrumbItems = [
+                ['name' => 'Beranda', 'path' => '/'],
+                ['name' => 'Event', 'path' => '/kegiatan'],
+                ['name' => $name, 'path' => $canonicalPath],
+            ];
         } elseif ($page === 'product' && $product !== []) {
             $name = (string) ($product['name'] ?? 'Detail Produk');
             $slug = (string) ($product['slug'] ?? $product['id'] ?? '');

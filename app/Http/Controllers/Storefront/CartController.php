@@ -19,14 +19,22 @@ class CartController extends Controller
 
     public function index(Request $request): Response|JsonResponse
     {
-        $totals = $this->cart->totals();
+        $cart = $this->cart->current();
+        $totals = $this->cart->totals($cart);
+        // Retain unavailable rows in the presentation so customers can remove
+        // them. Checkout totals and stock validation continue to use CartService.
+        $unavailable = $cart?->items()
+            ->with(['variant.product.category', 'variant.product.images', 'variant.inventory'])
+            ->get()
+            ->reject(fn ($item) => $this->cart->isPurchasable($item->variant))
+            ->values() ?? collect();
 
         if ($request->expectsJson()) {
             return response()->json($this->cartPayload());
         }
 
         return $this->renderStorefront('cart', 'cart', $request, [
-            'cartTotals' => $totals,
+            'cartTotals' => $totals + ['unavailable_items' => $unavailable],
         ]);
     }
 

@@ -45,6 +45,7 @@ export function createProductVariantSelector(product, options = {}) {
             btn.setAttribute('aria-pressed', String(btn === swatchBtn));
           }
           onColorChange?.(color);
+          refreshSizes();
         });
         colorList.append(swatchBtn);
       }
@@ -76,8 +77,14 @@ export function createProductVariantSelector(product, options = {}) {
   sizeButtons.className = 'size-buttons';
 
   const sizeStock = product.sizeStock;
+  const getVariant = size => (product.variants || []).find(variant =>
+    String(variant.size) === String(size) &&
+    (!selectedColor || String(variant.color_name || variant.color || '') === selectedColor.name) &&
+    Number(variant.inventory?.quantity_on_hand ?? variant.stock ?? variant.quantity ?? 1) > 0
+  );
   const isSizeAvailable = size => {
     if (product.soldOut) return false;
+    if (product.variants?.length) return Boolean(getVariant(size));
     if (!sizeStock || typeof sizeStock !== 'object') return true;
     const count = sizeStock[size];
     return count === undefined ? true : Number(count) > 0;
@@ -123,10 +130,27 @@ export function createProductVariantSelector(product, options = {}) {
   function getStockForSize(size) {
     if (product.soldOut) return 0;
     if (!size) return 0;
+    const variant = getVariant(size);
+    if (product.variants?.length) return Number(variant?.inventory?.quantity_on_hand ?? variant?.stock ?? variant?.quantity ?? 0);
     if (sizeStock && typeof sizeStock === 'object' && Object.hasOwn(sizeStock, size)) {
       return Math.max(0, Math.floor(Number(sizeStock[size]) || 0));
     }
     return 99;
+  }
+
+  function refreshSizes() {
+    const previous = getSelectedSize();
+    for (const input of sizeButtons.querySelectorAll('input[name="size"]')) {
+      input.disabled = !isSizeAvailable(input.value);
+      input.closest('label').classList.toggle('is-unavailable', input.disabled);
+      input.checked = !input.disabled && input.value === previous;
+    }
+    if (!getSelectedSize()) {
+      const first = sizeButtons.querySelector('input:not(:disabled)');
+      if (first) first.checked = true;
+    }
+    syncStockNote();
+    onSizeChange?.(getSelectedSize(), getStockForSize(getSelectedSize()), getVariant(getSelectedSize()));
   }
 
   function syncStockNote() {
@@ -153,7 +177,7 @@ export function createProductVariantSelector(product, options = {}) {
   sizeButtons.addEventListener('change', () => {
     syncStockNote();
     const size = getSelectedSize();
-    onSizeChange?.(size, getStockForSize(size));
+    onSizeChange?.(size, getStockForSize(size), getVariant(size));
   });
 
   syncStockNote();
@@ -168,6 +192,7 @@ export function createProductVariantSelector(product, options = {}) {
         color: selectedColor?.name || '',
         colorHex: selectedColor?.hex || '',
         stock: getStockForSize(size),
+        variant: getVariant(size),
       };
     },
     getMaxQuantity() {

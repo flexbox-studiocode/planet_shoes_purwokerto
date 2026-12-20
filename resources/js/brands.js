@@ -1,13 +1,19 @@
-import { brandNames, catalogLink, filterBrands } from './taxonomy.js';
+import { brandNames } from './taxonomy.js';
 import { additionalBrandLogos, croppedBrandLogos } from './brand-logos.js';
+import { filterProducts } from './catalog.js';
+import { renderProductGrid } from './components/product/ProductGrid.js';
 
 // Reuse the verified logo files and the same crop wrappers as the home brand rail.
-export function initBrands({ image, brands }) {
+export function initBrands({ image, brands, catalog = [], createProductImage, formatPrice }) {
   const directory = document.getElementById('brand-directory');
   if (!directory) return;
   const query = document.getElementById('brand-directory-query');
-  const selectedParam = new URLSearchParams(location.search).get('brand');
-  const selected = brandNames.includes(selectedParam) ? selectedParam : 'Adidas';
+  const params = new URLSearchParams(location.search);
+  const selectedParam = params.get('brand');
+  const names = [...new Set([...brandNames, ...catalog.map(product => product.brand).filter(Boolean)])];
+  const selected = names.includes(selectedParam) ? selectedParam : 'Adidas';
+  const listing = catalog.filter(product => product.brand === selected);
+  const collectionLink = category => '/katalog?' + new URLSearchParams({ brand: selected, ...(category ? { category } : {}) });
   function artwork(name, file) {
     const tile = document.createElement('span');
     tile.className = 'brand-tile brand-' + name.toLowerCase().replaceAll(' ', '-');
@@ -29,17 +35,40 @@ export function initBrands({ image, brands }) {
     document.getElementById('brand-feature-description').textContent = 'Jelajahi koleksi berdasarkan brand.';
   }
   const collection = document.getElementById('brand-feature-link');
-  collection.href = catalogLink({ brand: selected });
+  collection.href = collectionLink('');
   collection.textContent = 'Lihat koleksi ' + selected;
-  if (selectedParam && brandNames.includes(selectedParam)) {
-    document.title = selected + ' — Koleksi Brand di Planet Shoes Purwokerto';
+  if (selectedParam && names.includes(selectedParam)) document.title = selected + ' — Koleksi Brand di Planet Shoes Purwokerto';
+  document.getElementById('brand-products').hidden = false;
+  document.querySelector('.brand-directory-section').hidden = Boolean(selectedParam && names.includes(selectedParam));
+  document.querySelector('.brand-products-toolbar > .text-link').hidden = !selectedParam;
+  const tabs = document.getElementById('brand-collection-links');
+  const categories = ['', ...new Set(listing.map(product => product.category).filter(Boolean))];
+  const selectedCategory = categories.includes(params.get('category')) ? params.get('category') : '';
+  tabs.replaceChildren(...categories.map(category => {
+    const link = document.createElement('a');
+    link.textContent = category || 'Semua';
+    link.href = '/brand?' + new URLSearchParams({ brand: selected, ...(category ? { category } : {}) });
+    if (category === selectedCategory) link.setAttribute('aria-current', 'page');
+    return link;
+  }));
+  const sort = document.getElementById('brand-sort');
+  if ([...sort.options].some(option => option.value === params.get('sort'))) sort.value = params.get('sort');
+  function renderCollection() {
+    const found = filterProducts({ category: selectedCategory, sort: sort.value }, listing);
+    renderProductGrid(document.getElementById('brand-product-grid'), found, { createImage: createProductImage, formatPrice, detailed: true });
+    document.getElementById('brand-products-empty').hidden = found.length > 0;
+    document.dispatchEvent(new Event('storefront:products-rendered'));
   }
-  [...document.getElementById('brand-collection-links').children].forEach((link, index) => {
-    link.href = catalogLink({ brand: selected, category: ['', 'Lifestyle', 'Running'][index] });
+  sort.addEventListener('change', () => {
+    const next = new URLSearchParams(location.search);
+    if (sort.value === 'featured') next.delete('sort'); else next.set('sort', sort.value);
+    history.replaceState(null, '', '/brand' + (next.size ? '?' + next : ''));
+    renderCollection();
   });
+  renderCollection();
   function render() {
-    const names = filterBrands(query.value);
-    directory.replaceChildren(...names.map(name => {
+    const matches = names.filter(name => name.toLocaleLowerCase('id').includes(query.value.trim().toLocaleLowerCase('id')));
+    directory.replaceChildren(...matches.map(name => {
       const link = document.createElement('a'); link.className = 'brand-directory-item';
       link.href = '/brand?brand=' + encodeURIComponent(name);
       if (name === selected) link.setAttribute('aria-current', 'page');
@@ -47,8 +76,8 @@ export function initBrands({ image, brands }) {
       const caption = document.createElement('span'); caption.className = 'brand-caption'; caption.textContent = name; link.append(caption);
       return link;
     }));
-    document.getElementById('brand-directory-count').textContent = names.length + ' dari ' + brandNames.length + ' merek';
-    document.getElementById('brand-directory-empty').hidden = names.length > 0;
+    document.getElementById('brand-directory-count').textContent = matches.length + ' dari ' + names.length + ' merek';
+    document.getElementById('brand-directory-empty').hidden = matches.length > 0;
   }
   query.addEventListener('input', render);
   render();

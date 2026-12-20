@@ -615,13 +615,20 @@ export function initAccountHub() {
       if (formSubtitle) formSubtitle.textContent = 'Perbarui rincian alamat pengirimanmu di bawah ini.';
       if (submitBtn) submitBtn.textContent = 'Perbarui alamat';
 
-      await loadProvinces(String(address.province_id || ''));
-      levels.province.select.value = String(address.province_id || '');
-      await loadChildren('regency', address.province_id, String(address.regency_id || ''));
-      await loadChildren('district', address.regency_id, String(address.district_id || ''));
-      await loadChildren('village', address.district_id, String(address.village_id || ''));
-      addressForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      labelInput.focus();
+      if (submitBtn) submitBtn.disabled = true;
+      addressForm.setAttribute('aria-busy', 'true');
+      try {
+        await loadProvinces(String(address.province_id || ''));
+        levels.province.select.value = String(address.province_id || '');
+        await loadChildren('regency', address.province_id, String(address.regency_id || ''));
+        await loadChildren('district', address.regency_id, String(address.district_id || ''));
+        await loadChildren('village', address.district_id, String(address.village_id || ''));
+        addressForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        labelInput.focus();
+      } finally {
+        addressForm.removeAttribute('aria-busy');
+        if (submitBtn) submitBtn.disabled = false;
+      }
     }
 
     addressListEl.addEventListener('click', async event => {
@@ -824,20 +831,7 @@ export function initAccountHub() {
     })();
   }
 
-  // 4. Member gift pickup code copy
-  const copyPickupBtn = root.querySelector('[data-copy-pickup-code]');
-  copyPickupBtn?.addEventListener('click', async () => {
-    const code = root.querySelector('[data-pickup-code]')?.dataset.pickupCode || '';
-    if (!code) return;
-    try {
-      await navigator.clipboard.writeText(code);
-      showFeedback(`Kode pengambilan ${code} disalin.`);
-    } catch {
-      showFeedback(`Kode pengambilan: ${code}`);
-    }
-  });
-
-  // 5. Complaints CRUD + attachment validation + detail modal
+  // Local complaint drafts and WhatsApp handoff
   const complaintListEl = root.querySelector('[data-complaint-list]');
   const complaintForm = root.querySelector('[data-complaint-form]');
   const ticketDialog = root.querySelector('[data-ticket-dialog]');
@@ -847,45 +841,34 @@ export function initAccountHub() {
     const attachmentClear = complaintForm.querySelector('[data-attachment-clear]');
     const attachmentName = complaintForm.querySelector('[data-attachment-name]');
 
-    const defaultTicket = {
-      id: 'PS-CS-001',
-      status: 'Diterima',
-      topic: 'Pesanan & pengiriman',
-      subject: 'Perkiraan pengiriman pesanan',
-      message: 'Saya ingin menanyakan perkiraan pengiriman untuk pesanan terbaru saya.',
-      order_number: complaintForm.querySelector('#complaint-order option[value]:not([value=""])')?.value || '',
-      author: customerName,
-      date: '26 November 2026',
-      note_title: 'Pengaduan telah dicatat',
-      note_body: 'Tim layanan pelanggan akan memeriksa rincian kendalamu.',
-      attachment: '',
-    };
-
-    let tickets = readStorage(complaintKey, null);
-    if (!Array.isArray(tickets) || !tickets.length) {
-      tickets = [defaultTicket];
-    }
+    const savedTickets = readStorage(complaintKey, []);
+    let tickets = Array.isArray(savedTickets) ? savedTickets.filter(ticket =>
+      ticket && !(ticket.id === 'PS-CS-001' &&
+        ticket.message === 'Saya ingin menanyakan perkiraan pengiriman untuk pesanan terbaru saya.' &&
+        ticket.date === '26 November 2026')
+    ) : [];
+    const draftNote = 'Pengaduan belum diterima admin melalui website. Kirim rincian melalui WhatsApp.';
 
     function renderTickets() {
-      complaintListEl.innerHTML = tickets.map(ticket => `
+      complaintListEl.innerHTML = tickets.length ? tickets.map(ticket => `
         <article class="account-ticket-card" data-ticket-card="${escapeHtml(ticket.id)}">
           <div class="account-ticket-head">
-            <p class="account-ticket-id">${escapeHtml(ticket.id)}</p>
-            <span class="account-soft-badge">${escapeHtml(ticket.status)}</span>
+            <p class="account-ticket-id">Draf pengaduan</p>
+            <span class="account-soft-badge">Draf lokal</span>
           </div>
           <p class="account-ticket-topic">${escapeHtml(ticket.topic)}</p>
           <p class="account-ticket-message">${escapeHtml(ticket.message)}</p>
-          <p class="account-ticket-meta">Dikirim oleh ${escapeHtml(ticket.author)} · ${escapeHtml(ticket.date)}${ticket.attachment ? ` · Lampiran: ${escapeHtml(ticket.attachment)}` : ''}</p>
+          <p class="account-ticket-meta">Disimpan oleh ${escapeHtml(ticket.author)} · ${escapeHtml(ticket.date)}${ticket.attachment ? ` · Lampiran: ${escapeHtml(ticket.attachment)}` : ''}</p>
           <div class="account-ticket-update-box">
-            <strong>${escapeHtml(ticket.note_title)}</strong>
-            <p>${escapeHtml(ticket.note_body)}</p>
+            <strong>Tersimpan di perangkat</strong>
+            <p>${escapeHtml(draftNote)}</p>
           </div>
           <div class="account-ticket-footer">
             <p>${ticket.order_number ? `Pesanan ${escapeHtml(ticket.order_number)}` : 'Pertanyaan umum akun'}</p>
-            <button type="button" class="account-btn account-btn-outline account-btn-sm" data-ticket-detail="${escapeHtml(ticket.id)}">Lihat detail tiket</button>
+            <button type="button" class="account-btn account-btn-outline account-btn-sm" data-ticket-detail="${escapeHtml(ticket.id)}">Lihat detail draf</button>
           </div>
         </article>
-      `).join('');
+      `).join('') : '<div class="account-card"><p>Belum ada draf pengaduan.</p></div>';
     }
 
     function resetAttachment() {
@@ -928,18 +911,17 @@ export function initAccountHub() {
         complaintForm.reportValidity();
         return;
       }
-      const nextNum = String(tickets.length + 1).padStart(3, '0');
       const newTicket = {
-        id: `PS-CS-${nextNum}`,
-        status: 'Diterima',
+        id: `DRAF-${Date.now()}`,
+        status: 'Draf lokal',
         topic: complaintForm.querySelector('#complaint-topic').value,
         subject: complaintForm.querySelector('#complaint-subject').value.trim(),
         message: complaintForm.querySelector('#complaint-message').value.trim(),
         order_number: complaintForm.querySelector('#complaint-order').value,
         author: customerName,
         date: formatIdDate(),
-        note_title: 'Pengaduan telah dicatat',
-        note_body: 'Tim layanan pelanggan akan memeriksa rincian kendalamu.',
+        note_title: 'Tersimpan di perangkat',
+        note_body: draftNote,
         attachment: attachmentInput?.files?.[0]?.name || '',
       };
 
@@ -948,19 +930,24 @@ export function initAccountHub() {
       renderTickets();
       complaintForm.reset();
       resetAttachment();
-      showFeedback(`Tiket pengaduan ${newTicket.id} berhasil dicatat di perangkat ini.`);
+      showFeedback('Draf pengaduan disimpan di perangkat ini.');
     });
 
     function openTicketDialog(ticket) {
       if (!ticketDialog) return;
-      ticketDialog.querySelector('[data-ticket-dialog-id]').textContent = ticket.id;
+      ticketDialog.querySelector('[data-ticket-dialog-id]').textContent = 'Draf lokal';
       ticketDialog.querySelector('[data-ticket-dialog-subject]').textContent = ticket.subject || ticket.topic;
-      ticketDialog.querySelector('[data-ticket-dialog-status]').textContent = ticket.status;
+      ticketDialog.querySelector('[data-ticket-dialog-status]').textContent = 'Draf lokal';
       ticketDialog.querySelector('[data-ticket-dialog-topic]').textContent = `${ticket.topic}${ticket.order_number ? ` · Pesanan ${ticket.order_number}` : ''}`;
       ticketDialog.querySelector('[data-ticket-dialog-message]').textContent = ticket.message;
-      ticketDialog.querySelector('[data-ticket-dialog-meta]').textContent = `Dikirim oleh ${ticket.author} · ${ticket.date}${ticket.attachment ? ` · Lampiran: ${ticket.attachment}` : ''}`;
-      ticketDialog.querySelector('[data-ticket-dialog-note-title]').textContent = ticket.note_title;
-      ticketDialog.querySelector('[data-ticket-dialog-note-body]').textContent = ticket.note_body;
+      ticketDialog.querySelector('[data-ticket-dialog-meta]').textContent = `Disimpan oleh ${ticket.author} · ${ticket.date}${ticket.attachment ? ` · Lampiran: ${ticket.attachment}` : ''}`;
+      ticketDialog.querySelector('[data-ticket-dialog-note-title]').textContent = 'Tersimpan di perangkat';
+      ticketDialog.querySelector('[data-ticket-dialog-note-body]').textContent = draftNote;
+      const whatsapp = ticketDialog.querySelector('[data-ticket-whatsapp]');
+      if (whatsapp) {
+        const message = [ticket.topic, ticket.subject, ticket.order_number ? `Pesanan: ${ticket.order_number}` : '', ticket.message].filter(Boolean).join('\n');
+        whatsapp.href = `https://wa.me/628981103354?text=${encodeURIComponent(message)}`;
+      }
       document.documentElement.classList.add('has-modal-open');
       if (typeof ticketDialog.showModal === 'function') {
         ticketDialog.showModal();

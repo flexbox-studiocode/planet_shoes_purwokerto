@@ -11,4 +11,6 @@
 @import "./language.css";
 @import "./categories.css";
 @import "./editorial.css";
+@import "./section-one.css";
+@import "./section-two.css";
 @source "../views/**/*.blade.php";

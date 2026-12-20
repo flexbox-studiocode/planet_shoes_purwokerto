@@ -21,6 +21,8 @@ export function createProductCard(product, options = {}) {
     formatPrice = defaultFormatPrice,
     getProductUrl = item => '/produk/' + encodeURIComponent(item.slug || item.id),
     onQuickView = null,
+    detailed = false,
+    searchResult = false,
   } = options;
 
   const url = getProductUrl(product);
@@ -72,7 +74,7 @@ export function createProductCard(product, options = {}) {
   const meta = document.createElement('div');
   meta.className = 'product-meta';
   const metaText = document.createElement('p');
-  metaText.textContent = [product.brand, product.category].filter(Boolean).join(' · ');
+  metaText.textContent = detailed || searchResult ? product.brand : [product.brand, product.category].filter(Boolean).join(' · ');
   meta.append(metaText);
 
   if (Array.isArray(product.swatches) && product.swatches.length > 0) {
@@ -136,7 +138,19 @@ export function createProductCard(product, options = {}) {
     actions.append(cartLink, buyLink);
   }
 
-  body.append(meta, heading, prices, actions);
+  body.append(meta, heading);
+  if (detailed || searchResult) {
+    const info = document.createElement('p');
+    info.className = 'product-card-detail muted';
+    info.textContent = [product.category, product.colorOptions?.map(option => option.name).join(' / ')].filter(Boolean).join(' · ');
+    body.append(info);
+    const sizes = document.createElement('p');
+    sizes.className = 'product-card-detail muted';
+    sizes.textContent = product.sizes.length ? 'Ukuran ' + product.sizes.join(' · ') : 'Ukuran belum tersedia';
+    body.append(sizes);
+  }
+  body.append(prices);
+  if (!searchResult) body.append(actions);
   card.append(media, body);
   return card;
 }

@@ -110,6 +110,37 @@
       "changefreq": "monthly",
       "priority": "0.8"
     },
+    "contact": {
+      "path": "/kontak",
+      "title": "Hubungi Planet Shoes — WhatsApp dan Instagram Resmi",
+      "description": "Kontak resmi Planet Shoes untuk pertanyaan produk, ukuran, dan bantuan pesanan di Purwokerto dan Purbalingga.",
+      "robots": "index, follow, max-image-preview:large",
+      "ogType": "website",
+      "indexable": true,
+      "sitemap": true,
+      "changefreq": "monthly",
+      "priority": "0.6"
+    },
+    "complaint": {
+      "path": "/pengaduan",
+      "title": "Bantuan dan Pengaduan — Planet Shoes",
+      "description": "Siapkan rincian kendala pesanan atau produk untuk menghubungi Planet Shoes melalui WhatsApp resmi.",
+      "robots": "noindex, follow",
+      "ogType": "website",
+      "indexable": false,
+      "sitemap": false
+    },
+    "sizeguide": {
+      "path": "/panduan-ukuran",
+      "title": "Panduan Ukuran Sepatu — Planet Shoes",
+      "description": "Cara mengukur panjang kaki sebelum memilih ukuran sepatu serta informasi bantuan ukuran Planet Shoes.",
+      "robots": "index, follow, max-image-preview:large",
+      "ogType": "website",
+      "indexable": true,
+      "sitemap": true,
+      "changefreq": "monthly",
+      "priority": "0.5"
+    },
     "events": {
       "path": "/kegiatan",
       "title": "Event & Komunitas Lari Purwokerto — Planet Shoes",
@@ -131,6 +162,15 @@
       "sitemap": true,
       "changefreq": "weekly",
       "priority": "0.6"
+    },
+    "managed-event": {
+      "path": "/kegiatan",
+      "title": "Event Planet Shoes",
+      "description": "Informasi kegiatan Planet Shoes.",
+      "robots": "index, follow, max-image-preview:large",
+      "ogType": "website",
+      "indexable": true,
+      "sitemap": false
     },
     "product": {
       "path": "/produk",

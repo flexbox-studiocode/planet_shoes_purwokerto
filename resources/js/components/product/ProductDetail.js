@@ -44,19 +44,22 @@ export function renderProductDetail(container, product, options = {}) {
   const currentPrice = document.createElement('strong');
   currentPrice.textContent = formatPrice(product.price);
   priceRow.append(currentPrice);
-  if (product.oldPrice > product.price) {
-    const oldPriceEl = document.createElement('del');
-    oldPriceEl.textContent = formatPrice(product.oldPrice);
-    priceRow.append(oldPriceEl);
-  }
+  const oldPriceEl = document.createElement('del');
+  priceRow.append(oldPriceEl);
 
   info.append(eyebrow, title, priceRow);
 
-  if (product.oldPrice > product.price) {
-    const saving = document.createElement('p');
-    saving.className = 'saving-note';
-    saving.textContent = `Hemat ${formatPrice(product.oldPrice - product.price)} dari harga retail.`;
-    info.append(saving);
+  const saving = document.createElement('p');
+  saving.className = 'saving-note';
+  info.append(saving);
+  function displayPrice(variant) {
+    const price = Number(variant?.price ?? product.price);
+    const retail = Number(variant ? variant.compare_at_price : product.oldPrice);
+    currentPrice.textContent = formatPrice(price);
+    oldPriceEl.hidden = !(retail > price);
+    oldPriceEl.textContent = retail > price ? formatPrice(retail) : '';
+    saving.hidden = !(retail > price);
+    saving.textContent = retail > price ? `Hemat ${formatPrice(retail - price)} dari harga retail.` : '';
   }
 
   const form = document.createElement('form');
@@ -75,12 +78,16 @@ export function renderProductDetail(container, product, options = {}) {
       gallery.setCaption(color.name);
       if (specColorDd) specColorDd.textContent = color.name;
     },
-    onSizeChange(_size, stock) {
+    onSizeChange(size, stock, variant) {
       quantitySelector.setMax(stock > 0 ? stock : 99);
+      displayPrice(variant);
+      addToCartBtn.disabled = !size || product.soldOut;
+      buyNowBtn.disabled = !size || product.soldOut;
     },
   });
 
   const initialSelection = variantSelector.getSelection();
+  displayPrice(initialSelection.variant);
   if (initialSelection.stock > 0) {
     quantitySelector.setMax(initialSelection.stock);
   }
@@ -95,7 +102,7 @@ export function renderProductDetail(container, product, options = {}) {
   addToCartBtn.type = 'submit';
   addToCartBtn.className = 'button';
   addToCartBtn.dataset.action = 'add-to-cart';
-  addToCartBtn.disabled = Boolean(product.soldOut);
+  addToCartBtn.disabled = Boolean(product.soldOut) || !initialSelection.size;
   addToCartBtn.textContent = product.soldOut ? 'Stok Habis' : 'Tambah ke keranjang';
 
   buyRow.append(quantitySelector.element, addToCartBtn);
@@ -104,7 +111,7 @@ export function renderProductDetail(container, product, options = {}) {
   buyNowBtn.type = 'button';
   buyNowBtn.className = 'button detail-buy-now';
   buyNowBtn.dataset.action = 'buy-now';
-  buyNowBtn.disabled = Boolean(product.soldOut);
+  buyNowBtn.disabled = Boolean(product.soldOut) || !initialSelection.size;
   buyNowBtn.textContent = 'Beli sekarang';
 
   form.append(variantSelector.element, buyRow, buyNowBtn);
@@ -249,11 +256,11 @@ export function renderProductDetail(container, product, options = {}) {
   function readValidatedSelection() {
     if (product.soldOut) return null;
     if (!form.reportValidity()) return null;
-    const { size, color, colorHex, stock } = variantSelector.getSelection();
+    const { size, color, colorHex, stock, variant } = variantSelector.getSelection();
     if (!size || !product.sizes.includes(size)) return null;
     const quantity = quantitySelector.getValue();
     if (!Number.isSafeInteger(quantity) || quantity < 1 || (stock > 0 && quantity > stock)) return null;
-    return { product, size, color, colorHex, quantity };
+    return { product, size, color, colorHex, quantity, variant };
   }
 
   form.addEventListener('submit', event => {

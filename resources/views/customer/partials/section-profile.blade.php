@@ -51,7 +51,7 @@
     </div>
 
     <div class="account-action-bar">
-      <p id="profile-local-note">Perubahan disimpan setelah kamu menekan tombol simpan.</p>
+      <p id="profile-local-note">Nama, email, dan kontak disimpan di akun. Tanggal lahir dan bahasa disimpan pada perangkat ini.</p>
       <div class="account-action-buttons">
         <button type="button" class="account-btn account-btn-outline" data-profile-reset>Batal</button>
         <button type="submit" class="account-btn account-btn-primary">Simpan perubahan</button>
@@ -70,8 +70,8 @@
   <div class="account-member-banner">
     <div class="account-member-banner-copy">
       <p class="account-banner-eyebrow">MEMBER PLANET SHOES</p>
-      <h2>{{ $isMember ? 'Member aktif' : 'Status reguler' }} · {{ $memberCode }}</h2>
-      <p>Lihat diskon dan hadiah khusus yang diberikan admin untukmu.</p>
+      <h2>{{ $isMember ? 'Member aktif' : 'Status reguler' }} · ID akun {{ $memberCode }}</h2>
+      <p>Lihat informasi keanggotaan dan program benefit.</p>
     </div>
     <a href="#member" class="account-btn account-btn-primary" data-account-nav="member">Lihat benefit member</a>
   </div>

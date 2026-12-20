@@ -50,7 +50,9 @@ export function initHomeInteractions() {
     const status = carousel.querySelector('[data-hero-status]');
     const preference = matchMedia('(prefers-reduced-motion: reduce)');
     const animations = new Set();
-    let current = 0;
+    const originalHome = matchMedia('(max-width: 760px), (min-width: 1280px)');
+    const preferredSlide = () => originalHome.matches ? slides.findIndex(slide => slide.classList.contains('hero')) : 0;
+    let current = Math.max(0, preferredSlide());
     let sequence = 0;
     function show(index) {
       const next = (index + slides.length) % slides.length;
@@ -93,7 +95,15 @@ export function initHomeInteractions() {
         slide.inert = i !== current;
         slide.classList.remove('is-leaving');
       });
+      if (status) status.textContent = `${current + 1} dari ${slides.length}: ${slides[current].dataset.title}`;
     };
+    resetSlides();
+    originalHome.addEventListener('change', () => {
+      if (current < 2) {
+        current = Math.max(0, preferredSlide());
+        resetSlides();
+      }
+    });
     preference.addEventListener('change', () => {
       if (preference.matches) resetSlides();
     });

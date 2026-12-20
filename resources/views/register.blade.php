@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="id">
 <head>@include('partials.head')</head>
-<body class="antialiased account-page" data-page="register">
+<body class="antialiased account-page customer-section-one customer-section-two section-two-auth" data-page="register">
 @include('partials.header')
 <main id="main" class="account-layout">
   @include('partials.accountart')

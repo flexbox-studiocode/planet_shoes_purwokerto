@@ -17,8 +17,12 @@ Route::get('/', HomeController::class)->name('home');
 Route::get('/kategori', [HomeController::class, 'categories'])->name('categories');
 Route::get('/brand', [HomeController::class, 'brands'])->name('brands');
 Route::get('/tentang', [HomeController::class, 'about'])->name('about');
+Route::get('/kontak', [HomeController::class, 'contact'])->name('contact');
+Route::get('/pengaduan', [HomeController::class, 'complaint'])->name('complaint');
+Route::get('/panduan-ukuran', [HomeController::class, 'sizeGuide'])->name('sizeguide');
 Route::get('/kegiatan', [HomeController::class, 'events'])->name('events');
 Route::get('/kegiatan/sunday-5k-run', [HomeController::class, 'event'])->name('events.sunday');
+Route::get('/kegiatan/{slug}', [HomeController::class, 'publishedEvent'])->name('events.detail');
 Route::get('/katalog', [HomeController::class, 'catalog'])->name('catalog');
 Route::get('/produk/{product}', [HomeController::class, 'product'])->name('product');
 Route::get('/cabang', [HomeController::class, 'branches'])->name('branches');
@@ -26,6 +30,7 @@ Route::get('/cabang', [HomeController::class, 'branches'])->name('branches');
 // Canonical customer auth URLs (Bahasa Indonesia). Named routes point here so
 // every link and form in the storefront targets a single, working endpoint.
 Route::middleware('guest:customer')->group(function () {
+    Route::get('/checkout/masuk', [CustomerAuthController::class, 'showCheckoutLogin'])->name('checkout.login');
     Route::get('/masuk', [CustomerAuthController::class, 'showLogin'])->name('customer.login');
     Route::post('/masuk', [CustomerAuthController::class, 'login'])->name('customer.login.submit');
     Route::get('/daftar', [CustomerAuthController::class, 'showRegister'])->name('customer.register');

@@ -32,6 +32,14 @@ class CustomerAuthController extends Controller
             ->header('X-Robots-Tag', 'noindex, nofollow');
     }
 
+    public function showCheckoutLogin(Request $request, SeoManager $seo): \Illuminate\Http\Response
+    {
+        $request->session()->put('url.intended', route('checkout.show'));
+
+        return response()->view('customer.checkout-login', $this->viewData($seo, 'login'))
+            ->header('X-Robots-Tag', 'noindex, nofollow');
+    }
+
     public function showRegister(SeoManager $seo): \Illuminate\Http\Response
     {
         return response()->view('customer.register', $this->viewData($seo, 'register'))
