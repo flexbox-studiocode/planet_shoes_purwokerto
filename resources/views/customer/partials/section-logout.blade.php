@@ -17,7 +17,7 @@
 
     <div class="account-logout-keep">
       <h3>Data dan benefitmu tetap tersimpan.</h3>
-      <p>Pesanan, alamat, riwayat pengaduan, dan keanggotaan tidak terhapus. Masuk kembali untuk mengaksesnya.</p>
+      <p>Pesanan, alamat, dan keanggotaan tetap tersimpan di akun. Draf pengaduan tersimpan pada perangkat ini.</p>
     </div>
 
     <div class="account-equal-actions">

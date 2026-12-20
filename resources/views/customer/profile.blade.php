@@ -1,6 +1,5 @@
 @php
-  $memberCode = 'PS-M'.str_pad((string) $customer->id, 4, '0', STR_PAD_LEFT);
-  $giftCode = 'HDH-'.str_pad((string) $customer->id, 4, '0', STR_PAD_LEFT).'-1226';
+  $memberCode = '#'.$customer->id;
   $isMember = $customer->isMember();
   $joinedSource = $customer->membership_starts_at ?? $customer->created_at;
   $joinedDate = $joinedSource ? $joinedSource->locale('id')->translatedFormat('j F Y') : '—';
@@ -23,7 +22,7 @@
 <!doctype html>
 <html lang="id">
 <head>@include('partials.head')</head>
-<body class="antialiased account-page" data-page="profile">
+<body class="antialiased account-page customer-section-one customer-section-two" data-page="profile">
 @include('partials.header')
 <main
   id="main"

@@ -104,7 +104,7 @@
             <p class="account-order-total-value">Rp{{ number_format((float) $order->grand_total, 0, ',', '.') }}</p>
           </div>
           <div class="account-order-actions">
-            <a href="{{ route('order.status', $order) }}" class="account-btn account-btn-outline account-btn-sm">Lihat detail</a>
+            <a href="{{ route('order.status', $order) }}?detail=1" class="account-btn account-btn-outline account-btn-sm">Lihat detail</a>
             @if ($bucket === 'completed')
               <a href="{{ route('catalog') }}" class="account-btn account-btn-primary account-btn-sm">Belanja lagi</a>
             @else

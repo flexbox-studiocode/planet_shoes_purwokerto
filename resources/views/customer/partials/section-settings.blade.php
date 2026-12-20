@@ -16,7 +16,7 @@
     </div>
 
     <div class="account-notif-section">
-      <h3>Notifikasi</h3>
+      <h3>Notifikasi</h3><p class="account-helper-text">Preferensi disimpan di perangkat ini. Pengiriman notifikasi mengikuti layanan yang tersedia.</p>
 
       <div class="account-switch-row">
         <div>
