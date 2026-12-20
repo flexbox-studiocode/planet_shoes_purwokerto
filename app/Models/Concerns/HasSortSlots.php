@@ -19,7 +19,28 @@ trait HasSortSlots
     protected static function bootHasSortSlots(): void
     {
         static::saving(function ($model) {
-            $model->sort_slot = $model->isSlotActive() ? (int) $model->sort_order : null;
+            if (! $model->isSlotActive()) {
+                $model->sort_slot = null;
+
+                return;
+            }
+
+            $slot = (int) ($model->sort_order ?? 0);
+
+            // Auto-resolve duplicates created outside the admin form (seeders,
+            // tests, imports) by moving to the next free slot instead of
+            // violating the unique index.
+            $duplicate = static::slotActiveQuery()
+                ->where('sort_slot', $slot)
+                ->when($model->exists, fn (Builder $query) => $query->where('id', '!=', $model->getKey()))
+                ->exists();
+
+            if ($duplicate) {
+                $slot = static::nextSortSlot($model->exists ? (int) $model->getKey() : null);
+                $model->sort_order = $slot;
+            }
+
+            $model->sort_slot = $slot;
         });
     }
 
@@ -89,6 +110,18 @@ trait HasSortSlots
     public static function nextSortSlot(?int $excludeId = null): int
     {
         return static::availableSortSlots($excludeId)[0] ?? 1;
+    }
+
+    /**
+     * Resolve a blank/duplicate sort_order to a usable value: keep 0 when the
+     * schema default slot is still free, otherwise take the next free slot.
+     */
+    public static function resolveSortOrder(?int $requested, ?int $excludeId = null): int
+    {
+        $requested = (int) ($requested ?? 0);
+        $used = static::usedSortSlots($excludeId);
+
+        return array_key_exists($requested, $used) ? static::nextSortSlot($excludeId) : $requested;
     }
 
     /**

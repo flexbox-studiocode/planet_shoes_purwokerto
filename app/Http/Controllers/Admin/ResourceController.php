@@ -125,11 +125,11 @@ abstract class ResourceController extends Controller
         }
 
         $data = $request->validate($rules);
-        if (array_key_exists('sort_order', $data) && empty($data['sort_order'])) {
+        if (array_key_exists('sort_order', $data)) {
             $model = $this->model();
-            $data['sort_order'] = method_exists($model, 'nextSortSlot')
-                ? $model::nextSortSlot($record?->id)
-                : 1;
+            $data['sort_order'] = method_exists($model, 'resolveSortOrder')
+                ? $model::resolveSortOrder($data['sort_order'], $record?->id)
+                : (int) ($data['sort_order'] ?? 0);
         }
         foreach (['minimum_purchase'] as $field) {
             if (array_key_exists($field, $data) && $data[$field] === null) {

@@ -109,25 +109,38 @@ class BannerController extends Controller
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'subtitle' => ['nullable', 'string', 'max:255'],
-            'destination_type' => ['required', 'string', 'max:32'],
+            'link_url' => ['nullable', 'string', 'max:2048'],
+            'destination_type' => ['nullable', 'string', 'max:32'],
             'destination_id' => ['nullable', 'integer', 'min:1'],
-            'destination_url' => ['nullable', 'string', 'max:2048', 'url'],
+            'destination_url' => ['nullable', 'string', 'max:2048'],
             'starts_at' => ['nullable', 'date'],
             'ends_at' => ['nullable', 'date', 'after_or_equal:starts_at'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
             'is_active' => ['nullable', 'boolean'],
             'image' => [$imageRequired ? 'required' : 'nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ]);
-        if (array_key_exists('sort_order', $data) && $data['sort_order'] === null) {
-            $data['sort_order'] = 0;
+        if (array_key_exists('sort_order', $data)) {
+            $data['sort_order'] = Banner::resolveSortOrder($data['sort_order']);
         }
         $data['is_active'] = $request->boolean('is_active');
-        // Build link_url from destination fields (kept in sync for backwards compatibility).
-        $data['link_url'] = $this->buildLinkUrl(
-            $data['destination_type'] ?? null,
-            $data['destination_id'] ?? null,
-            $data['destination_url'] ?? null
-        );
+        // Destination selector drives link_url. Legacy forms that only post
+        // link_url keep working untouched.
+        $destinationType = $data['destination_type'] ?? null;
+        $destinationUrl = $data['destination_url'] ?? null;
+        if ($destinationType !== null && $destinationType !== '') {
+            $data['link_url'] = $this->buildLinkUrl(
+                $destinationType,
+                $data['destination_id'] ?? null,
+                $destinationUrl ?: $request->input('link_url')
+            );
+            // Drop non-DB columns to avoid mass-assignment error on create/update.
+            unset($data['destination_url']);
+        } elseif ($request->filled('link_url')) {
+            $data['link_url'] = $request->input('link_url');
+        } else {
+            $data['link_url'] = $destinationUrl;
+            unset($data['destination_url']);
+        }
         unset($data['image']);
 
         return $data;
