@@ -38,6 +38,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('brands/bulk-archive', [BrandController::class, 'bulkArchive'])->name('brands.bulk-archive');
             Route::post('products/bulk-archive', [ProductController::class, 'bulkArchive'])->name('products.bulk-archive');
             Route::resource('categories', CategoryController::class)->except(['index', 'show']);
+            Route::post('categories/{category}/force-destroy', [CategoryController::class, 'forceDestroy'])->name('categories.force-destroy');
             Route::resource('brands', BrandController::class)->except(['index', 'show']);
             Route::resource('products', ProductController::class)->except(['index', 'show']);
             Route::post('products/{product}/variants', [ProductController::class, 'storeVariant'])->name('products.variants.store');

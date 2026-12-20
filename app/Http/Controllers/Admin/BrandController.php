@@ -61,7 +61,14 @@ class BrandController extends ResourceController
             'sort_order' => [
                 'nullable', 'integer', 'min:0', 'max:9999',
                 function ($attribute, $value, $fail) use ($record, $request) {
-                    if ($request->boolean('is_active', true) && ! (new Brand)->isSortOrderUnique($value, $record?->id)) {
+                    if (! $request->boolean('is_active', true)) {
+                        return;
+                    }
+                    $taken = Brand::slotActiveQuery()
+                        ->where('sort_order', $value)
+                        ->when($record?->id, fn ($q) => $q->where('id', '!=', $record->id))
+                        ->exists();
+                    if ($taken) {
                         $fail('Nomor urutan sudah digunakan brand aktif lain.');
                     }
                 },

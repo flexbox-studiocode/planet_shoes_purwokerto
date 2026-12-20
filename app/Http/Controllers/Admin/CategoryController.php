@@ -63,7 +63,14 @@ class CategoryController extends ResourceController
             'sort_order' => [
                 'nullable', 'integer', 'min:0', 'max:9999',
                 function ($attribute, $value, $fail) use ($record, $request) {
-                    if ($request->boolean('is_active', true) && ! (new Category)->isSortOrderUnique($value, $record?->id)) {
+                    if (! $request->boolean('is_active', true)) {
+                        return;
+                    }
+                    $taken = Category::slotActiveQuery()
+                        ->where('sort_order', $value)
+                        ->when($record?->id, fn ($q) => $q->where('id', '!=', $record->id))
+                        ->exists();
+                    if ($taken) {
                         $fail('Nomor urutan sudah digunakan kategori aktif lain.');
                     }
                 },
@@ -81,6 +88,22 @@ class CategoryController extends ResourceController
         $category->update(['is_active' => false]);
 
         return redirect()->route('admin.categories.index')->with('success', 'Kategori berhasil dinonaktifkan (arsip).');
+    }
+
+    /**
+     * Force delete category only when it has no products at all (safe).
+     */
+    public function forceDestroy($id): RedirectResponse
+    {
+        $category = Category::findOrFail($id);
+        if ($category->products()->exists()) {
+            return redirect()->route('admin.categories.index')
+                ->with('error', 'Kategori masih memiliki produk dan tidak dapat dihapus. Gunakan Arsip atau pindahkan produk terlebih dahulu.');
+        }
+
+        $category->delete();
+
+        return redirect()->route('admin.categories.index')->with('success', 'Kategori berhasil dihapus permanen.');
     }
 
     /**
