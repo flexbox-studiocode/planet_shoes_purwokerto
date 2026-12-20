@@ -25,7 +25,7 @@
     default=>'Kelola profil cabang toko.'
   };
 @endphp
-<div class="admin-title-row"><div><h1>{{ $isPromotion ? 'Promo & voucher' : $title }}</h1><p class="admin-description">{{ $description }}</p></div>@if($canEdit && !$isCategory)<a class="button primary" href="{{ route($routeName.'.create') }}">Tambah {{ strtolower($title) }}</a>@endif</div>
+<div class="admin-title-row"><div><h1>{{ $isPromotion ? 'Promo & voucher' : $title }}</h1><p class="admin-description">{{ $description }}</p></div>@if($canEdit && !$isBranch)<a class="button primary" href="{{ route($routeName.'.create') }}">Tambah {{ strtolower($title) }}</a>@endif</div>
 <section class="admin-list" @if($canEdit && $bulkEndpoint) data-bulk-scope data-bulk-endpoint="{{ $bulkEndpoint }}" data-bulk-resource="{{ $bulkResource }}" @endif>
 <form method="get" class="admin-filters">
   <input aria-label="Cari {{ strtolower($title) }}" name="q" type="search" value="{{ request('q') }}" placeholder="Cari {{ strtolower($title) }}...">
