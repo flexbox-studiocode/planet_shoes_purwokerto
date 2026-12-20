@@ -14,4 +14,5 @@
 @import "./section-one.css";
 @import "./section-two.css";
 @import "./section-six.css";
+@import "./phase-four.css";
 @source "../views/**/*.blade.php";

@@ -15,7 +15,7 @@
       <label>Rincian kendala<textarea name="message" placeholder="Jelaskan kendala yang kamu alami…" maxlength="1500" required></textarea><span class="checkout-field-note">Sertakan produk dan kejadian yang perlu kami periksa.</span></label>
       <div>
         <p class="section-one-field-title">Lampiran (opsional)</p>
-        <div class="section-one-attachment"><img data-asset="6c154ebefed63895.svg" alt=""><p>Tambahkan foto atau bukti pendukung melalui chat WhatsApp.</p><small>Pengiriman lampiran melalui website belum tersedia.</small></div>
+        <div class="section-one-attachment"><img class="phase-four-desktop-icon" data-asset="6c154ebefed63895.svg" alt=""><img class="phase-four-mobile-icon is-loaded" src="/assets/2006b1eed1a80982.svg" alt="" width="22" height="22"><p>Tambahkan foto atau bukti pendukung melalui chat WhatsApp.</p><small>Pengiriman lampiran melalui website belum tersedia.</small></div>
       </div>
       <label class="checkout-confirm-check"><input type="checkbox" required> Saya memastikan informasi pengaduan sudah benar.</label>
       <button class="button checkout-primary-btn" type="submit">Siapkan pesan WhatsApp</button>

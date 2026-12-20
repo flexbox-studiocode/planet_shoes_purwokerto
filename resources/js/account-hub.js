@@ -132,6 +132,7 @@ export function initAccountHub() {
     if (updateHash && location.hash !== `#${key}`) {
       history.pushState({ section: key }, '', `#${key}`);
     }
+    document.dispatchEvent(new Event('storefront:account-section-changed'));
 
     if (focusTargetId) {
       const target = document.getElementById(focusTargetId);
@@ -264,6 +265,15 @@ export function initAccountHub() {
   const addressListEl = root.querySelector('[data-address-list]');
   const addressForm = root.querySelector('[data-address-form]');
   if (addressListEl && addressForm) {
+    const addressAddButton = root.querySelector('[data-address-add]');
+    function setAddressFormOpen(open) {
+      addressForm.classList.toggle('phase-four-address-form-open', open);
+      addressAddButton?.setAttribute('aria-expanded', String(open));
+    }
+    addressAddButton?.addEventListener('click', () => {
+      setAddressFormOpen(true);
+      addressForm.querySelector('#addr-label')?.focus();
+    });
     let endpoints = {};
     try {
       endpoints = JSON.parse(addressForm.dataset.endpoints || '{}');
@@ -545,6 +555,7 @@ export function initAccountHub() {
     });
 
     function resetAddressForm() {
+      setAddressFormOpen(false);
       addressForm.reset();
       editingId = null;
       idInput.value = '';
@@ -623,6 +634,7 @@ export function initAccountHub() {
     }
 
     async function editAddress(address) {
+      setAddressFormOpen(true);
       editingId = address.id;
       idInput.value = String(address.id);
       labelInput.value = address.label || '';
@@ -704,6 +716,7 @@ export function initAccountHub() {
     addressForm.querySelector('[data-address-cancel]')?.addEventListener('click', () => {
       resetAddressForm();
       clearFeedback();
+      if (document.body.classList.contains('phase-four-compact-addresses')) addressAddButton?.focus();
     });
 
     addressForm.addEventListener('submit', async event => {
