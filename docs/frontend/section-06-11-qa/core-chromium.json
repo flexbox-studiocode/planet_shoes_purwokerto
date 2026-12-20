@@ -1,0 +1,1726 @@
+{
+  "engine": "chromium",
+  "checks": [
+    {
+      "label": "home-30",
+      "width": 320,
+      "documentWidth": 320,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "home-30",
+      "width": 360,
+      "documentWidth": 360,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "home-30",
+      "width": 390,
+      "documentWidth": 390,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "home-30",
+      "width": 430,
+      "documentWidth": 430,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "home-30",
+      "width": 768,
+      "documentWidth": 768,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "home-30",
+      "width": 1024,
+      "documentWidth": 1024,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "home-30",
+      "width": 1200,
+      "documentWidth": 1200,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "home-30",
+      "width": 1280,
+      "documentWidth": 1280,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "home-30",
+      "width": 1440,
+      "documentWidth": 1440,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "home-30",
+      "width": 1920,
+      "documentWidth": 1920,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "home-01-compact",
+      "width": 320,
+      "documentWidth": 320,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "home-01-compact",
+      "width": 360,
+      "documentWidth": 360,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "home-01-compact",
+      "width": 390,
+      "documentWidth": 390,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "home-01-compact",
+      "width": 430,
+      "documentWidth": 430,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "home-01-compact",
+      "width": 768,
+      "documentWidth": 768,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "home-01-compact",
+      "width": 1024,
+      "documentWidth": 1024,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "home-01-compact",
+      "width": 1200,
+      "documentWidth": 1200,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "home-01-compact",
+      "width": 1280,
+      "documentWidth": 1280,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "home-01-compact",
+      "width": 1440,
+      "documentWidth": 1440,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "home-01-compact",
+      "width": 1920,
+      "documentWidth": 1920,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "catalog-31",
+      "width": 320,
+      "documentWidth": 320,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "catalog-31",
+      "width": 360,
+      "documentWidth": 360,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "catalog-31",
+      "width": 390,
+      "documentWidth": 390,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "catalog-31",
+      "width": 430,
+      "documentWidth": 430,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "catalog-31",
+      "width": 768,
+      "documentWidth": 768,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "catalog-31",
+      "width": 1024,
+      "documentWidth": 1024,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "catalog-31",
+      "width": 1200,
+      "documentWidth": 1200,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "catalog-31",
+      "width": 1280,
+      "documentWidth": 1280,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "catalog-31",
+      "width": 1440,
+      "documentWidth": 1440,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "catalog-31",
+      "width": 1920,
+      "documentWidth": 1920,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "search-26",
+      "width": 320,
+      "documentWidth": 320,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "search-26",
+      "width": 360,
+      "documentWidth": 360,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "search-26",
+      "width": 390,
+      "documentWidth": 390,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "search-26",
+      "width": 430,
+      "documentWidth": 430,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "search-26",
+      "width": 768,
+      "documentWidth": 768,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "search-26",
+      "width": 1024,
+      "documentWidth": 1024,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "search-26",
+      "width": 1200,
+      "documentWidth": 1200,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "search-26",
+      "width": 1280,
+      "documentWidth": 1280,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "search-26",
+      "width": 1440,
+      "documentWidth": 1440,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "search-26",
+      "width": 1920,
+      "documentWidth": 1920,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "search-27-empty",
+      "width": 320,
+      "documentWidth": 320,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "search-27-empty",
+      "width": 360,
+      "documentWidth": 360,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "search-27-empty",
+      "width": 390,
+      "documentWidth": 390,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "search-27-empty",
+      "width": 430,
+      "documentWidth": 430,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "search-27-empty",
+      "width": 768,
+      "documentWidth": 768,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "search-27-empty",
+      "width": 1024,
+      "documentWidth": 1024,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "search-27-empty",
+      "width": 1200,
+      "documentWidth": 1200,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "search-27-empty",
+      "width": 1280,
+      "documentWidth": 1280,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "search-27-empty",
+      "width": 1440,
+      "documentWidth": 1440,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "search-27-empty",
+      "width": 1920,
+      "documentWidth": 1920,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "product-32-04",
+      "width": 320,
+      "documentWidth": 320,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "product-32-04",
+      "width": 360,
+      "documentWidth": 360,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "product-32-04",
+      "width": 390,
+      "documentWidth": 390,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "product-32-04",
+      "width": 430,
+      "documentWidth": 430,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "product-32-04",
+      "width": 768,
+      "documentWidth": 768,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "product-32-04",
+      "width": 1024,
+      "documentWidth": 1024,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "product-32-04",
+      "width": 1200,
+      "documentWidth": 1200,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "product-32-04",
+      "width": 1280,
+      "documentWidth": 1280,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "product-32-04",
+      "width": 1440,
+      "documentWidth": 1440,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "product-32-04",
+      "width": 1920,
+      "documentWidth": 1920,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "size-25",
+      "width": 320,
+      "documentWidth": 320,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "size-25",
+      "width": 360,
+      "documentWidth": 360,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "size-25",
+      "width": 390,
+      "documentWidth": 390,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "size-25",
+      "width": 430,
+      "documentWidth": 430,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "size-25",
+      "width": 768,
+      "documentWidth": 768,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "size-25",
+      "width": 1024,
+      "documentWidth": 1024,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "size-25",
+      "width": 1200,
+      "documentWidth": 1200,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "size-25",
+      "width": 1280,
+      "documentWidth": 1280,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "size-25",
+      "width": 1440,
+      "documentWidth": 1440,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "size-25",
+      "width": 1920,
+      "documentWidth": 1920,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "cart-28-empty",
+      "width": 320,
+      "documentWidth": 320,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "cart-28-empty",
+      "width": 360,
+      "documentWidth": 360,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "cart-28-empty",
+      "width": 390,
+      "documentWidth": 390,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "cart-28-empty",
+      "width": 430,
+      "documentWidth": 430,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "cart-28-empty",
+      "width": 768,
+      "documentWidth": 768,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "cart-28-empty",
+      "width": 1024,
+      "documentWidth": 1024,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "cart-28-empty",
+      "width": 1200,
+      "documentWidth": 1200,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "cart-28-empty",
+      "width": 1280,
+      "documentWidth": 1280,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "cart-28-empty",
+      "width": 1440,
+      "documentWidth": 1440,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "cart-28-empty",
+      "width": 1920,
+      "documentWidth": 1920,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "cart-33-05",
+      "width": 320,
+      "documentWidth": 320,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "cart-33-05",
+      "width": 360,
+      "documentWidth": 360,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "cart-33-05",
+      "width": 390,
+      "documentWidth": 390,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "cart-33-05",
+      "width": 430,
+      "documentWidth": 430,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "cart-33-05",
+      "width": 768,
+      "documentWidth": 768,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "cart-33-05",
+      "width": 1024,
+      "documentWidth": 1024,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "cart-33-05",
+      "width": 1200,
+      "documentWidth": 1200,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "cart-33-05",
+      "width": 1280,
+      "documentWidth": 1280,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "cart-33-05",
+      "width": 1440,
+      "documentWidth": 1440,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "cart-33-05",
+      "width": 1920,
+      "documentWidth": 1920,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "checkout-34-guest",
+      "width": 320,
+      "documentWidth": 320,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "checkout-34-guest",
+      "width": 360,
+      "documentWidth": 360,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "checkout-34-guest",
+      "width": 390,
+      "documentWidth": 390,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "checkout-34-guest",
+      "width": 430,
+      "documentWidth": 430,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "checkout-34-guest",
+      "width": 768,
+      "documentWidth": 768,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "checkout-34-guest",
+      "width": 1024,
+      "documentWidth": 1024,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "checkout-34-guest",
+      "width": 1200,
+      "documentWidth": 1200,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "checkout-34-guest",
+      "width": 1280,
+      "documentWidth": 1280,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "checkout-34-guest",
+      "width": 1440,
+      "documentWidth": 1440,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "checkout-34-guest",
+      "width": 1920,
+      "documentWidth": 1920,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "payment-35-08",
+      "width": 320,
+      "documentWidth": 320,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "payment-35-08",
+      "width": 360,
+      "documentWidth": 360,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "payment-35-08",
+      "width": 390,
+      "documentWidth": 390,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "payment-35-08",
+      "width": 430,
+      "documentWidth": 430,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "payment-35-08",
+      "width": 768,
+      "documentWidth": 768,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "payment-35-08",
+      "width": 1024,
+      "documentWidth": 1024,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "payment-35-08",
+      "width": 1200,
+      "documentWidth": 1200,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "payment-35-08",
+      "width": 1280,
+      "documentWidth": 1280,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "payment-35-08",
+      "width": 1440,
+      "documentWidth": 1440,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "payment-35-08",
+      "width": 1920,
+      "documentWidth": 1920,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "payment-09-pending",
+      "width": 320,
+      "documentWidth": 320,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "payment-09-pending",
+      "width": 360,
+      "documentWidth": 360,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "payment-09-pending",
+      "width": 390,
+      "documentWidth": 390,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "payment-09-pending",
+      "width": 430,
+      "documentWidth": 430,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "payment-09-pending",
+      "width": 768,
+      "documentWidth": 768,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "payment-09-pending",
+      "width": 1024,
+      "documentWidth": 1024,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "payment-09-pending",
+      "width": 1200,
+      "documentWidth": 1200,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "payment-09-pending",
+      "width": 1280,
+      "documentWidth": 1280,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "payment-09-pending",
+      "width": 1440,
+      "documentWidth": 1440,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "payment-09-pending",
+      "width": 1920,
+      "documentWidth": 1920,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "payment-10-no-resi",
+      "width": 320,
+      "documentWidth": 320,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "payment-10-no-resi",
+      "width": 360,
+      "documentWidth": 360,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "payment-10-no-resi",
+      "width": 390,
+      "documentWidth": 390,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "payment-10-no-resi",
+      "width": 430,
+      "documentWidth": 430,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "payment-10-no-resi",
+      "width": 768,
+      "documentWidth": 768,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "payment-10-no-resi",
+      "width": 1024,
+      "documentWidth": 1024,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "payment-10-no-resi",
+      "width": 1200,
+      "documentWidth": 1200,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "payment-10-no-resi",
+      "width": 1280,
+      "documentWidth": 1280,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "payment-10-no-resi",
+      "width": 1440,
+      "documentWidth": 1440,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "payment-10-no-resi",
+      "width": 1920,
+      "documentWidth": 1920,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "tracking-no-resi",
+      "width": 320,
+      "documentWidth": 320,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "tracking-no-resi",
+      "width": 360,
+      "documentWidth": 360,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "tracking-no-resi",
+      "width": 390,
+      "documentWidth": 390,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "tracking-no-resi",
+      "width": 430,
+      "documentWidth": 430,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "tracking-no-resi",
+      "width": 768,
+      "documentWidth": 768,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "tracking-no-resi",
+      "width": 1024,
+      "documentWidth": 1024,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "tracking-no-resi",
+      "width": 1200,
+      "documentWidth": 1200,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "tracking-no-resi",
+      "width": 1280,
+      "documentWidth": 1280,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "tracking-no-resi",
+      "width": 1440,
+      "documentWidth": 1440,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "tracking-no-resi",
+      "width": 1920,
+      "documentWidth": 1920,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "payment-10-tracked",
+      "width": 320,
+      "documentWidth": 320,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "payment-10-tracked",
+      "width": 360,
+      "documentWidth": 360,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "payment-10-tracked",
+      "width": 390,
+      "documentWidth": 390,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "payment-10-tracked",
+      "width": 430,
+      "documentWidth": 430,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "payment-10-tracked",
+      "width": 768,
+      "documentWidth": 768,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "payment-10-tracked",
+      "width": 1024,
+      "documentWidth": 1024,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "payment-10-tracked",
+      "width": 1200,
+      "documentWidth": 1200,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "payment-10-tracked",
+      "width": 1280,
+      "documentWidth": 1280,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "payment-10-tracked",
+      "width": 1440,
+      "documentWidth": 1440,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "payment-10-tracked",
+      "width": 1920,
+      "documentWidth": 1920,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "tracking-with-resi",
+      "width": 320,
+      "documentWidth": 320,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "tracking-with-resi",
+      "width": 360,
+      "documentWidth": 360,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "tracking-with-resi",
+      "width": 390,
+      "documentWidth": 390,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "tracking-with-resi",
+      "width": 430,
+      "documentWidth": 430,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "tracking-with-resi",
+      "width": 768,
+      "documentWidth": 768,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "tracking-with-resi",
+      "width": 1024,
+      "documentWidth": 1024,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "tracking-with-resi",
+      "width": 1200,
+      "documentWidth": 1200,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "tracking-with-resi",
+      "width": 1280,
+      "documentWidth": 1280,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "tracking-with-resi",
+      "width": 1440,
+      "documentWidth": 1440,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "tracking-with-resi",
+      "width": 1920,
+      "documentWidth": 1920,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "cart-05-signed-in",
+      "width": 320,
+      "documentWidth": 320,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "cart-05-signed-in",
+      "width": 360,
+      "documentWidth": 360,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "cart-05-signed-in",
+      "width": 390,
+      "documentWidth": 390,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "cart-05-signed-in",
+      "width": 430,
+      "documentWidth": 430,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "cart-05-signed-in",
+      "width": 768,
+      "documentWidth": 768,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "cart-05-signed-in",
+      "width": 1024,
+      "documentWidth": 1024,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "cart-05-signed-in",
+      "width": 1200,
+      "documentWidth": 1200,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "cart-05-signed-in",
+      "width": 1280,
+      "documentWidth": 1280,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "cart-05-signed-in",
+      "width": 1440,
+      "documentWidth": 1440,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "cart-05-signed-in",
+      "width": 1920,
+      "documentWidth": 1920,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "checkout-07-signed-in",
+      "width": 320,
+      "documentWidth": 320,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "checkout-07-signed-in",
+      "width": 360,
+      "documentWidth": 360,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "checkout-07-signed-in",
+      "width": 390,
+      "documentWidth": 390,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "checkout-07-signed-in",
+      "width": 430,
+      "documentWidth": 430,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "checkout-07-signed-in",
+      "width": 768,
+      "documentWidth": 768,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "checkout-07-signed-in",
+      "width": 1024,
+      "documentWidth": 1024,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "checkout-07-signed-in",
+      "width": 1200,
+      "documentWidth": 1200,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "checkout-07-signed-in",
+      "width": 1280,
+      "documentWidth": 1280,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "checkout-07-signed-in",
+      "width": 1440,
+      "documentWidth": 1440,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "checkout-07-signed-in",
+      "width": 1920,
+      "documentWidth": 1920,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "cart-13-stock-changed",
+      "width": 320,
+      "documentWidth": 320,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "cart-13-stock-changed",
+      "width": 360,
+      "documentWidth": 360,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "cart-13-stock-changed",
+      "width": 390,
+      "documentWidth": 390,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "cart-13-stock-changed",
+      "width": 430,
+      "documentWidth": 430,
+      "bottomNavVisible": true,
+      "accountVisible": true,
+      "visibleMobileIcons": 8,
+      "broken": []
+    },
+    {
+      "label": "cart-13-stock-changed",
+      "width": 768,
+      "documentWidth": 768,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "cart-13-stock-changed",
+      "width": 1024,
+      "documentWidth": 1024,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "cart-13-stock-changed",
+      "width": 1200,
+      "documentWidth": 1200,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "cart-13-stock-changed",
+      "width": 1280,
+      "documentWidth": 1280,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "cart-13-stock-changed",
+      "width": 1440,
+      "documentWidth": 1440,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    },
+    {
+      "label": "cart-13-stock-changed",
+      "width": 1920,
+      "documentWidth": 1920,
+      "bottomNavVisible": false,
+      "accountVisible": true,
+      "visibleMobileIcons": 0,
+      "broken": []
+    }
+  ],
+  "actions": [
+    "Home carousels, alternate layout, bottom navigation, mobile filter toggle, chip, sorting",
+    "Header search, search results, empty-state reset",
+    "Mobile language switch and real event/account destinations",
+    "Data-backed product, size guide dialog, complete guide and return",
+    "Cart quantity persistence, guest checkout, mock shipping and mock payment",
+    "Confirmed fixture payment with and without shipment, tracking status and history",
+    "Authenticated customer checkout form and real account identity",
+    "Isolated stock adjustment, disabled checkout, review and remove unavailable item"
+  ],
+  "errors": []
+}

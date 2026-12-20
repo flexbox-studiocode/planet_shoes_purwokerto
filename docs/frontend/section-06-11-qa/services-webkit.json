@@ -1,0 +1,728 @@
+{
+  "engine": "webkit",
+  "checks": [
+    {
+      "label": "10-id-menu",
+      "width": 390,
+      "documentWidth": 390,
+      "brokenImages": [],
+      "visibleDialog": [
+        "mobile-nav-dialog"
+      ]
+    },
+    {
+      "label": "10-id-categories",
+      "width": 390,
+      "documentWidth": 390,
+      "brokenImages": [],
+      "visibleDialog": [
+        "mobile-nav-dialog"
+      ]
+    },
+    {
+      "label": "10-id-branches",
+      "width": 390,
+      "documentWidth": 390,
+      "brokenImages": [],
+      "visibleDialog": [
+        "mobile-nav-dialog"
+      ]
+    },
+    {
+      "label": "10-en-menu",
+      "width": 390,
+      "documentWidth": 390,
+      "brokenImages": [],
+      "visibleDialog": [
+        "mobile-nav-dialog"
+      ]
+    },
+    {
+      "label": "10-en-categories",
+      "width": 390,
+      "documentWidth": 390,
+      "brokenImages": [],
+      "visibleDialog": [
+        "mobile-nav-dialog"
+      ]
+    },
+    {
+      "label": "10-en-branches",
+      "width": 390,
+      "documentWidth": 390,
+      "brokenImages": [],
+      "visibleDialog": [
+        "mobile-nav-dialog"
+      ]
+    },
+    {
+      "label": "07-category-lifestyle",
+      "width": 390,
+      "documentWidth": 390,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "07-category-lifestyle",
+      "width": 768,
+      "documentWidth": 768,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "07-category-lifestyle",
+      "width": 1200,
+      "documentWidth": 1200,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "07-filter-lifestyle",
+      "width": 390,
+      "documentWidth": 390,
+      "brokenImages": [],
+      "visibleDialog": [
+        "mobile-filter-dialog"
+      ]
+    },
+    {
+      "label": "07-category-running",
+      "width": 390,
+      "documentWidth": 390,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "07-category-running",
+      "width": 768,
+      "documentWidth": 768,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "07-category-running",
+      "width": 1200,
+      "documentWidth": 1200,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "07-filter-running",
+      "width": 390,
+      "documentWidth": 390,
+      "brokenImages": [],
+      "visibleDialog": [
+        "mobile-filter-dialog"
+      ]
+    },
+    {
+      "label": "07-category-accessories",
+      "width": 390,
+      "documentWidth": 390,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "07-category-accessories",
+      "width": 768,
+      "documentWidth": 768,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "07-category-accessories",
+      "width": 1200,
+      "documentWidth": 1200,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "07-filter-accessories",
+      "width": 390,
+      "documentWidth": 390,
+      "brokenImages": [],
+      "visibleDialog": [
+        "mobile-filter-dialog"
+      ]
+    },
+    {
+      "label": "07-category-all",
+      "width": 390,
+      "documentWidth": 390,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "07-category-all",
+      "width": 768,
+      "documentWidth": 768,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "07-category-all",
+      "width": 1200,
+      "documentWidth": 1200,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "07-filter-all",
+      "width": 390,
+      "documentWidth": 390,
+      "brokenImages": [],
+      "visibleDialog": [
+        "mobile-filter-dialog"
+      ]
+    },
+    {
+      "label": "07-brand",
+      "width": 390,
+      "documentWidth": 390,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "07-brand",
+      "width": 768,
+      "documentWidth": 768,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "07-brand",
+      "width": 1200,
+      "documentWidth": 1200,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-profile-store",
+      "width": 390,
+      "documentWidth": 390,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-profile-store",
+      "width": 768,
+      "documentWidth": 768,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-profile-store",
+      "width": 1200,
+      "documentWidth": 1200,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "09-profile-instagram",
+      "width": 390,
+      "documentWidth": 390,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "09-profile-instagram",
+      "width": 768,
+      "documentWidth": 768,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "09-profile-instagram",
+      "width": 1200,
+      "documentWidth": 1200,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "09-contact",
+      "width": 390,
+      "documentWidth": 390,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "09-contact",
+      "width": 768,
+      "documentWidth": 768,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "09-contact",
+      "width": 1200,
+      "documentWidth": 1200,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-events",
+      "width": 390,
+      "documentWidth": 390,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-events",
+      "width": 768,
+      "documentWidth": 768,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-events",
+      "width": 1200,
+      "documentWidth": 1200,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-event-detail",
+      "width": 390,
+      "documentWidth": 390,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-event-detail",
+      "width": 768,
+      "documentWidth": 768,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-event-detail",
+      "width": 1200,
+      "documentWidth": 1200,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-complaint-form",
+      "width": 390,
+      "documentWidth": 390,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-complaint-form",
+      "width": 768,
+      "documentWidth": 768,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-complaint-form",
+      "width": 1200,
+      "documentWidth": 1200,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-complaint-status",
+      "width": 390,
+      "documentWidth": 390,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-complaint-status",
+      "width": 768,
+      "documentWidth": 768,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-complaint-status",
+      "width": 1200,
+      "documentWidth": 1200,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-order-detail",
+      "width": 390,
+      "documentWidth": 390,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-order-detail",
+      "width": 768,
+      "documentWidth": 768,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-order-detail",
+      "width": 1200,
+      "documentWidth": 1200,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "09-payment-failed",
+      "width": 390,
+      "documentWidth": 390,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "09-payment-failed",
+      "width": 768,
+      "documentWidth": 768,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "09-payment-failed",
+      "width": 1200,
+      "documentWidth": 1200,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "09-payment-expired",
+      "width": 390,
+      "documentWidth": 390,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "09-payment-expired",
+      "width": 768,
+      "documentWidth": 768,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "09-payment-expired",
+      "width": 1200,
+      "documentWidth": 1200,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "09-shipping-tracking",
+      "width": 390,
+      "documentWidth": 390,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "09-shipping-tracking",
+      "width": 768,
+      "documentWidth": 768,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "09-shipping-tracking",
+      "width": 1200,
+      "documentWidth": 1200,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "09-checkout-login",
+      "width": 390,
+      "documentWidth": 390,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "09-checkout-login",
+      "width": 768,
+      "documentWidth": 768,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "09-checkout-login",
+      "width": 1200,
+      "documentWidth": 1200,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-register",
+      "width": 390,
+      "documentWidth": 390,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-register",
+      "width": 768,
+      "documentWidth": 768,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-register",
+      "width": 1200,
+      "documentWidth": 1200,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-login",
+      "width": 390,
+      "documentWidth": 390,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-login",
+      "width": 768,
+      "documentWidth": 768,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-login",
+      "width": 1200,
+      "documentWidth": 1200,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-forgot",
+      "width": 390,
+      "documentWidth": 390,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-forgot",
+      "width": 768,
+      "documentWidth": 768,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-forgot",
+      "width": 1200,
+      "documentWidth": 1200,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-reset-confirmation",
+      "width": 390,
+      "documentWidth": 390,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-reset-confirmation",
+      "width": 768,
+      "documentWidth": 768,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-reset-confirmation",
+      "width": 1200,
+      "documentWidth": 1200,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-account-profile",
+      "width": 390,
+      "documentWidth": 390,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-account-profile",
+      "width": 768,
+      "documentWidth": 768,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-account-profile",
+      "width": 1200,
+      "documentWidth": 1200,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-account-orders",
+      "width": 390,
+      "documentWidth": 390,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-account-orders",
+      "width": 768,
+      "documentWidth": 768,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-account-orders",
+      "width": 1200,
+      "documentWidth": 1200,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-account-address",
+      "width": 390,
+      "documentWidth": 390,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-account-address",
+      "width": 768,
+      "documentWidth": 768,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-account-address",
+      "width": 1200,
+      "documentWidth": 1200,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-account-address-saved",
+      "width": 390,
+      "documentWidth": 390,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-member",
+      "width": 390,
+      "documentWidth": 390,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-member",
+      "width": 768,
+      "documentWidth": 768,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-member",
+      "width": 1200,
+      "documentWidth": 1200,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-member-gift",
+      "width": 390,
+      "documentWidth": 390,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-member-gift",
+      "width": 768,
+      "documentWidth": 768,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-member-gift",
+      "width": 1200,
+      "documentWidth": 1200,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-account-complaints",
+      "width": 390,
+      "documentWidth": 390,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-account-complaints",
+      "width": 768,
+      "documentWidth": 768,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-account-complaints",
+      "width": 1200,
+      "documentWidth": 1200,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-account-draft-detail",
+      "width": 390,
+      "documentWidth": 390,
+      "brokenImages": [],
+      "visibleDialog": [
+        "account-ticket-dialog"
+      ]
+    },
+    {
+      "label": "08-account-settings",
+      "width": 390,
+      "documentWidth": 390,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-account-settings",
+      "width": 768,
+      "documentWidth": 768,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-account-settings",
+      "width": 1200,
+      "documentWidth": 1200,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-account-logout",
+      "width": 390,
+      "documentWidth": 390,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-account-logout",
+      "width": 768,
+      "documentWidth": 768,
+      "brokenImages": [],
+      "visibleDialog": []
+    },
+    {
+      "label": "08-account-logout",
+      "width": 1200,
+      "documentWidth": 1200,
+      "brokenImages": [],
+      "visibleDialog": []
+    }
+  ],
+  "actions": [
+    "Six ID/EN drawer states, exclusive menu groups, explicit language switch, keyboard dismissal",
+    "Four filter drawer states, category pages and actual brand sorting",
+    "Store, contact, event, public complaint draft, order detail, failed/expired payments, tracking and login-before-checkout",
+    "Browser customer login/reset confirmation, real order list and tabs, address CRUD persisted after refresh",
+    "Member information, local complaint draft/modal, preferences and logout"
+  ],
+  "errors": []
+}
