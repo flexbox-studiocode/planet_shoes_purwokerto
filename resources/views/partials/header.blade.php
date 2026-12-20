@@ -1,3 +1,10 @@
+@if (session('logout_success'))
+  <div class="logout-success-toast" data-logout-toast role="status" aria-live="polite">
+    <span class="logout-success-icon" aria-hidden="true">✓</span>
+    <div><strong>Berhasil keluar!</strong><br><span>Kamu telah berhasil keluar dari akun Planet Shoes. Sampai jumpa kembali!</span></div>
+    <span class="logout-success-countdown" data-logout-countdown>3</span>
+  </div>
+@endif
 <a class="skip" href="#main">Lewati ke isi halaman</a>
 <header class="site-header">
   <div class="wrap header-inner">
@@ -36,12 +43,7 @@
       <button class="icon-button" id="open-search" type="button" aria-label="Cari produk" aria-expanded="false" aria-controls="header-search">@include('partials.iconsearch')<img class="section-six-header-icon is-loaded" src="/assets/9969b9e9a6593670.svg" alt="" width="22" height="22" data-asset="9969b9e9a6593670.svg"></button>
       @auth('customer')
         <a class="icon-button" id="open-account" href="{{ route('customer.profile') }}" aria-label="Akun Saya" aria-current="page">@include('partials.iconaccount')<img class="section-six-header-icon is-loaded" src="/assets/091637c6ec74ac56.svg" alt="" width="22" height="22" data-asset="091637c6ec74ac56.svg"></a>
-        @if(Route::has('customer.logout'))
-          <form class="header-logout" method="post" action="{{ route('customer.logout') }}">
-            @csrf
-            <button class="icon-button" type="submit" aria-label="Keluar" title="Keluar">@include('partials.iconlogout')</button>
-          </form>
-        @endif
+        <a class="icon-button" href="{{ route('customer.profile') }}#keluar" aria-label="Keluar" title="Keluar">@include('partials.iconlogout')</a>
       @else
         <a class="icon-button" id="open-account" href="{{ route('customer.login') }}" aria-label="Masuk atau daftar akun">@include('partials.iconaccount')<img class="section-six-header-icon is-loaded" src="/assets/091637c6ec74ac56.svg" alt="" width="22" height="22" data-asset="091637c6ec74ac56.svg"></a>
       @endauth

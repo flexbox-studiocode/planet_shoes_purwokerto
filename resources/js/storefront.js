@@ -1116,6 +1116,25 @@ if (document.querySelector('[data-account-hub]')) {
   import('./account-hub.js').then(({ initAccountHub }) => initAccountHub());
 }
 
+if (!window.__logoutToastInit) {
+  window.__logoutToastInit = true;
+  (function initLogoutToast() {
+    const toast = document.querySelector('[data-logout-toast]');
+    if (!toast) return;
+    let countdown = 3;
+    const countEl = toast.querySelector('[data-logout-countdown]');
+    const countdownId = setInterval(() => {
+      countdown -= 1;
+      if (countEl) countEl.textContent = countdown;
+      if (countdown <= 0) {
+        clearInterval(countdownId);
+        try { toast.hidden = true; } catch {}
+      }
+    }, 1000);
+    try { toast.hidden = false; } catch {}
+  })();
+}
+
 function closeHeaderOverlays() {
   if (mobileMenu?.open) mobileMenu.close();
   document.dispatchEvent(new CustomEvent('navigation:close-panels'));

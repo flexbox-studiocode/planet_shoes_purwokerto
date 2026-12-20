@@ -6,19 +6,24 @@ use App\Services\AssetManifest;
 use App\Services\SeoManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password as PasswordRule;
 use Illuminate\View\View;
 
 class CustomerProfileController extends Controller
 {
-    public function show(Request $request, SeoManager $seo): View
+    public function show(Request $request, SeoManager $seo): Response
     {
-        return view('customer.profile', [
+        $response = response()->view('customer.profile', [
             'availableAssets' => (object) app(AssetManifest::class)->all(),
             'seoHead' => $seo->resolveForRequest('profile', $request)['headHtml'],
             'customer' => $request->user('customer')->load('orders'),
         ]);
+
+        return $response
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+            ->header('Pragma', 'no-cache');
     }
 
     public function update(Request $request): RedirectResponse
