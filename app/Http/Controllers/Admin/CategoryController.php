@@ -25,12 +25,12 @@ class CategoryController extends ResourceController
 
     protected function canForceDestroy(Model $record): bool
     {
-        return ! $record->products()->exists();
+        return ! $record->products()->exists() && ! $record->children()->exists();
     }
 
     protected function forceDestroyBlockedMessage(): string
     {
-        return 'Kategori masih memiliki produk dan tidak dapat dihapus. Gunakan Arsip atau pindahkan produk terlebih dahulu.';
+        return 'Kategori masih memiliki produk atau subkategori dan tidak dapat dihapus. Arsipkan atau pindahkan isinya terlebih dahulu.';
     }
 
     protected function model(): string
@@ -50,18 +50,19 @@ class CategoryController extends ResourceController
 
     protected function columns(): array
     {
-        return ['name' => 'Kategori', 'slug' => 'Slug', 'products_count' => 'Produk', 'is_active' => 'Status'];
+        return ['name' => 'Kategori', 'parent_name' => 'Induk', 'slug' => 'Slug', 'products_count' => 'Produk', 'is_active' => 'Status'];
     }
 
     protected function indexQuery(): Builder
     {
-        return parent::indexQuery()->withCount('products');
+        return parent::indexQuery()->with(['parent', 'children'])->withCount('products');
     }
 
     protected function fields(): array
     {
         return [
             ['name' => 'name', 'label' => 'Nama kategori', 'required' => true],
+            ['name' => 'parent_id', 'label' => 'Kategori induk (opsional)', 'type' => 'select', 'options' => $this->parentOptions()],
             ['name' => 'slug', 'label' => 'Slug (opsional)'],
             ['name' => 'description', 'label' => 'Deskripsi', 'type' => 'textarea'],
             ['name' => 'image_path', 'label' => 'Path gambar (opsional)'],
@@ -70,10 +71,53 @@ class CategoryController extends ResourceController
         ];
     }
 
+    /**
+     * Parent selector options: root categories only, excluding the current
+     * record and its own descendants so the tree can never cycle.
+     *
+     * @return array<int|string, string>
+     */
+    private function parentOptions(): array
+    {
+        $record = request()->route('category');
+        $excluded = [];
+        if ($record instanceof Category) {
+            $excluded = array_merge([$record->id], $record->descendantIds());
+        }
+
+        return ['' => '— Tanpa induk (kategori utama)']
+            + Category::query()
+                ->roots()
+                ->when($excluded !== [], fn ($query) => $query->whereNotIn('id', $excluded))
+                ->orderBy('sort_order')
+                ->orderBy('name')
+                ->pluck('name', 'id')
+                ->all();
+    }
+
     protected function rules(Request $request, ?Model $record = null): array
     {
         return [
             'name' => ['required', 'string', 'max:255'],
+            'parent_id' => [
+                'nullable', 'integer', 'exists:categories,id',
+                function ($attribute, $value, $fail) use ($record) {
+                    if ($value === null || $value === '') {
+                        return;
+                    }
+                    if ($record && (int) $value === (int) $record->id) {
+                        $fail('Kategori tidak dapat menjadi induk dirinya sendiri.');
+
+                        return;
+                    }
+                    if ($record && in_array((int) $value, $record->descendantIds(), true)) {
+                        $fail('Kategori tidak dapat memilih keturunannya sebagai induk.');
+                    }
+                    if (! Category::roots()->whereKey($value)->exists()) {
+                        $fail('Kategori induk harus berupa kategori utama (tanpa induk).');
+                    }
+                },
+            ],
             'slug' => ['nullable', 'string', 'max:255', 'unique:categories,slug,'.($record?->id ?? 'NULL')],
             'description' => ['nullable', 'string', 'max:5000'],
             'image_path' => ['nullable', 'string', 'max:255'],
