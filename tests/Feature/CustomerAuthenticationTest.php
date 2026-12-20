@@ -38,6 +38,22 @@ class CustomerAuthenticationTest extends TestCase
         $this->assertAuthenticatedAs($customer->fresh(), 'customer');
     }
 
+    public function test_customer_password_reset_request_builds_a_valid_customer_reset_link(): void
+    {
+        config(['mail.default' => 'array']);
+        $customer = Customer::create([
+            'name' => 'Customer QA', 'email' => 'reset-request@example.test',
+            'password' => 'Password123!', 'is_active' => true,
+        ]);
+
+        $this->from(route('customer.password.request'))
+            ->post(route('customer.password.email'), ['email' => $customer->email])
+            ->assertRedirect(route('customer.password.request'))
+            ->assertSessionHas('status');
+        $this->get(route('customer.password.request'))->assertOk()->assertSee('Periksa emailmu');
+        $this->assertDatabaseHas('customer_password_reset_tokens', ['email' => $customer->email]);
+    }
+
     public function test_customer_password_reset_token_expires_and_cannot_be_reused(): void
     {
         $customer = Customer::create(['name' => 'Customer QA', 'email' => 'reset@example.test', 'password' => 'Password123!', 'is_active' => true]);
