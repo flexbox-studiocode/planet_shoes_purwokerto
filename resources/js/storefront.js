@@ -1213,10 +1213,12 @@ function closeHeaderOverlays() {
 }
 
 if (byId('branch-dialog')) {
-  import('./branch.js').then(({ initBranchSelection }) => initBranchSelection({
-    toast,
-    closeOverlays: closeHeaderOverlays,
-  }));
+  setTimeout(() => {
+    import('./branch.js').then(({ initBranchSelection }) => initBranchSelection({
+      toast,
+      closeOverlays: closeHeaderOverlays,
+    }));
+  }, 0);
 }
 
 initMotion();
