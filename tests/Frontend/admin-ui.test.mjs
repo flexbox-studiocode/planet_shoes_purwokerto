@@ -40,3 +40,20 @@ test('admin layout and login use WebP logo, explicit dimensions, and pre-workspa
   assert.match(inventoryIdx, /\$variant->product->storefront_thumbnail\s*\}\}"[^>]*width="46" height="46" loading="lazy" decoding="async"/);
   assert.match(adminCss, /@media \(min-width: 1280px\) \{\s*\.admin-orders-filters \{ flex-wrap: nowrap; \}/);
 });
+
+test('admin.css honors the hidden attribute and places reduced-motion after modalIn animation', async () => {
+  const adminCss = await readFile(path.join(root, 'resources/css/admin.css'), 'utf8');
+  assert.match(adminCss, /\[hidden\]\s*\{\s*display:\s*none\s*!important;\s*\}/);
+  const modalAnimIdx = adminCss.indexOf('animation: modalIn');
+  const reducedMotionIdx = adminCss.lastIndexOf('@media (prefers-reduced-motion: reduce)');
+  assert.ok(modalAnimIdx > 0, 'Expected .admin-modal-content modalIn animation in admin.css');
+  assert.ok(reducedMotionIdx > modalAnimIdx, 'prefers-reduced-motion must come after animation: modalIn in CSS cascade');
+  assert.match(adminCss.slice(reducedMotionIdx), /\.admin-modal-content\s*\{\s*animation:\s*none;\s*\}/);
+});
+
+test('admin confirm modal accepts explicit triggerEl to restore focus reliably in WebKit', async () => {
+  const adminJs = await readFile(path.join(root, 'resources/js/admin.js'), 'utf8');
+  assert.match(adminJs, /triggerEl\s*=\s*null/);
+  assert.match(adminJs, /triggerEl:\s*actionBtn/);
+  assert.match(adminJs, /triggerEl:\s*event\.submitter/);
+});
