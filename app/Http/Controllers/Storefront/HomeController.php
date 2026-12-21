@@ -25,6 +25,8 @@ class HomeController extends Controller
 
     public function __invoke(Request $request, SeoManager $seo): Response
     {
+        $seo->overrideMetadata(['brands' => $this->activeBrandNames()]);
+
         return $this->renderStorefront('home', 'home', $request, [
             'catalogProducts' => $this->catalogQuery()->orderByDesc('is_featured')->get(),
             'featuredProducts' => $this->catalogQuery()->where('is_featured', true)->limit(8)->get(),
@@ -40,6 +42,11 @@ class HomeController extends Controller
 
     public function categories(Request $request, SeoManager $seo): Response
     {
+        $seo->overrideMetadata([
+            'brands' => $this->activeBrandNames(),
+            'categoryGroups' => $this->activeCategoryGroups(),
+        ]);
+
         return $this->renderStorefront('categories', 'categories', $request, [
             'seoCategoryDirectory' => $seo->renderCategoryDirectoryHtml(),
         ]);
@@ -47,6 +54,11 @@ class HomeController extends Controller
 
     public function catalog(Request $request, SeoManager $seo): Response
     {
+        $seo->overrideMetadata([
+            'brands' => $this->activeBrandNames(),
+            'categoryGroups' => $this->activeCategoryGroups(),
+        ]);
+
         $filters = $request->validate([
             'category' => ['nullable', 'string', 'max:255'],
             'brand' => ['nullable', 'string', 'max:255'],
@@ -92,6 +104,8 @@ class HomeController extends Controller
 
     public function brands(Request $request, SeoManager $seo): Response
     {
+        $seo->overrideMetadata(['brands' => $this->activeBrandNames()]);
+
         return $this->renderStorefront('brands', 'brands', $request, [
             'seoBrandDirectory' => $seo->renderBrandDirectoryHtml(),
             'catalogProducts' => $this->catalogQuery()->orderByDesc('is_featured')->latest()->get(),
@@ -200,5 +214,54 @@ class HomeController extends Controller
             'images' => fn (HasMany $q) => $q->where('is_active', true)->orderByDesc('is_primary')->orderBy('sort_order'),
             'reviews' => fn (HasMany $q) => $q->where('is_approved', true)->latest(),
         ]);
+    }
+
+    /**
+     * Active brand names for the storefront brand directory and navigation.
+     *
+     * @return array<int, string>
+     */
+    private function activeBrandNames(): array
+    {
+        return Brand::query()->where('is_active', true)
+            ->orderBy('sort_order')->orderBy('name')
+            ->pluck('name')->all();
+    }
+
+    /**
+     * Active categories grouped for the storefront category directory/nav.
+     *
+     * @return array<int, array{name: string, categories: array<int, array{value: string, label: string}>}>
+     */
+    private function activeCategoryGroups(): array
+    {
+        $categories = Category::query()->where('is_active', true)
+            ->orderBy('sort_order')->orderBy('name')->get();
+
+        // Group by the top-level parent name (children fall under their root parent).
+        $roots = $categories->whereNull('parent_id')->values();
+        $byParent = $categories->whereNotNull('parent_id')->groupBy('parent_id');
+        $groups = [];
+        foreach ($roots as $root) {
+            $children = $byParent->get($root->id, collect());
+            $items = [];
+            if ($children->isEmpty()) {
+                $items[] = ['value' => $root->slug, 'label' => $root->name];
+            } else {
+                $items[] = ['value' => $root->slug, 'label' => $root->name];
+                foreach ($children as $child) {
+                    $items[] = ['value' => $child->slug, 'label' => $child->name];
+                }
+            }
+            $groups[] = ['name' => $root->name, 'categories' => $items];
+        }
+
+        // Orphans (parent inactive/missing) still surface so no active category is hidden.
+        $orphans = $categories->whereNotNull('parent_id')->filter(fn ($c) => ! $roots->contains('id', $c->parent_id));
+        foreach ($orphans as $orphan) {
+            $groups[] = ['name' => $orphan->name, 'categories' => [['value' => $orphan->slug, 'label' => $orphan->name]]];
+        }
+
+        return $groups;
     }
 }

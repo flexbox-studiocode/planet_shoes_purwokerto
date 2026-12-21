@@ -36,6 +36,15 @@ class SeoManager
         return $this->metadata;
     }
 
+    /**
+     * Override the metadata with the given array. This is useful for injecting
+     * database-driven data instead of the static JSON file.
+     */
+    public function overrideMetadata(array $metadata): void
+    {
+        $this->metadata = array_merge($this->metadata, $metadata);
+    }
+
     public function categoryGroups(): array
     {
         return $this->metadata['categoryGroups'] ?? [];

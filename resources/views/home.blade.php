@@ -4,6 +4,7 @@
 <body id="beranda" class="antialiased customer-section-one" data-page="home">
 @include('partials.header')
 <script>window.__PLANET_SHOES_CATALOG__ = @json($catalogProducts);</script>
+<script id="home-taxonomy-data" type="application/json">@json(['brandNames' => $homeBrands->pluck('name')->all(), 'categories' => $homeCategories->pluck('name', 'slug')->all()])</script>
 <script id="home-banner-data" type="application/json">@json($banners)</script>
 <main id="main">
     <section class="hero-carousel" data-hero-carousel aria-label="Sorotan Planet Shoes" aria-roledescription="carousel">
