@@ -1,0 +1,1281 @@
+{
+  "crawl": [
+    {
+      "url": "https://planetshoes.id/",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/kategori",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/brand",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/katalog",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/cabang",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/tentang",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/kontak",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/panduan-ukuran",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/kegiatan",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/katalog?category=Aksesoris",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/katalog?category=QA%20Browser%201797671606379%20Category",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/katalog?category=Sepatu%20Basket",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/katalog?category=Sepatu%20Futsal",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/katalog?category=Sepatu%20Running",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/katalog?category=Sepatu%20Voli",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/katalog?category=T-shirt",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/brand?brand=ACME",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/brand?brand=Mills",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/brand?brand=Nike",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/brand?brand=PS%20Apparel",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/brand?brand=Puma",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/brand?brand=QA%20Browser%201797671606379%20Brand",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/brand?brand=Specs",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/produk/contoh-sepatu-voli-pro",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/produk/contoh-sepatu-running-lite",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/produk/contoh-sepatu-futsal-control",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/produk/contoh-sepatu-basket-air",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/produk/contoh-kaos-olahraga",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/produk/contoh-kaos-kaki-sport",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/produk/qa-browser-1797671606379-product",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/produk/qa-storefront-verified-1797672081946",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/produk/qa-section06-stock",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/kegiatan/qa-phase-two-event",
+      "status": 200,
+      "canonical": true
+    }
+  ],
+  "browser": [
+    {
+      "engine": "chromium",
+      "width": 320,
+      "route": "/",
+      "title": "SEPATUHITAM.",
+      "scrollWidth": 320,
+      "lcp": 1004,
+      "cls": 0.08626540880988748
+    },
+    {
+      "engine": "chromium",
+      "width": 320,
+      "route": "/katalog",
+      "title": "Semua produk",
+      "scrollWidth": 320,
+      "lcp": 968,
+      "cls": 0.04705140573584657
+    },
+    {
+      "engine": "chromium",
+      "width": 320,
+      "route": "/produk/qa-storefront-verified-1797672081946",
+      "title": "QA Storefront verified 1797672081946",
+      "scrollWidth": 320,
+      "lcp": 788,
+      "cls": 0
+    },
+    {
+      "engine": "chromium",
+      "width": 320,
+      "route": "/cabang",
+      "title": "Dua cabang. Satu tujuan.",
+      "scrollWidth": 320,
+      "lcp": 684,
+      "cls": 0
+    },
+    {
+      "engine": "chromium",
+      "width": 360,
+      "route": "/",
+      "title": "SEPATUHITAM.",
+      "scrollWidth": 360,
+      "lcp": 876,
+      "cls": 0.02450504006848204
+    },
+    {
+      "engine": "chromium",
+      "width": 360,
+      "route": "/katalog",
+      "title": "Semua produk",
+      "scrollWidth": 360,
+      "lcp": 828,
+      "cls": 0.03161949294293704
+    },
+    {
+      "engine": "chromium",
+      "width": 360,
+      "route": "/produk/qa-storefront-verified-1797672081946",
+      "title": "QA Storefront verified 1797672081946",
+      "scrollWidth": 360,
+      "lcp": 824,
+      "cls": 0
+    },
+    {
+      "engine": "chromium",
+      "width": 360,
+      "route": "/cabang",
+      "title": "Dua cabang. Satu tujuan.",
+      "scrollWidth": 360,
+      "lcp": 624,
+      "cls": 0
+    },
+    {
+      "engine": "chromium",
+      "width": 390,
+      "route": "/",
+      "title": "SEPATUHITAM.",
+      "scrollWidth": 390,
+      "lcp": 836,
+      "cls": 0.02255069488959114
+    },
+    {
+      "engine": "chromium",
+      "width": 390,
+      "route": "/katalog",
+      "title": "Semua produk",
+      "scrollWidth": 390,
+      "lcp": 868,
+      "cls": 0
+    },
+    {
+      "engine": "chromium",
+      "width": 390,
+      "route": "/produk/qa-storefront-verified-1797672081946",
+      "title": "QA Storefront verified 1797672081946",
+      "scrollWidth": 390,
+      "lcp": 804,
+      "cls": 0
+    },
+    {
+      "engine": "chromium",
+      "width": 390,
+      "route": "/cabang",
+      "title": "Dua cabang. Satu tujuan.",
+      "scrollWidth": 390,
+      "lcp": 608,
+      "cls": 0
+    },
+    {
+      "engine": "chromium",
+      "width": 430,
+      "route": "/",
+      "title": "SEPATUHITAM.",
+      "scrollWidth": 430,
+      "lcp": 808,
+      "cls": 0.019841590302564303
+    },
+    {
+      "engine": "chromium",
+      "width": 430,
+      "route": "/katalog",
+      "title": "Semua produk",
+      "scrollWidth": 430,
+      "lcp": 868,
+      "cls": 0
+    },
+    {
+      "engine": "chromium",
+      "width": 430,
+      "route": "/produk/qa-storefront-verified-1797672081946",
+      "title": "QA Storefront verified 1797672081946",
+      "scrollWidth": 430,
+      "lcp": 764,
+      "cls": 0
+    },
+    {
+      "engine": "chromium",
+      "width": 430,
+      "route": "/cabang",
+      "title": "Dua cabang. Satu tujuan.",
+      "scrollWidth": 430,
+      "lcp": 636,
+      "cls": 0
+    },
+    {
+      "engine": "chromium",
+      "width": 768,
+      "route": "/",
+      "title": "SEPATUHITAM.",
+      "scrollWidth": 768,
+      "lcp": 976,
+      "cls": 0
+    },
+    {
+      "engine": "chromium",
+      "width": 768,
+      "route": "/katalog",
+      "title": "Semua produk",
+      "scrollWidth": 768,
+      "lcp": 856,
+      "cls": 0
+    },
+    {
+      "engine": "chromium",
+      "width": 768,
+      "route": "/produk/qa-storefront-verified-1797672081946",
+      "title": "QA Storefront verified 1797672081946",
+      "scrollWidth": 768,
+      "lcp": 868,
+      "cls": 0
+    },
+    {
+      "engine": "chromium",
+      "width": 768,
+      "route": "/cabang",
+      "title": "Dua cabang. Satu tujuan.",
+      "scrollWidth": 768,
+      "lcp": 688,
+      "cls": 0
+    },
+    {
+      "engine": "chromium",
+      "width": 1024,
+      "route": "/",
+      "title": "SEPATUHITAM.",
+      "scrollWidth": 1024,
+      "lcp": 992,
+      "cls": 0
+    },
+    {
+      "engine": "chromium",
+      "width": 1024,
+      "route": "/katalog",
+      "title": "Semua produk",
+      "scrollWidth": 1024,
+      "lcp": 972,
+      "cls": 0
+    },
+    {
+      "engine": "chromium",
+      "width": 1024,
+      "route": "/produk/qa-storefront-verified-1797672081946",
+      "title": "QA Storefront verified 1797672081946",
+      "scrollWidth": 1024,
+      "lcp": 892,
+      "cls": 0.0004281138921800948
+    },
+    {
+      "engine": "chromium",
+      "width": 1024,
+      "route": "/cabang",
+      "title": "Dua cabang. Satu tujuan.",
+      "scrollWidth": 1024,
+      "lcp": 704,
+      "cls": 0
+    },
+    {
+      "engine": "chromium",
+      "width": 1200,
+      "route": "/",
+      "title": "SEPATUHITAM.",
+      "scrollWidth": 1200,
+      "lcp": 904,
+      "cls": 0
+    },
+    {
+      "engine": "chromium",
+      "width": 1200,
+      "route": "/katalog",
+      "title": "Semua produk",
+      "scrollWidth": 1200,
+      "lcp": 900,
+      "cls": 0
+    },
+    {
+      "engine": "chromium",
+      "width": 1200,
+      "route": "/produk/qa-storefront-verified-1797672081946",
+      "title": "QA Storefront verified 1797672081946",
+      "scrollWidth": 1200,
+      "lcp": 860,
+      "cls": 0
+    },
+    {
+      "engine": "chromium",
+      "width": 1200,
+      "route": "/cabang",
+      "title": "Dua cabang. Satu tujuan.",
+      "scrollWidth": 1200,
+      "lcp": 644,
+      "cls": 0
+    },
+    {
+      "engine": "chromium",
+      "width": 1280,
+      "route": "/",
+      "title": "SEPATUHITAM.",
+      "scrollWidth": 1280,
+      "lcp": 920,
+      "cls": 0.006635685780602044
+    },
+    {
+      "engine": "chromium",
+      "width": 1280,
+      "route": "/katalog",
+      "title": "Semua produk",
+      "scrollWidth": 1280,
+      "lcp": 900,
+      "cls": 0
+    },
+    {
+      "engine": "chromium",
+      "width": 1280,
+      "route": "/produk/qa-storefront-verified-1797672081946",
+      "title": "QA Storefront verified 1797672081946",
+      "scrollWidth": 1280,
+      "lcp": 812,
+      "cls": 0
+    },
+    {
+      "engine": "chromium",
+      "width": 1280,
+      "route": "/cabang",
+      "title": "Dua cabang. Satu tujuan.",
+      "scrollWidth": 1280,
+      "lcp": 680,
+      "cls": 0
+    },
+    {
+      "engine": "chromium",
+      "width": 1440,
+      "route": "/",
+      "title": "SEPATUHITAM.",
+      "scrollWidth": 1440,
+      "lcp": 964,
+      "cls": 0
+    },
+    {
+      "engine": "chromium",
+      "width": 1440,
+      "route": "/katalog",
+      "title": "Semua produk",
+      "scrollWidth": 1440,
+      "lcp": 988,
+      "cls": 0
+    },
+    {
+      "engine": "chromium",
+      "width": 1440,
+      "route": "/produk/qa-storefront-verified-1797672081946",
+      "title": "QA Storefront verified 1797672081946",
+      "scrollWidth": 1440,
+      "lcp": 888,
+      "cls": 0
+    },
+    {
+      "engine": "chromium",
+      "width": 1440,
+      "route": "/cabang",
+      "title": "Dua cabang. Satu tujuan.",
+      "scrollWidth": 1440,
+      "lcp": 700,
+      "cls": 0
+    },
+    {
+      "engine": "chromium",
+      "width": 1920,
+      "route": "/",
+      "title": "SEPATUHITAM.",
+      "scrollWidth": 1920,
+      "lcp": 984,
+      "cls": 0
+    },
+    {
+      "engine": "chromium",
+      "width": 1920,
+      "route": "/katalog",
+      "title": "Semua produk",
+      "scrollWidth": 1920,
+      "lcp": 948,
+      "cls": 0
+    },
+    {
+      "engine": "chromium",
+      "width": 1920,
+      "route": "/produk/qa-storefront-verified-1797672081946",
+      "title": "QA Storefront verified 1797672081946",
+      "scrollWidth": 1920,
+      "lcp": 908,
+      "cls": 0
+    },
+    {
+      "engine": "chromium",
+      "width": 1920,
+      "route": "/cabang",
+      "title": "Dua cabang. Satu tujuan.",
+      "scrollWidth": 1920,
+      "lcp": 672,
+      "cls": 0
+    },
+    {
+      "engine": "chromium",
+      "interaction": "mobile filter drawer opens and closes",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "interaction": "catalog → detail → size → cart → reload",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "width": 320,
+      "route": "/",
+      "title": "SEPATUHITAM.",
+      "scrollWidth": 320,
+      "lcp": 1074,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "width": 320,
+      "route": "/katalog",
+      "title": "Semua produk",
+      "scrollWidth": 320,
+      "lcp": 1253,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "width": 320,
+      "route": "/produk/qa-storefront-verified-1797672081946",
+      "title": "QA Storefront verified 1797672081946",
+      "scrollWidth": 320,
+      "lcp": 996,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "width": 320,
+      "route": "/cabang",
+      "title": "Dua cabang. Satu tujuan.",
+      "scrollWidth": 320,
+      "lcp": 718,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "width": 360,
+      "route": "/",
+      "title": "SEPATUHITAM.",
+      "scrollWidth": 360,
+      "lcp": 990,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "width": 360,
+      "route": "/katalog",
+      "title": "Semua produk",
+      "scrollWidth": 360,
+      "lcp": 972,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "width": 360,
+      "route": "/produk/qa-storefront-verified-1797672081946",
+      "title": "QA Storefront verified 1797672081946",
+      "scrollWidth": 360,
+      "lcp": 828,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "width": 360,
+      "route": "/cabang",
+      "title": "Dua cabang. Satu tujuan.",
+      "scrollWidth": 360,
+      "lcp": 615,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "width": 390,
+      "route": "/",
+      "title": "SEPATUHITAM.",
+      "scrollWidth": 390,
+      "lcp": 813,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "width": 390,
+      "route": "/katalog",
+      "title": "Semua produk",
+      "scrollWidth": 390,
+      "lcp": 782,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "width": 390,
+      "route": "/produk/qa-storefront-verified-1797672081946",
+      "title": "QA Storefront verified 1797672081946",
+      "scrollWidth": 390,
+      "lcp": 773,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "width": 390,
+      "route": "/cabang",
+      "title": "Dua cabang. Satu tujuan.",
+      "scrollWidth": 390,
+      "lcp": 583,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "width": 430,
+      "route": "/",
+      "title": "SEPATUHITAM.",
+      "scrollWidth": 430,
+      "lcp": 827,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "width": 430,
+      "route": "/katalog",
+      "title": "Semua produk",
+      "scrollWidth": 430,
+      "lcp": 825,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "width": 430,
+      "route": "/produk/qa-storefront-verified-1797672081946",
+      "title": "QA Storefront verified 1797672081946",
+      "scrollWidth": 430,
+      "lcp": 805,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "width": 430,
+      "route": "/cabang",
+      "title": "Dua cabang. Satu tujuan.",
+      "scrollWidth": 430,
+      "lcp": 549,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "width": 768,
+      "route": "/",
+      "title": "SEPATUHITAM.",
+      "scrollWidth": 768,
+      "lcp": 893,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "width": 768,
+      "route": "/katalog",
+      "title": "Semua produk",
+      "scrollWidth": 768,
+      "lcp": 857,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "width": 768,
+      "route": "/produk/qa-storefront-verified-1797672081946",
+      "title": "QA Storefront verified 1797672081946",
+      "scrollWidth": 768,
+      "lcp": 784,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "width": 768,
+      "route": "/cabang",
+      "title": "Dua cabang. Satu tujuan.",
+      "scrollWidth": 768,
+      "lcp": 594,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "width": 1024,
+      "route": "/",
+      "title": "SEPATUHITAM.",
+      "scrollWidth": 1024,
+      "lcp": 866,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "width": 1024,
+      "route": "/katalog",
+      "title": "Semua produk",
+      "scrollWidth": 1024,
+      "lcp": 816,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "width": 1024,
+      "route": "/produk/qa-storefront-verified-1797672081946",
+      "title": "QA Storefront verified 1797672081946",
+      "scrollWidth": 1024,
+      "lcp": 811,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "width": 1024,
+      "route": "/cabang",
+      "title": "Dua cabang. Satu tujuan.",
+      "scrollWidth": 1024,
+      "lcp": 604,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "width": 1200,
+      "route": "/",
+      "title": "SEPATUHITAM.",
+      "scrollWidth": 1200,
+      "lcp": 942,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "width": 1200,
+      "route": "/katalog",
+      "title": "Semua produk",
+      "scrollWidth": 1200,
+      "lcp": 655,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "width": 1200,
+      "route": "/produk/qa-storefront-verified-1797672081946",
+      "title": "QA Storefront verified 1797672081946",
+      "scrollWidth": 1200,
+      "lcp": 1004,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "width": 1200,
+      "route": "/cabang",
+      "title": "Dua cabang. Satu tujuan.",
+      "scrollWidth": 1200,
+      "lcp": 638,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "width": 1280,
+      "route": "/",
+      "title": "SEPATUHITAM.",
+      "scrollWidth": 1280,
+      "lcp": 685,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "width": 1280,
+      "route": "/katalog",
+      "title": "Semua produk",
+      "scrollWidth": 1280,
+      "lcp": 855,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "width": 1280,
+      "route": "/produk/qa-storefront-verified-1797672081946",
+      "title": "QA Storefront verified 1797672081946",
+      "scrollWidth": 1280,
+      "lcp": 765,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "width": 1280,
+      "route": "/cabang",
+      "title": "Dua cabang. Satu tujuan.",
+      "scrollWidth": 1280,
+      "lcp": 575,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "width": 1440,
+      "route": "/",
+      "title": "SEPATUHITAM.",
+      "scrollWidth": 1440,
+      "lcp": 903,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "width": 1440,
+      "route": "/katalog",
+      "title": "Semua produk",
+      "scrollWidth": 1440,
+      "lcp": 775,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "width": 1440,
+      "route": "/produk/qa-storefront-verified-1797672081946",
+      "title": "QA Storefront verified 1797672081946",
+      "scrollWidth": 1440,
+      "lcp": 835,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "width": 1440,
+      "route": "/cabang",
+      "title": "Dua cabang. Satu tujuan.",
+      "scrollWidth": 1440,
+      "lcp": 624,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "width": 1920,
+      "route": "/",
+      "title": "SEPATUHITAM.",
+      "scrollWidth": 1920,
+      "lcp": 849,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "width": 1920,
+      "route": "/katalog",
+      "title": "Semua produk",
+      "scrollWidth": 1920,
+      "lcp": 858,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "width": 1920,
+      "route": "/produk/qa-storefront-verified-1797672081946",
+      "title": "QA Storefront verified 1797672081946",
+      "scrollWidth": 1920,
+      "lcp": 938,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "width": 1920,
+      "route": "/cabang",
+      "title": "Dua cabang. Satu tujuan.",
+      "scrollWidth": 1920,
+      "lcp": 630,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "interaction": "mobile filter drawer opens and closes",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "interaction": "catalog → detail → size → cart → reload",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "width": 320,
+      "route": "/",
+      "title": "SEPATUHITAM.",
+      "scrollWidth": 320,
+      "lcp": 1452,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "width": 320,
+      "route": "/katalog",
+      "title": "Semua produk",
+      "scrollWidth": 320,
+      "lcp": 1079,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "width": 320,
+      "route": "/produk/qa-storefront-verified-1797672081946",
+      "title": "QA Storefront verified 1797672081946",
+      "scrollWidth": 320,
+      "lcp": 948.0000000000001,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "width": 320,
+      "route": "/cabang",
+      "title": "Dua cabang. Satu tujuan.",
+      "scrollWidth": 320,
+      "lcp": 722,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "width": 360,
+      "route": "/",
+      "title": "SEPATUHITAM.",
+      "scrollWidth": 360,
+      "lcp": 1124,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "width": 360,
+      "route": "/katalog",
+      "title": "Semua produk",
+      "scrollWidth": 360,
+      "lcp": 981,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "width": 360,
+      "route": "/produk/qa-storefront-verified-1797672081946",
+      "title": "QA Storefront verified 1797672081946",
+      "scrollWidth": 360,
+      "lcp": 856,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "width": 360,
+      "route": "/cabang",
+      "title": "Dua cabang. Satu tujuan.",
+      "scrollWidth": 360,
+      "lcp": 571,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "width": 390,
+      "route": "/",
+      "title": "SEPATUHITAM.",
+      "scrollWidth": 390,
+      "lcp": 952.0000000000001,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "width": 390,
+      "route": "/katalog",
+      "title": "Semua produk",
+      "scrollWidth": 390,
+      "lcp": 830,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "width": 390,
+      "route": "/produk/qa-storefront-verified-1797672081946",
+      "title": "QA Storefront verified 1797672081946",
+      "scrollWidth": 390,
+      "lcp": 888,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "width": 390,
+      "route": "/cabang",
+      "title": "Dua cabang. Satu tujuan.",
+      "scrollWidth": 390,
+      "lcp": 618,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "width": 430,
+      "route": "/",
+      "title": "SEPATUHITAM.",
+      "scrollWidth": 430,
+      "lcp": 980,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "width": 430,
+      "route": "/katalog",
+      "title": "Semua produk",
+      "scrollWidth": 430,
+      "lcp": 829,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "width": 430,
+      "route": "/produk/qa-storefront-verified-1797672081946",
+      "title": "QA Storefront verified 1797672081946",
+      "scrollWidth": 430,
+      "lcp": 880,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "width": 430,
+      "route": "/cabang",
+      "title": "Dua cabang. Satu tujuan.",
+      "scrollWidth": 430,
+      "lcp": 654,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "width": 768,
+      "route": "/",
+      "title": "SEPATUHITAM.",
+      "scrollWidth": 768,
+      "lcp": 1160,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "width": 768,
+      "route": "/katalog",
+      "title": "Semua produk",
+      "scrollWidth": 768,
+      "lcp": 921,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "width": 768,
+      "route": "/produk/qa-storefront-verified-1797672081946",
+      "title": "QA Storefront verified 1797672081946",
+      "scrollWidth": 768,
+      "lcp": 904,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "width": 768,
+      "route": "/cabang",
+      "title": "Dua cabang. Satu tujuan.",
+      "scrollWidth": 768,
+      "lcp": 669,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "width": 1024,
+      "route": "/",
+      "title": "SEPATUHITAM.",
+      "scrollWidth": 1024,
+      "lcp": 1196,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "width": 1024,
+      "route": "/katalog",
+      "title": "Semua produk",
+      "scrollWidth": 1024,
+      "lcp": 853,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "width": 1024,
+      "route": "/produk/qa-storefront-verified-1797672081946",
+      "title": "QA Storefront verified 1797672081946",
+      "scrollWidth": 1024,
+      "lcp": 848,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "width": 1024,
+      "route": "/cabang",
+      "title": "Dua cabang. Satu tujuan.",
+      "scrollWidth": 1024,
+      "lcp": 561,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "width": 1200,
+      "route": "/",
+      "title": "SEPATUHITAM.",
+      "scrollWidth": 1200,
+      "lcp": 1156,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "width": 1200,
+      "route": "/katalog",
+      "title": "Semua produk",
+      "scrollWidth": 1200,
+      "lcp": 906,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "width": 1200,
+      "route": "/produk/qa-storefront-verified-1797672081946",
+      "title": "QA Storefront verified 1797672081946",
+      "scrollWidth": 1200,
+      "lcp": 872,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "width": 1200,
+      "route": "/cabang",
+      "title": "Dua cabang. Satu tujuan.",
+      "scrollWidth": 1200,
+      "lcp": 555,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "width": 1280,
+      "route": "/",
+      "title": "SEPATUHITAM.",
+      "scrollWidth": 1280,
+      "lcp": 1040,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "width": 1280,
+      "route": "/katalog",
+      "title": "Semua produk",
+      "scrollWidth": 1280,
+      "lcp": 898,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "width": 1280,
+      "route": "/produk/qa-storefront-verified-1797672081946",
+      "title": "QA Storefront verified 1797672081946",
+      "scrollWidth": 1280,
+      "lcp": 796,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "width": 1280,
+      "route": "/cabang",
+      "title": "Dua cabang. Satu tujuan.",
+      "scrollWidth": 1280,
+      "lcp": 616,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "width": 1440,
+      "route": "/",
+      "title": "SEPATUHITAM.",
+      "scrollWidth": 1440,
+      "lcp": 1108,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "width": 1440,
+      "route": "/katalog",
+      "title": "Semua produk",
+      "scrollWidth": 1440,
+      "lcp": 874,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "width": 1440,
+      "route": "/produk/qa-storefront-verified-1797672081946",
+      "title": "QA Storefront verified 1797672081946",
+      "scrollWidth": 1440,
+      "lcp": 892,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "width": 1440,
+      "route": "/cabang",
+      "title": "Dua cabang. Satu tujuan.",
+      "scrollWidth": 1440,
+      "lcp": 627,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "width": 1920,
+      "route": "/",
+      "title": "SEPATUHITAM.",
+      "scrollWidth": 1920,
+      "lcp": 1024,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "width": 1920,
+      "route": "/katalog",
+      "title": "Semua produk",
+      "scrollWidth": 1920,
+      "lcp": 824,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "width": 1920,
+      "route": "/produk/qa-storefront-verified-1797672081946",
+      "title": "QA Storefront verified 1797672081946",
+      "scrollWidth": 1920,
+      "lcp": 852,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "width": 1920,
+      "route": "/cabang",
+      "title": "Dua cabang. Satu tujuan.",
+      "scrollWidth": 1920,
+      "lcp": 547,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "interaction": "mobile filter drawer opens and closes",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "interaction": "catalog → detail → size → cart → reload",
+      "passed": true
+    }
+  ]
+}

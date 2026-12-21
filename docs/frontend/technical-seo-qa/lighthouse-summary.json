@@ -1,0 +1,64 @@
+[
+  {
+    "page": "home",
+    "lighthouseVersion": "13.9.1",
+    "fetchTime": "2026-12-21T11:55:56.159Z",
+    "performance": 88,
+    "lcpMs": 3587.1408500000007,
+    "cls": 0,
+    "tbtMs": 105.5,
+    "serverResponseMs": 607,
+    "estimatedImageSavingsBytes": 112747,
+    "lcpDiscovery": {
+      "priorityHinted": {
+        "label": "fetchpriority=high applied",
+        "value": true
+      },
+      "requestDiscoverable": {
+        "label": "Request is discoverable in initial document",
+        "value": true
+      },
+      "eagerlyLoaded": {
+        "label": "LCP resources shouldn’t use loading=lazy",
+        "value": true
+      }
+    }
+  },
+  {
+    "page": "catalog",
+    "lighthouseVersion": "13.9.1",
+    "fetchTime": "2026-12-21T11:56:16.113Z",
+    "performance": 88,
+    "lcpMs": 3541.69065,
+    "cls": 0,
+    "tbtMs": 177,
+    "serverResponseMs": 666,
+    "estimatedImageSavingsBytes": 1756267,
+    "lcpDiscovery": null
+  },
+  {
+    "page": "product",
+    "lighthouseVersion": "13.9.1",
+    "fetchTime": "2026-12-21T11:56:34.855Z",
+    "performance": 74,
+    "lcpMs": 10976.616450000005,
+    "cls": 0,
+    "tbtMs": 125,
+    "serverResponseMs": 631,
+    "estimatedImageSavingsBytes": 1734684,
+    "lcpDiscovery": {
+      "priorityHinted": {
+        "label": "fetchpriority=high applied",
+        "value": true
+      },
+      "requestDiscoverable": {
+        "label": "Request is discoverable in initial document",
+        "value": true
+      },
+      "eagerlyLoaded": {
+        "label": "LCP resources shouldn’t use loading=lazy",
+        "value": true
+      }
+    }
+  }
+]
