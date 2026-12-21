@@ -58,7 +58,7 @@
         $firstItem = $order->items->first();
         $extraCount = max(0, $order->items->count() - 1);
         $thumbPath = $firstItem?->variant?->product?->primary_image;
-        $thumbUrl = $thumbPath ? asset('storage/'.$thumbPath) : asset('assets/d8afb3b78adaf270.svg');
+        $thumbUrl = $firstItem?->variant?->product?->storefront_thumbnail ?? asset('assets/d8afb3b78adaf270.svg');
         $isPlaceholderThumb = ! $thumbPath;
         $itemNames = $order->items->pluck('product_name')->filter()->implode(' ');
         $placedSource = $order->placed_at ?? $order->created_at;

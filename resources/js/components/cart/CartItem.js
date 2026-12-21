@@ -23,7 +23,7 @@ export function createCartItemRow(line, options = {}) {
   imageLink.className = 'cart-item-image';
   imageLink.href = productUrl;
   imageLink.setAttribute('aria-label', line.name);
-  const img = typeof createImage === 'function' ? createImage(line) : null;
+  const img = typeof createImage === 'function' ? createImage(line, 'thumbnail') : null;
   if (img) imageLink.append(img);
 
   const info = document.createElement('div');

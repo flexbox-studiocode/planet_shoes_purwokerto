@@ -12,6 +12,7 @@ use App\Services\Shipping\ShippingAddress;
 use App\Services\Shipping\ShippingService;
 use App\Services\Shipping\ShippingUnavailableException;
 use App\Support\Money;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -106,6 +107,9 @@ class CheckoutController extends Controller
             'village' => $selectedAddress->village?->name ?? '',
             'postal_code' => $selectedAddress->postal_code ?? '',
         ] : [];
+
+        $products = new EloquentCollection($totals['lines']->pluck('variant.product')->filter()->all());
+        $products->loadMissing('images');
 
         $response = $this->renderStorefront('checkout', 'checkout', $request, [
             'cartTotals' => $totals,

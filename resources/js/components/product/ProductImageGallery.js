@@ -25,7 +25,7 @@ export function createProductImageGallery(product, options = {}) {
     gallery.append(saleBadge);
   }
 
-  const mainImg = typeof createImage === 'function' ? createImage(product) : null;
+  const mainImg = typeof createImage === 'function' ? createImage(product, 'detail') : null;
   if (mainImg) {
     mainImg.classList.add('detail-main-image');
     mainImg.loading = 'eager';
@@ -43,7 +43,7 @@ export function createProductImageGallery(product, options = {}) {
   frontBtn.dataset.galleryView = 'front';
   frontBtn.setAttribute('aria-pressed', 'true');
   frontBtn.setAttribute('aria-label', 'Tampilan utama ' + product.name);
-  const frontThumb = typeof createImage === 'function' ? createImage({ ...product, name: '' }) : null;
+  const frontThumb = typeof createImage === 'function' ? createImage({ ...product, name: '' }, 'thumbnail') : null;
   if (frontThumb) thumbs.append(frontBtn), frontBtn.append(frontThumb);
   else thumbs.append(frontBtn);
 
@@ -51,7 +51,7 @@ export function createProductImageGallery(product, options = {}) {
   zoomBtn.type = 'button';
   zoomBtn.dataset.galleryView = 'zoom';
   zoomBtn.setAttribute('aria-label', 'Perbesar foto ' + product.name);
-  const zoomThumb = typeof createImage === 'function' ? createImage({ ...product, name: '' }) : null;
+  const zoomThumb = typeof createImage === 'function' ? createImage({ ...product, name: '' }, 'thumbnail') : null;
   if (zoomThumb) zoomBtn.append(zoomThumb);
   thumbs.append(zoomBtn);
 

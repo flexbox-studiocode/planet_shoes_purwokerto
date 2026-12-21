@@ -161,6 +161,7 @@ export function normalizeProduct(raw) {
     categorySlug: raw.category?.slug || raw.categorySlug || '',
     image: typeof raw.image === 'string' ? raw.image : '',
     imageUrl: resolveProductImageUrl(raw),
+    storefrontImage: raw.storefront_image || null,
     price,
     oldPrice: oldPrice > price ? oldPrice : price,
     discount,
