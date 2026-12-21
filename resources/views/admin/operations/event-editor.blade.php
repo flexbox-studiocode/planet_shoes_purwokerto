@@ -29,7 +29,7 @@
   <label>Description (English)<textarea name="description_en" maxlength="5000">{{ old('description_en', $event->description_en) }}</textarea></label>
   <label>Foto utama event (JPG/PNG/WebP, maks 4 MB)<input type="file" name="banner" accept="image/jpeg,image/png,image/webp"></label>
   @if($event->exists && $event->banner_path)
-    <div><img src="{{ asset('storage/'.$event->banner_path) }}" alt="{{ $event->title_id }}" width="240"><small>Foto utama saat ini (biarkan kosong untuk mempertahankan).</small></div>
+    <div><img src="{{ asset('storage/'.$event->banner_path) }}" alt="{{ $event->title_id }}" width="240" loading="lazy" decoding="async"><small>Foto utama saat ini (biarkan kosong untuk mempertahankan).</small></div>
   @endif
   <label class="check"><input name="is_active" type="checkbox" value="1" @checked(old('is_active', $event->is_active ?? true))> Aktif (nonaktifkan untuk mengarsipkan)</label>
   <div class="admin-form-actions"><a class="button" href="{{ route('admin.events.index') }}">Batal</a><button class="button primary" type="submit">Simpan event</button></div>
@@ -40,7 +40,7 @@
     <div class="admin-images">
       @forelse($event->images as $image)
         <figure>
-          <img src="{{ asset('storage/'.$image->path) }}" alt="{{ $image->alt }}">
+          <img src="{{ asset('storage/'.$image->path) }}" alt="{{ $image->alt }}" width="94" height="94" loading="lazy" decoding="async">
           <figcaption>
             <form method="post" action="{{ route('admin.events.images.destroy', [$event, $image]) }}" data-confirm="Hapus gambar ini?" data-confirm-message="File gambar akan dihapus dari penyimpanan." data-confirm-label="Ya, Hapus">@csrf @method('delete')<button class="text-button">Hapus</button></form>
           </figcaption>

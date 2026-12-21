@@ -10,7 +10,7 @@
     @foreach($banners as $banner)
     <div class="admin-content-row">
       <input type="checkbox" data-bulk-item value="{{ $banner->id }}" aria-label="Pilih {{ $banner->title }}">
-      <img class="admin-thumb" src="{{ asset('storage/'.$banner->image_path) }}" alt=""><div><strong>{{ $banner->title }}</strong><small>{{ $banner->is_active ? 'Aktif' : 'Nonaktif' }}</small></div>
+      <img class="admin-thumb" src="{{ asset('storage/'.$banner->image_path) }}" alt="" width="46" height="46" loading="lazy" decoding="async"><div><strong>{{ $banner->title }}</strong><small>{{ $banner->is_active ? 'Aktif' : 'Nonaktif' }}</small></div>
       <span class="admin-actions"><a href="{{ route('admin.banners.edit',$banner) }}">Edit</a>
         <form method="post" action="{{ route('admin.banners.destroy',$banner) }}" class="inline-delete" data-confirm="Arsipkan banner ini?" data-confirm-message="Banner tidak akan tampil lagi di halaman Home. File gambarnya tetap tersimpan." data-confirm-label="Ya, Arsipkan">@csrf @method('delete')<button type="submit">Hapus</button></form>
       </span>

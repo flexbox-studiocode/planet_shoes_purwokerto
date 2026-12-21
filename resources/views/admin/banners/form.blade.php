@@ -17,7 +17,7 @@
   <label>ID tujuan <input type="number" name="destination_id" value="{{ old('destination_id', $banner->destination_id) }}" min="1" placeholder="Untuk kategori, brand, produk, event"></label>
   <label>URL eksternal <input name="destination_url" value="{{ old('destination_url', $banner->link_url) }}" maxlength="2048" placeholder="https://contoh.com"></label>
   <label>Gambar <input type="file" name="image" accept="image/jpeg,image/png,image/webp" @required(!$banner->exists)></label>
-  @if($banner->exists)<img src="{{ asset('storage/'.$banner->image_path) }}" alt="" width="240">@endif
+  @if($banner->exists)<img src="{{ asset('storage/'.$banner->image_path) }}" alt="" width="240" loading="lazy" decoding="async">@endif
   <div class="admin-grid">
     <label>Mulai <input type="datetime-local" name="starts_at" value="{{ old('starts_at', $banner->starts_at?->format('Y-m-d\TH:i')) }}"></label>
     <label>Berakhir <input type="datetime-local" name="ends_at" value="{{ old('ends_at', $banner->ends_at?->format('Y-m-d\TH:i')) }}"></label>
