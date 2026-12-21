@@ -82,8 +82,12 @@ async function getCompiledTemplate(view, depth = 0) {
   if (depth > 8 || !/^[a-z0-9]+(?:\.[a-z0-9]+)*$/i.test(view)) throw new Error('Unsupported view');
   if (templateCache.has(view)) return templateCache.get(view);
   let html = await readFile(path.join(views, ...view.split('.')) + '.blade.php', 'utf8');
-  const includes = [...html.matchAll(/@include\('([a-z0-9.]+)'\)/gi)];
-  for (const match of includes) html = html.replace(match[0], await getCompiledTemplate(match[1], depth + 1));
+  const includes = [...html.matchAll(/@include\('([a-z0-9.-]+)'\)/gi)];
+  for (const match of includes) {
+    // Database-backed initial content is intentionally empty in static previews.
+    const databasePartials = ['partials.catalog-initial', 'partials.catalog-pagination', 'partials.product-initial', 'partials.product-breadcrumb'];
+    html = html.replace(match[0], databasePartials.includes(match[1]) ? '' : await getCompiledTemplate(match[1], depth + 1));
+  }
   templateCache.set(view, html);
   return html;
 }
@@ -281,7 +285,7 @@ export async function handlePreviewRequest(request, response, seoOptions = {}) {
 }
 
 export function createPreviewServer() {
-  return http.createServer((req, res) => handlePreviewRequest(req, res));
+  return http.createServer((req, res) => handlePreviewRequest(req, res, { indexable: false }));
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

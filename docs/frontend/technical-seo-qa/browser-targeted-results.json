@@ -1,0 +1,432 @@
+{
+  "crawl": [
+    {
+      "url": "https://planetshoes.id/",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/kategori",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/brand",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/katalog",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/cabang",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/tentang",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/kontak",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/panduan-ukuran",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/kegiatan",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/katalog?category=Aksesoris",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/katalog?category=QA%20Browser%201797671606379%20Category",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/katalog?category=Sepatu%20Basket",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/katalog?category=Sepatu%20Futsal",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/katalog?category=Sepatu%20Running",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/katalog?category=Sepatu%20Voli",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/katalog?category=T-shirt",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/brand?brand=ACME",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/brand?brand=Mills",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/brand?brand=Nike",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/brand?brand=PS%20Apparel",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/brand?brand=Puma",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/brand?brand=QA%20Browser%201797671606379%20Brand",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/brand?brand=Specs",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/produk/contoh-sepatu-voli-pro",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/produk/contoh-sepatu-running-lite",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/produk/contoh-sepatu-futsal-control",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/produk/contoh-sepatu-basket-air",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/produk/contoh-kaos-olahraga",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/produk/contoh-kaos-kaki-sport",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/produk/qa-browser-1797671606379-product",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/produk/qa-storefront-verified-1797672081946",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/produk/qa-section06-stock",
+      "status": 200,
+      "canonical": true
+    },
+    {
+      "url": "https://planetshoes.id/kegiatan/qa-phase-two-event",
+      "status": 200,
+      "canonical": true
+    }
+  ],
+  "browser": [
+    {
+      "engine": "chromium",
+      "width": 390,
+      "route": "/",
+      "title": "SEPATUHITAM.",
+      "scrollWidth": 390,
+      "lcp": 1052,
+      "cls": 0.1961526088020116
+    },
+    {
+      "engine": "chromium",
+      "width": 390,
+      "route": "/katalog",
+      "title": "Semua produk",
+      "scrollWidth": 390,
+      "lcp": 1028,
+      "cls": 0
+    },
+    {
+      "engine": "chromium",
+      "width": 390,
+      "route": "/produk/qa-storefront-verified-1797672081946",
+      "title": "QA Storefront verified 1797672081946",
+      "scrollWidth": 390,
+      "lcp": 852,
+      "cls": 0
+    },
+    {
+      "engine": "chromium",
+      "width": 390,
+      "route": "/cabang",
+      "title": "Dua cabang. Satu tujuan.",
+      "scrollWidth": 390,
+      "lcp": 696,
+      "cls": 0
+    },
+    {
+      "engine": "chromium",
+      "width": 1200,
+      "route": "/",
+      "title": "SEPATUHITAM.",
+      "scrollWidth": 1200,
+      "lcp": 924,
+      "cls": 0
+    },
+    {
+      "engine": "chromium",
+      "width": 1200,
+      "route": "/katalog",
+      "title": "Semua produk",
+      "scrollWidth": 1200,
+      "lcp": 864,
+      "cls": 0
+    },
+    {
+      "engine": "chromium",
+      "width": 1200,
+      "route": "/produk/qa-storefront-verified-1797672081946",
+      "title": "QA Storefront verified 1797672081946",
+      "scrollWidth": 1200,
+      "lcp": 856,
+      "cls": 0
+    },
+    {
+      "engine": "chromium",
+      "width": 1200,
+      "route": "/cabang",
+      "title": "Dua cabang. Satu tujuan.",
+      "scrollWidth": 1200,
+      "lcp": 636,
+      "cls": 0
+    },
+    {
+      "engine": "chromium",
+      "interaction": "preserve SEO title and attribution when sorting",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "interaction": "mobile filter drawer opens and closes",
+      "passed": true
+    },
+    {
+      "engine": "chromium",
+      "interaction": "catalog → detail → size → cart → reload",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "width": 390,
+      "route": "/",
+      "title": "SEPATUHITAM.",
+      "scrollWidth": 390,
+      "lcp": 928,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "width": 390,
+      "route": "/katalog",
+      "title": "Semua produk",
+      "scrollWidth": 390,
+      "lcp": 903,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "width": 390,
+      "route": "/produk/qa-storefront-verified-1797672081946",
+      "title": "QA Storefront verified 1797672081946",
+      "scrollWidth": 390,
+      "lcp": 930,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "width": 390,
+      "route": "/cabang",
+      "title": "Dua cabang. Satu tujuan.",
+      "scrollWidth": 390,
+      "lcp": 596,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "width": 1200,
+      "route": "/",
+      "title": "SEPATUHITAM.",
+      "scrollWidth": 1200,
+      "lcp": 861,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "width": 1200,
+      "route": "/katalog",
+      "title": "Semua produk",
+      "scrollWidth": 1200,
+      "lcp": 772,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "width": 1200,
+      "route": "/produk/qa-storefront-verified-1797672081946",
+      "title": "QA Storefront verified 1797672081946",
+      "scrollWidth": 1200,
+      "lcp": 800,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "width": 1200,
+      "route": "/cabang",
+      "title": "Dua cabang. Satu tujuan.",
+      "scrollWidth": 1200,
+      "lcp": 570,
+      "cls": null
+    },
+    {
+      "engine": "firefox",
+      "interaction": "preserve SEO title and attribution when sorting",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "interaction": "mobile filter drawer opens and closes",
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "interaction": "catalog → detail → size → cart → reload",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "width": 390,
+      "route": "/",
+      "title": "SEPATUHITAM.",
+      "scrollWidth": 390,
+      "lcp": 1404.0000000000002,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "width": 390,
+      "route": "/katalog",
+      "title": "Semua produk",
+      "scrollWidth": 390,
+      "lcp": 886,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "width": 390,
+      "route": "/produk/qa-storefront-verified-1797672081946",
+      "title": "QA Storefront verified 1797672081946",
+      "scrollWidth": 390,
+      "lcp": 936,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "width": 390,
+      "route": "/cabang",
+      "title": "Dua cabang. Satu tujuan.",
+      "scrollWidth": 390,
+      "lcp": 564,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "width": 1200,
+      "route": "/",
+      "title": "SEPATUHITAM.",
+      "scrollWidth": 1200,
+      "lcp": 1156,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "width": 1200,
+      "route": "/katalog",
+      "title": "Semua produk",
+      "scrollWidth": 1200,
+      "lcp": 983,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "width": 1200,
+      "route": "/produk/qa-storefront-verified-1797672081946",
+      "title": "QA Storefront verified 1797672081946",
+      "scrollWidth": 1200,
+      "lcp": 888,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "width": 1200,
+      "route": "/cabang",
+      "title": "Dua cabang. Satu tujuan.",
+      "scrollWidth": 1200,
+      "lcp": 557,
+      "cls": null
+    },
+    {
+      "engine": "webkit",
+      "interaction": "preserve SEO title and attribution when sorting",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "interaction": "mobile filter drawer opens and closes",
+      "passed": true
+    },
+    {
+      "engine": "webkit",
+      "interaction": "catalog → detail → size → cart → reload",
+      "passed": true
+    }
+  ]
+}

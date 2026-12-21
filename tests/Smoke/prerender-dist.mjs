@@ -46,6 +46,8 @@ test('vercel prerender emits permanent routes as static HTML with zero preview a
       assert.doesNotMatch(html, /@(?:include|vite|json|auth|endauth|csrf|if|else|endif)\b/, rel);
       assert.doesNotMatch(html, /\{!!|\{\{/, rel);
       assert.doesNotMatch(html, /data-product-catalog-preview/, rel);
+      assert.match(html, /<meta name="robots" content="noindex, nofollow">/, rel);
+      assert.doesNotMatch(html, /<link rel="canonical"/, rel);
     }
     if (rel.endsWith('index.html')) {
       assert.match(html, /preview\.css/, rel);
@@ -55,6 +57,9 @@ test('vercel prerender emits permanent routes as static HTML with zero preview a
   for (const removedRel of ['checkout/index.html', 'produk/preview-morelia-neo-iv-beta/index.html', 'preview', 'resources/js/preview']) {
     await assert.rejects(() => access(path.join(out, removedRel)), `${removedRel} must not exist in dist output`);
   }
+
+  assert.match(await readFile(path.join(out, 'robots.txt'), 'utf8'), /Disallow: \/\n/);
+  assert.doesNotMatch(await readFile(path.join(out, 'sitemap.xml'), 'utf8'), /<loc>/);
 
   const home = await readFile(path.join(out, 'index.html'), 'utf8');
   assert.doesNotMatch(home, /data-product-catalog-preview/);

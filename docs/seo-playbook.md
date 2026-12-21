@@ -52,18 +52,19 @@ Pada hasil pencarian direktori pihak ketiga ditemukan **dua alamat berbeda** unt
    ```dotenv
    APP_ENV=production
    APP_DEBUG=false
-   APP_URL=https://<DOMAIN_PRODUKSI_RESMI>
-   SEO_CANONICAL_URL=https://<DOMAIN_PRODUKSI_RESMI>
+   APP_URL=https://planetshoes.id
+   SEO_CANONICAL_URL=https://planetshoes.id
    SEO_INDEXABLE=true
-   SEO_GSC_VERIFICATION=<KODE_META_GSC>
-   SEO_BING_VERIFICATION=<KODE_META_BING>
-   SEO_GA4_MEASUREMENT_ID=G-<MEASUREMENT_ID>
+   SEO_GSC_VERIFICATION=
+   # Isi token jika menggunakan verifikasi HTML, atau gunakan DNS TXT untuk Domain property.
+   SEO_BING_VERIFICATION=
+   SEO_GA4_MEASUREMENT_ID=
    ```
 2. Isi variabel cabang yang telah dikonfirmasi (`SEO_BRANCH_PURWOKERTO_STREET`, `POSTAL`, `LAT`, `LNG`, `HOURS`, `MAPS_URL` dan pasangan `PURBALINGGA`). Nilai yang dikosongkan otomatis dihilangkan dari JSON-LD agar Google tidak menerima data tidak terverifikasi.
-3. Build aset frontend di server dengan `npm ci && npm run build` serta pastikan modul Apache `mod_rewrite`, `mod_deflate`, `mod_expires`, dan `mod_headers` (atau padanan Nginx) aktif agar `public/.htaccess` dan header caching bekerja.
+3. Pastikan DNS dan sertifikat TLS domain berfungsi. Redirect HTTP dan alias `www` secara permanen di web server menuju https://planetshoes.id serta pertahankan path/query. Aktifkan `SEO_INDEXABLE=true` hanya di server Laravel resmi. Preview Vercel/Netlify menerima `X-Robots-Tag: noindex, nofollow` dan harus tetap dilindungi dari publikasi yang tidak disengaja. Build aset frontend di server dengan `npm ci && npm run build` serta pastikan modul Apache `mod_rewrite`, `mod_deflate`, `mod_expires`, dan `mod_headers` (atau padanan Nginx) aktif agar `public/.htaccess` dan header caching bekerja.
 4. Verifikasi pasca-deploy:
    - `GET https://<domain>/robots.txt` -> HTTP 200, menampilkan `Allow: /` dan baris `Sitemap: https://<domain>/sitemap.xml` (tidak berisi `localhost`/`127.0.0.1`).
-   - `GET https://<domain>/sitemap.xml` -> HTTP 200 XML valid berisi halaman utama, `/kategori`, 23 URL `/katalog?category=...`, dan 48 URL `/brand?brand=...` (tanpa `/keranjang`, `/masuk`, `/daftar`, `/katalog?q=`).
+   - `GET https://<domain>/sitemap.xml` -> HTTP 200 XML valid berisi halaman utama, `/kategori`, kategori dan brand aktif yang memiliki produk publik, serta `/produk/{slug}` dan event yang sudah dipublikasikan (tanpa `/keranjang`, `/masuk`, `/daftar`, `/katalog?q=`).
    - Pastikan halaman `/masuk`, `/daftar`, `/keranjang` mengembalikan meta `<meta name="robots" content="noindex, ...">` dan header `X-Robots-Tag`.
    - Uji beberapa URL di **Google Rich Results Test** (`https://search.google.com/test/rich-results`): `/` (`Organization`, `WebSite`, `SportingGoodsStore`), `/cabang` (2× `SportingGoodsStore` + `BreadcrumbList`), `/tentang` (`FAQPage`), `/kategori` (`CollectionPage` + `ItemList`).
 
@@ -85,13 +86,13 @@ Pada hasil pencarian direktori pihak ketiga ditemukan **dua alamat berbeda** unt
 ### C. Google Business Profile (GBP) — Cabang Purwokerto & Purbalingga
 1. Klaim/verifikasi satu profil terpisah untuk **masing-masing lokasi fisik nyata** (jangan membuat profil duplikat untuk alamat yang sama).
 2. Kategori utama: **Shoe store** (`Toko Sepatu`); kategori sekunder: **Sporting goods store**, **Sportswear store**.
-3. Lengkapi informasi resmi: alamat persis sesuai papan toko, pin peta akurat, jam operasional harian, nomor telepon/WhatsApp, URL landing page (`https://<domain>/cabang#purwokerto` dan `#purbalingga`).
+3. Lengkapi informasi resmi: alamat persis sesuai papan toko, pin peta akurat, jam operasional harian, nomor telepon/WhatsApp, URL landing page (`https://planetshoes.id/cabang#purwokerto` dan `https://planetshoes.id/cabang#purbalingga`).
 4. Unggah foto asli bagian depan toko, rak sepatu bola/futsal/running, interior, dan logo.
 5. Kumpulkan ulasan pelanggan asli secara organik pasca-pembelian di kasir/WhatsApp (QR ulasan resmi) dan balas seluruh ulasan dengan cepat.
 6. Bangun kutipan lokal (*local citations*) & backlink relevan secara konsisten (Instagram bio, Shopee, Tokopedia, media/komunitas lari Purwokerto-Banyumas).
 
 ### D. Google Merchant Center & Bing Webmaster Tools
-- **Google Merchant Center:** Aktifkan **setelah** database produk Paket 2 terhubung sehingga setiap halaman `/produk/{slug}` menampilkan harga IDR akurat, stok global aktual, dan `Product` + `Offer` JSON-LD (helper `SeoManager::buildProductSchema()` sudah disiapkan). Hubungkan feed produk XML/API ke Merchant Center dan verifikasi domain via GSC.
+- **Google Merchant Center:** Hubungkan setelah deployment Laravel terverifikasi. Halaman produk sudah menggunakan metadata harga, ketersediaan varian, dan foto dari katalog. Uji kelayakan Product snippets/Merchant listings, kebijakan pengiriman dan retur, verifikasi domain, dan feed sebelum mengaktifkan free listings.
 - **Bing Webmaster Tools:** Impor langsung properti terverifikasi dari GSC atau gunakan `SEO_BING_VERIFICATION` (`msvalidate.01`), lalu submit `sitemap.xml`.
 
 ---
@@ -101,10 +102,10 @@ Pada hasil pencarian direktori pihak ketiga ditemukan **dua alamat berbeda** unt
 ### Hari 1–30: Foundation, Indexing & Local NAP Alignment
 - **Teknis (Deploy):** Verifikasi GSC, submit `sitemap.xml`, aktifkan GA4, pastikan nol `404`/`5xx` baru pada Search Console Pages Report, dan uji Core Web Vitals field + lab PageSpeed Insights.
 - **Bisnis/Marketing:** Konfirmasi alamat, koordinat, dan jam buka 2 cabang lalu update `.env` & GBP; seragamkan NAP di direktori/marketplace; publikasikan foto toko terbaru.
-- **KPI:** 100% URL sitemap berstatus *Submitted and indexed* tanpa error `noindex`/canonical; CLS ≤ 0,1 dan LCP ≤ 2,5 dtk; nol error terdeteksi di GSC Enhancements (`LocalBusiness`, `FAQPage`, `BreadcrumbList`).
+- **KPI:** Pantau perubahan jumlah URL terindeks terhadap URL sitemap, penyebab pengecualian dan error canonical yang dapat diperbaiki, serta Core Web Vitals persentil 75 (LCP ≤ 2,5 dtk, INP ≤ 200 ms, CLS ≤ 0,1).
 
 ### Hari 31–60: Katalog Produk Live, On-Page Intent & Rich Results Produk
-- **Teknis & Konten (Setelah DB Katalog Aktif):** Hubungkan halaman `/produk/{slug}` dengan `SeoManager::buildProductSchema()` sehingga seluruh produk aktif memiliki title unik, alt gambar deskriptif, dan schema `Product` + `Offer`. Lengkapi deskripsi unik pada 5 kategori teratas (`Sepak Bola`, `Futsal`, `Running`, `Lifestyle`, `Badminton`) serta halaman 10 brand terpopuler.
+- **Teknis & Konten:** Tinjau title/meta description, foto dan teks alternatif, serta validasi JSON-LD `Product` + `Offer` setelah domain resmi aktif. Lengkapi deskripsi unik pada 5 kategori teratas (`Sepak Bola`, `Futsal`, `Running`, `Lifestyle`, `Badminton`) serta halaman 10 brand terpopuler.
 - **Lokal:** Tambah panduan singkat memilih sepatu bola/futsal/running serta ukuran EU-cm pada konten atau blog resmi jika disetujui scope.
 - **KPI:** Pertumbuhan impresi & klik non-branded (`sepatu bola Purwokerto`, `sepatu futsal Purwokerto`, `sepatu running Purwokerto`, nama model/brand); CTR halaman kategori; klik tombol WhatsApp & Google Maps dari `/cabang`.
 
@@ -112,3 +113,10 @@ Pada hasil pencarian direktori pihak ketiga ditemukan **dua alamat berbeda** unt
 - **Evaluasi Data GSC:** Identifikasi query berimpresi tinggi dengan posisi 5–20 atau CTR rendah; perhalus meta title/description dan internal linking dari beranda & kategori.
 - **Ekspansi Lokal & Kolaborasi:** Publikasikan jadwal resmi kegiatan komunitas (`Sunday 5K Run` + schema `Event` hanya setelah jadwal & lokasi terkonfirmasi), dorong tautan balik dari komunitas lari/futsal Purwokerto-Banyumas, dan hubungkan Google Merchant Center Free Listings jika katalog online aktif penuh.
 - **KPI:** Tren kenaikan klik organik & klik non-branded per kategori, peningkatan konversi kunjungan toko (klik arah Google Maps) dan konsultasi/order via WhatsApp, serta skor Core Web Vitals CrUX 75th percentile bertahan di zona **Good**.
+
+
+## Lampiran implementasi technical SEO
+
+Domain resmi dikonfirmasi `planetshoes.id`. Hasil pengujian dan kondisi rilis terbaru tersedia di [technical-seo-qa.md](frontend/technical-seo-qa.md). Data produk, stok, kategori, brand, dan event yang masuk sitemap mengikuti aturan publik yang sudah berjalan di Laravel. Jumlah URL berubah sesuai katalog; kategori atau brand kosong tidak dipromosikan dalam sitemap. Nama, alamat, jam buka, dan koordinat cabang perlu diverifikasi bersama pengelola sebelum melengkapi schema lokal.
+
+Rujukan teknis resmi: [SEO e-commerce Google](https://developers.google.com/search/docs/specialty/ecommerce/), [URL e-commerce](https://developers.google.com/search/docs/specialty/ecommerce/designing-a-url-structure-for-ecommerce-sites), [Product structured data](https://developers.google.com/search/docs/appearance/structured-data/product), [Core Web Vitals](https://developers.google.com/search/docs/appearance/core-web-vitals).

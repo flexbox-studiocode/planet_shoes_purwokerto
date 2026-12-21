@@ -23,7 +23,8 @@
     <section class="catalog-results" aria-label="Hasil katalog">
       <div class="catalog-topline"><p id="catalog-result-count" class="muted" role="status"></p><label class="sort"><span class="sr-only">Urutkan produk</span><select id="catalog-sort"><option value="featured">Pilihan kami</option><option value="high">Termahal</option><option value="low">Termurah</option><option value="popular">Terlaris</option><option value="newest">Paling baru</option><option value="discount">Diskon terbesar</option></select></label><button class="button section-six-filter-button" id="mobile-catalog-filter" type="button" aria-controls="mobile-filter-dialog" aria-haspopup="dialog" aria-expanded="false"><img class="is-loaded" src="/assets/1399399b26bc93a6.svg" alt="" width="22" height="22" data-asset="1399399b26bc93a6.svg">Filter</button><button class="button" id="catalog-clear-query" type="button" hidden>Hapus pencarian</button></div>
       <div id="catalog-active" class="active-filter" hidden aria-label="Filter aktif"></div>
-      <div id="catalog-grid" class="product-grid"></div>
+      <div id="catalog-grid" class="product-grid">@include('partials.catalog-initial')</div>
+      <noscript>@include('partials.catalog-pagination')</noscript>
       <div id="catalog-empty" class="empty" hidden><span class="catalog-placeholder-icon" aria-hidden="true">@include('partials.iconsearch')<img class="section-six-empty-icon is-loaded" src="/assets/3b4d22157422db66.svg" alt="" width="48" height="48" data-asset="3b4d22157422db66.svg"></span><h2>Katalog sedang disiapkan</h2><p>Foto, harga, varian, dan ketersediaan produk akan tampil setelah katalog terhubung ke database.</p><button class="button" type="button" id="catalog-reset">Lihat semua produk</button></div>
     </section>
   </div>

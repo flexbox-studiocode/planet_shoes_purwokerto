@@ -721,6 +721,7 @@ if (byId('catalog-grid')) {
     renderCatalog();
   }
 
+  let initialCatalogRender = true;
   function renderCatalog() {
     const fields = new FormData(form);
     const query = byId('catalog-query').value.trim();
@@ -741,10 +742,13 @@ if (byId('catalog-grid')) {
     const hasBreadcrumb = Boolean(!query && (context.breadcrumb || category));
     byId('catalog-category-breadcrumb').hidden = !hasBreadcrumb;
     byId('catalog-category-separator').hidden = !hasBreadcrumb;
-    if (query || brand || category || sort !== 'featured' || minimum > 0 || Number.isFinite(maximum) || size || color) {
-      document.title = query ? 'Pencarian: ' + query + ' — Planet Shoes' : byId('catalog-title').textContent + ' — Planet Shoes';
-    } else {
-      document.title = baseCatalogTitle;
+    // Keep the server-rendered SEO title and attribution URL on first load.
+    if (!initialCatalogRender) {
+      if (query || brand || category || sort !== 'featured' || minimum > 0 || Number.isFinite(maximum) || size || color) {
+        document.title = query ? 'Pencarian: ' + query + ' — Planet Shoes' : byId('catalog-title').textContent + ' — Planet Shoes';
+      } else {
+        document.title = baseCatalogTitle;
+      }
     }
 
     const found = filterProducts({ category, brand, size, color, query, minimum, maximum, sort }, items);
@@ -792,11 +796,12 @@ if (byId('catalog-grid')) {
       chips.append(button);
     }
     chips.hidden = !chips.childElementCount;
-    const next = new URLSearchParams();
+    const next = new URLSearchParams([...params].filter(([key]) => key.startsWith('utm_') || ['gclid', 'fbclid', 'msclkid'].includes(key)));
     for (const [key, value] of Object.entries({ ...active, q: query, sort: sort === 'featured' ? '' : sort })) {
       if (value !== '') next.set(key, value);
     }
-    if (location.protocol !== 'file:') history.replaceState(null, '', '/katalog' + (next.size ? '?' + next : ''));
+    if (!initialCatalogRender && location.protocol !== 'file:') history.replaceState(null, '', '/katalog' + (next.size ? '?' + next : ''));
+    initialCatalogRender = false;
     document.dispatchEvent(new CustomEvent('storefront:catalog-updated'));
   }
   form.addEventListener('change', renderCatalog);
@@ -834,7 +839,6 @@ if (byId('product-page')) {
       catCrumb.hidden = false;
       if (catSep) catSep.hidden = false;
     }
-    document.title = product.name + ' — Planet Shoes';
 
     const focusBuyNow = new URLSearchParams(location.search).get('action') === 'buy';
 

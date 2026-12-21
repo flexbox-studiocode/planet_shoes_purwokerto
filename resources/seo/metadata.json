@@ -4,7 +4,7 @@
     "legalName": "Planet Shoes Purwokerto",
     "locale": "id_ID",
     "language": "id",
-    "description": "Toko sepatu, apparel, dan perlengkapan olahraga di Purwokerto dan Purbalingga dengan pilihan 49 brand dan 23 kategori.",
+    "description": "Toko sepatu, apparel, dan perlengkapan olahraga di Purwokerto dan Purbalingga dengan berbagai pilihan brand dan kategori.",
     "telephone": "+62-898-1103-354",
     "whatsappUrl": "https://wa.me/628981103354",
     "sameAs": [
@@ -47,7 +47,7 @@
     "home": {
       "path": "/",
       "title": "Planet Shoes Purwokerto — Toko Sepatu & Perlengkapan Olahraga",
-      "description": "Planet Shoes Purwokerto & Purbalingga menyediakan sepatu olahraga, running, bola, futsal, sneakers, dan apparel dari 49 brand dalam 23 kategori pilihan.",
+      "description": "Planet Shoes Purwokerto & Purbalingga menyediakan sepatu olahraga, running, bola, futsal, sneakers, dan apparel dari berbagai brand pilihan.",
       "robots": "index, follow, max-image-preview:large",
       "ogType": "website",
       "indexable": true,
@@ -58,7 +58,7 @@
     "categories": {
       "path": "/kategori",
       "title": "Kategori Sepatu & Perlengkapan Olahraga — Planet Shoes Purwokerto",
-      "description": "Jelajahi 23 kategori sepatu olahraga, apparel, dan perlengkapan di Planet Shoes Purwokerto: sepatu bola, futsal, running, basket, voli, lifestyle, hingga aksesoris.",
+      "description": "Jelajahi kategori sepatu olahraga, apparel, dan perlengkapan di Planet Shoes Purwokerto: sepatu bola, futsal, running, basket, voli, lifestyle, hingga aksesoris.",
       "robots": "index, follow, max-image-preview:large",
       "ogType": "website",
       "indexable": true,
@@ -68,8 +68,8 @@
     },
     "brands": {
       "path": "/brand",
-      "title": "Daftar 49 Brand Sepatu & Olahraga — Planet Shoes Purwokerto",
-      "description": "Temukan 49 brand sepatu dan perlengkapan olahraga di Planet Shoes Purwokerto & Purbalingga, mulai dari Specs, Ortuseight, Mills, Nike, Adidas, Puma, hingga Mizuno.",
+      "title": "Daftar Brand Sepatu & Olahraga — Planet Shoes Purwokerto",
+      "description": "Temukan berbagai brand sepatu dan perlengkapan olahraga di Planet Shoes Purwokerto & Purbalingga, mulai dari Specs, Ortuseight, Mills, Nike, Adidas, Puma, hingga Mizuno.",
       "robots": "index, follow, max-image-preview:large",
       "ogType": "website",
       "indexable": true,
