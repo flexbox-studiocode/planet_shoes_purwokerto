@@ -2,16 +2,40 @@
 
 return [
     /*
-     * Shipping provider selection. Package 2 provider, couriers and origin are not
-     * confirmed by the client, so the safe default returns no rates (checkout refuses
-     * to invent shipping costs). Set SHIPPING_PROVIDER=mock only for local/testing.
+     * Shipping provider selection. The safe default ('none') returns no rates
+     * so checkout refuses to invent shipping costs. Set SHIPPING_PROVIDER=mock
+     * only for local/testing, or =biteship for real courier rates.
      */
     'provider' => env('SHIPPING_PROVIDER', 'none'),
 
     'biteship' => [
         'api_key' => env('BITESHIP_API_KEY', ''),
         'base_url' => env('BITESHIP_BASE_URL', 'https://api.biteship.com'),
-        'couriers' => array_values(array_filter(array_map('trim', explode(',', env('BITESHIP_COURIERS', 'jne,jnt,jntcargo,gosend,grab'))))),
+        /*
+         * Courier codes sent to Biteship's /v1/rates/couriers. Only codes that
+         * Biteship actually recognises are listed here. Notes:
+         *  - GoSend is Biteship's `gojek` courier code.
+         *  - Maxim is NOT a Biteship courier; it needs a direct Maxim API
+         *    integration (see docs/shipping.md). Do not add it here.
+         *  - J&T Cargo (`jntcargo`) has mandatory insurance and needs a
+         *    declared item value, which the provider sends automatically.
+         */
+        'couriers' => array_values(array_filter(array_map('trim', explode(',', env('BITESHIP_COURIERS', 'jne,jnt,jntcargo,pos,gojek,grab'))))),
+        'timeout_seconds' => (int) env('BITESHIP_TIMEOUT_SECONDS', 15),
+        /*
+         * Human labels for courier codes so checkout shows the storefront name
+         * (GoSend instead of gojek) without inventing service availability.
+         */
+        'courier_labels' => [
+            'jne' => 'JNE',
+            'jnt' => 'J&T',
+            'jntcargo' => 'J&T Cargo',
+            'pos' => 'POS Indonesia',
+            'gojek' => 'GoSend',
+            'grab' => 'GrabExpress',
+            'sicepat' => 'SiCepat',
+            'anteraja' => 'AnterAja',
+        ],
     ],
 
     'default_item_weight_grams' => (int) env('SHIPPING_ITEM_WEIGHT_GRAMS', 1000),
@@ -22,5 +46,11 @@ return [
         'district' => env('SHIPPING_ORIGIN_DISTRICT', ''),
         'latitude' => env('SHIPPING_ORIGIN_LAT') !== '' ? (float) env('SHIPPING_ORIGIN_LAT') : null,
         'longitude' => env('SHIPPING_ORIGIN_LNG') !== '' ? (float) env('SHIPPING_ORIGIN_LNG') : null,
+    ],
+
+    'instant' => [
+        'enabled' => filter_var(env('SHIPPING_INSTANT_ENABLED', false), FILTER_VALIDATE_BOOL),
+        'radius_km' => (int) env('SHIPPING_INSTANT_RADIUS_KM', 15),
+        'branch_slug' => env('SHIPPING_INSTANT_BRANCH', 'purwokerto'),
     ],
 ];

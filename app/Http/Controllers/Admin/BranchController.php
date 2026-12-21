@@ -38,6 +38,10 @@ class BranchController extends ResourceController
             ['name' => 'whatsapp', 'label' => 'WhatsApp'],
             ['name' => 'google_maps_url', 'label' => 'Google Maps URL', 'type' => 'url'],
             ['name' => 'opening_hours', 'label' => 'Jam operasional'],
+            ['name' => 'latitude', 'label' => 'Lintang (latitude)', 'type' => 'number', 'hint' => 'Gunakan koordinat desimal, contoh: -7.4249'],
+            ['name' => 'longitude', 'label' => 'Bujur (longitude)', 'type' => 'number', 'hint' => 'Gunakan koordinat desimal, contoh: 109.2396'],
+            ['name' => 'instant_delivery_enabled', 'label' => 'Aktifkan pengiriman instan', 'type' => 'checkbox', 'hint' => 'Kurir internal Planet Shoes gratis untuk alamat dalam radius tertentu.'],
+            ['name' => 'instant_delivery_radius_km', 'label' => 'Radius pengiriman instan (km)', 'type' => 'number', 'hint' => 'Default 15 km. Pengiriman gratis untuk alamat di dalam radius ini dari koordinat cabang.'],
             ['name' => 'sort_order', 'label' => 'Urutan', 'type' => 'number'],
             ['name' => 'is_active', 'label' => 'Aktif', 'type' => 'checkbox'],
         ];
@@ -53,6 +57,10 @@ class BranchController extends ResourceController
             'whatsapp' => ['nullable', 'string', 'max:32'],
             'google_maps_url' => ['nullable', 'url', 'max:2048'],
             'opening_hours' => ['nullable', 'string', 'max:255'],
+            'latitude' => ['nullable', 'numeric'],
+            'longitude' => ['nullable', 'numeric'],
+            'instant_delivery_enabled' => ['nullable', 'boolean'],
+            'instant_delivery_radius_km' => ['nullable', 'integer', 'min:1', 'max:999'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
             'is_active' => ['nullable', 'boolean'],
         ];

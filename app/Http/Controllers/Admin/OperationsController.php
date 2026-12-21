@@ -123,10 +123,22 @@ class OperationsController extends Controller
 
     public function integrations(PaymentService $payments): View
     {
+        $provider = config('shipping.provider');
+
         return view('admin.operations.integrations', [
             'manualAvailable' => array_key_exists('manual', $payments->availableMethods()),
-            'shippingProvider' => config('shipping.provider'),
+            'shippingProvider' => $provider,
             'origin' => config('shipping.origin'),
+            'biteshipConfigured' => filled(config('shipping.biteship.api_key'))
+                && filled(config('shipping.origin.latitude'))
+                && filled(config('shipping.origin.longitude')),
+            'instantEnabled' => (bool) config('shipping.instant.enabled'),
+            'instantBranch' => Branch::query()
+                ->where('slug', config('shipping.instant.branch_slug', 'purwokerto'))
+                ->where('instant_delivery_enabled', true)
+                ->whereNotNull('latitude')
+                ->whereNotNull('longitude')
+                ->first(),
             'doitConfigured' => config('payment.doit.enabled') && collect(['api_key', 'merchant_id', 'base_url', 'webhook_secret'])->every(fn ($key) => filled(config('payment.doit.'.$key))),
         ]);
     }

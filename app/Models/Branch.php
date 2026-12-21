@@ -14,12 +14,22 @@ class Branch extends Model
         'whatsapp',
         'google_maps_url',
         'opening_hours',
+        'latitude',
+        'longitude',
+        'instant_delivery_enabled',
+        'instant_delivery_radius_km',
         'is_active',
         'sort_order',
     ];
 
     protected function casts(): array
     {
-        return ['is_active' => 'boolean'];
+        return [
+            'is_active' => 'boolean',
+            'instant_delivery_enabled' => 'boolean',
+            'latitude' => 'float',
+            'longitude' => 'float',
+            'instant_delivery_radius_km' => 'integer',
+        ];
     }
 }

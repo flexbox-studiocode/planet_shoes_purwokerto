@@ -31,13 +31,17 @@ class ShippingService
      */
     public function rates(ShippingAddress $address, Cart $cart): array
     {
-        $packages = $cart->items()->with('variant')->get()->map(fn ($item) => [
-            'weight_grams' => (int) ($item->variant->weight_grams ?? config('shipping.default_item_weight_grams', 1000)) * $item->quantity,
-            'quantity' => $item->quantity,
-            'value' => (int) round((float) $item->variant->price),
-        ])->all();
+        $packages = $this->packages($cart);
 
-        $rates = app(InstantDeliveryProvider::class)->rates($address);
+        $rates = [];
+
+        // Instant Planet Shoes is an internal service. Its availability is
+        // evaluated against the designated Purwokerto origin and never throws,
+        // so a missing origin simply hides it.
+        if ($this->instantEnabled()) {
+            $rates = app(InstantDeliveryProvider::class)->rates($address);
+        }
+
         try {
             $rates = array_merge($rates, $this->provider()->rates($address, $packages));
         } catch (ShippingUnavailableException $exception) {
@@ -49,6 +53,21 @@ class ShippingService
         Cache::put($this->cacheKey($cart), $rates, now()->addMinutes(30));
 
         return $rates;
+    }
+
+    /**
+     * Return the instant delivery evaluation (distance + reason) so the
+     * checkout can show why Instant Planet Shoes is or is not available.
+     *
+     * @return array{available: bool, distance_km: ?float, reason: string, origin: ?string, rate: ?array}|null
+     */
+    public function instantInfo(ShippingAddress $address): ?array
+    {
+        if (! $this->instantEnabled()) {
+            return null;
+        }
+
+        return app(InstantDeliveryProvider::class)->evaluate($address);
     }
 
     /**
@@ -65,6 +84,31 @@ class ShippingService
         }
 
         return null;
+    }
+
+    /**
+     * @return list<array{name: string, weight_grams: int, quantity: int, value: int}>
+     */
+    private function packages(Cart $cart): array
+    {
+        return $cart->items()->with('variant')->get()->map(function ($item) {
+            $weight = (int) ($item->variant->weight_grams ?? config('shipping.default_item_weight_grams', 1000));
+
+            return [
+                'name' => 'Planet Shoes',
+                'description' => 'Sepatu',
+                'weight_grams' => $weight * $item->quantity,
+                'quantity' => $item->quantity,
+                'value' => (int) round((float) $item->variant->price),
+            ];
+        })->all();
+    }
+
+    private function instantEnabled(): bool
+    {
+        // Enabled only when the flag is on AND the origin is configured (branch
+        // coordinates or config fallback). evaluate() further enforces that.
+        return (bool) config('shipping.instant.enabled', false);
     }
 
     private function cacheKey(Cart $cart): string

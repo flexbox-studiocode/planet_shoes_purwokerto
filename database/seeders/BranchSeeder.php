@@ -14,7 +14,7 @@ class BranchSeeder extends Seeder
 {
     public function run(): void
     {
-        $instantEnabled = env('SHIPPING_INSTANT_ENABLED', 'false') === 'true';
+        $instantEnabled = filter_var(env('SHIPPING_INSTANT_ENABLED', false), FILTER_VALIDATE_BOOL);
         $radiusKm = (int) env('SHIPPING_INSTANT_RADIUS_KM', 15);
 
         $branches = [

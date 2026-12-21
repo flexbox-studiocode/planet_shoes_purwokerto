@@ -5,50 +5,144 @@ namespace App\Services\Shipping;
 use App\Models\Branch;
 
 /**
- * Internal Planet Shoes instant delivery. Free within the configured radius
- * around a branch that has coordinates and instant delivery enabled.
+ * Internal Planet Shoes instant delivery.
+ *
+ * Origin is the designated Purwokerto branch (slug from config), whose
+ * coordinates must be verified and stored in the database. A config fallback
+ * lets ops pin an origin without editing the branch row. If no origin
+ * coordinate exists the service is disabled rather than guessed. Delivery is
+ * free inside the configured radius (default 15 km) measured with Haversine.
  */
 class InstantDeliveryProvider
 {
     public const SERVICE = 'instant-planet-shoes';
+
+    public const BRANCH_SLUG = 'purwokerto';
 
     /**
      * @return list<array{provider: string, service: string, label: string, cost_cents: int, etd: ?string, is_mock: bool}>
      */
     public function rates(ShippingAddress $address): array
     {
+        $result = $this->evaluate($address);
+
+        return $result['available'] ? [$result['rate']] : [];
+    }
+
+    /**
+     * Evaluate availability for a destination and return a human-readable reason
+     * plus the distance so the checkout can explain the outcome instead of
+     * silently hiding the service.
+     *
+     * @return array{available: bool, distance_km: ?float, reason: string, origin: ?string, rate: ?array}
+     */
+    public function evaluate(ShippingAddress $address): array
+    {
+        $origin = $this->origin();
+
+        if ($origin === null) {
+            return [
+                'available' => false,
+                'distance_km' => null,
+                'reason' => 'Instant Planet Shoes belum aktif: koordinat cabang Purwokerto belum terisi.',
+                'origin' => null,
+                'rate' => null,
+            ];
+        }
+
         if ($address->latitude === null || $address->longitude === null) {
-            return [];
+            return [
+                'available' => false,
+                'distance_km' => null,
+                'reason' => 'Instant Planet Shoes membutuhkan titik koordinat alamat tujuan.',
+                'origin' => $origin['name'],
+                'rate' => null,
+            ];
         }
 
-        $branches = Branch::query()
+        $distance = $this->distanceKm(
+            $origin['latitude'],
+            $origin['longitude'],
+            (float) $address->latitude,
+            (float) $address->longitude,
+        );
+
+        if ($distance > $origin['radius_km']) {
+            return [
+                'available' => false,
+                'distance_km' => $distance,
+                'reason' => sprintf(
+                    'Di luar radius %d km dari %s (jarak %.1f km). Instant Planet Shoes tidak tersedia.',
+                    $origin['radius_km'],
+                    $origin['name'],
+                    $distance,
+                ),
+                'origin' => $origin['name'],
+                'rate' => null,
+            ];
+        }
+
+        return [
+            'available' => true,
+            'distance_km' => $distance,
+            'reason' => sprintf(
+                'Gratis ongkir, jarak %.1f km dari %s.',
+                $distance,
+                $origin['name'],
+            ),
+            'origin' => $origin['name'],
+            'rate' => [
+                'provider' => 'planet-shoes-instant',
+                'service' => self::SERVICE,
+                'label' => 'Instant Planet Shoes (gratis, '.number_format($distance, 1, ',', '.').' km)',
+                'cost_cents' => 0,
+                'etd' => 'Hari ini (kurir internal Planet Shoes)',
+                'is_mock' => false,
+                'distance_km' => round($distance, 2),
+            ],
+        ];
+    }
+
+    /**
+     * Resolve the single designated origin and its radius. Prefers the branch
+     * row (verified admin data); falls back to config coordinates so ops can
+     * pin an origin without a verified branch row. Returns null when neither
+     * has usable coordinates so instant delivery stays disabled.
+     *
+     * @return array{name: string, latitude: float, longitude: float, radius_km: int}|null
+     */
+    private function origin(): ?array
+    {
+        $slug = (string) config('shipping.instant.branch_slug', self::BRANCH_SLUG);
+        $radius = (int) config('shipping.instant.radius_km', 15);
+
+        $branch = Branch::query()
+            ->where('slug', $slug)
             ->where('is_active', true)
-            ->where('instant_delivery_enabled', true)
-            ->whereNotNull('latitude')
-            ->whereNotNull('longitude')
-            ->get();
+            ->first();
 
-        foreach ($branches as $branch) {
-            $distance = $this->distanceKm(
-                (float) $branch->latitude,
-                (float) $branch->longitude,
-                (float) $address->latitude,
-                (float) $address->longitude,
-            );
-
-            if ($distance <= (int) $branch->instant_delivery_radius_km) {
-                return [[
-                    'provider' => 'planet-shoes-instant',
-                    'service' => self::SERVICE,
-                    'label' => 'Instant Planet Shoes - '.$branch->name.' (gratis, '.number_format($distance, 1, ',', '.').' km)',
-                    'cost_cents' => 0,
-                    'etd' => 'Hari ini (kurir internal Planet Shoes)',
-                    'is_mock' => false,
-                ]];
-            }
+        if ($branch && $branch->instant_delivery_enabled && $branch->latitude !== null && $branch->longitude !== null) {
+            return [
+                'name' => $branch->name,
+                'latitude' => (float) $branch->latitude,
+                'longitude' => (float) $branch->longitude,
+                'radius_km' => (int) ($branch->instant_delivery_radius_km ?: $radius),
+            ];
         }
 
-        return [];
+        $latitude = config('shipping.origin.latitude');
+        $longitude = config('shipping.origin.longitude');
+
+        if ($latitude === null || $longitude === null) {
+            return null;
+        }
+
+        return [
+            'name' => $branch?->name ?? 'Planet Shoes Purwokerto',
+            'latitude' => (float) $latitude,
+            'longitude' => (float) $longitude,
+            'radius_km' => $radius,
+        ];
     }
 
     public function distanceKm(float $lat1, float $lng1, float $lat2, float $lng2): float
