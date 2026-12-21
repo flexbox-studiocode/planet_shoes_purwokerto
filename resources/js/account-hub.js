@@ -79,6 +79,7 @@ export function initAccountHub() {
   const helpCopy = root.querySelector('[data-account-help-copy]');
   const panels = [...root.querySelectorAll('[data-account-panel]')];
   const sidebarLinks = [...root.querySelectorAll('.account-hub-nav [data-account-nav]')];
+  let ensureAddressesReady = () => {};
 
   function showFeedback(message, isError = false) {
     if (!feedbackEl) return;
@@ -132,6 +133,7 @@ export function initAccountHub() {
     if (updateHash && location.hash !== `#${key}`) {
       history.pushState({ section: key }, '', `#${key}`);
     }
+    if (key === 'alamat') ensureAddressesReady();
     document.dispatchEvent(new Event('storefront:account-section-changed'));
 
     if (focusTargetId) {
@@ -866,13 +868,18 @@ export function initAccountHub() {
       }
     }
 
-    (async () => {
-      await loadProvinces('');
-      resetLevels('regency');
-      await loadAddresses();
-      await migrateLegacyAddresses();
-      if (!addresses.length) primaryCheckbox.checked = true;
-    })();
+    let addressesInitStarted = false;
+    ensureAddressesReady = () => {
+      if (addressesInitStarted) return;
+      addressesInitStarted = true;
+      (async () => {
+        await loadProvinces('');
+        resetLevels('regency');
+        await loadAddresses();
+        await migrateLegacyAddresses();
+        if (!addresses.length) primaryCheckbox.checked = true;
+      })();
+    };
   }
 
   // Local complaint drafts and WhatsApp handoff
