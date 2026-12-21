@@ -10,7 +10,7 @@
   <th>Gambar</th><th>Judul</th><th>Periode</th><th>Aktif</th><th>Urutan</th><th>Aksi</th></tr></thead><tbody>
 @foreach($banners as $banner)<tr>
   <td class="admin-check"><input type="checkbox" data-bulk-item value="{{ $banner->id }}" aria-label="Pilih {{ $banner->title }}"></td>
-  <td><img src="{{ asset('storage/'.$banner->image_path) }}" alt="" width="120"></td>
+  <td><img src="{{ asset('storage/'.$banner->image_path) }}" alt="" width="120" loading="lazy" decoding="async"></td>
   <td>{{ $banner->title }}<br><small>{{ $banner->link_url }}</small></td>
   <td>{{ $banner->starts_at?->format('d/m/Y') ?? '—' }} s.d. {{ $banner->ends_at?->format('d/m/Y') ?? '—' }}</td>
   <td>{{ $banner->is_active ? 'Ya' : 'Tidak' }}</td><td>{{ $banner->sort_order }}</td>
