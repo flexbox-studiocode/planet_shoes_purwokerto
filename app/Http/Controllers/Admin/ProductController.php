@@ -118,8 +118,8 @@ class ProductController extends Controller
     {
         return view('admin.products.form', [
             'record' => new Product(['status' => ProductStatus::Draft]),
-            'categories' => Category::orderBy('name')->get(),
-            'brands' => Brand::orderBy('name')->get(),
+            'categories' => Category::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get(),
+            'brands' => Brand::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get(),
         ]);
     }
 
@@ -147,8 +147,8 @@ class ProductController extends Controller
 
         return view('admin.products.form', [
             'record' => $product,
-            'categories' => Category::orderBy('name')->get(),
-            'brands' => Brand::orderBy('name')->get(),
+            'categories' => Category::query()->orderBy('name')->get(),
+            'brands' => Brand::query()->orderBy('name')->get(),
         ]);
     }
 
@@ -199,12 +199,13 @@ class ProductController extends Controller
     public function storeVariant(Request $request, Product $product): RedirectResponse
     {
         $this->normalizeMoneyInput($request, ['price', 'compare_at_price']);
+        $request->merge(['color' => $request->input('color') !== null && $request->input('color') !== '' ? trim((string) $request->input('color')) : null]);
         $data = $request->validate([
             'sku' => ['required', 'string', 'max:100', 'unique:product_variants,sku'],
             'size' => ['required', 'string', 'max:32'],
             'color' => ['nullable', 'string', 'max:32'],
             'price' => ['required', 'numeric', 'min:0', 'max:999999999'],
-            'compare_at_price' => ['nullable', 'numeric', 'gte:price', 'max:999999999'],
+            'compare_at_price' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
             'quantity' => ['required', 'integer', 'min:0', 'max:1000000'],
             'is_active' => ['nullable', 'boolean'],
         ]);
@@ -212,12 +213,32 @@ class ProductController extends Controller
         unset($data['quantity']);
         $data['is_active'] = $request->boolean('is_active', true);
 
-        $variant = DB::transaction(function () use ($product, $data, $quantity, $request) {
-            $variant = $product->variants()->create($data);
-            app(InventoryService::class)->adjust($variant, $quantity, InventoryMovementType::InitialStock, $request->user(), 'Stok awal varian');
+        // Guard: a product cannot hold two variants with the same size+color
+        // (DB has a unique index, and a repeat submit must not duplicate rows).
+        $duplicate = $product->variants()
+            ->where('size', $data['size'])
+            ->where('color', $data['color'])
+            ->when($data['color'] === null, fn ($q) => $q->whereNull('color'))
+            ->exists();
 
-            return $variant;
-        });
+        if ($duplicate) {
+            return back()
+                ->withInput()
+                ->withErrors(['size' => 'Varian dengan ukuran dan warna yang sama sudah ada untuk produk ini.']);
+        }
+
+        try {
+            $variant = DB::transaction(function () use ($product, $data, $quantity, $request) {
+                $variant = $product->variants()->create($data);
+                app(InventoryService::class)->adjust($variant, $quantity, InventoryMovementType::InitialStock, $request->user(), 'Stok awal varian');
+
+                return $variant;
+            });
+        } catch (\Illuminate\Database\QueryException $exception) {
+            return back()
+                ->withInput()
+                ->withErrors(['sku' => 'Varian atau SKU ini sudah tersimpan. Muat ulang halaman untuk melihat data terbaru.']);
+        }
 
         return redirect()->route('admin.products.edit', $product)->with('success', 'Varian '.$variant->sku.' ditambahkan.');
     }
@@ -226,16 +247,20 @@ class ProductController extends Controller
     {
         abort_unless($variant->product_id === $product->id, 404);
         $this->normalizeMoneyInput($request, ['price', 'compare_at_price']);
+        $request->merge(['color' => $request->input('color') !== null && $request->input('color') !== '' ? trim((string) $request->input('color')) : null]);
         $data = $request->validate([
             'sku' => ['required', 'string', 'max:100', 'unique:product_variants,sku,'.$variant->id],
             'size' => ['required', 'string', 'max:32'],
             'color' => ['nullable', 'string', 'max:32'],
             'price' => ['required', 'numeric', 'min:0', 'max:999999999'],
-            'compare_at_price' => ['nullable', 'numeric', 'gte:price', 'max:999999999'],
+            'compare_at_price' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
             'is_active' => ['nullable', 'boolean'],
         ]);
         $data['is_active'] = $request->boolean('is_active', true);
-        $variant->update($data);
+
+        DB::transaction(function () use ($variant, $data) {
+            $variant->update($data);
+        });
 
         return redirect()->route('admin.products.edit', $product)->with('success', 'Varian diperbarui.');
     }
@@ -256,17 +281,37 @@ class ProductController extends Controller
             'is_primary' => ['nullable', 'boolean'],
         ]);
 
-        $path = $request->file('image')->store('products', 'public');
-        abort_unless($path, 500, 'Gagal menyimpan gambar.');
-        if ($request->boolean('is_primary')) {
-            $product->images()->update(['is_primary' => false]);
+        // Store the file first so a failed upload never corrupts existing DB rows.
+        try {
+            $path = $request->file('image')->store('products', 'public');
+        } catch (\Throwable $exception) {
+            return back()->withInput()->withErrors(['image' => 'Gagal menyimpan gambar. Coba lagi.']);
         }
-        $product->images()->create([
-            'path' => $path,
-            'alt' => $request->input('alt') ?: $product->name,
-            'is_primary' => $request->boolean('is_primary'),
-            'sort_order' => (int) $product->images()->max('sort_order') + 1,
-        ]);
+
+        if (! $path) {
+            return back()->withInput()->withErrors(['image' => 'Gagal menyimpan gambar.']);
+        }
+
+        try {
+            DB::transaction(function () use ($product, $request, $path) {
+                $isPrimary = $request->boolean('is_primary');
+                if ($isPrimary) {
+                    $product->images()->where('is_active', true)->update(['is_primary' => false]);
+                }
+                $product->images()->create([
+                    'path' => $path,
+                    'alt' => $request->input('alt') ?: $product->name,
+                    'is_primary' => $isPrimary,
+                    'is_active' => true,
+                    'sort_order' => (int) $product->images()->max('sort_order') + 1,
+                ]);
+            });
+        } catch (\Throwable $exception) {
+            // Roll back the file if the DB row could not be created.
+            Storage::disk('public')->delete($path);
+
+            return back()->withInput()->withErrors(['image' => 'Gagal menyimpan data gambar.']);
+        }
 
         return redirect()->route('admin.products.edit', $product)->with('success', 'Gambar ditambahkan.');
     }
@@ -304,8 +349,8 @@ class ProductController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'slug' => ['nullable', 'string', 'max:255', 'unique:products,slug,'.($product?->id ?? 'NULL')],
-            'category_id' => ['required', 'exists:categories,id'],
-            'brand_id' => ['nullable', 'exists:brands,id'],
+            'category_id' => ['required', 'exists:categories,id', $this->activeMasterRule('categories', $product?->category_id)],
+            'brand_id' => ['nullable', 'exists:brands,id', $this->activeMasterRule('brands', $product?->brand_id)],
             'description' => ['nullable', 'string', 'max:20000'],
             'status' => ['required', 'in:draft,active,inactive'],
             'is_featured' => ['nullable', 'boolean'],
@@ -327,5 +372,26 @@ class ProductController extends Controller
         }
 
         return $data;
+    }
+
+    /**
+     * Master data (brand/category) selected for a product must be active, unless
+     * it is the value already linked to this product (keeps archived relations
+     * intact when editing an existing product).
+     */
+    private function activeMasterRule(string $table, ?int $existingId): \Closure
+    {
+        return function ($attribute, $value, $fail) use ($table, $existingId) {
+            if ($value === null || $value === '') {
+                return;
+            }
+            if ($existingId !== null && (int) $value === (int) $existingId) {
+                return; // keep existing relation even if it is now archived
+            }
+            $isActive = \Illuminate\Support\Facades\DB::table($table)->where('id', $value)->value('is_active');
+            if (! $isActive) {
+                $fail('Pilihan '.($table === 'brands' ? 'brand' : 'kategori').' tidak aktif. Pilih data yang masih aktif.');
+            }
+        };
     }
 }

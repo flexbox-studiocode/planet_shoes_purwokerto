@@ -11,8 +11,8 @@
   <label>Nama produk · Indonesia<input form="product-form" name="name" value="{{ old('name',$record->name) }}" maxlength="255" required></label>
   <label>Slug<input form="product-form" name="slug" value="{{ old('slug',$record->slug) }}" maxlength="255"></label>
   <div class="admin-grid">
-  <label>Brand<select form="product-form" name="brand_id"><option value="">Tanpa brand</option>@foreach($brands as $brand)<option value="{{ $brand->id }}" @selected((int)old('brand_id',$record->brand_id)===$brand->id)>{{ $brand->name }}</option>@endforeach</select></label>
-  <label>Kategori<select form="product-form" name="category_id" required><option value="">Pilih kategori</option>@foreach($categories as $category)<option value="{{ $category->id }}" @selected((int)old('category_id',$record->category_id)===$category->id)>{{ $category->name }}</option>@endforeach</select></label>
+  <label>Brand<select form="product-form" name="brand_id"><option value="">Tanpa brand</option>@foreach($brands as $brand)<option value="{{ $brand->id }}" @selected((int)old('brand_id',$record->brand_id)===$brand->id)>{{ $brand->name }}@if(!$brand->is_active) (nonaktif)@endif</option>@endforeach</select></label>
+  <label>Kategori<select form="product-form" name="category_id" required><option value="">Pilih kategori</option>@foreach($categories as $category)<option value="{{ $category->id }}" @selected((int)old('category_id',$record->category_id)===$category->id)>{{ $category->parent_id ? '— ' . $category->name : $category->name }}@if(!$category->is_active) (nonaktif)@endif</option>@endforeach</select></label>
   </div>
   <label>Deskripsi · Indonesia<textarea form="product-form" name="description" rows="6">{{ old('description',$record->description) }}</textarea></label>
   <p class="muted">Kolom terjemahan produk belum tersedia pada skema.</p>

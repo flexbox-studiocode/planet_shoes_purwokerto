@@ -27,9 +27,12 @@ class AdminSystemTest extends TestCase
         ])->assertRedirect();
         $product = Product::firstOrFail();
         $this->get(route('admin.products.edit', $product))->assertOk();
+        // Retail (compare-at) price may be below the selling price, per the
+        // client's product sample (price 150000, compare_at_price 100000).
         $this->post(route('admin.products.variants.store', $product), [
             'sku' => 'QA-40', 'size' => '40', 'price' => 100000, 'compare_at_price' => 90000, 'quantity' => 4,
-        ])->assertSessionHasErrors('compare_at_price');
+        ])->assertRedirect();
+        $this->assertDatabaseHas('product_variants', ['sku' => 'QA-40', 'price' => '100000.00', 'compare_at_price' => '90000.00']);
         $this->post(route('admin.products.variants.store', $product), [
             'sku' => 'QA-40', 'size' => '40', 'price' => 100000, 'compare_at_price' => 120000, 'quantity' => 4,
         ])->assertRedirect();
