@@ -116,3 +116,41 @@ test('Laravel web routes contain no closures and .htaccess enables Brotli and im
   assert.match(htaccess, /mod_deflate\.c/);
   assert.match(htaccess, /Cache-Control "public, max-age=31536000, immutable"/);
 });
+
+test('home, brands, and cart render SSR initial markup to prevent desktop layout shifts', async () => {
+  const [homeBlade, brandsBlade, cartBlade, cartPartial, homeCss, controller] = await Promise.all([
+    readFile(path.join(root, 'resources/views/home.blade.php'), 'utf8'),
+    readFile(path.join(root, 'resources/views/brands.blade.php'), 'utf8'),
+    readFile(path.join(root, 'resources/views/cart.blade.php'), 'utf8'),
+    readFile(path.join(root, 'resources/views/partials/cart-initial.blade.php'), 'utf8'),
+    readFile(path.join(root, 'resources/css/home.css'), 'utf8'),
+    readFile(path.join(root, 'app/Http/Controllers/Storefront/HomeController.php'), 'utf8'),
+  ]);
+
+  assert.match(homeBlade, /id="product-grid"[^>]*>@include\('partials\.catalog-initial'\)/);
+  assert.match(brandsBlade, /<section id="brand-products" class="brand-products" aria-label="Produk brand">/);
+  assert.match(brandsBlade, /id="brand-product-grid"[^>]*>@include\('partials\.catalog-initial'\)/);
+  assert.match(cartBlade, /@include\('partials\.cart-initial'\)/);
+  assert.match(cartPartial, /class="cart-layout"/);
+  assert.match(cartPartial, /class="cart-empty"/);
+  assert.match(homeCss, /\[data-page="home"\]\s*\.filters\{[^}]*min-height:\s*40px/);
+  assert.match(controller, /'products'\s*=>\s*\$catalogProducts->take\(8\)/);
+  assert.match(controller, /'products'\s*=>\s*\$brandProducts/);
+});
+
+test('account profile activates hash section pre-paint and lazily initializes addresses', async () => {
+  const [profileBlade, accountHubJs, branchJs, storefrontJs] = await Promise.all([
+    readFile(path.join(root, 'resources/views/customer/profile.blade.php'), 'utf8'),
+    readFile(path.join(root, 'resources/js/account-hub.js'), 'utf8'),
+    readFile(path.join(root, 'resources/js/branch.js'), 'utf8'),
+    readFile(path.join(root, 'resources/js/storefront.js'), 'utf8'),
+  ]);
+
+  assert.match(profileBlade, /location\.hash\.replace\(\/\^#\/,\s*''\)\.trim\(\)/);
+  assert.match(profileBlade, /phase-four-compact-orders/);
+  assert.match(profileBlade, /phase-four-compact-addresses/);
+  assert.match(accountHubJs, /if \(key === 'alamat'\) ensureAddressesReady\(\);/);
+  assert.match(accountHubJs, /ensureAddressesReady = \(\) => \{/);
+  assert.match(branchJs, /if \(currentBranch \|\| document\.documentElement\.dataset\.preferredBranch\) \{\s*syncBranchUi\(currentBranch\);/);
+  assert.match(storefrontJs, /setTimeout\(\(\) => \{\s*import\('\.\/branch\.js'\)/);
+});
