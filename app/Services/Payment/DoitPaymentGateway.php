@@ -8,6 +8,7 @@ use DomainException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
 class DoitPaymentGateway implements PaymentGateway
@@ -83,7 +84,7 @@ class DoitPaymentGateway implements PaymentGateway
     {
         $parts = [];
         if (! empty($response['hosted_url'])) {
-            $parts[] = 'Bayar melalui: '.$response['hosted_url'];
+            $parts[] = 'Bayar melalui: <a href="'.$response['hosted_url'].'" target="_blank" rel="noopener">hosted_url DOIT.id</a>';
         }
         if (! empty($response['va_number'])) {
             $parts[] = 'Nomor VA: '.$response['va_number'];
@@ -92,10 +93,32 @@ class DoitPaymentGateway implements PaymentGateway
             $parts[] = 'Bank: '.$response['va_bank'];
         }
         if (! empty($response['qr_content'])) {
-            $parts[] = 'QRIS tersedia di halaman pembayaran hosted.';
+            $parts[] = 'QRIS tersedia di halaman pembayaran hosted. <small>Gunakan tombol "Bayar Sekarang" untuk membuka halaman pembayaran lengkap.</small>';
         }
 
         return implode("\n", $parts);
+    }
+
+    /**
+     * Fetch the authoritative state of a DOIT payment (GET /v1/payments/{id}).
+     * Used for reconciliation when a webhook is lost or delayed.
+     *
+     * @return array{status: string, provider_reference: string, amount_cents: int, paid_at: ?string, hosted_url: ?string, qr_content: ?string, va_number: ?string, total_amount: int}
+     */
+    public function retrieve(string $providerId): array
+    {
+        $response = $this->client()->get('/v1/payments/'.$providerId)->throw()->json();
+
+        return [
+            'status' => (string) ($response['status'] ?? 'pending'),
+            'provider_reference' => (string) ($response['reference'] ?? ''),
+            'amount_cents' => (int) ($response['amount'] ?? 0) * 100,
+            'paid_at' => $response['paid_at'] ?? null,
+            'hosted_url' => $response['hosted_url'] ?? null,
+            'qr_content' => $response['qr_content'] ?? null,
+            'va_number' => $response['va_number'] ?? null,
+            'total_amount' => (int) ($response['total_amount'] ?? $response['amount'] ?? 0) * 100,
+        ];
     }
 
     public function verifyWebhook(Request $request): array

@@ -18,6 +18,9 @@
 <td>@if($payment->provider==='manual'){{ $payment->approved_at ? 'Diverifikasi admin' : 'Belum diperiksa' }}@elseif($payment->provider==='mock')Pengujian lokal@elseif($payment->status->value==='paid' && $payment->notifications->contains(fn($n)=>$n->processing_status==='processed'))Notifikasi terverifikasi@else Belum terverifikasi @endif</td>
 <td>
 @if($payment->proof_path)<a href="{{ route('admin.payments.proof',$payment) }}">Unduh bukti</a>@endif
+@if(auth()->user()->canManage('manage-payments') && $payment->provider === 'doit' && $payment->status->value !== 'paid')
+<form method="post" action="{{ route('admin.payments.reconcile',$payment) }}" style="display:inline">@csrf<button class="text-button" title="Cek status ke DOIT.id">Cek status</button></form>
+@endif
 @if(auth()->user()->canManage('manage-payments') && $payment->provider === 'manual' && $payment->status->value==='pending' && $payment->proof_path)
 <details><summary>Periksa bukti</summary><form method="post" action="{{ route('admin.payments.approve',$payment) }}" data-confirm="Setujui bukti transfer yang telah diperiksa?" data-confirm-message="Pembayaran akan ditandai terverifikasi setelah disetujui." data-confirm-label="Ya, Setujui">@csrf<button class="button primary">Setujui</button></form>
 <form method="post" action="{{ route('admin.payments.reject',$payment) }}">@csrf<label>Alasan tolak<input name="reason" required></label><button class="button">Tolak</button></form></details>

@@ -77,4 +77,26 @@ class PaymentController extends Controller
 
         return back()->with('success', 'Pembayaran manual ditolak.');
     }
+
+    /**
+     * Reconcile a DOIT payment against the provider API (GET /v1/payments/{id})
+     * when a webhook was lost or delayed. Safe to run repeatedly — it is
+     * idempotent and only changes state when the provider's state differs.
+     */
+    public function reconcile(Payment $payment, PaymentService $payments): RedirectResponse
+    {
+        if ($payment->provider !== 'doit') {
+            return back()->withErrors(['payment' => 'Hanya pembayaran DOIT.id yang dapat direkonsiliasi.']);
+        }
+
+        try {
+            $result = $payments->reconcile($payment->metadata['doit_payment_id'] ?? $payment->provider_reference);
+        } catch (\DomainException $exception) {
+            return back()->withErrors(['payment' => $exception->getMessage()]);
+        }
+
+        return back()->with('success', $result['updated']
+            ? 'Status pembayaran diperbarui menjadi '.$result['status'].'.'
+            : 'Status pembayaran sudah sesuai dengan DOIT.id ('.$result['status'].').');
+    }
 }

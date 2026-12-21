@@ -79,6 +79,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::middleware('admin:manage-payments')->group(function () {
             Route::post('payments/{payment}/approve', [PaymentController::class, 'approve'])->name('payments.approve');
             Route::post('payments/{payment}/reject', [PaymentController::class, 'reject'])->name('payments.reject');
+            Route::post('payments/{payment}/reconcile', [PaymentController::class, 'reconcile'])->name('payments.reconcile');
         });
 
         Route::middleware('admin:view-customers')->group(function () {

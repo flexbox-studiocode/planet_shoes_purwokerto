@@ -12,7 +12,9 @@ use App\Services\Inventory\InventoryService;
 use App\Support\Money;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class PaymentService
 {
@@ -199,7 +201,7 @@ class PaymentService
             return;
         }
 
-        DB::transaction(function () use ($payment, $event, $provider) {
+        DB::transaction(function () use ($payment, $event, $provider, $gateway) {
             $payment = Payment::query()->lockForUpdate()->find($payment->id);
 
             $notification = $this->recordNotification($payment, $event, 'received');
@@ -304,4 +306,111 @@ class PaymentService
 
         $this->inventory->deductForPaidOrder($order);
     }
-}
+
+    /**
+     * Reconcile a payment against the provider API (GET /v1/payments/{id}).
+     * Used when the webhook was lost or delayed. Updates the stored payment and,
+     * when the provider reports it paid, marks the order paid idempotently.
+     *
+     * @param  string  $providerPaymentId  The DOIT payment id (pay_...) or the payment's provider_reference
+     * @return array{status: string, amount_cents: int, paid_at: ?\DateTimeInterface, hosted_url: ?string, updated: bool}
+     */
+    public function reconcile(string $providerPaymentId): array
+    {
+        $payment = Payment::query()
+            ->where('provider_reference', $providerPaymentId)
+            ->orWhere('metadata->doit_payment_id', $providerPaymentId)
+            ->first();
+
+        if (! $payment) {
+            throw new \DomainException('Pembayaran dengan referensi tersebut tidak ditemukan.');
+        }
+
+        if ($payment->provider !== 'doit') {
+            return [
+                'status' => $payment->status,
+                'amount_cents' => Money::toCents($payment->amount),
+                'paid_at' => $payment->paid_at,
+                'hosted_url' => $payment->metadata['hosted_url'] ?? null,
+                'updated' => false,
+            ];
+        }
+
+        $doitId = $payment->metadata['doit_payment_id'] ?? $providerPaymentId;
+
+        try {
+            $result = app(DoitPaymentGateway::class)->retrieve($doitId);
+        } catch (\Throwable $exception) {
+            Log::warning('Rekonsiliasi DOIT gagal memanggil API', [
+                'payment_id' => $payment->id,
+                'error' => $exception->getMessage(),
+            ]);
+
+            return [
+                'status' => $payment->status,
+                'amount_cents' => Money::toCents($payment->amount),
+                'paid_at' => $payment->paid_at,
+                'hosted_url' => $payment->metadata['hosted_url'] ?? null,
+                'updated' => false,
+            ];
+        }
+
+        // Never accept a paid/mismatched state without an amount match.
+        $storedCents = Money::toCents($payment->amount);
+        if ($result['amount_cents'] !== $storedCents) {
+            Log::warning('Rekonsiliasi DOIT: nominal API tidak cocok dengan catatan', [
+                'payment_id' => $payment->id,
+                'api_amount' => $result['amount_cents'],
+                'stored_amount' => $storedCents,
+            ]);
+
+            return [
+                'status' => $payment->status,
+                'amount_cents' => $storedCents,
+                'paid_at' => $payment->paid_at,
+                'hosted_url' => $payment->metadata['hosted_url'] ?? null,
+                'updated' => false,
+            ];
+        }
+
+        $newStatus = match ($result['status']) {
+            'paid', 'success', 'settlement' => PaymentStatus::Paid,
+            'failed', 'deny' => PaymentStatus::Failed,
+            'expired' => PaymentStatus::Expired,
+            'cancelled', 'cancel' => PaymentStatus::Cancelled,
+            default => PaymentStatus::Pending,
+        };
+
+        $updated = false;
+
+        if ($newStatus !== $payment->status) {
+            DB::transaction(function () use ($payment, $newStatus, $result) {
+                $payment = Payment::query()->lockForUpdate()->find($payment->id);
+
+                $payment->update([
+                    'status' => $newStatus,
+                    'paid_at' => $newStatus === PaymentStatus::Paid ? ($result['paid_at'] ? now()->parse($result['paid_at']) : now()) : $payment->paid_at,
+                    'metadata' => array_merge($payment->metadata ?? [], [
+                        'hosted_url' => $result['hosted_url'] ?? ($payment->metadata['hosted_url'] ?? null),
+                        'qr_content' => $result['qr_content'] ?? ($payment->metadata['qr_content'] ?? null),
+                        'va_number' => $result['va_number'] ?? ($payment->metadata['va_number'] ?? null),
+                        'reconciled_at' => now()->toIso8601String(),
+                    ]),
+                ]);
+
+                if ($newStatus === PaymentStatus::Paid) {
+                    $this->markOrderPaid($payment->order, null, 'Pembayaran terverifikasi via rekonsiliasi DOIT.id.');
+                }
+            });
+
+            $updated = true;
+        }
+
+        return [
+            'status' => $newStatus,
+            'amount_cents' => $result['amount_cents'],
+            'paid_at' => $payment->fresh()->paid_at,
+            'hosted_url' => $result['hosted_url'] ?? ($payment->metadata['hosted_url'] ?? null),
+            'updated' => $updated,
+        ];
+    }}
