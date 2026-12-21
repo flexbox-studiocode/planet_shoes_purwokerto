@@ -42,8 +42,8 @@
   @foreach($columns as $key=>$label)
     <td>
     @if(is_bool($record->{$key}))<span class="admin-badge {{ $record->{$key} ? 'green' : '' }}">{{ $record->{$key} ? 'Aktif' : 'Nonaktif' }}</span>
-    @elseif($routeName==='admin.promotions' && $key==='value'){{ $record->type==='percent' ? $record->value.'%' : 'Rp'.number_format((float)$record->value,0,',','.') }}
-    @elseif($routeName==='admin.promotions' && $key==='used_count'){{ $record->used_count }} / {{ $record->usage_limit ?? '∞' }}
+    @elseif($routeName==='admin.promotions' && $key==='value'){{ $record->type==='percent' ? rtrim(rtrim(number_format((float)$record->value,2,',','.'),'0'),',').'%' : 'Rp '.number_format((float)$record->value,0,',','.') }}
+    @elseif($routeName==='admin.promotions' && $key==='used_count'){{ $record->used_count }} / {{ $record->usage_limit ?? '∞' }}@if($record->isExhausted()) <span class="admin-badge">Habis</span>@endif
     @elseif($record->{$key} instanceof \DateTimeInterface){{ $record->{$key}->format('d M Y') }}
     @else{{ $record->{$key} ?? '—' }}@endif
     </td>

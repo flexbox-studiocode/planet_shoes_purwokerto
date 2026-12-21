@@ -84,6 +84,12 @@ class CheckoutService
                 throw new \DomainException('Kuota voucher sudah habis.');
             }
 
+            // Atomically consume a slot — a conditional UPDATE so two concurrent
+            // checkouts can't both pass the isExhausted() read above.
+            if (! $promotion->consumeQuota()) {
+                throw new \DomainException('Kuota voucher sudah habis.');
+            }
+
             $discount = $resolved['discount_cents'];
         }
 
@@ -135,7 +141,7 @@ class CheckoutService
                 'promotion_id' => $promotion->id,
                 'amount' => Money::fromCents($discount),
             ]);
-            $promotion->increment('used_count');
+            // used_count is already incremented atomically by consumeQuota().
         }
 
         $order->histories()->create([

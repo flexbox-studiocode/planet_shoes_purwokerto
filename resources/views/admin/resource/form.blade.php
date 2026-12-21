@@ -33,7 +33,15 @@
           </div>
           @if(isset($field['hint']))<p class="muted" data-voucher-hint>{{ $field['hint'] }}</p>@endif
         @else
-          <input id="field-{{ $field['name'] }}" name="{{ $field['name'] }}" type="{{ $field['type'] ?? 'text' }}" @if(($field['type'] ?? '') === 'number') step="any" @endif value="{{ $value instanceof \DateTimeInterface ? $value->format('Y-m-d\TH:i') : $value }}" @required($field['required'] ?? false)>
+          @if($field['name'] === 'minimum_purchase' && $title === 'Voucher')
+            <div class="value-wrap" data-rupiah-wrap>
+              <span class="rupiah-prefix" aria-hidden="true">Rp</span>
+              <input id="field-{{ $field['name'] }}" name="{{ $field['name'] }}" type="number" step="any" value="{{ $value }}" placeholder="150000">
+            </div>
+          @else
+            <input id="field-{{ $field['name'] }}" name="{{ $field['name'] }}" type="{{ $field['type'] ?? 'text' }}" @if(($field['type'] ?? '') === 'number') step="any" @endif value="{{ $value instanceof \DateTimeInterface ? $value->format('Y-m-d\TH:i') : $value }}" @required($field['required'] ?? false)>
+          @endif
+          @if(isset($field['hint']))<p class="muted">{{ $field['hint'] }}</p>@endif
         @endif
       @endif
       @error($field['name'])<p class="form-error" role="alert">{{ $message }}</p>@enderror

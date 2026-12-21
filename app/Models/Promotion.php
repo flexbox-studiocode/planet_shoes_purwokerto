@@ -43,4 +43,35 @@ class Promotion extends Model
     {
         return $this->usage_limit !== null && $this->used_count >= $this->usage_limit;
     }
+
+    /**
+     * Atomically consume one quota slot. The conditional UPDATE makes the check
+     * and increment a single statement, so two simultaneous checkouts can never
+     * both pass a stale "still available" read and over-consume the quota.
+     *
+     * Returns false when the quota is already exhausted (or the promotion is
+     * unlimited-but-… never the case: unlimited always succeeds).
+     */
+    public function consumeQuota(): bool
+    {
+        if ($this->usage_limit === null) {
+            $this->increment('used_count');
+
+            return true;
+        }
+
+        $updated = static::query()
+            ->whereKey($this->getKey())
+            ->whereNotNull('usage_limit')
+            ->whereColumn('used_count', '<', 'usage_limit')
+            ->increment('used_count');
+
+        if ($updated === 0) {
+            return false;
+        }
+
+        $this->refresh();
+
+        return true;
+    }
 }

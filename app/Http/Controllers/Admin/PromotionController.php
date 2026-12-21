@@ -41,11 +41,11 @@ class PromotionController extends ResourceController
             ['name' => 'code', 'label' => 'Kode voucher', 'required' => true],
             ['name' => 'name', 'label' => 'Nama', 'required' => true],
             ['name' => 'type', 'label' => 'Tipe', 'type' => 'select', 'options' => ['percent' => 'Persen (%)', 'fixed' => 'Nominal (Rp)']],
-            ['name' => 'value', 'label' => 'Nilai diskon', 'type' => 'number', 'required' => true],
-            ['name' => 'minimum_purchase', 'label' => 'Minimum belanja', 'type' => 'number'],
+            ['name' => 'value', 'label' => 'Nilai diskon', 'type' => 'number', 'required' => true, 'hint' => 'Diskon nominal: isi angka rupiah, contoh 25000 untuk Rp25.000.'],
+            ['name' => 'minimum_purchase', 'label' => 'Minimum belanja (Rp)', 'type' => 'number', 'hint' => 'Kosongkan bila voucher tanpa minimum belanja. Contoh: 150000 untuk Rp150.000.'],
             ['name' => 'starts_at', 'label' => 'Mulai', 'type' => 'datetime-local'],
             ['name' => 'ends_at', 'label' => 'Berakhir', 'type' => 'datetime-local'],
-            ['name' => 'usage_limit', 'label' => 'Kuota pemakaian (kosong = tanpa batas)', 'type' => 'number'],
+            ['name' => 'usage_limit', 'label' => 'Kuota penggunaan keseluruhan', 'type' => 'number', 'hint' => 'Kosongkan bila tanpa batas. Kuota dihitung dari seluruh pesanan yang memakai voucher ini, bukan per pelanggan.'],
             ['name' => 'is_active', 'label' => 'Aktif', 'type' => 'checkbox'],
         ];
     }
