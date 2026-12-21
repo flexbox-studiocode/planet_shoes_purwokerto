@@ -31,6 +31,10 @@ class CustomerAddressController extends Controller
         $data = $this->validated($request);
 
         $address = DB::transaction(function () use ($customer, $data) {
+            // Lock the customer row so concurrent primary switches never end up
+            // with two primary addresses for the same customer.
+            Customer::query()->whereKey($customer->id)->lockForUpdate()->first();
+
             $makePrimary = $data['is_primary'] || ! $customer->addresses()->exists();
 
             if ($makePrimary) {
@@ -64,14 +68,24 @@ class CustomerAddressController extends Controller
         $data = $this->validated($request, $model);
 
         DB::transaction(function () use ($customer, $model, $data) {
+            Customer::query()->whereKey($customer->id)->lockForUpdate()->first();
+
+            $model->refresh();
+            $wasPrimary = $model->is_primary;
+
             if ($data['is_primary']) {
                 $customer->addresses()->whereKeyNot($model->id)->update(['is_primary' => false]);
-            }
+                $model->update(array_merge($data, ['is_primary' => true]));
+            } else {
+                // A customer must always keep exactly one primary address.
+                // Un-checking "primary" never demotes an existing primary; it stays
+                // primary unless another address is explicitly promoted.
+                $model->update(array_merge($data, ['is_primary' => $wasPrimary]));
 
-            $model->update($data);
-
-            if (! $customer->addresses()->where('is_primary', true)->exists()) {
-                $model->update(['is_primary' => true]);
+                if (! $customer->addresses()->where('is_primary', true)->exists()) {
+                    $fallback = $customer->addresses()->orderBy('id')->first();
+                    $fallback?->update(['is_primary' => true]);
+                }
             }
         });
 
@@ -92,6 +106,8 @@ class CustomerAddressController extends Controller
         $model = $this->owned($customer, $address);
 
         DB::transaction(function () use ($customer, $model) {
+            Customer::query()->whereKey($customer->id)->lockForUpdate()->first();
+
             $wasPrimary = $model->is_primary;
             $model->delete();
 
@@ -117,6 +133,8 @@ class CustomerAddressController extends Controller
         $model = $this->owned($customer, $address);
 
         DB::transaction(function () use ($customer, $model) {
+            Customer::query()->whereKey($customer->id)->lockForUpdate()->first();
+
             $customer->addresses()->whereKeyNot($model->id)->update(['is_primary' => false]);
             $model->update(['is_primary' => true]);
         });

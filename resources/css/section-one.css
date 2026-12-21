@@ -349,3 +349,57 @@
   .section-one-stepper .checkout-step-line { display: none; }
   .section-one-stepper .checkout-step { font-size: 11px; gap: 4px; }
 }
+
+/* Checkout saved address cards */
+.checkout-address-selector { display: grid; gap: 12px; }
+.checkout-address-selector legend { font-size: 20px; font-weight: 700; padding: 0; margin-bottom: 4px; }
+.checkout-address-cards { display: grid; gap: 10px; }
+.section-one-checkout-grid .checkout-form label.checkout-address-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px 14px 44px;
+  border: 1px solid #deded8;
+  border-radius: 10px;
+  background: #fff;
+  cursor: pointer;
+  text-align: left;
+  min-width: 0;
+}
+.section-one-checkout-grid .checkout-form label.checkout-address-card > input[type="radio"] {
+  position: absolute;
+  left: 16px;
+  top: 16px;
+  width: 17px;
+  height: 17px;
+  min-height: 0;
+  margin: 0;
+  accent-color: #171717;
+}
+.section-one-checkout-grid .checkout-form label.checkout-address-card.is-selected {
+  border-color: var(--ink, #171717);
+  background: #fffbd8;
+  box-shadow: inset 0 0 0 1px var(--ink, #171717);
+}
+.checkout-address-card-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.checkout-address-card-label { font-size: 14px; font-weight: 700; color: var(--ink, #171717); }
+.checkout-address-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--yellow, #ffe600);
+  color: #171717;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.6;
+}
+.checkout-address-card-recipient { font-size: 13px; font-weight: 600; color: #171717; }
+.checkout-address-card-line { font-size: 12px; line-height: 1.5; color: #646464; overflow-wrap: anywhere; }
+.section-one-checkout-grid .checkout-form label.checkout-address-card-other { border-style: dashed; }
+.section-one-checkout-grid .checkout-form label.checkout-address-card-other.is-selected { border-style: solid; }
+@media (max-width: 390px) {
+  .section-one-checkout-grid .checkout-form label.checkout-address-card { padding: 12px 12px 12px 40px; }
+  .checkout-address-selector legend { font-size: 18px; }
+}

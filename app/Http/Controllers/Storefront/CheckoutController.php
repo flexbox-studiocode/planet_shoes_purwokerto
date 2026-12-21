@@ -52,21 +52,22 @@ class CheckoutController extends Controller
         //   that saved address is used even if it no longer belongs to the current customer
         //     (the fields below will fall back to old input).
         // - Otherwise use the primary address (sorted first) or null for guest.
+        // The selected saved address ALWAYS becomes the source of truth for address data
+        // and shipping rate fingerprint, overriding any stale old input to prevent
+        // tampered province/city/district values from being submitted.
         $selectedSavedAddressId = null;
         $hasOldAddress = false;
 
         if ($request->session()->hasOldInput()) {
             $hasOldAddress = true;
-            $selectedSavedAddressId = $request->old('saved_address_id');
-            // If old ID was provided and we have a customer, verify ownership
-            // (validation will reject if it doesn't; here we simply mark it).
-            if ($customer && $selectedSavedAddressId !== null) {
-                $owned = $customer->addresses()->whereKey($selectedSavedAddressId)->exists();
-                if (! $owned) {
-                    // Ownership lost; treat as manual entry.
-                    $selectedSavedAddressId = null;
-                    $hasOldAddress = false;
+            $oldSavedAddressId = $request->old('saved_address_id');
+            if ($oldSavedAddressId !== null && $oldSavedAddressId !== '') {
+                // If old ID was provided and we have a customer, verify ownership
+                if ($customer && $customer->addresses()->whereKey($oldSavedAddressId)->exists()) {
+                    $selectedSavedAddressId = $oldSavedAddressId;
                 }
+                // Otherwise (guest or non-owned) treat as manual entry.
+                $hasOldAddress = false;
             }
         } elseif ($customer && $savedAddresses->isNotEmpty()) {
             // Use the primary address (first after orderByDesc('is_primary').orderBy('id')).
@@ -77,35 +78,47 @@ class CheckoutController extends Controller
             ? $savedAddresses->firstWhere('id', (int) $selectedSavedAddressId)
             : null;
 
+        // When a saved address is selected, always derive address data and fingerprint
+        // from the database record, regardless of old input. This ensures the order
+        // snapshot uses correct, owned data and prevents tampered region values.
         if ($selectedAddress) {
-            $fp = $this->addressFingerprint([
-                'province' => $selectedAddress->province?->name ?? '',
-                'city' => $selectedAddress->regency?->name ?? '',
-                'district' => $selectedAddress->district?->name ?? '',
-                'village' => $selectedAddress->village?->name ?? '',
-                'postal_code' => $selectedAddress->postal_code ?? '',
-            ]);
-            $storedAddress = $request->session()->get('checkout_rates_address');
-            if (! $hasOldAddress && $storedAddress && $storedAddress !== $fp) {
-                $request->session()->forget(['checkout_rates', 'checkout_rates_address']);
-                $shippingRates = [];
-            }
+            // Always invalidate stale rates when a saved address takes over,
+            // regardless of old input presence, to force a fresh calculation.
+            $request->session()->forget(['checkout_rates', 'checkout_rates_address']);
+            $shippingRates = [];
         }
 
         // Build prefill data so that the Blade template can render form fields with the
         // correct initial values. The `old()` helper in the view always takes precedence,
         // so if the user submitted the form with errors the old values will be kept;
         // otherwise the prefill values appear when the page first loads.
-        $prefill = $selectedAddress ? [
-            'recipient_name' => $selectedAddress->recipient_name,
-            'recipient_phone' => $selectedAddress->recipient_phone,
-            'address' => $selectedAddress->address,
-            'province' => $selectedAddress->province?->name ?? '',
-            'city' => $selectedAddress->regency?->name ?? '',
-            'district' => $selectedAddress->district?->name ?? '',
-            'village' => $selectedAddress->village?->name ?? '',
-            'postal_code' => $selectedAddress->postal_code ?? '',
-        ] : [];
+        // When a saved address is selected, DB values are the source of truth even
+        // if old() contains different values (prevents tampering).
+        if ($selectedAddress) {
+            $prefill = [
+                'recipient_name' => $selectedAddress->recipient_name,
+                'recipient_phone' => $selectedAddress->recipient_phone,
+                'address' => $selectedAddress->address,
+                'province' => $selectedAddress->province?->name ?? '',
+                'city' => $selectedAddress->regency?->name ?? '',
+                'district' => $selectedAddress->district?->name ?? '',
+                'village' => $selectedAddress->village?->name ?? '',
+                'postal_code' => $selectedAddress->postal_code ?? '',
+            ];
+        } elseif ($hasOldAddress) {
+            $prefill = [
+                'recipient_name' => $request->old('recipient_name'),
+                'recipient_phone' => $request->old('recipient_phone'),
+                'address' => $request->old('address'),
+                'province' => $request->old('province'),
+                'city' => $request->old('city'),
+                'district' => $request->old('district'),
+                'village' => $request->old('village'),
+                'postal_code' => $request->old('postal_code'),
+            ];
+        } else {
+            $prefill = [];
+        }
 
         $response = $this->renderStorefront('checkout', 'checkout', $request, [
             'cartTotals' => $totals,
@@ -147,22 +160,23 @@ class CheckoutController extends Controller
             return response()->json(['message' => 'Keranjang masih kosong.'], 422);
         }
 
+        $address = new ShippingAddress(
+            $data['province'],
+            $data['city'],
+            $data['district'],
+            $data['postal_code'] ?? null,
+            $data['village'] ?? null,
+            isset($data['latitude']) ? (float) $data['latitude'] : null,
+            isset($data['longitude']) ? (float) $data['longitude'] : null,
+        );
+
         try {
-            $rates = $this->shipping->rates(
-                new ShippingAddress(
-                    $data['province'],
-                    $data['city'],
-                    $data['district'],
-                    $data['postal_code'] ?? null,
-                    $data['village'] ?? null,
-                    isset($data['latitude']) ? (float) $data['latitude'] : null,
-                    isset($data['longitude']) ? (float) $data['longitude'] : null,
-                ),
-                $cart
-            );
+            $rates = $this->shipping->rates($address, $cart);
         } catch (ShippingUnavailableException $exception) {
             return response()->json(['message' => $exception->getMessage()], 422);
         }
+
+        $instantInfo = $this->shipping->instantInfo($address);
 
         session([
             'checkout_rates' => $rates,
@@ -174,9 +188,16 @@ class CheckoutController extends Controller
                 'service' => $rate['service'],
                 'label' => $rate['label'],
                 'cost' => Money::rupiah($rate['cost_cents']),
+                'cost_cents' => $rate['cost_cents'],
                 'etd' => $rate['etd'],
                 'is_mock' => $rate['is_mock'],
+                'courier' => $rate['courier'] ?? null,
             ], $rates),
+            'instant' => $instantInfo === null ? null : [
+                'available' => $instantInfo['available'],
+                'distance_km' => $instantInfo['distance_km'],
+                'reason' => $instantInfo['reason'],
+            ],
         ]);
     }
 
@@ -203,23 +224,60 @@ class CheckoutController extends Controller
                     }
                 })],
         ]);
+        // When a saved_address_id is selected and belongs to the customer,
+        // override the submitted address data with the database record.
+        // This ensures the order snapshot uses the true, owned address data
+        // and prevents any tampered province/city/district values from the frontend.
+        $finalData = $data;
+        if ($request->user('customer') && array_key_exists('saved_address_id', $data) && $data['saved_address_id'] !== null) {
+            $savedAddress = $request->user('customer')->addresses()
+                ->with(['province', 'regency', 'district', 'village'])
+                ->where('id', $data['saved_address_id'])
+                ->first();
+
+            if ($savedAddress) {
+                $finalData = array_merge($data, [
+                    'recipient_name' => $savedAddress->recipient_name,
+                    'recipient_phone' => $savedAddress->recipient_phone,
+                    'address' => $savedAddress->address,
+                    'province' => $savedAddress->province?->name ?? $data['province'],
+                    'city' => $savedAddress->regency?->name ?? $data['city'],
+                    'district' => $savedAddress->district?->name ?? $data['district'],
+                    'village' => $savedAddress->village?->name ?? $data['village'],
+                    'postal_code' => $savedAddress->postal_code ?? $data['postal_code'],
+                ]);
+            }
+        }
+
         // If a saved_address_id was provided, it must belong to the logged-in customer.
         // Guest checkouts that include a saved_address_id are rejected silently (validation
-        // above already prevents; this block is a safety net). If an owned address was
-        // selected, the corresponding text fields are already pre-filled; otherwise they
-        // remain empty for manual entry.
-        if (! $request->user('customer') && array_key_exists('saved_address_id', $data) && $data['saved_address_id'] !== null) {
+        // above already prevents; this block is a safety net).
+        if (! $request->user('customer') && array_key_exists('saved_address_id', $finalData) && $finalData['saved_address_id'] !== null) {
             return back()->withErrors(['saved_address_id' => 'Alamat tersimpan hanya untuk pelanggan yang sudah login.'])->withInput();
         }
 
-        if (! hash_equals((string) session('checkout_token'), $data['checkout_token'])) {
+        if (! hash_equals((string) session('checkout_token'), $finalData['checkout_token'])) {
             return back()->withErrors(['checkout' => 'Sesi checkout tidak valid. Muat ulang halaman checkout.'])->withInput();
+        }
+
+        // The shipping rate cached in the session is bound to the address that was
+        // used when "Hitung ongkir" was clicked. If the address has changed since then
+        // (saved-address switch or manual edit), reject the stale rate and require a
+        // fresh calculation so a customer is never charged for the previous address.
+        $ratesAddress = session('checkout_rates_address');
+        if ($ratesAddress !== null) {
+            $currentFingerprint = $this->addressFingerprint($finalData);
+            if (! hash_equals((string) $ratesAddress, $currentFingerprint)) {
+                return back()->withErrors([
+                    'shipping_service' => 'Alamat berubah. Hitung ulang ongkir sebelum membuat pesanan.',
+                ])->withInput();
+            }
         }
 
         try {
             $this->cart->current(); // ensure guest cart token remains available
             $this->validateAvailability();
-            $order = app(CheckoutService::class)->placeOrder($data);
+            $order = app(CheckoutService::class)->placeOrder($finalData);
         } catch (\DomainException $exception) {
             return back()->withErrors(['checkout' => $exception->getMessage()])->withInput();
         }

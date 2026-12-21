@@ -2,6 +2,16 @@
 <html lang="id"><head>@include('partials.head')</head>
 <body data-page="checkout" class="customer-section-one">@include('partials.header')
 @include('partials.checkoutshippingstep')
+@php
+  $selectedSavedId = old('saved_address_id', $selectedSavedAddressId);
+  $hasSavedSelection = $selectedSavedId !== null && $selectedSavedId !== '';
+  $addressEndpoints = [
+      'provinces' => route('regions.provinces'),
+      'regencies' => route('regions.regencies'),
+      'districts' => route('regions.districts'),
+      'villages' => route('regions.villages'),
+  ];
+@endphp
 <main id="main" class="wrap inner-page checkout-page section-one-page">
   <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Beranda</a><span>/</span><a href="{{ route('cart') }}">Keranjang</a><span>/</span><span>Checkout</span></nav>
   <div class="page-heading"><div><h1>Alamat &amp; pengiriman</h1><p class="muted">Isi data penerima agar pesanan sampai ke alamat yang benar.</p></div></div>
@@ -9,34 +19,54 @@
     <div class="cart-reminder" role="alert"><strong>Periksa kembali pesananmu</strong><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul><a class="text-link" href="{{ route('cart') }}">Periksa keranjang</a></div>
   @endif
   <div class="checkout-layout section-one-checkout-grid">
-    <form method="post" action="{{ route('checkout.store') }}" class="checkout-form section-one-fields" id="checkout-form" data-has-old-address="{{ old('address') !== null ? '1' : '0' }}">
+    <form method="post" action="{{ route('checkout.store') }}" class="checkout-form section-one-fields" id="checkout-form" data-has-old-address="{{ old('address') !== null ? '1' : '0' }}" data-region-endpoints='@json($addressEndpoints)'>
       @csrf
       <input type="hidden" name="checkout_token" value="{{ $checkoutToken }}">
       @auth('customer')
         <p class="checkout-mode-banner">Masuk sebagai <strong>{{ auth('customer')->user()->name }}</strong> · <a href="/akun#alamat" class="text-link">Alamat tersimpan</a></p>
-      @if ($savedAddresses->isNotEmpty())
-        <fieldset class="section-one-address-fields">
-          <legend>Gunakan alamat tersimpan</legend>
-          <label>Pilih alamat
-            <select id="saved-address-select" name="saved_address_id">
-              <option value="" @selected(old('saved_address_id', $selectedSavedAddressId) === null || old('saved_address_id', $selectedSavedAddressId) === '')>Isi manual di bawah</option>
+        @if ($savedAddresses->isNotEmpty())
+          <fieldset class="checkout-address-selector" data-saved-address-selector>
+            <legend>Gunakan alamat tersimpan</legend>
+            <p class="checkout-field-note">Pilih alamat tersimpan untuk mengisi otomatis formulir di bawah.</p>
+            <div class="checkout-address-cards" role="radiogroup" aria-label="Pilih alamat pengiriman">
               @foreach ($savedAddresses as $savedAddress)
-                <option
-                  value="{{ $savedAddress->id }}" @selected((string) old('saved_address_id', $selectedSavedAddressId) === (string) $savedAddress->id)
-                  data-recipient-name="{{ $savedAddress->recipient_name }}"
-                  data-recipient-phone="{{ $savedAddress->recipient_phone }}"
-                  data-address="{{ $savedAddress->address }}"
-                  data-province="{{ $savedAddress->province?->name }}"
-                  data-city="{{ $savedAddress->regency?->name }}"
-                  data-district="{{ $savedAddress->district?->name }}"
-                  data-village="{{ $savedAddress->village?->name }}"
-                  data-postal-code="{{ $savedAddress->postal_code }}"
-                >{{ $savedAddress->label }}{{ $savedAddress->is_primary ? ' (Utama)' : '' }} — {{ $savedAddress->recipient_name }} — {{ $savedAddress->district?->name ?? $savedAddress->regency?->name ?? $savedAddress->province?->name }}</option>
+                @php $isSelected = (string) $selectedSavedId === (string) $savedAddress->id; @endphp
+                <label class="checkout-address-card{{ $isSelected ? ' is-selected' : '' }}" data-address-card="{{ $savedAddress->id }}">
+                  <input type="radio" name="saved_address_id" value="{{ $savedAddress->id }}" @checked($isSelected)
+                    data-recipient-name="{{ $savedAddress->recipient_name }}"
+                    data-recipient-phone="{{ $savedAddress->recipient_phone }}"
+                    data-address="{{ $savedAddress->address }}"
+                    data-province-id="{{ $savedAddress->province_id }}"
+                    data-province="{{ $savedAddress->province?->name }}"
+                    data-regency-id="{{ $savedAddress->regency_id }}"
+                    data-city="{{ $savedAddress->regency?->name }}"
+                    data-district-id="{{ $savedAddress->district_id }}"
+                    data-district="{{ $savedAddress->district?->name }}"
+                    data-village-id="{{ $savedAddress->village_id }}"
+                    data-village="{{ $savedAddress->village?->name }}"
+                    data-postal-code="{{ $savedAddress->postal_code }}"
+                    aria-label="Gunakan alamat {{ $savedAddress->label }}"
+                  >
+                  <span class="checkout-address-card-head">
+                    <strong class="checkout-address-card-label">{{ $savedAddress->label }}</strong>
+                    @if ($savedAddress->is_primary)
+                      <span class="checkout-address-badge">Utama</span>
+                    @endif
+                  </span>
+                  <span class="checkout-address-card-recipient">{{ $savedAddress->recipient_name }} · {{ $savedAddress->recipient_phone }}</span>
+                  <span class="checkout-address-card-line">{{ $savedAddress->address }}, {{ collect([$savedAddress->village?->name, $savedAddress->district?->name, $savedAddress->regency?->name, $savedAddress->province?->name, $savedAddress->postal_code])->filter()->implode(', ') }}</span>
+                </label>
               @endforeach
-            </select>
-          </label>
-        </fieldset>
-      @endif
+              <label class="checkout-address-card checkout-address-card-other{{ $hasSavedSelection ? '' : ' is-selected' }}" data-address-card="other">
+                <input type="radio" name="saved_address_id" value="" @checked(! $hasSavedSelection) aria-label="Gunakan alamat lain">
+                <span class="checkout-address-card-head">
+                  <strong class="checkout-address-card-label">Gunakan alamat lain</strong>
+                </span>
+                <span class="checkout-address-card-line">Isi alamat baru secara manual di bawah tanpa mengubah alamat tersimpan.</span>
+              </label>
+            </div>
+          </fieldset>
+        @endif
       @else
         <p class="checkout-mode-banner">Belanja sebagai tamu. <a class="text-link" href="{{ route('checkout.login') }}">Masuk untuk checkout dengan akun</a></p>
       @endauth
@@ -50,10 +80,29 @@
         @endauth
         <label>Alamat lengkap<textarea name="address" required maxlength="500" autocomplete="street-address">{{ old('address', $prefill['address'] ?? '') }}</textarea></label>
         <div class="checkout-grid">
-          <label>Provinsi<input name="province" value="{{ old('province', $prefill['province'] ?? '') }}" required maxlength="100" autocomplete="address-level1"></label>
-          <label>Kota/Kabupaten<input name="city" value="{{ old('city', $prefill['city'] ?? '') }}" required maxlength="100" autocomplete="address-level2"></label>
-          <label>Kecamatan<input name="district" value="{{ old('district', $prefill['district'] ?? '') }}" required maxlength="100" autocomplete="address-level3"></label>
-          <label>Desa/Kelurahan<input name="village" value="{{ old('village', $prefill['village'] ?? '') }}" required maxlength="255" autocomplete="address-level4"></label>
+          <label>Provinsi
+            <select name="province" required data-region-select="province" data-region-endpoint="provinces" data-region-placeholder="Pilih provinsi">
+              <option value="">Pilih provinsi</option>
+              @if (!empty($prefill['province']))
+                <option value="{{ $prefill['province'] }}" selected>{{ $prefill['province'] }}</option>
+              @endif
+            </select>
+          </label>
+          <label>Kota/Kabupaten
+            <select name="city" required data-region-select="city" data-region-endpoint="regencies" data-region-param="province_id" data-region-placeholder="Pilih kabupaten/kota" disabled>
+              <option value="">Pilih kabupaten/kota</option>
+            </select>
+          </label>
+          <label>Kecamatan
+            <select name="district" required data-region-select="district" data-region-endpoint="districts" data-region-param="regency_id" data-region-placeholder="Pilih kecamatan" disabled>
+              <option value="">Pilih kecamatan</option>
+            </select>
+          </label>
+          <label>Desa/Kelurahan
+            <select name="village" required data-region-select="village" data-region-endpoint="villages" data-region-param="district_id" data-region-placeholder="Pilih desa/kelurahan" disabled>
+              <option value="">Pilih desa/kelurahan</option>
+            </select>
+          </label>
           <label>Kode pos<input name="postal_code" value="{{ old('postal_code', $prefill['postal_code'] ?? '') }}" maxlength="10" inputmode="numeric" autocomplete="postal-code"></label>
         </div>
         <label>Catatan untuk kurir (opsional)<textarea name="notes" maxlength="500">{{ old('notes') }}</textarea><span class="checkout-field-note">Contoh: warna pagar atau patokan rumah.</span></label>
@@ -91,17 +140,17 @@
   </div>
 </main>@include('partials.footer')@include('partials.dialogs')
 <script>
-(() => {
+(async () => {
   const form = document.getElementById('checkout-form');
   const button = document.getElementById('calculate-shipping');
   const message = document.getElementById('shipping-message');
   const rates = document.getElementById('shipping-rates');
   const submit = form.querySelector('[type=submit]');
   const estimate = document.getElementById('checkout-estimate');
-  // Ambil CSRF token dari meta tag (selalu fresh) sebagai fallback
   const csrfMeta = document.querySelector('meta[name="csrf-token"]');
   const csrfToken = csrfMeta?.getAttribute('content') || form.querySelector('[name=_token]')?.value || '';
   const currency = value => 'Rp ' + new Intl.NumberFormat('id-ID').format(value / 100);
+
   function updateTotal() {
     const rate = rates.querySelector('input:checked');
     const cost = Number(rate?.dataset.cost || 0);
@@ -109,18 +158,165 @@
     estimate.textContent = currency(Number(estimate.dataset.subtotal) + cost);
     submit.disabled = !rate;
   }
+
   function invalidateRates() {
     rates.replaceChildren();
     message.textContent = 'Alamat berubah. Hitung ulang ongkir.';
     updateTotal();
   }
-  const savedAddressSelect = document.getElementById('saved-address-select');
-  // Data alamat awal sudah dirender server (prefill); hanya isi jika halaman gagal
-  // memuat nilai old input saat kembali dari validasi.
-  // Saat ganti pilihan, salin semua field dari atribut data-* opsi terpilih.
-  savedAddressSelect?.addEventListener('change', () => {
-    const option = savedAddressSelect.selectedOptions[0];
-    if (!option || !option.value) return;
+
+  // ---- Cascading region dropdowns (checkout manual address) ----
+  let regionEndpoints = {};
+  try { regionEndpoints = JSON.parse(form.dataset.regionEndpoints || '{}'); } catch { regionEndpoints = {}; }
+  const regionSelects = {
+    province: form.querySelector('[data-region-select="province"]'),
+    city: form.querySelector('[data-region-select="city"]'),
+    district: form.querySelector('[data-region-select="district"]'),
+    village: form.querySelector('[data-region-select="village"]'),
+  };
+  const regionItems = { province: [], city: [], district: [], village: [] };
+  const regionOrder = ['province', 'city', 'district', 'village'];
+
+  function regionPlaceholder(name) {
+    return regionSelects[name]?.dataset.regionPlaceholder || 'Pilih';
+  }
+
+  function setRegionMessage(name, text) {
+    const select = regionSelects[name];
+    if (!select) return;
+    select.innerHTML = '';
+    const option = document.createElement('option');
+    option.value = '';
+    option.textContent = text;
+    select.append(option);
+    select.disabled = true;
+  }
+
+  function resetRegionFrom(name) {
+    const start = regionOrder.indexOf(name);
+    for (let i = start; i < regionOrder.length; i += 1) {
+      const level = regionOrder[i];
+      regionItems[level] = [];
+      const text = i === start ? regionPlaceholder(level) : 'Pilih induk wilayah terlebih dahulu';
+      setRegionMessage(level, text);
+    }
+  }
+
+  function renderRegionOptions(name, selectedValue = '') {
+    const select = regionSelects[name];
+    if (!select) return;
+    const items = regionItems[name];
+    select.innerHTML = '';
+    const empty = document.createElement('option');
+    empty.value = '';
+    empty.textContent = items.length ? regionPlaceholder(name) : 'Data tidak tersedia';
+    select.append(empty);
+    for (const item of items) {
+      const option = document.createElement('option');
+      option.value = item.name;
+      option.textContent = item.name;
+      if (item.postal_code) option.dataset.postalCode = item.postal_code;
+      select.append(option);
+    }
+    select.disabled = items.length === 0;
+    if (selectedValue && items.some(item => item.name === selectedValue)) select.value = selectedValue;
+  }
+
+  async function loadRegion(name, parentId = null, selectedName = '') {
+    const select = regionSelects[name];
+    if (!select) return;
+    const endpoint = regionEndpoints[select.dataset.regionEndpoint];
+    if (!endpoint) return;
+    setRegionMessage(name, 'Memuat…');
+    try {
+      const url = parentId ? `${endpoint}?${select.dataset.regionParam}=${encodeURIComponent(parentId)}` : endpoint;
+      const response = await fetch(url, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+      if (!response.ok) throw new Error('Gagal memuat data wilayah.');
+      const payload = await response.json();
+      regionItems[name] = Array.isArray(payload?.data) ? payload.data : [];
+      renderRegionOptions(name, selectedName);
+    } catch (error) {
+      setRegionMessage(name, 'Gagal memuat data');
+    }
+  }
+
+  function findRegionByName(name, value) {
+    return regionItems[name].find(item => item.name === value);
+  }
+
+  let provincesLoaded = false;
+  async function ensureProvinces(force = false) {
+    if (provincesLoaded && !force) return;
+    const provinceSelect = regionSelects.province;
+    if (!provinceSelect) return;
+    const endpoint = regionEndpoints[provinceSelect.dataset.regionEndpoint];
+    if (!endpoint) return;
+    const current = provinceSelect.value;
+    try {
+      const response = await fetch(endpoint, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+      if (!response.ok) throw new Error('Gagal memuat provinsi.');
+      const payload = await response.json();
+      regionItems.province = Array.isArray(payload?.data) ? payload.data : [];
+      renderRegionOptions('province', current);
+      provincesLoaded = true;
+    } catch (error) {
+      // Leave the server-rendered option so the user can retry.
+    }
+  }
+
+  async function loadRegionChain(provinceName, cityName, districtName, villageName) {
+    resetRegionFrom('city');
+    if (!provinceName) return;
+    await ensureProvinces();
+    regionSelects.province.value = provinceName;
+    const province = findRegionByName('province', provinceName);
+    if (province) {
+      await loadRegion('city', province.id, cityName || '');
+      const city = cityName ? findRegionByName('city', cityName) : null;
+      if (city) {
+        await loadRegion('district', city.id, districtName || '');
+        const district = districtName ? findRegionByName('district', districtName) : null;
+        if (district) {
+          await loadRegion('village', district.id, villageName || '');
+        }
+      }
+    }
+  }
+
+  regionSelects.province?.addEventListener('change', async () => {
+    resetRegionFrom('city');
+    await ensureProvinces();
+    const province = findRegionByName('province', regionSelects.province.value);
+    if (province) await loadRegion('city', province.id);
+    invalidateRates();
+  });
+  regionSelects.city?.addEventListener('change', async () => {
+    resetRegionFrom('district');
+    const city = findRegionByName('city', regionSelects.city.value);
+    if (city) await loadRegion('district', city.id);
+    invalidateRates();
+  });
+  regionSelects.district?.addEventListener('change', async () => {
+    resetRegionFrom('village');
+    const district = findRegionByName('district', regionSelects.district.value);
+    if (district) await loadRegion('village', district.id);
+    invalidateRates();
+  });
+  regionSelects.village?.addEventListener('change', () => {
+    const option = regionSelects.village.selectedOptions[0];
+    const postal = option?.dataset.postalCode;
+    const postalInput = form.elements.namedItem('postal_code');
+    if (postal && postalInput) postalInput.value = postal;
+    invalidateRates();
+  });
+
+  // ---- Saved address cards ----
+  const savedAddressCards = [...form.querySelectorAll('[data-address-card]')];
+  function markSelectedCard(radio) {
+    savedAddressCards.forEach(card => card.classList.toggle('is-selected', card.querySelector('input') === radio));
+  }
+
+  async function applySavedAddress(option) {
     const assign = (name, value) => {
       const field = form.elements.namedItem(name);
       if (field && value !== undefined && value !== null) field.value = value;
@@ -128,17 +324,69 @@
     assign('recipient_name', option.dataset.recipientName);
     assign('recipient_phone', option.dataset.recipientPhone);
     assign('address', option.dataset.address);
-    assign('province', option.dataset.province);
-    assign('city', option.dataset.city);
-    assign('district', option.dataset.district);
-    assign('village', option.dataset.village);
     assign('postal_code', option.dataset.postalCode);
+
+    // Reset and reload the region chain from this saved address.
+    resetRegionFrom('city');
+    const provinceName = option.dataset.province || '';
+    if (provinceName) {
+      regionSelects.province.value = provinceName;
+      await loadRegionChain(provinceName, option.dataset.city || '', option.dataset.district || '', option.dataset.village || '');
+    }
     invalidateRates();
+  }
+
+  async function clearManualFields() {
+    const assign = (name, value) => {
+      const field = form.elements.namedItem(name);
+      if (field) field.value = value;
+    };
+    assign('recipient_name', '');
+    assign('recipient_phone', '');
+    assign('address', '');
+    assign('postal_code', '');
+    resetRegionFrom('province');
+    await ensureProvinces(true);
+    invalidateRates();
+  }
+
+  savedAddressCards.forEach(card => {
+    const radio = card.querySelector('input[type=radio]');
+    radio?.addEventListener('change', async () => {
+      if (!radio.checked) return;
+      markSelectedCard(radio);
+      if (radio.value === '') {
+        clearManualFields();
+        return;
+      }
+      await applySavedAddress(radio);
+    });
   });
 
   rates.addEventListener('change', updateTotal);
-  ['province', 'city', 'district', 'village', 'postal_code'].forEach(name => form.elements[name].addEventListener('input', invalidateRates));
+  ['address', 'postal_code'].forEach(name => form.elements[name]?.addEventListener('input', invalidateRates));
+
+  // Initial state: if a saved address is pre-selected, load the cascading region
+  // chain for it so the selects reflect the saved values.
+  const initialRadio = form.querySelector('[data-address-card] input[type=radio]:checked');
+  if (initialRadio && initialRadio.value !== '') {
+    markSelectedCard(initialRadio);
+    await applySavedAddress(initialRadio);
+  } else {
+    // Manual entry: load the province list first, then cascade provinces if data
+    // (province select is server-rendered with only one option, then async load rest).
+    (async () => {
+      await ensureProvinces();
+      if (regionSelects.province && regionSelects.province.options.length > 1) {
+        const initialProvince = regionSelects.province.value;
+        // If a province was prefilled from old()/prefill, cascade from it.
+        if (initialProvince) await loadRegionChain(initialProvince);
+      }
+    })();
+  }
+
   updateTotal();
+
   button.addEventListener('click', async () => {
     const fields = ['province', 'city', 'district', 'village'];
     for (const field of fields) if (!form.elements[field].reportValidity()) return;
@@ -159,12 +407,16 @@
       if (addressSnapshot !== JSON.stringify(fields.concat('postal_code').map(name => form.elements[name].value))) return;
       for (const rate of result.rates) {
         const label = document.createElement('label'); label.className = 'checkout-option-card checkout-shipping-card';
-        const input = document.createElement('input'); input.type = 'radio'; input.name = 'shipping_service'; input.value = rate.service; input.required = true; input.dataset.cost = String(Number(rate.cost.replace(/[^0-9]/g, '')) * 100);
+        const input = document.createElement('input'); input.type = 'radio'; input.name = 'shipping_service'; input.value = rate.service; input.required = true; input.dataset.cost = String(rate.cost_cents ?? Number(rate.cost.replace(/[^0-9]/g, '')) * 100);
         const copy = document.createElement('span'); copy.className = 'checkout-option-copy';
         const title = document.createElement('strong'); title.textContent = rate.label;
         const detail = document.createElement('span'); detail.textContent = (rate.etd || '') + (rate.is_mock ? ' (MOCK DEVELOPMENT)' : '');
         const price = document.createElement('strong'); price.className = 'checkout-option-price'; price.textContent = rate.cost;
         copy.append(title, detail); label.append(input, copy, price); rates.append(label);
+      }
+      if (result.instant && result.instant.reason) {
+        const note = document.createElement('p'); note.className = 'checkout-field-note'; note.dataset.instantInfo = '1'; note.textContent = result.instant.reason;
+        rates.append(note);
       }
       message.textContent = result.rates.length ? 'Pilih layanan pengiriman.' : 'Tidak ada layanan tersedia.';
     } catch (error) { message.textContent = error.message; }
