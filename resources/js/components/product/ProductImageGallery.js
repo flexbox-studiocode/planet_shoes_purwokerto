@@ -28,6 +28,8 @@ export function createProductImageGallery(product, options = {}) {
   const mainImg = typeof createImage === 'function' ? createImage(product) : null;
   if (mainImg) {
     mainImg.classList.add('detail-main-image');
+    mainImg.loading = 'eager';
+    mainImg.fetchPriority = 'high';
     gallery.append(mainImg);
   }
 
