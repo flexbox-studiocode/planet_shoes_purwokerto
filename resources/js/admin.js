@@ -79,6 +79,7 @@ export function openAdminConfirm({
   message = '',
   confirmLabel = 'Ya, Arsipkan',
   cancelLabel = 'Batal',
+  triggerEl = null,
 } = {}) {
   if (activeModal) return Promise.reject(new Error('modal already open'));
 
@@ -96,7 +97,7 @@ export function openAdminConfirm({
     activeResolve = resolve;
     activeReject = reject;
 
-    const previousFocus = document.activeElement;
+    const previousFocus = (triggerEl && triggerEl.isConnected) ? triggerEl : document.activeElement;
     modal.showModal();
     // Focus the safe (cancel) action first so Enter doesn't confirm by accident.
     cancelBtn.focus();
@@ -179,7 +180,7 @@ export function initAdminBulk(root) {
       const confirmLabel = actionBtn.dataset.bulkLabel || 'Ya, Arsipkan';
 
       try {
-        await openAdminConfirm({ title, message, confirmLabel, cancelLabel: 'Batal' });
+        await openAdminConfirm({ title, message, confirmLabel, cancelLabel: 'Batal', triggerEl: actionBtn });
       } catch {
         return; // cancelled
       }
@@ -217,7 +218,12 @@ function bindInlineDeleteForms(root) {
       const message = form.dataset.confirmMessage || '';
       const confirmLabel = form.dataset.confirmLabel || 'Ya, Arsipkan';
       try {
-        await openAdminConfirm({ title, message, confirmLabel });
+        await openAdminConfirm({
+          title,
+          message,
+          confirmLabel,
+          triggerEl: event.submitter || form.querySelector('button[type="submit"]'),
+        });
       } catch {
         return;
       }
