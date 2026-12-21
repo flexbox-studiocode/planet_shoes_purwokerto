@@ -9,7 +9,7 @@
 </head>
 <body class="admin-login">
   <aside class="admin-login-brand">
-    <a class="admin-logo" href="{{ route('home') }}"><img src="{{ asset('assets/551d40425f15fd56.png') }}" alt="Planet Shoes"></a>
+    <a class="admin-logo" href="{{ route('home') }}"><img src="/assets/551d40425f15fd56.webp" alt="Planet Shoes" width="232" height="174" decoding="async"></a>
     <h1>ADMIN<br>PLANET SHOES</h1>
     <p>Kelola katalog, pesanan, dan layanan pelanggan dari satu tempat.</p>
     <p class="admin-login-footer">Area internal toko.<br>Akses menggunakan akun admin yang telah diberikan.</p>

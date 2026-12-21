@@ -367,10 +367,13 @@ input[type=checkbox] { accent-color: var(--ink); width: 15px; height: 15px; }
 .admin-action-list li > div > small { font-size: 11px; color: var(--muted); }
 .admin-action-list a { font-size: 12px; white-space: nowrap; }
 .admin-orders-filters { align-items: center; }
-.admin-orders-filters .admin-filter-search { flex: 1 1 200px; display: block; }
+.admin-orders-filters .admin-filter-search { flex: 1 1 170px; display: block; }
 .admin-orders-filters .admin-filter-search input { width: 100%; }
-.admin-orders-filters .admin-date-filter { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
-.admin-orders-filters .admin-date-filter input { width: 140px; }
+.admin-orders-filters .admin-date-filter { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); white-space: nowrap; }
+.admin-orders-filters .admin-date-filter input { width: 132px; }
+@media (min-width: 1280px) {
+  .admin-orders-filters { flex-wrap: nowrap; }
+}
 .admin-integration-status { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .admin-benefit-switch { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 10px; margin-bottom: 16px; }
 

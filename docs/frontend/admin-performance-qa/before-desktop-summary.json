@@ -1,0 +1,112 @@
+[
+  {
+    "route": "/admin/login (desktop)",
+    "finalUrl": "/admin/login (desktop)",
+    "status": "MEASURED",
+    "score": 100,
+    "lcpMs": 207,
+    "cls": 0.00043721394069404305,
+    "tbtMs": 0,
+    "fcpMs": 207,
+    "serverResponseMs": 364
+  },
+  {
+    "route": "/admin (desktop)",
+    "finalUrl": "/admin (desktop)",
+    "status": "MEASURED",
+    "score": 100,
+    "lcpMs": 580,
+    "cls": 0.0013240519914743194,
+    "tbtMs": 0,
+    "fcpMs": 227,
+    "serverResponseMs": 462
+  },
+  {
+    "route": "/admin/products (desktop)",
+    "finalUrl": "/admin/products (desktop)",
+    "status": "MEASURED",
+    "score": 97,
+    "lcpMs": 1265,
+    "cls": 0.016639632192367717,
+    "tbtMs": 0,
+    "fcpMs": 241,
+    "serverResponseMs": 566
+  },
+  {
+    "route": "/admin/products/1/edit (desktop)",
+    "finalUrl": "/admin/products/1/edit (desktop)",
+    "status": "MEASURED",
+    "score": 100,
+    "lcpMs": 580,
+    "cls": 0.0002924644196248832,
+    "tbtMs": 0,
+    "fcpMs": 240,
+    "serverResponseMs": 522
+  },
+  {
+    "route": "/admin/orders (desktop)",
+    "finalUrl": "/admin/orders (desktop)",
+    "status": "MEASURED",
+    "score": 81,
+    "lcpMs": 580,
+    "cls": 0.41348204994287563,
+    "tbtMs": 0,
+    "fcpMs": 237,
+    "serverResponseMs": 518
+  },
+  {
+    "route": "/admin/orders/{token} (desktop)",
+    "finalUrl": "/admin/orders/{token} (desktop)",
+    "status": "MEASURED",
+    "score": 100,
+    "lcpMs": 560,
+    "cls": 0.0007600811560256826,
+    "tbtMs": 0,
+    "fcpMs": 229,
+    "serverResponseMs": 408
+  },
+  {
+    "route": "/admin/inventory (desktop)",
+    "finalUrl": "/admin/inventory (desktop)",
+    "status": "MEASURED",
+    "score": 100,
+    "lcpMs": 560,
+    "cls": 0.001302453464814929,
+    "tbtMs": 0,
+    "fcpMs": 234,
+    "serverResponseMs": 464
+  },
+  {
+    "route": "/admin/customers (desktop)",
+    "finalUrl": "/admin/customers (desktop)",
+    "status": "MEASURED",
+    "score": 100,
+    "lcpMs": 560,
+    "cls": 0.003079320804021271,
+    "tbtMs": 0,
+    "fcpMs": 213,
+    "serverResponseMs": 279
+  },
+  {
+    "route": "/admin/reports (desktop)",
+    "finalUrl": "/admin/reports (desktop)",
+    "status": "MEASURED",
+    "score": 100,
+    "lcpMs": 560,
+    "cls": 0.004614899220523713,
+    "tbtMs": 0,
+    "fcpMs": 234,
+    "serverResponseMs": 557
+  },
+  {
+    "route": "/admin/settings/integrations (desktop)",
+    "finalUrl": "/admin/settings/integrations (desktop)",
+    "status": "MEASURED",
+    "score": 100,
+    "lcpMs": 219,
+    "cls": 0.0004244373485976126,
+    "tbtMs": 0,
+    "fcpMs": 219,
+    "serverResponseMs": 437
+  }
+]

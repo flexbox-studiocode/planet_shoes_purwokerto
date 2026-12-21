@@ -19,7 +19,7 @@
   @php($stock = $variant->inventory?->quantity_on_hand ?? 0)
   <tr>
     @if($canManage)<td class="admin-check"><input type="checkbox" data-bulk-item value="{{ $variant->id }}" aria-label="Pilih SKU {{ $variant->sku }}"></td>@endif
-    <td><div class="admin-product-cell">@if($variant->product?->primary_image)<img class="admin-thumb" src="{{ asset('storage/'.$variant->product->primary_image) }}" alt="">@endif<div><strong>{{ $variant->product?->name }}</strong><small>{{ $variant->sku }}</small></div></div></td><td>{{ $variant->size }}</td><td>{{ $stock }}</td>
+    <td><div class="admin-product-cell">@if($variant->product?->primary_image)<img class="admin-thumb" src="{{ $variant->product->storefront_thumbnail }}" alt="" width="46" height="46" loading="lazy" decoding="async">@endif<div><strong>{{ $variant->product?->name }}</strong><small>{{ $variant->sku }}</small></div></div></td><td>{{ $variant->size }}</td><td>{{ $stock }}</td>
     <td><span class="admin-badge {{ $stock === 0 ? 'red' : ($stock < 5 ? 'yellow' : 'green') }}">{{ $stock===0 ? 'Habis' : ($stock<5 ? 'Menipis' : 'Tersedia') }}</span></td>
     <td><span class="admin-badge {{ $variant->is_active ? 'green' : '' }}">{{ $variant->is_active ? 'Aktif' : 'Arsip' }}</span></td>
     <td class="admin-actions">

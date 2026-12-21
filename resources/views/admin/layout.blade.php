@@ -28,7 +28,7 @@
 @endphp
 <a class="admin-skip" href="#main">Lewati navigasi</a>
 <aside class="admin-sidebar{{ $membershipPage ? ' admin-sidebar--membership' : '' }}">
-  <a class="admin-logo" href="{{ route('admin.dashboard') }}" aria-label="Dashboard Planet Shoes"><img src="{{ asset('assets/551d40425f15fd56.png') }}" alt="Planet Shoes"></a>
+  <a class="admin-logo" href="{{ route('admin.dashboard') }}" aria-label="Dashboard Planet Shoes"><img src="/assets/551d40425f15fd56.webp" alt="Planet Shoes" width="226" height="169" decoding="async"></a>
   <details class="admin-mobile-nav" open>
     <summary>Menu admin</summary>
     <nav aria-label="Navigasi admin">
@@ -42,7 +42,7 @@
                 $active = $isExact || request()->routeIs(...($item['matches'] ?? []));
               @endphp
               <a class="admin-nav-link" href="{{ route($item['route']) }}" data-admin-nav-route="{{ $item['route'] }}" @if($active) aria-current="{{ $isExact ? 'page' : 'location' }}" @endif>
-                <img src="{{ asset('assets/'.($active ? ($item['active_icon'] ?? $item['icon']) : $item['icon'])) }}" alt="" width="17" height="17">
+                <img src="/assets/{{ $active ? ($item['active_icon'] ?? $item['icon']) : $item['icon'] }}" alt="" width="17" height="17" decoding="async">
                 <span class="admin-nav-text">{{ $item['label'] }}</span>
                 @if(($item['badge'] ?? null) === 'orders' && $adminOrderBadgeCount !== null)
                   <span class="admin-nav-badge" aria-label="{{ $adminOrderBadgeCount }} pesanan perlu ditangani" title="Pesanan menunggu bayar, diproses atau siap dikirim">{{ $adminOrderBadgeCount }}</span>
@@ -62,6 +62,14 @@
     </div>
   @endif
 </aside>
+<script>
+  const menu = document.querySelector('.admin-mobile-nav');
+  const desktop = matchMedia('(min-width: 761px)');
+  function syncMenu() { menu.open = desktop.matches; }
+  syncMenu();
+  desktop.addEventListener('change', syncMenu);
+  window.addEventListener('pageshow', () => { if (desktop.matches) menu.open = true; });
+</script>
 <div class="admin-workspace">
   <header class="admin-topbar">
     <div><strong>Planet Shoes Purwokerto</strong><span class="admin-tag">ADMIN</span></div>
@@ -75,13 +83,5 @@
     @yield('content')
   </main>
 </div>
-<script>
-  const menu = document.querySelector('.admin-mobile-nav');
-  const desktop = matchMedia('(min-width: 761px)');
-  function syncMenu() { menu.open = desktop.matches; }
-  syncMenu();
-  desktop.addEventListener('change', syncMenu);
-  window.addEventListener('pageshow', () => { if (desktop.matches) menu.open = true; });
-</script>
 </body>
 </html>

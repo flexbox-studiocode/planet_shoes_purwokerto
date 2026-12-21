@@ -21,7 +21,7 @@
 @forelse($products as $product)
 <tr>
   @if($canEdit)<td class="admin-check"><input type="checkbox" data-bulk-item value="{{ $product->id }}" aria-label="Pilih {{ $product->name }}"></td>@endif
-  <td><div class="admin-product-cell">@if($product->primary_image)<img class="admin-thumb" src="{{ asset('storage/'.$product->primary_image) }}" alt="">@endif<div><strong>{{ $product->name }}</strong><small>{{ $product->variants->first()?->sku ?? $product->slug }} · {{ $product->brand?->name }}</small></div></div></td>
+  <td><div class="admin-product-cell">@if($product->primary_image)<img class="admin-thumb" src="{{ $product->storefront_thumbnail }}" alt="" width="46" height="46" loading="lazy" decoding="async">@endif<div><strong>{{ $product->name }}</strong><small>{{ $product->variants->first()?->sku ?? $product->slug }} · {{ $product->brand?->name }}</small></div></div></td>
   <td>{{ $product->category?->name }}</td><td>{{ $product->starting_compare_at_price ? 'Rp'.number_format((float)$product->starting_compare_at_price,0,',','.') : '—' }}</td><td>{{ $product->variants->isEmpty() ? '—' : 'Rp'.number_format((float)$product->starting_price,0,',','.') }}</td><td>{{ $product->total_stock }}</td>
   <td><span class="admin-badge {{ $product->status->value === 'active' ? 'green' : '' }}">{{ ['active'=>'Aktif','draft'=>'Draft','inactive'=>'Nonaktif'][$product->status->value] }}</span></td>
   <td class="admin-actions"><a href="{{ route($canEdit ? 'admin.products.edit' : 'admin.products.show',$product) }}">{{ $canEdit ? 'Edit' : 'Lihat' }}</a>
