@@ -23,3 +23,20 @@ test('admin layout loads the admin script that wires the modal', async () => {
   const viteConfig = await readFile(path.join(root, 'vite.config.js'), 'utf8');
   assert.match(viteConfig, /resources\/js\/admin\.js/);
 });
+
+test('admin layout and login use WebP logo, explicit dimensions, and pre-workspace nav sync', async () => {
+  const [layout, login, productsIdx, inventoryIdx, adminCss] = await Promise.all([
+    readFile(path.join(root, 'resources/views/admin/layout.blade.php'), 'utf8'),
+    readFile(path.join(root, 'resources/views/admin/login.blade.php'), 'utf8'),
+    readFile(path.join(root, 'resources/views/admin/products/index.blade.php'), 'utf8'),
+    readFile(path.join(root, 'resources/views/admin/inventory/index.blade.php'), 'utf8'),
+    readFile(path.join(root, 'resources/css/admin.css'), 'utf8'),
+  ]);
+
+  assert.match(layout, /\/assets\/551d40425f15fd56\.webp"[^>]*width="226" height="169" decoding="async"/);
+  assert.match(login, /\/assets\/551d40425f15fd56\.webp"[^>]*width="232" height="174" decoding="async"/);
+  assert.ok(layout.indexOf('function syncMenu()') < layout.indexOf('class="admin-workspace"'), 'syncMenu must run before .admin-workspace paints');
+  assert.match(productsIdx, /\$product->storefront_thumbnail\s*\}\}"[^>]*width="46" height="46" loading="lazy" decoding="async"/);
+  assert.match(inventoryIdx, /\$variant->product->storefront_thumbnail\s*\}\}"[^>]*width="46" height="46" loading="lazy" decoding="async"/);
+  assert.match(adminCss, /@media \(min-width: 1280px\) \{\s*\.admin-orders-filters \{ flex-wrap: nowrap; \}/);
+});
