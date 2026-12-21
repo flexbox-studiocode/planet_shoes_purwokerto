@@ -21,6 +21,7 @@ export function initMotion() {
   if (!('IntersectionObserver' in window) || !Element.prototype.animate) return;
   const active = new Set();
   const seen = new WeakSet();
+  const observed = new WeakSet();
   function cancelActive() {
     for (const animation of active) animation.cancel();
     active.clear();
@@ -32,7 +33,15 @@ export function initMotion() {
     animation.finished.then(() => active.delete(animation), () => active.delete(animation));
   }
   const observer = new IntersectionObserver(entries => {
-    for (const { target, isIntersecting } of entries) {
+    for (const { target, isIntersecting, boundingClientRect, rootBounds } of entries) {
+      // The initial intersection supplies geometry without a synchronous layout read.
+      if (!observed.has(target)) {
+        observed.add(target);
+        if (boundingClientRect.top < (rootBounds?.height ?? innerHeight) * 0.92) {
+          observer.unobserve(target);
+          continue;
+        }
+      }
       if (!isIntersecting) continue;
       observer.unobserve(target);
       const siblings = target.parentElement ? [...target.parentElement.children] : [target];
@@ -45,11 +54,9 @@ export function initMotion() {
     }
   }, { threshold: 0.12 });
   function watch(root = document) {
-    const foldCutoff = window.innerHeight * 0.92;
     for (const element of root.querySelectorAll('.section-title,.product-card,.category-grid>a,.community-copy,.run-club,.about>div,.branch-card')) {
       if (seen.has(element)) continue;
       seen.add(element);
-      if (element.getBoundingClientRect().top < foldCutoff) continue;
       observer.observe(element);
     }
   }

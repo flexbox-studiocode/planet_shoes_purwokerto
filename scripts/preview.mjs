@@ -103,10 +103,10 @@ function minifyCss(css) {
 export async function getPreviewCss() {
   if (!previewCssPromise) {
     previewCssPromise = Promise.all([
-      'storefront.css', 'pages.css', 'home.css', 'navigation.css',
+      'storefront-fonts.css', 'storefront.css', 'pages.css', 'home.css', 'navigation.css',
       'interactions.css', 'account.css', 'language.css', 'categories.css', 'editorial.css', 'section-one.css', 'section-two.css', 'section-six.css', 'phase-four.css',
     ].map(file => readFile(path.join(root, 'resources/css', file), 'utf8')))
-      .then(chunks => minifyCss(chunks.join('\n').replaceAll('../../public/assets/', '/assets/')));
+      .then(chunks => minifyCss(chunks.join('\n').replaceAll('../../public/assets/', '/assets/').replaceAll('../../public/fonts/', '/fonts/')));
   }
   return previewCssPromise;
 }
@@ -141,6 +141,7 @@ export async function renderPreview(view, depth = 0, context = {}) {
     .replaceAll('{!! $seoHead !!}', seo.headHtml)
     .replaceAll('{!! $seoCategoryDirectory !!}', categoryDirectoryHtmlCache)
     .replaceAll('{!! $seoBrandDirectory !!}', brandDirectoryHtmlCache)
+    .replace(/@if\(request\(\)->routeIs\('customer\.profile'\)\)[\s\S]*?@else([\s\S]*?)@endif/g, '$1')
     .replace(/@vite\(\['resources\/css\/app\.css', 'resources\/js\/app\.js'\]\)/g, '<link rel="stylesheet" href="/preview.css"><script type="module" src="/preview-app.js"></script>')
     .replace(/@json\(\$availableAssets\)/g, assetsJson)
     .replace(/@json\(\$catalogProducts\)/g, '[]')
@@ -265,6 +266,10 @@ export async function handlePreviewRequest(request, response, seoOptions = {}) {
       type = 'text/javascript; charset=utf-8';
       extraHeaders['Cache-Control'] = 'public, max-age=3600';
       content = await getCachedFile(jsModuleCache, path.join(root, pathname.slice(1)));
+    } else if (/^\/fonts\/(?:poppins\/(?:400|500|600|700|800)|bebas-neue\/400|montserrat\/800-italic)\.woff2$/.test(pathname)) {
+      type = 'font/woff2';
+      extraHeaders['Cache-Control'] = 'public, max-age=31536000';
+      content = await getCachedFile(staticAssetCache, path.join(root, 'public', pathname.slice(1)));
     } else if (/^\/assets\/(?:[a-f0-9]{16}(?:-\d+)?\.(?:png|svg|webp)|(?:favicon-32|apple-touch-icon)\.png|og-planet-shoes\.jpg)$/.test(pathname)) {
       type = pathname.endsWith('.svg') ? 'image/svg+xml' : pathname.endsWith('.webp') ? 'image/webp' : pathname.endsWith('.jpg') ? 'image/jpeg' : 'image/png';
       extraHeaders['Cache-Control'] = 'public, max-age=86400';

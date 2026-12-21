@@ -10,9 +10,6 @@ import {
   cleanupLegacyPreviewStorage,
 } from './catalog.js';
 import { renderProductGrid } from './components/product/ProductGrid.js';
-import { renderProductDetail } from './components/product/ProductDetail.js';
-import { createCartItemRow } from './components/cart/CartItem.js';
-import { createCartSummary } from './components/cart/CartSummary.js';
 
 const byId = id => document.getElementById(id);
 const manifestEl = byId('asset-manifest');
@@ -56,6 +53,7 @@ function image(file, alt = '', className = '') {
   img.alt = alt;
   img.className = className;
   img.loading = 'lazy';
+  img.fetchPriority = 'low';
   img.decoding = 'async';
   const src = preferredAsset(file);
   if (src) img.src = src;
@@ -66,6 +64,9 @@ function image(file, alt = '', className = '') {
 function hydrateImages() {
   for (const img of document.querySelectorAll('img[data-asset]')) {
     if (!img.hasAttribute('decoding')) img.decoding = 'async';
+    // Offscreen content and closed dialogs should not compete with the page hero.
+    if (!img.hasAttribute('loading') && (!img.closest('.site-header, .hero-carousel') || img.closest('[hidden], dialog:not([open])'))) img.loading = 'lazy';
+    if (img.loading === 'lazy') img.fetchPriority = 'low';
     if (img.dataset.assetMobile && !img.parentElement?.matches('picture.hero-art')) {
       const mobileSrc = preferredAsset(img.dataset.assetMobile);
       if (mobileSrc) {
@@ -398,13 +399,19 @@ for (const dialog of document.querySelectorAll('dialog')) {
   }
 }
 
-function createProductImage(product) {
+function createProductImage(product, kind = 'card') {
   if (product?.imageUrl) {
     const img = document.createElement('img');
+    const photo = product.storefrontImage;
     img.alt = product.name || '';
-    img.loading = 'lazy';
+    img.loading = kind === 'detail' ? 'eager' : 'lazy';
+    if (kind === 'detail') img.fetchPriority = 'high';
     img.decoding = 'async';
-    img.src = product.imageUrl;
+    if (photo?.srcset && (kind === 'card' || kind === 'detail')) {
+      img.sizes = kind === 'detail' ? '(max-width: 760px) calc(100vw - 40px), (max-width: 1280px) 50vw, 640px' : '(max-width: 760px) 45vw, 248px';
+      img.srcset = photo.srcset;
+    }
+    img.src = (kind === 'thumbnail' ? photo?.thumbnail : kind === 'zoom' ? photo?.original : photo?.src) || product.imageUrl;
     markLoadedOnReady(img);
     return img;
   }
@@ -423,8 +430,15 @@ function readRealCatalogProducts() {
   return products;
 }
 
+let normalizedCatalogSource;
+let normalizedCatalogItems;
 function getRealCatalog() {
-  return readRealCatalogProducts().map(normalizeProduct).filter(Boolean);
+  const source = readRealCatalogProducts();
+  if (source !== normalizedCatalogSource) {
+    normalizedCatalogSource = source;
+    normalizedCatalogItems = source.map(normalizeProduct).filter(Boolean);
+  }
+  return normalizedCatalogItems;
 }
 
 function readRealSingleProduct(idOrSlug) {
@@ -564,13 +578,13 @@ if (byId('product-grid')) {
     tabFragment.append(button);
   });
   filtersEl.append(tabFragment);
+  const resolved = resolveCatalogData({
+    realProducts: readRealCatalogProducts(),
+    realError: readRealCatalogError(),
+  });
   function renderHome() {
     const sort = byId('sort').value;
     const isFiltered = Boolean(homeState.category || homeState.brand || homeState.query || sort === 'low' || sort === 'high');
-    const resolved = resolveCatalogData({
-      realProducts: readRealCatalogProducts(),
-      realError: readRealCatalogError(),
-    });
     const found = isFiltered
       ? filterProducts({ ...homeState, sort }, resolved.items)
       : originalHome.matches && !document.body.classList.contains('section-six-compact-home')
@@ -615,7 +629,7 @@ if (byId('product-grid')) {
   renderHome();
   const bestsellers = byId('home-bestsellers');
   if (bestsellers) {
-    const sold = getRealCatalog().filter(item => item.soldUnits > 0).sort((a, b) => b.soldUnits - a.soldUnits).slice(0, 4);
+    const sold = resolved.items.filter(item => item.soldUnits > 0).sort((a, b) => b.soldUnits - a.soldUnits).slice(0, 4);
     renderProductGrid(bestsellers, sold, {
       createImage: createProductImage,
       formatPrice: money,
@@ -625,7 +639,7 @@ if (byId('product-grid')) {
   }
   const deals = byId('home-discounts');
   if (deals) {
-    const discounted = getRealCatalog().filter(item => item.oldPrice > item.price).slice(0, 4);
+    const discounted = resolved.items.filter(item => item.oldPrice > item.price).slice(0, 4);
     renderProductGrid(deals, discounted, {
       createImage: createProductImage,
       formatPrice: money,
@@ -823,6 +837,7 @@ if (byId('catalog-grid')) {
 }
 
 if (byId('product-page')) {
+  const { renderProductDetail } = await import('./components/product/ProductDetail.js');
   const id = decodeURIComponent(location.pathname.split('/').filter(Boolean).at(-1));
   const page = byId('product-page');
   const product = readRealSingleProduct(id);
@@ -884,7 +899,7 @@ if (byId('product-page')) {
       focusBuyNow,
       onZoom(item, trigger) {
         const previewEl = byId('photo-preview');
-        const img = createProductImage(item);
+        const img = createProductImage(item, 'zoom');
         if (previewEl && img) {
           previewEl.replaceChildren(img);
           openDialog(byId('photo-dialog'), trigger);
@@ -943,7 +958,7 @@ function submitCartChange(item, method, quantity) {
   form.requestSubmit();
 }
 
-function renderCartPage() {
+function renderCartPage(createCartItemRow, createCartSummary) {
   const page = byId('cart-page');
   const data = byId('server-cart-data');
   if (!page || !data) return;
@@ -1037,7 +1052,13 @@ function renderCartPage() {
   layout.append(leftCol, summaryAside);
   page.replaceChildren(layout);
 }
-if (byId('cart-page')) renderCartPage();
+if (byId('cart-page')) {
+  const [{ createCartItemRow }, { createCartSummary }] = await Promise.all([
+    import('./components/cart/CartItem.js'),
+    import('./components/cart/CartSummary.js'),
+  ]);
+  renderCartPage(createCartItemRow, createCartSummary);
+}
 if (document.body.dataset.cartCleared === 'true') updateCartCount(0);
 
 for (const button of document.querySelectorAll('[data-copy-target]')) {

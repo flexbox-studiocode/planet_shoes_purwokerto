@@ -25,6 +25,7 @@ async function main() {
 
   // Static assets
   await copyDir(path.join(root, 'public/assets'), path.join(dist, 'assets'));
+  await copyDir(path.join(root, 'public/fonts'), path.join(dist, 'fonts'));
   await copyFile(path.join(root, 'public/favicon.ico'), path.join(dist, 'favicon.ico'));
 
   // Client JS modules (preview-app.js imports /resources/js/storefront.js)
