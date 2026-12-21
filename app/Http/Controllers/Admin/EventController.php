@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -116,14 +117,25 @@ class EventController extends Controller
     }
 
     /**
-     * Force destroy event only if no active orders reference it.
-     * For events, safe to hard-delete when there are no pending orders.
+     * Force destroy event: removes the event, its gallery images and every
+     * stored file (banner + gallery). Wrapped in a transaction so a failure
+     * leaves no half-deleted record; files are removed after the DB commit.
      */
     public function forceDestroy(Event $event): RedirectResponse
     {
-        // Events typically don't have order items directly; hard delete permitted.
-        EventImage::where('event_id', $event->id)->delete();
-        $event->delete();
+        $paths = $event->images()->pluck('path')->all();
+        if ($event->banner_path) {
+            $paths[] = $event->banner_path;
+        }
+
+        DB::transaction(function () use ($event) {
+            $event->images()->delete();
+            $event->delete();
+        });
+
+        foreach (array_unique(array_filter($paths)) as $path) {
+            Storage::disk('public')->delete($path);
+        }
 
         return redirect()->route('admin.events.index')->with('success', 'Event berhasil dihapus permanen.');
     }

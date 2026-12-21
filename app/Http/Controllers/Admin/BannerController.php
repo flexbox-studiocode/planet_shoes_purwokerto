@@ -20,6 +20,26 @@ class BannerController extends Controller
     use HandlesBulkArchive;
     use ManagesResourceActions;
 
+    protected function model(): string
+    {
+        return Banner::class;
+    }
+
+    protected function routeName(): string
+    {
+        return 'admin.banners';
+    }
+
+    protected function title(): string
+    {
+        return 'Banner';
+    }
+
+    protected function columns(): array
+    {
+        return ['title' => 'Judul', 'is_active' => 'Aktif'];
+    }
+
     public function previewUrl($record): ?string
     {
         return $record->link_url ? url($record->link_url) : url('/');

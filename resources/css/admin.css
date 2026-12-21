@@ -385,3 +385,10 @@ input[type=checkbox] { accent-color: var(--ink); width: 15px; height: 15px; }
 
 .admin-table .admin-check { width: 34px; padding-right: 0; }
 .admin-table .admin-check input { width: 15px; height: 15px; }
+
+.rupiah-field { display: flex; flex-direction: column; gap: 6px; }
+.rupiah-field > label { font-size: 11px; font-weight: 600; color: var(--muted); }
+.rupiah-input-wrap, .value-wrap { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: #fff; padding: 0 10px; }
+.rupiah-input-wrap input, .value-wrap input { border: 0; background: transparent; padding: 8px 0; min-width: 0; flex: 1; outline: none; }
+.rupiah-prefix, .rupiah-suffix { font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.rupiah-field .form-error { margin: 0; }

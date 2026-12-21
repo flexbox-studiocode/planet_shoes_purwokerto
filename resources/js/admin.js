@@ -1,6 +1,8 @@
 // Admin bulk-selection + reusable confirm modal.
 // Replaces native window.confirm() with one accessible <dialog> based modal.
 
+import { initRupiah } from './rupiah-input.js';
+
 let activeModal = null;
 let activeResolve = null;
 let activeReject = null;
@@ -229,6 +231,8 @@ function bindInlineDeleteForms(root) {
 function initAll() {
   document.querySelectorAll('[data-bulk-scope]').forEach(initAdminBulk);
   bindInlineDeleteForms(document);
+  initRupiah(document);
+  initVoucherTypeToggle(document);
 }
 
 if (document.readyState === 'loading') {
@@ -245,4 +249,37 @@ export function adminToast(message) {
   el.hidden = false;
   clearTimeout(el.timer);
   el.timer = setTimeout(() => { el.hidden = true; }, 3000);
+}
+
+// Voucher discount input: a percent voucher shows a "%" suffix, a fixed
+// voucher shows an "Rp" prefix. Toggling the type selector swaps the affordance
+// instantly so the admin never sees the wrong unit.
+export function initVoucherTypeToggle(root = document) {
+  const typeSelect = root.querySelector('select[data-voucher-type]');
+  const valueWrap = root.querySelector('[data-voucher-value-wrap]');
+  if (!typeSelect || !valueWrap) return;
+
+  const prefix = valueWrap.querySelector('[data-voucher-prefix]');
+  const suffix = valueWrap.querySelector('[data-voucher-suffix]');
+  const valueInput = valueWrap.querySelector('input');
+  const hint = root.querySelector('[data-voucher-hint]');
+
+  const apply = () => {
+    const isPercent = typeSelect.value === 'percent';
+    if (prefix) prefix.hidden = isPercent;
+    if (suffix) suffix.hidden = !isPercent;
+    if (valueInput) {
+      valueInput.setAttribute('max', isPercent ? '100' : '999999999');
+      valueInput.setAttribute('step', isPercent ? '0.01' : '1');
+      valueInput.placeholder = isPercent ? '15' : '25.000';
+    }
+    if (hint) {
+      hint.textContent = isPercent
+        ? 'Diskon persen: isi angka 0–100, contoh 15 untuk 15%.'
+        : 'Diskon nominal: isi angka rupiah, contoh 25000 untuk Rp25.000.';
+    }
+  };
+
+  typeSelect.addEventListener('change', apply);
+  apply();
 }

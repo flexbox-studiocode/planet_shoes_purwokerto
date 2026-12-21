@@ -16,12 +16,22 @@
         <label for="field-{{ $field['name'] }}">{{ $field['label'] }}</label>
         @if(($field['type'] ?? 'text') === 'textarea')
           <textarea id="field-{{ $field['name'] }}" name="{{ $field['name'] }}" rows="4">{{ $value }}</textarea>
-        @elseif(($field['type'] ?? 'text') === 'select')
-          <select id="field-{{ $field['name'] }}" name="{{ $field['name'] }}">
+        @elseif($field['name'] === 'type' && $title === 'Voucher')
+          {{-- Voucher type select drives the rupiah/percent input affordance --}}
+          <select id="field-{{ $field['name'] }}" name="{{ $field['name'] }}" data-voucher-type>
             @foreach($field['options'] as $optionValue => $optionLabel)
               <option value="{{ $optionValue }}" @selected((string) $value === (string) $optionValue)>{{ $optionLabel }}</option>
             @endforeach
           </select>
+        @elseif($field['name'] === 'value' && $title === 'Voucher')
+          {{-- Discount value input wrapped so prefix Rp / suffix % toggles with type --}}
+          <div class="value-wrap" data-voucher-value-wrap>
+            <span class="rupiah-prefix" data-voucher-prefix hidden aria-hidden="true">Rp</span>
+            <span class="rupiah-suffix" data-voucher-suffix hidden aria-hidden="true">%</span>
+            <input id="field-{{ $field['name'] }}" name="{{ $field['name'] }}" type="number" step="any"
+              value="{{ $value instanceof \DateTimeInterface ? $value->format('Y-m-d\TH:i') : $value }}" @required($field['required'] ?? false)>
+          </div>
+          @if(isset($field['hint']))<p class="muted" data-voucher-hint>{{ $field['hint'] }}</p>@endif
         @else
           <input id="field-{{ $field['name'] }}" name="{{ $field['name'] }}" type="{{ $field['type'] ?? 'text' }}" @if(($field['type'] ?? '') === 'number') step="any" @endif value="{{ $value instanceof \DateTimeInterface ? $value->format('Y-m-d\TH:i') : $value }}" @required($field['required'] ?? false)>
         @endif

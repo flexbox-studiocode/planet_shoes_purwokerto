@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Admin\Concerns\HandlesBulkArchive;
 use App\Models\Promotion;
 use App\Services\Admin\BulkArchiveService;
+use App\Support\Money;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -53,6 +54,15 @@ class PromotionController extends ResourceController
     {
         if ($request->filled('code')) {
             $request->merge(['code' => mb_strtoupper(trim($request->string('code')))]);
+        }
+
+        // A fixed voucher accepts rupiah-formatted input ("Rp25.000") while a
+        // percent voucher is a plain number 0-100. Normalise before validating.
+        foreach (['value', 'minimum_purchase'] as $field) {
+            $raw = $request->input($field);
+            if (is_string($raw) && preg_match('/[Rp.,\s]/i', $raw)) {
+                $request->merge([$field => Money::parseRupiahInput($raw)]);
+            }
         }
 
         return [

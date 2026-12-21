@@ -17,6 +17,9 @@
   <label>Deskripsi · Indonesia<textarea form="product-form" name="description" rows="6">{{ old('description',$record->description) }}</textarea></label>
   <p class="muted">Kolom terjemahan produk belum tersedia pada skema.</p>
   <details><summary>Metadata SEO</summary><div class="admin-grid"><label>Meta title<input form="product-form" name="meta_title" value="{{ old('meta_title',$record->meta_title) }}"></label><label>Meta description<input form="product-form" name="meta_description" value="{{ old('meta_description',$record->meta_description) }}"></label></div></details>
+  <label for="sort_order" class="admin-field"><span class="admin-label">Urutan</span>
+    <input id="sort_order" form="product-form" name="sort_order" type="number" min="0" max="9999" value="{{ old('sort_order', $record->sort_order ?? 0) }}" step="any">
+  </label>
 </section>
 @if($record->exists)
 <section class="admin-panel">
@@ -32,7 +35,8 @@
   <tr><td><strong>{{ $variant->sku }}</strong><small>{{ $variant->color ?? '—' }} · {{ $variant->is_active ? 'Aktif' : 'Nonaktif' }}</small></td><td>{{ $variant->size }}</td><td>{{ $variant->inventory?->quantity_on_hand ?? 0 }}<br><a href="{{ route('admin.inventory.adjust.form',$variant) }}">Sesuaikan</a></td><td>
   <details><summary>Ubah varian</summary><form method="post" action="{{ route('admin.products.variants.update',[$record,$variant]) }}" class="admin-variant-form">@csrf @method('put')
       <label>SKU<input name="sku" value="{{ $variant->sku }}" required maxlength="100"></label><label>Ukuran<input name="size" value="{{ $variant->size }}" required maxlength="32"></label><label>Warna<input name="color" value="{{ $variant->color }}"></label>
-      <label>Harga jual<input name="price" type="number" step="0.01" min="0" value="{{ $variant->price }}" required></label><label>Harga retail<input name="compare_at_price" type="number" step="0.01" min="0" value="{{ $variant->compare_at_price }}"></label>
+      @include('admin.partials.rupiah-field', ['name' => 'price', 'label' => 'Harga jual', 'value' => $variant->price, 'required' => true, 'id' => 'variant-price-'.$variant->id])
+      @include('admin.partials.rupiah-field', ['name' => 'compare_at_price', 'label' => 'Harga retail', 'value' => $variant->compare_at_price, 'id' => 'variant-retail-'.$variant->id])
       <input type="hidden" name="is_active" value="0"><label class="check"><input type="checkbox" name="is_active" value="1" @checked($variant->is_active)> Aktif</label><button class="button primary">Simpan varian</button>
   </form></details>
   @if($variant->is_active)<form method="post" action="{{ route('admin.products.variants.destroy',[$record,$variant]) }}" data-confirm="Nonaktifkan varian ini?" data-confirm-message="Varian tidak bisa dibeli pelanggan, tetapi histori stok tetap disimpan." data-confirm-label="Ya, Nonaktifkan">@csrf @method('delete')<button class="text-button">Nonaktifkan</button></form>@endif
@@ -41,7 +45,10 @@
   </tbody></table></div>
   <details class="admin-add-variant"><summary>Tambah varian</summary>
   <form method="post" action="{{ route('admin.products.variants.store',$record) }}" class="admin-form">@csrf
-    <div class="admin-grid"><label>SKU<input name="sku" required maxlength="100"></label><label>Ukuran<input name="size" required maxlength="32"></label><label>Warna<input name="color"></label><label>Harga jual<input type="number" name="price" step="0.01" min="0" required></label><label>Harga retail<input type="number" name="compare_at_price" step="0.01" min="0"></label><label>Stok awal<input type="number" name="quantity" min="0" value="0" required></label></div>
+    <div class="admin-grid"><label>SKU<input name="sku" required maxlength="100"></label><label>Ukuran<input name="size" required maxlength="32"></label><label>Warna<input name="color"></label>
+      @include('admin.partials.rupiah-field', ['name' => 'price', 'label' => 'Harga jual', 'required' => true])
+      @include('admin.partials.rupiah-field', ['name' => 'compare_at_price', 'label' => 'Harga retail'])
+      <label>Stok awal<input type="number" name="quantity" min="0" value="0" required></label></div>
     <input type="hidden" name="is_active" value="1"><button class="button primary">Tambah varian</button>
   </form></details>
 </section>

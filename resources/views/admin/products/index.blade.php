@@ -25,7 +25,12 @@
   <td>{{ $product->category?->name }}</td><td>{{ $product->starting_compare_at_price ? 'Rp'.number_format((float)$product->starting_compare_at_price,0,',','.') : '—' }}</td><td>{{ $product->variants->isEmpty() ? '—' : 'Rp'.number_format((float)$product->starting_price,0,',','.') }}</td><td>{{ $product->total_stock }}</td>
   <td><span class="admin-badge {{ $product->status->value === 'active' ? 'green' : '' }}">{{ ['active'=>'Aktif','draft'=>'Draft','inactive'=>'Nonaktif'][$product->status->value] }}</span></td>
   <td class="admin-actions"><a href="{{ route($canEdit ? 'admin.products.edit' : 'admin.products.show',$product) }}">{{ $canEdit ? 'Edit' : 'Lihat' }}</a>
-    @if($canEdit)<form method="post" action="{{ route('admin.products.destroy',$product) }}" class="inline-delete" data-confirm="Arsipkan produk ini?" data-confirm-message="Produk tidak akan tampil lagi di katalog, tetapi histori transaksi tetap disimpan." data-confirm-label="Ya, Arsipkan">@csrf @method('delete')<button type="submit">Hapus</button></form>@endif
+    @if($canEdit && $product->status->value === 'inactive')
+      <form method="post" action="{{ route('admin.products.restore', $product) }}" class="inline-delete" data-confirm="Pulihkan produk ini?" data-confirm-message="Produk akan kembali aktif dan tampil di katalog." data-confirm-label="Ya, Pulihkan">@csrf<button type="submit">Pulihkan</button></form>
+      <form method="post" action="{{ route('admin.products.force-destroy', $product) }}" class="inline-delete" data-confirm="Hapus permanen produk ini?" data-confirm-message="Data akan dihapus dari database dan tidak bisa dikembalikan." data-confirm-label="Ya, Hapus Permanen">@csrf<button type="submit" class="text-danger">Hapus permanen</button></form>
+    @elseif($canEdit)
+      <form method="post" action="{{ route('admin.products.destroy',$product) }}" class="inline-delete" data-confirm="Arsipkan produk ini?" data-confirm-message="Produk tidak akan tampil lagi di katalog, tetapi histori transaksi tetap disimpan." data-confirm-label="Ya, Arsipkan">@csrf @method('delete')<button type="submit">Hapus</button></form>
+    @endif
   </td>
 </tr>
 @empty<tr><td colspan="{{ $canEdit ? 8 : 7 }}" class="empty">Belum ada produk.</td></tr>@endforelse

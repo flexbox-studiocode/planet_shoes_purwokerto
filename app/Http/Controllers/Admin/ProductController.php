@@ -14,6 +14,7 @@ use App\Models\ProductImage;
 use App\Models\ProductVariant;
 use App\Services\Admin\BulkArchiveService;
 use App\Services\Inventory\InventoryService;
+use App\Support\Money;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -27,6 +28,26 @@ class ProductController extends Controller
 {
     use HandlesBulkArchive;
     use ManagesResourceActions;
+
+    protected function model(): string
+    {
+        return Product::class;
+    }
+
+    protected function routeName(): string
+    {
+        return 'admin.products';
+    }
+
+    protected function title(): string
+    {
+        return 'Produk';
+    }
+
+    protected function columns(): array
+    {
+        return ['name' => 'Nama', 'slug' => 'Slug'];
+    }
 
     public function previewUrl($record): ?string
     {
@@ -106,7 +127,7 @@ class ProductController extends Controller
     {
         $data = $this->validated($request);
         $data['slug'] = ($data['slug'] ?? null) ?: Str::slug($data['name']);
-        $product = Product::create($data);
+        $product = DB::transaction(fn () => Product::create($data));
 
         return redirect()->route('admin.products.edit', $product)->with('success', 'Produk berhasil dibuat. Tambahkan varian dan stok.');
     }
@@ -135,7 +156,7 @@ class ProductController extends Controller
     {
         $data = $this->validated($request, $product);
         $data['slug'] = ($data['slug'] ?? null) ?: Str::slug($data['name']);
-        $product->update($data);
+        DB::transaction(fn () => $product->update($data));
 
         return redirect()->route('admin.products.edit', $product)->with('success', 'Produk berhasil diperbarui.');
     }
@@ -177,6 +198,7 @@ class ProductController extends Controller
 
     public function storeVariant(Request $request, Product $product): RedirectResponse
     {
+        $this->normalizeMoneyInput($request, ['price', 'compare_at_price']);
         $data = $request->validate([
             'sku' => ['required', 'string', 'max:100', 'unique:product_variants,sku'],
             'size' => ['required', 'string', 'max:32'],
@@ -203,6 +225,7 @@ class ProductController extends Controller
     public function updateVariant(Request $request, Product $product, ProductVariant $variant): RedirectResponse
     {
         abort_unless($variant->product_id === $product->id, 404);
+        $this->normalizeMoneyInput($request, ['price', 'compare_at_price']);
         $data = $request->validate([
             'sku' => ['required', 'string', 'max:100', 'unique:product_variants,sku,'.$variant->id],
             'size' => ['required', 'string', 'max:32'],
@@ -256,6 +279,23 @@ class ProductController extends Controller
         return redirect()->route('admin.products.edit', $product)->with('success', 'Gambar dinonaktifkan (arsip).');
     }
 
+    /**
+     * Strip rupiah formatting ("Rp150.000" / "150.000") from the given fields
+     * so validation and the DB only ever see a clean numeric amount.
+     */
+    private function normalizeMoneyInput(Request $request, array $fields): void
+    {
+        foreach ($fields as $field) {
+            if (! $request->has($field)) {
+                continue;
+            }
+            $value = $request->input($field);
+            if (is_string($value) && preg_match('/[Rp.,\s]/i', $value)) {
+                $request->merge([$field => Money::parseRupiahInput($value)]);
+            }
+        }
+    }
+
     private function validated(Request $request, ?Product $product = null): array
     {
         if ($request->filled('name') && ! $request->filled('slug')) {
@@ -281,6 +321,10 @@ class ProductController extends Controller
             ],
         ]);
         $data['is_featured'] = $request->boolean('is_featured');
+
+        if (array_key_exists('sort_order', $data)) {
+            $data['sort_order'] = (new Product)->resolveSortOrder($data['sort_order'], $product?->id);
+        }
 
         return $data;
     }
