@@ -14,5 +14,10 @@
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="DB_DATABASE" value="planet_shoes_testing"/>
+        <!-- Deterministic shipping/payment config so tests never inherit local .env toggles. -->
+        <env name="SHIPPING_PROVIDER" value="mock" force="true"/>
+        <env name="SHIPPING_INSTANT_ENABLED" value="false" force="true"/>
+        <env name="PAYMENT_MOCK_ENABLED" value="true" force="true"/>
+        <env name="DOIT_ENABLED" value="false" force="true"/>
     </php>
 </phpunit>

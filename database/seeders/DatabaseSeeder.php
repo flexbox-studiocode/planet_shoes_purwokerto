@@ -13,6 +13,7 @@ class DatabaseSeeder extends Seeder
             BranchSeeder::class,
             CatalogSeeder::class,
             SampleDataSeeder::class,
+            IndonesiaRegionSeeder::class,
         ]);
     }
 }
