@@ -20,7 +20,7 @@ class OrderStatusController extends Controller
     {
         $this->authorizeOrderAccess($request, $order);
 
-        $order->load(['items', 'payments', 'shipment', 'histories']);
+        $order->load(['items.variant.product.images', 'items.variant.product.category', 'payments', 'shipment', 'histories']);
 
         return $this->renderStorefront('orders.show', 'order', $request, [
             'order' => $order,

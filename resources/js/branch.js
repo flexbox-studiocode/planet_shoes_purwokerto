@@ -245,7 +245,9 @@ export function initBranchSelection({ toast, closeOverlays } = {}) {
     syncBranchUi(currentBranch);
   });
 
-  syncBranchUi(currentBranch);
+  if (currentBranch || document.documentElement.dataset.preferredBranch) {
+    syncBranchUi(currentBranch);
+  }
 
   if (!dismissedInMemory && shouldShowFirstVisitModal()) {
     requestAnimationFrame(() => {

@@ -42,14 +42,18 @@ test('customer account views, CSS, and JS contain no temporary Figma asset URLs'
 });
 
 test('account-hub CSS avoids transition:all and is imported alongside lazy JS module', async () => {
-  const [hubCss, appCss, storefrontJs] = await Promise.all([
+  const [hubCss, appCss, profileCss, head, storefrontJs] = await Promise.all([
     readFile(path.join(root, 'resources/css/account-hub.css'), 'utf8'),
     readFile(path.join(root, 'resources/css/app.css'), 'utf8'),
+    readFile(path.join(root, 'resources/css/profile.css'), 'utf8'),
+    readFile(path.join(root, 'resources/views/partials/head.blade.php'), 'utf8'),
     readFile(path.join(root, 'resources/js/storefront.js'), 'utf8'),
   ]);
 
   assert.doesNotMatch(hubCss, /transition\s*:\s*all\b/i);
   assert.match(hubCss, /prefers-reduced-motion:\s*reduce/);
-  assert.match(appCss, /@import\s+"\.\/account-hub\.css";/);
+  assert.doesNotMatch(appCss, /@import\s+"\.\/account-hub\.css";/);
+  assert.match(profileCss, /@import\s+"\.\/account-hub\.css";/);
+  assert.match(head, /routeIs\('customer\.profile'\)[\s\S]*?resources\/css\/profile\.css/);
   assert.match(storefrontJs, /import\('\.\/account-hub\.js'\)/);
 });

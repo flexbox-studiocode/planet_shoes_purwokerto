@@ -26,9 +26,11 @@ class HomeController extends Controller
     public function __invoke(Request $request, SeoManager $seo): Response
     {
         $seo->overrideMetadata(['brands' => $this->activeBrandNames()]);
+        $catalogProducts = $this->catalogQuery()->orderByDesc('is_featured')->get()->append('storefront_image');
 
         return $this->renderStorefront('home', 'home', $request, [
-            'catalogProducts' => $this->catalogQuery()->orderByDesc('is_featured')->get(),
+            'catalogProducts' => $catalogProducts,
+            'products' => $catalogProducts->take(8),
             'featuredProducts' => $this->catalogQuery()->where('is_featured', true)->limit(8)->get(),
             'banners' => Banner::query()
                 ->where('is_active', true)
@@ -93,7 +95,7 @@ class HomeController extends Controller
         return $this->renderStorefront('catalog', 'catalog', $request, [
             // The catalog controls filter the public catalog in the browser, including
             // clearing filters originally applied through a direct URL.
-            'catalogProducts' => $this->catalogQuery()->orderByDesc('is_featured')->latest()->get(),
+            'catalogProducts' => $this->catalogQuery()->orderByDesc('is_featured')->latest()->get()->append('storefront_image'),
             'products' => $query->paginate(16)->withQueryString(),
             'categories' => Category::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get(),
             'brands' => Brand::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get(),
@@ -105,10 +107,23 @@ class HomeController extends Controller
     public function brands(Request $request, SeoManager $seo): Response
     {
         $seo->overrideMetadata(['brands' => $this->activeBrandNames()]);
+        $catalogProducts = $this->catalogQuery()->orderByDesc('is_featured')->latest()->get()->append('storefront_image');
+        $requestedBrand = (string) $request->query('brand', '');
+        $requestedCategory = (string) $request->query('category', '');
+        $brandNames = $catalogProducts->pluck('brand.name')->filter()->unique()->values()->all();
+        $selectedBrand = in_array($requestedBrand, $brandNames, true) ? $requestedBrand : 'Adidas';
+        $brandProducts = $catalogProducts->filter(function (Product $item) use ($selectedBrand, $requestedCategory) {
+            if ($item->brand?->name !== $selectedBrand) {
+                return false;
+            }
+
+            return $requestedCategory === '' || $item->category?->name === $requestedCategory;
+        })->values();
 
         return $this->renderStorefront('brands', 'brands', $request, [
             'seoBrandDirectory' => $seo->renderBrandDirectoryHtml(),
-            'catalogProducts' => $this->catalogQuery()->orderByDesc('is_featured')->latest()->get(),
+            'catalogProducts' => $catalogProducts,
+            'products' => $brandProducts,
         ]);
     }
 
@@ -172,14 +187,19 @@ class HomeController extends Controller
 
     public function product(string $product, Request $request): Response
     {
-        $product = $this->catalogQuery()->where('slug', $product)->firstOrFail();
+        $product = $this->catalogQuery()->where('slug', $product)->firstOrFail()->append('storefront_image');
 
         return $this->renderStorefront('product', 'product', $request, ['product' => $product], [
             'name' => $product->name,
             'slug' => $product->slug,
             'brand' => $product->brand?->name,
             'category' => $product->category?->name,
-            'description' => $product->meta_description ?: $product->description,
+            'description' => $product->description,
+            'metaDescription' => $product->meta_description,
+            'metaTitle' => $product->meta_title,
+            'image' => $product->primary_image ? '/storage/'.ltrim($product->primary_image, '/') : '',
+            'price' => $product->starting_price,
+            'soldOut' => ! $product->variants->contains(fn ($variant) => $variant->price === $product->starting_price && ($variant->inventory?->quantity_on_hand ?? 0) > 0),
         ]);
     }
 
@@ -212,7 +232,6 @@ class HomeController extends Controller
             'category:id,name,slug', 'brand:id,name,slug',
             'variants' => fn (HasMany $q) => $q->where('is_active', true)->with('inventory'),
             'images' => fn (HasMany $q) => $q->where('is_active', true)->orderByDesc('is_primary')->orderBy('sort_order'),
-            'reviews' => fn (HasMany $q) => $q->where('is_approved', true)->latest(),
         ]);
     }
 

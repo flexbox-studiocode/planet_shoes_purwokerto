@@ -53,12 +53,22 @@ test('preview server applies Brotli/Gzip compression for text assets while never
   assert.equal(hero1280.headers['cache-control'], 'public, max-age=86400');
 });
 
-test('head template uses non-render-blocking Google Fonts and excludes unused Poppins 900 weight', async () => {
+test('storefront self-hosts the existing fonts without a third-party stylesheet request', async () => {
   const head = await readFile(path.join(root, 'resources/views/partials/head.blade.php'), 'utf8');
-  assert.match(head, /rel="preload"\s+as="style"\s+href="https:\/\/fonts\.googleapis\.com\/css2/);
-  assert.match(head, /onload="this\.onload=null;this\.rel='stylesheet'"/);
-  assert.match(head, /<noscript><link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com\/css2/);
-  assert.doesNotMatch(head, /Poppins:wght@[^"]*900/);
+  const fonts = await readFile(path.join(root, 'resources/css/storefront-fonts.css'), 'utf8');
+  assert.doesNotMatch(head, /fonts\.(?:googleapis|gstatic)\.com/);
+  assert.match(fonts, /font-display:\s*swap/);
+  for (const weight of [400, 500, 600, 700, 800]) {
+    assert.match(fonts, new RegExp(`poppins/${weight}\\.woff2`));
+    assert((await stat(path.join(root, `public/fonts/poppins/${weight}.woff2`))).size > 0);
+  }
+  assert.doesNotMatch(fonts, /font-weight:\s*900/);
+  for (const [family, file] of [['bebas-neue', '400.woff2'], ['montserrat', '800-italic.woff2']]) {
+    assert((await stat(path.join(root, `public/fonts/${family}/${file}`))).size > 0);
+    const response = await request(`/fonts/${family}/${file}`);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers['content-type'], 'font/woff2');
+  }
 });
 
 test('JavaScript entrypoint removes unused Alpine runtime and code-splits route/lazy modules', async () => {
@@ -105,4 +115,42 @@ test('Laravel web routes contain no closures and .htaccess enables Brotli and im
   assert.match(htaccess, /mod_brotli\.c/);
   assert.match(htaccess, /mod_deflate\.c/);
   assert.match(htaccess, /Cache-Control "public, max-age=31536000, immutable"/);
+});
+
+test('home, brands, and cart render SSR initial markup to prevent desktop layout shifts', async () => {
+  const [homeBlade, brandsBlade, cartBlade, cartPartial, homeCss, controller] = await Promise.all([
+    readFile(path.join(root, 'resources/views/home.blade.php'), 'utf8'),
+    readFile(path.join(root, 'resources/views/brands.blade.php'), 'utf8'),
+    readFile(path.join(root, 'resources/views/cart.blade.php'), 'utf8'),
+    readFile(path.join(root, 'resources/views/partials/cart-initial.blade.php'), 'utf8'),
+    readFile(path.join(root, 'resources/css/home.css'), 'utf8'),
+    readFile(path.join(root, 'app/Http/Controllers/Storefront/HomeController.php'), 'utf8'),
+  ]);
+
+  assert.match(homeBlade, /id="product-grid"[^>]*>@include\('partials\.catalog-initial'\)/);
+  assert.match(brandsBlade, /<section id="brand-products" class="brand-products" aria-label="Produk brand">/);
+  assert.match(brandsBlade, /id="brand-product-grid"[^>]*>@include\('partials\.catalog-initial'\)/);
+  assert.match(cartBlade, /@include\('partials\.cart-initial'\)/);
+  assert.match(cartPartial, /class="cart-layout"/);
+  assert.match(cartPartial, /class="cart-empty"/);
+  assert.match(homeCss, /\[data-page="home"\]\s*\.filters\{[^}]*min-height:\s*40px/);
+  assert.match(controller, /'products'\s*=>\s*\$catalogProducts->take\(8\)/);
+  assert.match(controller, /'products'\s*=>\s*\$brandProducts/);
+});
+
+test('account profile activates hash section pre-paint and lazily initializes addresses', async () => {
+  const [profileBlade, accountHubJs, branchJs, storefrontJs] = await Promise.all([
+    readFile(path.join(root, 'resources/views/customer/profile.blade.php'), 'utf8'),
+    readFile(path.join(root, 'resources/js/account-hub.js'), 'utf8'),
+    readFile(path.join(root, 'resources/js/branch.js'), 'utf8'),
+    readFile(path.join(root, 'resources/js/storefront.js'), 'utf8'),
+  ]);
+
+  assert.match(profileBlade, /location\.hash\.replace\(\/\^#\/,\s*''\)\.trim\(\)/);
+  assert.match(profileBlade, /phase-four-compact-orders/);
+  assert.match(profileBlade, /phase-four-compact-addresses/);
+  assert.match(accountHubJs, /if \(key === 'alamat'\) ensureAddressesReady\(\);/);
+  assert.match(accountHubJs, /ensureAddressesReady = \(\) => \{/);
+  assert.match(branchJs, /if \(currentBranch \|\| document\.documentElement\.dataset\.preferredBranch\) \{\s*syncBranchUi\(currentBranch\);/);
+  assert.match(storefrontJs, /setTimeout\(\(\) => \{\s*import\('\.\/branch\.js'\)/);
 });

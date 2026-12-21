@@ -3,13 +3,13 @@
 [data-page="home"] .brands{padding-top:63px;padding-bottom:0}
 [data-page="home"] .brands h2{font-size:36px;line-height:43px;font-weight:700}
 [data-page="home"] .brands .section-title p{font-size:20px;line-height:30px;margin-top:4px}
-[data-page="home"] .brand-list{margin-top:44px;padding:0 18px 47px;gap:24px}
+[data-page="home"] .brand-list{margin-top:44px;padding:0 18px 47px;gap:24px;min-height:192px}
 [data-page="home"] .brand-tile{height:145px}
 [data-page="home"] .products{padding-top:80px;padding-bottom:0}
 [data-page="home"] .products .eyebrow{font-size:20px;line-height:16px;letter-spacing:1px;font-weight:600}
 [data-page="home"] .products h2{font-size:36px;line-height:38px;font-weight:700;margin-top:5px}
 [data-page="home"] .catalog-toolbar{margin-top:12px;margin-bottom:23px;min-height:46px}
-[data-page="home"] .filters{gap:30px}
+[data-page="home"] .filters{gap:30px;min-height:40px}
 [data-page="home"] .product-grid{column-gap:24px;row-gap:63px}
 [data-page="home"] .product-card{display:flex;flex-direction:column;min-height:427px}
 [data-page="home"] .product-media{aspect-ratio:278/272;flex:none}
@@ -62,7 +62,7 @@
 .detail-tabs button[aria-selected="true"]{font-weight:700;border-bottom:2px solid #171717;border-radius:0 0 8px 8px}
 .detail-tab-panel[hidden]{display:none}
 .detail-thumbnails{display:flex;gap:10px;margin-top:16px}
-.detail-thumbnails button{width:76px;height:76px;padding:4px;background:#eaeeef;border:1px solid #ddd}
+.detail-thumbnails button,.detail-thumbnails .initial-thumbnail{width:76px;height:76px;padding:4px;background:#eaeeef;border:1px solid #ddd}
 .detail-thumbnails button[aria-pressed="true"]{border-color:#171717}
 .detail-thumbnails button[data-gallery-view="zoom"]{position:relative}
 .detail-thumbnails button[data-gallery-view="zoom"]::after{content:'+';position:absolute;right:3px;bottom:3px;width:20px;height:20px;border-radius:50%;background:#fff;color:#171717;font-size:18px;line-height:20px}
@@ -93,7 +93,7 @@
  [data-page="home"] .brands{padding-top:23px}
  [data-page="home"] .brands h2{font-size:18px;line-height:24px}
  [data-page="home"] .brands .section-title p{font-size:12px;line-height:17px;margin-top:7px}
- [data-page="home"] .brand-list{margin-top:25px;padding:0 0 18px;gap:8px}
+ [data-page="home"] .brand-list{margin-top:25px;padding:0 0 18px;gap:8px;min-height:74px}
  [data-page="home"] .brand-tile{height:56px}
  [data-page="home"] .products{padding-top:16px}
  [data-page="home"] .products .eyebrow{font-size:11px;line-height:16px;letter-spacing:.55px}

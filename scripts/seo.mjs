@@ -30,13 +30,9 @@ function escapeXml(value) {
 function isLocalOrPrivateHost(host) {
   const bare = host.replace(/^\[|\]$/g, '').toLowerCase();
   if (['localhost', '127.0.0.1', '::1', '0.0.0.0'].includes(bare)) return true;
-  if (['.localhost', '.local', '.test', '.invalid'].some(suffix => bare.endsWith(suffix))) return true;
+  if (!bare.includes('.') || ['.localhost', '.local', '.test', '.invalid', '.vercel.app', '.netlify.app', '.onrender.com', '.pages.dev'].some(suffix => bare.endsWith(suffix))) return true;
   if (/^(\d{1,3}\.){3}\d{1,3}$/.test(bare)) {
-    const [a, b] = bare.split('.').map(Number);
-    if (a === 10 || a === 127 || a === 0) return true;
-    if (a === 192 && b === 168) return true;
-    if (a === 172 && b >= 16 && b <= 31) return true;
-    if (a === 169 && b === 254) return true;
+    return true;
   }
   return false;
 }
@@ -46,7 +42,7 @@ export function resolveSiteUrl(candidate = process.env.SEO_CANONICAL_URL || proc
   if (!raw) return null;
   try {
     const parsed = new URL(raw);
-    if (!['http:', 'https:'].includes(parsed.protocol) || !parsed.hostname) return null;
+    if (parsed.protocol !== 'https:' || !parsed.hostname || parsed.port || parsed.username || parsed.password || parsed.pathname !== '/' || parsed.search || parsed.hash) return null;
     if (isLocalOrPrivateHost(parsed.hostname)) return null;
     return `${parsed.protocol}//${parsed.host}`;
   } catch {
@@ -56,14 +52,13 @@ export function resolveSiteUrl(candidate = process.env.SEO_CANONICAL_URL || proc
 
 export function isSiteIndexable(options = {}) {
   const siteUrl = resolveSiteUrl(options.canonicalUrl);
-  if (!siteUrl) return false;
+  if (!siteUrl || (options.appEnv ?? process.env.APP_ENV ?? 'local') !== 'production') return false;
   if (typeof options.indexable === 'boolean') return options.indexable;
   const envFlag = process.env.SEO_INDEXABLE;
   if (envFlag !== undefined && envFlag !== '') {
     return ['1', 'true', 'yes', 'on'].includes(envFlag.trim().toLowerCase());
   }
-  const appEnv = options.appEnv ?? process.env.APP_ENV ?? 'local';
-  return appEnv === 'production';
+  return true;
 }
 
 function catalogBreadcrumbs(categoryMeta) {
@@ -415,7 +410,7 @@ export function resolvePageSeo(page, searchParams = new URLSearchParams(), optio
   const indexableSite = isSiteIndexable(options);
   if (!indexableSite) robots = 'noindex, nofollow';
 
-  const siteUrl = resolveSiteUrl(options.canonicalUrl);
+  const siteUrl = indexableSite ? resolveSiteUrl(options.canonicalUrl) : null;
   const canonicalUrl = siteUrl ? siteUrl + canonicalPath : null;
   const ogImageUrl = (siteUrl || '') + seoMetadata.site.ogImagePath;
   const indexable = !robots.includes('noindex');
@@ -495,6 +490,7 @@ export function buildRobotsTxt(options = {}) {
     'User-agent: *',
     'Allow: /',
     'Disallow: /admin',
+    'Allow: /admin/login',
     'Disallow: /api/',
     'Disallow: /up',
     '',

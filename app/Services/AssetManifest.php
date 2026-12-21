@@ -21,7 +21,7 @@ class AssetManifest
         $assets = [];
         foreach (glob($dir.'/*') ?: [] as $path) {
             if (is_file($path) && preg_match('/\.(?:png|jpe?g|webp|avif|gif|svg)$/i', basename($path))) {
-                $assets[basename($path)] = asset('assets/'.basename($path));
+                $assets[basename($path)] = config('app.asset_url') ? asset('assets/'.basename($path)) : '/assets/'.basename($path);
             }
         }
 

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Storefront\Concerns\RendersStorefrontPage;
 use App\Models\ProductVariant;
 use App\Services\Cart\CartService;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,6 +33,9 @@ class CartController extends Controller
         if ($request->expectsJson()) {
             return response()->json($this->cartPayload());
         }
+
+        $products = new EloquentCollection($totals['lines']->pluck('variant.product')->filter()->all());
+        $products->loadMissing('images')->append('storefront_image');
 
         return $this->renderStorefront('cart', 'cart', $request, [
             'cartTotals' => $totals + ['unavailable_items' => $unavailable],

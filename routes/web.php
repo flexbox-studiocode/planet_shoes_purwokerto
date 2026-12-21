@@ -7,6 +7,7 @@ use App\Http\Controllers\Storefront\CartController;
 use App\Http\Controllers\Storefront\CheckoutController;
 use App\Http\Controllers\Storefront\HomeController;
 use App\Http\Controllers\Storefront\OrderStatusController;
+use App\Http\Controllers\Storefront\ProductImageController;
 use App\Http\Controllers\Storefront\RegionController;
 use App\Http\Controllers\Storefront\SeoController;
 use App\Http\Controllers\Webhooks\PaymentWebhookController;
@@ -24,6 +25,9 @@ Route::get('/kegiatan', [HomeController::class, 'events'])->name('events');
 Route::get('/kegiatan/sunday-5k-run', [HomeController::class, 'event'])->name('events.sunday');
 Route::get('/kegiatan/{slug}', [HomeController::class, 'publishedEvent'])->name('events.detail');
 Route::get('/katalog', [HomeController::class, 'catalog'])->name('catalog');
+Route::get('/media/product-images/{image}/{version}/{width}', ProductImageController::class)
+    ->whereNumber('image')->where('version', '[a-f0-9]{24}')->whereNumber('width')
+    ->withoutMiddleware('web')->name('product.image');
 Route::get('/produk/{product}', [HomeController::class, 'product'])->name('product');
 Route::get('/cabang', [HomeController::class, 'branches'])->name('branches');
 
@@ -87,5 +91,5 @@ Route::post('/pesanan/{order:access_token}/bukti-transfer', [OrderStatusControll
 
 Route::post('/webhooks/payment/{provider}', PaymentWebhookController::class)->withoutMiddleware([VerifyCsrfToken::class])->name('webhooks.payment');
 
-Route::get('/robots.txt', [SeoController::class, 'robots'])->name('seo.robots');
-Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('seo.sitemap');
+Route::get('/robots.txt', [SeoController::class, 'robots'])->withoutMiddleware('web')->name('seo.robots');
+Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->withoutMiddleware('web')->name('seo.sitemap');

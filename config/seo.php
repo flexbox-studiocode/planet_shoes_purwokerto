@@ -5,18 +5,18 @@ return [
     |--------------------------------------------------------------------------
     | Production Canonical Base URL
     |--------------------------------------------------------------------------
-    | Set SEO_CANONICAL_URL (or APP_URL) to the live HTTPS production origin
+    | Set SEO_CANONICAL_URL to the live HTTPS production origin
     | (for example https://planetshoes.example.id). Localhost, 127.0.0.1,
     | and private/staging origins are never emitted in canonicals or sitemaps.
     */
-    'canonical_url' => env('SEO_CANONICAL_URL') ?: env('APP_URL'),
+    'canonical_url' => env('SEO_CANONICAL_URL') ?: 'https://planetshoes.id',
 
     /*
     |--------------------------------------------------------------------------
     | Indexing Gate
     |--------------------------------------------------------------------------
     | When null, indexing is enabled automatically only when APP_ENV is
-    | "production" and canonical_url resolves to a public non-local domain.
+    | "production", on the configured canonical host, with a public HTTPS origin.
     */
     'indexable' => env('SEO_INDEXABLE') !== null
         ? filter_var(env('SEO_INDEXABLE'), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE)
