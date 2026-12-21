@@ -9,7 +9,7 @@
     <section class="hero-carousel" data-hero-carousel aria-label="Sorotan Planet Shoes" aria-roledescription="carousel">
     <div class="hero-slide hero-collection" data-hero-slide data-title="Koleksi sepatu hitam" role="group" aria-roledescription="slide" aria-label="1 dari 2">
       <div class="collection-copy"><p class="eyebrow">PLANET SHOES / KOLEKSI</p><h1>SEPATU<br>HITAM.</h1><p>Pilihan lifestyle dan running dalam satu katalog. Temukan koleksi untuk langkahmu.</p><a class="button" href="/katalog">Belanja sepatu</a></div>
-      <div class="collection-art"><img class="collection-backdrop" src="/assets/81b47f3775978d62.webp" data-asset="81b47f3775978d62.png" alt="" loading="eager" decoding="async"><img class="collection-shoe" src="/assets/14d14f2678ff9b79.webp" data-asset="14d14f2678ff9b79.png" alt="Sepatu hitam dalam koleksi Planet Shoes" loading="eager" decoding="async"></div>
+      <div class="collection-art"><img class="collection-backdrop" src="/assets/81b47f3775978d62.webp" data-asset="81b47f3775978d62.png" alt="" loading="lazy" decoding="async"><img class="collection-shoe" src="/assets/14d14f2678ff9b79.webp" data-asset="14d14f2678ff9b79.png" alt="Sepatu hitam dalam koleksi Planet Shoes" loading="lazy" decoding="async"></div>
     </div>
     <div class="hero hero-slide" data-hero-slide data-title="Dua cabang, satu tujuan" role="group" aria-roledescription="slide" aria-label="2 dari 2" hidden inert>
       <div class="wrap hero-copy"><p>BANYUMAS &middot; PURBALINGGA</p><h1 id="hero-title">DUA CABANG.<br>SATU TUJUAN.</h1><p>Temukan sepatu untuk aktivitasmu.</p><a class="button dark" href="/cabang">Lihat cabang</a></div>
@@ -25,6 +25,9 @@
         const original = !compact && matchMedia('(max-width: 760px), (min-width: 1280px)').matches;
         document.querySelectorAll('[data-hero-slide]').forEach((slide, index) => {
           slide.hidden = slide.inert = index !== (original ? 1 : 0);
+          if (index === 0 && !slide.hidden) {
+            slide.querySelectorAll('.collection-art img').forEach(img => { img.loading = 'eager'; img.fetchPriority = 'high'; });
+          }
         });
       })();
     </script>

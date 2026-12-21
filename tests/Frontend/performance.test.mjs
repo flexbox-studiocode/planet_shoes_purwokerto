@@ -53,12 +53,22 @@ test('preview server applies Brotli/Gzip compression for text assets while never
   assert.equal(hero1280.headers['cache-control'], 'public, max-age=86400');
 });
 
-test('head template uses non-render-blocking Google Fonts and excludes unused Poppins 900 weight', async () => {
+test('storefront self-hosts the existing fonts without a third-party stylesheet request', async () => {
   const head = await readFile(path.join(root, 'resources/views/partials/head.blade.php'), 'utf8');
-  assert.match(head, /rel="preload"\s+as="style"\s+href="https:\/\/fonts\.googleapis\.com\/css2/);
-  assert.match(head, /onload="this\.onload=null;this\.rel='stylesheet'"/);
-  assert.match(head, /<noscript><link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com\/css2/);
-  assert.doesNotMatch(head, /Poppins:wght@[^"]*900/);
+  const fonts = await readFile(path.join(root, 'resources/css/storefront-fonts.css'), 'utf8');
+  assert.doesNotMatch(head, /fonts\.(?:googleapis|gstatic)\.com/);
+  assert.match(fonts, /font-display:\s*swap/);
+  for (const weight of [400, 500, 600, 700, 800]) {
+    assert.match(fonts, new RegExp(`poppins/${weight}\\.woff2`));
+    assert((await stat(path.join(root, `public/fonts/poppins/${weight}.woff2`))).size > 0);
+  }
+  assert.doesNotMatch(fonts, /font-weight:\s*900/);
+  for (const [family, file] of [['bebas-neue', '400.woff2'], ['montserrat', '800-italic.woff2']]) {
+    assert((await stat(path.join(root, `public/fonts/${family}/${file}`))).size > 0);
+    const response = await request(`/fonts/${family}/${file}`);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers['content-type'], 'font/woff2');
+  }
 });
 
 test('JavaScript entrypoint removes unused Alpine runtime and code-splits route/lazy modules', async () => {

@@ -4,7 +4,7 @@
   $joinedSource = $customer->membership_starts_at ?? $customer->created_at;
   $joinedDate = $joinedSource ? $joinedSource->locale('id')->translatedFormat('j F Y') : '—';
   $orders = $customer->orders
-    ->loadMissing('items.variant.product.images')
+    ->loadMissing(['items.variant.product.images', 'items.variant.product.category'])
     ->sortByDesc(fn ($order) => $order->placed_at ?? $order->created_at)
     ->values();
   $initialSection = $errors->hasAny(['current_password', 'password']) ? 'pengaturan' : 'profil';

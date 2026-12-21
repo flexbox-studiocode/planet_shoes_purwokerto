@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ProductStatus;
 use App\Models\Concerns\HasSortSlots;
+use App\Services\ProductImageDelivery;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -110,9 +111,33 @@ class Product extends Model
 
     public function getPrimaryImageAttribute(): ?string
     {
+        return $this->primaryImageRecord()?->path;
+    }
+
+    public function getStorefrontImageAttribute(): ?array
+    {
+        return app(ProductImageDelivery::class)->presentation($this->primaryImageRecord());
+    }
+
+    public function getStorefrontThumbnailAttribute(): ?string
+    {
+        $image = $this->primaryImageRecord();
+        if (! $image) {
+            return null;
+        }
+        $delivery = app(ProductImageDelivery::class);
+        if ($this->status !== ProductStatus::Active || ! $this->category?->is_active) {
+            return $delivery->originalUrl($image);
+        }
+
+        return $delivery->presentation($image)['thumbnail'];
+    }
+
+    private function primaryImageRecord(): ?ProductImage
+    {
         $active = $this->images->where('is_active', true)->values();
 
-        return $active->firstWhere('is_primary', true)?->path ?? $active->first()?->path;
+        return $active->firstWhere('is_primary', true) ?? $active->first();
     }
 
     public function getDiscountPercentAttribute(): ?int

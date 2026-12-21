@@ -48,7 +48,8 @@ test('reduced-motion support is present across CSS and JS motion modules', async
 test('motion.js protects above-the-fold LCP/CLS and cleans up observers and animations', async () => {
   const motionJs = await readFile(path.join(jsDir, 'motion.js'), 'utf8');
   assert.doesNotMatch(motionJs, /\.hero-art\s+img/, 'motion.js must not animate hero-art img on load');
-  assert.match(motionJs, /getBoundingClientRect\(\)\.top\s*<\s*foldCutoff/);
+  assert.match(motionJs, /if \(!observed\.has\(target\)\)[\s\S]*?boundingClientRect\.top\s*<\s*\(rootBounds\?\.height \?\? innerHeight\) \* 0\.92[\s\S]*?observer\.unobserve\(target\);/);
+  assert.doesNotMatch(motionJs, /getBoundingClientRect\(\)/, 'initial observer geometry must avoid synchronous layout reads');
   assert.match(motionJs, /lastCount\s*=\s*count\.textContent/);
   assert.match(motionJs, /document\.hidden/);
   assert.match(motionJs, /observer\.disconnect\(\)/);

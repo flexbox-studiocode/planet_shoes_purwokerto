@@ -1,7 +1,8 @@
 @foreach($products as $item)
+  @php($photo = $item->storefront_image)
   <article class="product-card {{ $item->is_sold_out ? 'sold-out' : '' }}" data-product="{{ $item->id }}">
     <div class="product-media">
-      @if($item->primary_image)<img class="is-loaded" src="{{ '/storage/'.ltrim($item->primary_image, '/') }}" alt="{{ $item->name }}" loading="lazy" decoding="async">@endif
+      @if($photo)<img class="is-loaded" src="{{ $photo['src'] }}" @if($photo['srcset']) srcset="{{ $photo['srcset'] }}" sizes="{{ \App\Services\ProductImageDelivery::CARD_SIZES }}" @endif alt="{{ $item->name }}" loading="lazy" decoding="async">@endif
       <a class="product-image-link" href="{{ route('product', $item->slug) }}" aria-label="Lihat detail {{ $item->name }}"></a>
       @if($item->is_sold_out)<span class="stock">STOK<br>HABIS</span>@endif
     </div>

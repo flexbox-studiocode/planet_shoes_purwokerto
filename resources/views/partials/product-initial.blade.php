@@ -1,13 +1,14 @@
+@php($photo = $product->storefront_image)
 <div class="product-detail-layout">
   <div class="detail-media-col">
     <div class="detail-gallery {{ $product->is_sold_out ? 'is-sold-out' : '' }}">
       @if($product->is_sold_out)<span class="detail-sold-badge">STOK<br>HABIS</span>@endif
-      @if($product->primary_image)<img class="detail-main-image is-loaded" src="{{ '/storage/'.ltrim($product->primary_image, '/') }}" alt="{{ $product->name }}" fetchpriority="high" decoding="async">@endif
+      @if($photo)<img class="detail-main-image is-loaded" src="{{ $photo['src'] }}" @if($photo['srcset']) srcset="{{ $photo['srcset'] }}" sizes="{{ \App\Services\ProductImageDelivery::DETAIL_SIZES }}" @endif alt="{{ $product->name }}" fetchpriority="high" decoding="async">@endif
     </div>
     <div class="detail-thumbnails">
-      @if($product->primary_image)
-        <a class="initial-thumbnail" href="{{ '/storage/'.ltrim($product->primary_image, '/') }}" aria-label="Lihat foto {{ $product->name }}"><img class="is-loaded" src="{{ '/storage/'.ltrim($product->primary_image, '/') }}" alt="" loading="lazy"></a>
-        <a class="initial-thumbnail" href="{{ '/storage/'.ltrim($product->primary_image, '/') }}" aria-label="Perbesar foto {{ $product->name }}"><img class="is-loaded" src="{{ '/storage/'.ltrim($product->primary_image, '/') }}" alt="" loading="lazy"></a>
+      @if($photo)
+        <a class="initial-thumbnail" href="{{ $photo['original'] }}" aria-label="Lihat foto {{ $product->name }}"><img class="is-loaded" src="{{ $photo['thumbnail'] }}" alt="" loading="lazy"></a>
+        <a class="initial-thumbnail" href="{{ $photo['original'] }}" aria-label="Perbesar foto {{ $product->name }}"><img class="is-loaded" src="{{ $photo['thumbnail'] }}" alt="" loading="lazy"></a>
       @endif
     </div>
     <p class="muted gallery-caption">{{ $product->variants->first()?->color ?: $product->name }}</p>
