@@ -165,7 +165,12 @@ class HomeController extends Controller
             'slug' => $product->slug,
             'brand' => $product->brand?->name,
             'category' => $product->category?->name,
-            'description' => $product->meta_description ?: $product->description,
+            'description' => $product->description,
+            'metaDescription' => $product->meta_description,
+            'metaTitle' => $product->meta_title,
+            'image' => $product->primary_image ? '/storage/'.ltrim($product->primary_image, '/') : '',
+            'price' => $product->starting_price,
+            'soldOut' => ! $product->variants->contains(fn ($variant) => $variant->price === $product->starting_price && ($variant->inventory?->quantity_on_hand ?? 0) > 0),
         ]);
     }
 

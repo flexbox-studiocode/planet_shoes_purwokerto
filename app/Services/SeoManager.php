@@ -2,6 +2,11 @@
 
 namespace App\Services;
 
+use App\Models\Brand;
+use App\Models\Category;
+use App\Models\Event;
+use App\Models\Product;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 
 class SeoManager
@@ -91,36 +96,35 @@ class SeoManager
 
         $scheme = strtolower($parts['scheme']);
         $host = strtolower($parts['host']);
-        if (! in_array($scheme, ['http', 'https'], true) || $this->isLocalOrPrivateHost($host)) {
+        if ($scheme !== 'https' || isset($parts['port']) || isset($parts['user']) || isset($parts['pass'])
+            || ! in_array($parts['path'] ?? '', ['', '/'], true) || isset($parts['query']) || isset($parts['fragment'])
+            || ! filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) || $this->isLocalOrPrivateHost($host)) {
             return null;
         }
 
-        $port = isset($parts['port']) ? ':'.$parts['port'] : '';
-
-        return $scheme.'://'.$host.$port;
+        return $scheme.'://'.$host;
     }
 
-    public function isSiteIndexable(): bool
+    public function isSiteIndexable(?Request $request = null): bool
     {
         $siteUrl = $this->resolveSiteUrl();
-        if ($siteUrl === null) {
+        if ($siteUrl === null || ($this->config['app_env'] ?? config('app.env')) !== 'production') {
             return false;
         }
 
-        $explicit = $this->config['indexable'] ?? null;
-        if (is_bool($explicit)) {
-            return $explicit;
+        if ($request !== null && $request->getHost() !== parse_url($siteUrl, PHP_URL_HOST)) {
+            return false;
         }
 
-        return ($this->config['app_env'] ?? app()->environment()) === 'production';
+        return ($this->config['indexable'] ?? null) !== false;
     }
 
     public function resolveForRequest(string $page, Request $request, array $product = []): array
     {
-        return $this->resolve($page, $request->query(), $product);
+        return $this->resolve($page, $request->query(), $product, $request);
     }
 
-    public function resolve(string $page, array $query = [], array $product = []): array
+    public function resolve(string $page, array $query = [], array $product = [], ?Request $request = null): array
     {
         $pages = $this->metadata['pages'] ?? [];
         $pageMeta = $pages[$page] ?? $pages['home'];
@@ -132,15 +136,19 @@ class SeoManager
         $ogType = $pageMeta['ogType'] ?? 'website';
         $breadcrumbItems = $this->defaultBreadcrumbs($page, $pageMeta);
 
+        $live = $request !== null && $this->isSiteIndexable($request);
+        // Tracking parameters describe attribution, not a different collection.
+        $query = array_filter($query, static fn ($key) => ! str_starts_with((string) $key, 'utm_') && ! in_array($key, ['gclid', 'fbclid', 'msclkid'], true), ARRAY_FILTER_USE_KEY);
+
         if ($page === 'catalog') {
-            $resolved = $this->resolveCatalog($query, $pageMeta);
+            $resolved = $this->resolveCatalog($query, $pageMeta, $live);
             $title = $resolved['title'];
             $description = $resolved['description'];
             $robots = $resolved['robots'];
             $canonicalPath = $resolved['canonicalPath'];
             $breadcrumbItems = $resolved['breadcrumbs'];
         } elseif ($page === 'brands') {
-            $resolved = $this->resolveBrands($query, $pageMeta);
+            $resolved = $this->resolveBrands($query, $pageMeta, $live);
             $title = $resolved['title'];
             $description = $resolved['description'];
             $robots = $resolved['robots'];
@@ -160,9 +168,9 @@ class SeoManager
             $name = (string) ($product['name'] ?? 'Detail Produk');
             $slug = (string) ($product['slug'] ?? $product['id'] ?? '');
             $brand = (string) ($product['brand'] ?? '');
-            $category = (string) ($product['category'] ?? '');
-            $title = $name.($brand !== '' ? ' — '.$brand : '').' | Planet Shoes Purwokerto';
-            $description = (string) ($product['description'] ?? ('Temukan '.$name.' kategori '.$category.' di Planet Shoes Purwokerto & Purbalingga.'));
+            $title = trim(strip_tags((string) ($product['metaTitle'] ?? '')))
+                ?: $name.($brand !== '' ? ' — '.$brand : '').' | Planet Shoes Purwokerto';
+            $description = trim(strip_tags((string) (($product['metaDescription'] ?? '') ?: ($product['description'] ?? '')))) ?: 'Temukan '.$name.' di Planet Shoes Purwokerto & Purbalingga.';
             $canonicalPath = '/produk/'.rawurlencode($slug);
             $robots = 'index, follow, max-image-preview:large';
             $breadcrumbItems = [
@@ -172,13 +180,17 @@ class SeoManager
             ];
         }
 
-        if (! $this->isSiteIndexable()) {
+        if ($page === 'event' || ($page === 'product' && $product === [])) {
+            $robots = 'noindex, follow';
+        }
+        if (! $this->isSiteIndexable($request)) {
             $robots = 'noindex, nofollow';
         }
 
-        $siteUrl = $this->resolveSiteUrl();
+        $siteUrl = $this->isSiteIndexable($request) ? $this->resolveSiteUrl() : null;
         $canonicalUrl = $siteUrl !== null ? $siteUrl.$canonicalPath : null;
-        $ogImageUrl = ($siteUrl !== null ? $siteUrl : '').($this->metadata['site']['ogImagePath'] ?? '/assets/og-planet-shoes.jpg');
+        $ogImageUrl = ($siteUrl ?? '').($this->metadata['site']['ogImagePath'] ?? '/assets/og-planet-shoes.jpg');
+        $productImage = $page === 'product' ? $this->absoluteImageUrl($product['image'] ?? '', $siteUrl) : null;
         $indexable = ! str_contains($robots, 'noindex');
 
         $schemas = $indexable
@@ -192,7 +204,9 @@ class SeoManager
             'robots' => $robots,
             'ogType' => $ogType,
             'canonicalUrl' => $canonicalUrl,
-            'ogImageUrl' => $ogImageUrl,
+            'ogImageUrl' => $productImage ?? $ogImageUrl,
+            'productImage' => $productImage,
+            'productName' => $product['name'] ?? '',
             'schemas' => $schemas,
         ]);
 
@@ -210,9 +224,9 @@ class SeoManager
         ];
     }
 
-    public function buildRobotsTxt(): string
+    public function buildRobotsTxt(?Request $request = null): string
     {
-        if (! $this->isSiteIndexable()) {
+        if (! $this->isSiteIndexable($request)) {
             return "User-agent: *\nDisallow: /\n";
         }
 
@@ -221,6 +235,7 @@ class SeoManager
             'User-agent: *',
             'Allow: /',
             'Disallow: /admin',
+            'Allow: /admin/login',
             'Disallow: /api/',
             'Disallow: /up',
             '',
@@ -230,10 +245,10 @@ class SeoManager
         return implode("\n", $lines)."\n";
     }
 
-    public function buildSitemapXml(): array
+    public function buildSitemapXml(?Request $request = null): array
     {
         $siteUrl = $this->resolveSiteUrl();
-        $indexable = $this->isSiteIndexable();
+        $indexable = $this->isSiteIndexable($request);
 
         if (! $indexable || $siteUrl === null) {
             return [
@@ -244,48 +259,32 @@ class SeoManager
             ];
         }
 
-        $urls = [];
-        foreach (($this->metadata['pages'] ?? []) as $page) {
-            if (! ($page['sitemap'] ?? false)) {
-                continue;
-            }
-            $urls[] = [
-                'loc' => $siteUrl.($page['path'] ?? '/'),
-                'changefreq' => $page['changefreq'] ?? 'weekly',
-                'priority' => $page['priority'] ?? '0.7',
-            ];
-        }
-
-        foreach ($this->categoryGroups() as $group) {
-            foreach ($group['categories'] as $category) {
-                $urls[] = [
-                    'loc' => $siteUrl.'/katalog?category='.rawurlencode($category['value']),
-                    'changefreq' => 'weekly',
-                    'priority' => '0.8',
-                ];
+        $paths = [];
+        foreach (($this->metadata['pages'] ?? []) as $key => $page) {
+            if (($page['sitemap'] ?? false) && $key !== 'event') {
+                $paths[] = $page['path'];
             }
         }
-
-        foreach ($this->brandNames() as $brand) {
-            if ($brand === 'Adidas') {
-                continue;
+        foreach ($this->publicCategories() as $category) {
+            $paths[] = '/katalog?category='.rawurlencode($category->name);
+        }
+        foreach ($this->publicBrands() as $brand) {
+            if ($brand->name !== 'Adidas') {
+                $paths[] = '/brand?brand='.rawurlencode($brand->name);
             }
-            $urls[] = [
-                'loc' => $siteUrl.'/brand?brand='.rawurlencode($brand),
-                'changefreq' => 'weekly',
-                'priority' => '0.7',
-            ];
+        }
+        foreach (Product::query()->public()->select('id', 'slug')->lazyById() as $product) {
+            $paths[] = '/produk/'.rawurlencode($product->slug);
+        }
+        foreach (Event::query()->public()->select('id', 'slug')->lazyById() as $event) {
+            $paths[] = '/kegiatan/'.rawurlencode($event->slug);
         }
 
-        $entries = array_map(static function (array $item): string {
-            $loc = htmlspecialchars($item['loc'], ENT_XML1 | ENT_COMPAT, 'UTF-8');
+        $entries = array_map(static function (string $path) use ($siteUrl): string {
+            $loc = htmlspecialchars($siteUrl.$path, ENT_XML1 | ENT_COMPAT, 'UTF-8');
 
-            return "  <url>\n"
-                ."    <loc>{$loc}</loc>\n"
-                ."    <changefreq>{$item['changefreq']}</changefreq>\n"
-                ."    <priority>{$item['priority']}</priority>\n"
-                .'  </url>';
-        }, $urls);
+            return "  <url><loc>{$loc}</loc></url>";
+        }, array_unique($paths));
 
         $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n"
             .'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'."\n"
@@ -309,8 +308,10 @@ class SeoManager
             $schema['description'] = (string) $product['description'];
         }
         if (! empty($product['image'])) {
-            $image = (string) $product['image'];
-            $schema['image'] = str_starts_with($image, 'http') ? $image : (($siteUrl ?? '').$image);
+            $image = $this->absoluteImageUrl($product['image'], $siteUrl);
+            if ($image !== null) {
+                $schema['image'] = $image;
+            }
         }
         if (! empty($product['brand'])) {
             $schema['brand'] = [
@@ -322,7 +323,7 @@ class SeoManager
             $schema['category'] = (string) $product['category'];
         }
         if (isset($product['price']) && is_numeric($product['price']) && (float) $product['price'] > 0) {
-            $inStock = ! ($product['soldOut'] ?? false);
+            $inStock = ($product['soldOut'] ?? true) === false;
             $offer = [
                 '@type' => 'Offer',
                 'priceCurrency' => 'IDR',
@@ -339,10 +340,10 @@ class SeoManager
         return $schema;
     }
 
-    private function resolveCatalog(array $query, array $pageMeta): array
+    private function resolveCatalog(array $query, array $pageMeta, bool $live): array
     {
-        $categoryMap = $this->categoryMap();
-        $validBrands = $this->brandNames();
+        $categoryMap = $live ? $this->publicCategoryMap() : $this->categoryMap();
+        $validBrands = $live ? $this->publicBrands()->pluck('name')->all() : $this->brandNames();
         $allowedKeys = ['category', 'brand', 'q', 'size', 'minimum', 'maximum', 'sort'];
 
         $rawCategory = is_string($query['category'] ?? null) ? trim($query['category']) : '';
@@ -421,7 +422,7 @@ class SeoManager
             return [
                 'title' => $categoryMeta['title'],
                 'description' => $categoryMeta['description'],
-                'robots' => 'index, follow, max-image-preview:large',
+                'robots' => $rawCategory === $categoryMeta['value'] ? 'index, follow, max-image-preview:large' : 'noindex, follow',
                 'canonicalPath' => '/katalog?category='.rawurlencode($categoryMeta['value']),
                 'breadcrumbs' => $this->catalogBreadcrumbs($categoryMeta),
             ];
@@ -436,7 +437,7 @@ class SeoManager
         ];
     }
 
-    private function resolveBrands(array $query, array $pageMeta): array
+    private function resolveBrands(array $query, array $pageMeta, bool $live): array
     {
         $rawBrand = is_string($query['brand'] ?? null) ? trim($query['brand']) : '';
         $hasOtherParams = false;
@@ -457,7 +458,7 @@ class SeoManager
             ];
         }
 
-        $isValid = $rawBrand !== '' && in_array($rawBrand, $this->brandNames(), true);
+        $isValid = $rawBrand !== '' && in_array($rawBrand, $live ? $this->publicBrands()->pluck('name')->all() : $this->brandNames(), true);
         if (! $isValid || $hasOtherParams) {
             return [
                 'title' => $pageMeta['title'],
@@ -542,6 +543,7 @@ class SeoManager
             $graph[] = $website;
 
             $graph[] = $this->buildBranchSchema('purwokerto', $siteUrl, $orgId);
+            $graph[] = $this->buildBranchSchema('purbalingga', $siteUrl, $orgId);
         }
 
         if ($page === 'branches') {
@@ -613,7 +615,7 @@ class SeoManager
             ];
         }
 
-        if ($page === 'event') {
+        if ($page === 'event' || $page === 'managed-event') {
             $graph[] = [
                 '@type' => 'WebPage',
                 'name' => $title,
@@ -743,9 +745,11 @@ class SeoManager
         }
         if (! empty($data['ogImageUrl'])) {
             $lines[] = '<meta property="og:image" content="'.$e($data['ogImageUrl']).'">';
-            $lines[] = '<meta property="og:image:width" content="'.$ogImageW.'">';
-            $lines[] = '<meta property="og:image:height" content="'.$ogImageH.'">';
-            $lines[] = '<meta property="og:image:alt" content="'.$e($ogImageAlt).'">';
+            if (empty($data['productImage'])) {
+                $lines[] = '<meta property="og:image:width" content="'.$ogImageW.'">';
+                $lines[] = '<meta property="og:image:height" content="'.$ogImageH.'">';
+            }
+            $lines[] = '<meta property="og:image:alt" content="'.$e($data['productImage'] ? $data['productName'] : $ogImageAlt).'">';
         }
 
         $lines[] = '<meta name="twitter:card" content="summary_large_image">';
@@ -761,7 +765,7 @@ class SeoManager
         }
 
         $ga4 = trim((string) ($this->config['ga4_measurement_id'] ?? ''));
-        if ($ga4 !== '' && preg_match('/^G-[A-Z0-9]+$/', $ga4) && $this->isSiteIndexable()) {
+        if ($ga4 !== '' && preg_match('/^G-[A-Z0-9]+$/', $ga4) && ! empty($data['canonicalUrl'])) {
             $lines[] = '<script async src="https://www.googletagmanager.com/gtag/js?id='.$e($ga4).'"></script>';
             $lines[] = '<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag(\'js\',new Date());gtag(\'config\',\''.$e($ga4).'\');</script>';
         }
@@ -774,6 +778,56 @@ class SeoManager
         }
 
         return implode("\n", $lines);
+    }
+
+    private function absoluteImageUrl(string $image, ?string $siteUrl): ?string
+    {
+        if ($image === '' || $siteUrl === null) {
+            return null;
+        }
+        if (str_starts_with($image, 'https://')) {
+            return $this->isLocalOrPrivateHost((string) parse_url($image, PHP_URL_HOST)) ? null : $image;
+        }
+        if (str_starts_with($image, '/') && ! str_starts_with($image, '//')) {
+            return $siteUrl.$image;
+        }
+
+        return null;
+    }
+
+    private function publicCategories(): Collection
+    {
+        return Category::query()->where('is_active', true)
+            ->whereHas('products', fn ($query) => $query->public())->orderBy('name')->get(['name', 'slug']);
+    }
+
+    private function publicBrands(): Collection
+    {
+        return Brand::query()->where('is_active', true)
+            ->whereHas('products', fn ($query) => $query->public())->orderBy('name')->get(['name']);
+    }
+
+    private function publicCategoryMap(): array
+    {
+        $static = $this->categoryMap();
+        $map = [];
+        $aliases = [];
+        foreach ($this->publicCategories() as $category) {
+            $name = $category->name;
+            $meta = $static[$name] ?? collect($static)->firstWhere('label', $name) ?? [
+                'value' => $name, 'label' => $name,
+                'title' => $name.' | Planet Shoes Purwokerto',
+                'description' => 'Temukan koleksi '.$name.' di Planet Shoes Purwokerto & Purbalingga.',
+            ];
+            // Index the name used by the real catalog; existing slug/label aliases
+            // canonicalize to this single collection URL.
+            $alias = $meta['value'];
+            $meta['value'] = $name;
+            $map[$name] = $meta;
+            $aliases[$alias] = $aliases[$category->slug] = $meta;
+        }
+
+        return $map + $aliases;
     }
 
     private function categoryMap(): array
@@ -838,13 +892,13 @@ class SeoManager
         if (in_array($bare, ['localhost', '127.0.0.1', '::1', '0.0.0.0'], true)) {
             return true;
         }
-        foreach (['.localhost', '.local', '.test', '.invalid'] as $suffix) {
+        if (! str_contains($bare, '.') || filter_var($bare, FILTER_VALIDATE_IP)) {
+            return true;
+        }
+        foreach (['.localhost', '.local', '.test', '.invalid', '.vercel.app', '.netlify.app', '.onrender.com', '.pages.dev'] as $suffix) {
             if (str_ends_with($bare, $suffix)) {
                 return true;
             }
-        }
-        if (filter_var($bare, FILTER_VALIDATE_IP)) {
-            return filter_var($bare, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false;
         }
 
         return false;
