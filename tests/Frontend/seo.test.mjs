@@ -158,3 +158,17 @@ test('robots.txt, sitemap.xml, redirects, 404, and SSR crawlable links work as s
   assert.ok(manifestText.includes('6f5515a5e2a7de21.webp'));
   assert.ok((await stat(path.join(root, 'public/assets/6f5515a5e2a7de21.webp'))).size > 0);
 });
+
+
+test('explicit indexing cannot override a preview environment or non-production origin', () => {
+  for (const options of [
+    { appEnv: 'local', canonicalUrl: 'https://planetshoes.id', indexable: true },
+    { appEnv: 'production', canonicalUrl: 'https://planet-shoes.vercel.app', indexable: true },
+    { appEnv: 'production', canonicalUrl: 'http://planetshoes.id', indexable: true },
+  ]) {
+    const seo = resolvePageSeo('home', new URLSearchParams(), options);
+    assert.equal(seo.robots, 'noindex, nofollow');
+    assert.equal(seo.canonicalUrl, null);
+    assert.equal(buildSitemapXml(options).indexable, false);
+  }
+});
