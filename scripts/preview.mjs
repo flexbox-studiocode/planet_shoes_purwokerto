@@ -86,7 +86,10 @@ async function getCompiledTemplate(view, depth = 0) {
   for (const match of includes) {
     // Database-backed initial content is intentionally empty in static previews.
     const databasePartials = ['partials.catalog-initial', 'partials.catalog-pagination', 'partials.product-initial', 'partials.product-breadcrumb'];
-    html = html.replace(match[0], databasePartials.includes(match[1]) ? '' : await getCompiledTemplate(match[1], depth + 1));
+    const staticPartial = match[1] === 'partials.cart-initial'
+      ? '<div class="page-heading" hidden><div><h1>Keranjang belanja</h1><p id="cart-page-count" class="muted"></p></div><a class="text-link" href="/katalog">Lanjut belanja</a></div><div id="cart-page"><div class="cart-empty"><img class="cart-empty-icon is-loaded" src="/assets/1cad4aecc2d654b0.svg" alt="" width="48" height="48" data-asset="1cad4aecc2d654b0.svg"><h1>Keranjang masih kosong</h1><p>Pilih produk dan ukuran yang kamu perlukan, lalu tambahkan ke keranjang.</p><a class="button cart-empty-cta" href="/katalog">Mulai belanja</a></div></div>'
+      : null;
+    html = html.replace(match[0], staticPartial !== null ? staticPartial : databasePartials.includes(match[1]) ? '' : await getCompiledTemplate(match[1], depth + 1));
   }
   templateCache.set(view, html);
   return html;
@@ -152,6 +155,7 @@ export async function renderPreview(view, depth = 0, context = {}) {
     .replace(/@json\(\$cartTotals\)/g, '{"lines":[],"quantity":0,"retail_cents":0,"subtotal_cents":0,"discount_cents":0}')
     .replace(/\{\{ auth\('customer'\)->check\(\) \? 'true' : 'false' \}\}/g, 'false')
     .replace(/@if\(\$errors->any\(\)\)<div class="admin-errors" role="alert">\{\{ \$errors->first\(\) \}\}<\/div>@endif/g, '')
+    .replace(/@if\(\$products->isNotEmpty\(\)\)\s*hidden\s*@endif/g, ' hidden')
     // A static preview always represents the guest state; no customer session exists.
     .replace(/@if\s*\(session\('logout_success'\)\)[\s\S]*?@endif/g, '')
     .replace(/@auth\('customer'\)[\s\S]*?@else([\s\S]*?)@endauth/g, '$1')

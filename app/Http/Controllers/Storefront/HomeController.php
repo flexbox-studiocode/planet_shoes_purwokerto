@@ -23,8 +23,11 @@ class HomeController extends Controller
 
     public function __invoke(Request $request, SeoManager $seo): Response
     {
+        $catalogProducts = $this->catalogQuery()->orderByDesc('is_featured')->get()->append('storefront_image');
+
         return $this->renderStorefront('home', 'home', $request, [
-            'catalogProducts' => $this->catalogQuery()->orderByDesc('is_featured')->get()->append('storefront_image'),
+            'catalogProducts' => $catalogProducts,
+            'products' => $catalogProducts->take(8),
             'banners' => Banner::query()
                 ->where('is_active', true)
                 ->where(fn ($q) => $q->whereNull('starts_at')->orWhere('starts_at', '<=', now()))
@@ -83,9 +86,23 @@ class HomeController extends Controller
 
     public function brands(Request $request, SeoManager $seo): Response
     {
+        $catalogProducts = $this->catalogQuery()->orderByDesc('is_featured')->latest()->get()->append('storefront_image');
+        $requestedBrand = (string) $request->query('brand', '');
+        $requestedCategory = (string) $request->query('category', '');
+        $brandNames = $catalogProducts->pluck('brand.name')->filter()->unique()->values()->all();
+        $selectedBrand = in_array($requestedBrand, $brandNames, true) ? $requestedBrand : 'Adidas';
+        $brandProducts = $catalogProducts->filter(function (Product $item) use ($selectedBrand, $requestedCategory) {
+            if ($item->brand?->name !== $selectedBrand) {
+                return false;
+            }
+
+            return $requestedCategory === '' || $item->category?->name === $requestedCategory;
+        })->values();
+
         return $this->renderStorefront('brands', 'brands', $request, [
             'seoBrandDirectory' => $seo->renderBrandDirectoryHtml(),
-            'catalogProducts' => $this->catalogQuery()->orderByDesc('is_featured')->latest()->get()->append('storefront_image'),
+            'catalogProducts' => $catalogProducts,
+            'products' => $brandProducts,
         ]);
     }
 
