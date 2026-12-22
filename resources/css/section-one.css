@@ -228,6 +228,27 @@
 .section-one-order-details[open] > summary { margin-bottom: 24px; }
 .section-one-order-note { text-align: center; font-size: 12px; margin-top: 20px; }
 .section-one-tracking-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 36px; align-items: start; }
+.order-tracking-progress{margin-bottom:24px}
+.order-tracking-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:24px 0;margin:16px 0;list-style:none;border-top:1px solid var(--line);gap:10px}
+.order-tracking-steps li{position:relative;display:grid;justify-items:center;gap:9px;text-align:center;font-size:12px;color:var(--muted)}
+.order-tracking-steps li>span{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#eee;color:#555;font-size:13px;font-weight:700}
+.order-tracking-steps .is-complete,.order-tracking-steps .is-current{color:var(--ink)}
+.order-tracking-steps .is-complete>span{background:#171717;color:#fff}
+.order-tracking-steps .is-current>span{background:var(--yellow);color:#171717}
+.order-tracking-panel{display:grid;gap:14px}
+.order-tracking-panel .section-six-tracking-facts{display:grid;gap:10px;margin:0;font-size:13px}
+.order-tracking-panel .section-six-tracking-facts>div{display:flex;justify-content:space-between;gap:12px}
+.order-tracking-panel .section-six-tracking-facts dd{margin:0;text-align:right;overflow-wrap:anywhere}
+.order-tracking-notice{padding:16px 20px;background:#f4f4f4;border-radius:6px;font-size:12px;line-height:1.7}
+.order-tracking-map{display:grid;align-content:center;justify-items:center;text-align:center;gap:12px;min-height:180px;padding:22px;background:#f7f7f7;border:1px solid var(--line);border-radius:8px}
+.section-one-tracking-grid{gap:24px}
+.order-tracking-map-panel{grid-column:1/-1}
+.order-tracking-column{display:grid;gap:24px;align-content:start;min-width:0}
+.order-tracking-column .section-one-timeline{margin:10px 0 0}
+.order-tracking-column .section-one-timeline li:last-child{margin-bottom:0}
+.order-tracking-column .section-one-panel .button{justify-self:stretch}
+.order-tracking-map .button{justify-self:center}
+@media(max-width:760px){.order-tracking-steps{grid-template-columns:1fr;padding:16px 0;gap:12px}.order-tracking-steps li{grid-template-columns:30px 1fr;justify-items:start;align-items:center;text-align:left}.order-tracking-map{min-height:150px}}
 .section-one-timeline { list-style: none; padding: 0 0 0 24px; margin: 24px 0; position: relative; border-left: 1px solid #b9b9b9; }
 .section-one-timeline li { position: relative; display: grid; gap: 5px; margin-bottom: 28px; font-size: 14px; }
 .section-one-timeline li::before { content: ''; width: 9px; height: 9px; position: absolute; left: -29px; top: 6px; background: #111; }

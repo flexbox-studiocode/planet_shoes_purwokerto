@@ -127,13 +127,14 @@
           <strong class="checkout-summary-price">{{ \App\Support\Money::rupiah($line['line_total_cents']) }}</strong>
         </li>
       @endforeach</ul>
-      <div class="checkout-promo-box"><label for="promotion-code" class="checkout-promo-title">Kode voucher</label><div class="checkout-promo-row"><input id="promotion-code" form="checkout-form" name="promotion_code" value="{{ old('promotion_code') }}" maxlength="64" placeholder="Masukkan kode voucher"></div><p class="checkout-promo-hint muted">Kode voucher diperiksa oleh sistem saat pesanan dibuat.</p></div>
+      <div class="checkout-promo-box"><label for="promotion-code" class="checkout-promo-title">Kode voucher</label><div class="checkout-promo-row"><input id="promotion-code" form="checkout-form" name="promotion_code" value="{{ old('promotion_code') }}" maxlength="64" placeholder="Masukkan kode voucher"><button type="button" id="apply-promotion" class="button">Terapkan</button></div><p class="checkout-promo-hint muted" id="promotion-message" role="status" aria-live="polite">Belum ada kode yang diterapkan.</p></div>
       <dl>
         <div><dt>Harga retail ({{ $cartTotals['quantity'] }} item)</dt><dd>{{ \App\Support\Money::rupiah($cartTotals['retail_cents']) }}</dd></div>
         <div class="cart-discount"><dt>Diskon produk</dt><dd>−{{ \App\Support\Money::rupiah($cartTotals['discount_cents']) }}</dd></div>
         <div><dt>Subtotal</dt><dd>{{ \App\Support\Money::rupiah($cartTotals['subtotal_cents']) }}</dd></div>
         <div><dt>Pengiriman</dt><dd id="checkout-shipping-total">Hitung ongkir</dd></div>
-        <div class="cart-grand"><dt>Total sebelum voucher</dt><dd id="checkout-estimate" data-subtotal="{{ $cartTotals['subtotal_cents'] }}">{{ \App\Support\Money::rupiah($cartTotals['subtotal_cents']) }}</dd></div>
+        <div class="cart-discount"><dt>Diskon voucher</dt><dd id="checkout-voucher-total">−Rp 0</dd></div>
+        <div class="cart-grand"><dt>Total</dt><dd id="checkout-estimate" data-subtotal="{{ $cartTotals['subtotal_cents'] }}">{{ \App\Support\Money::rupiah($cartTotals['subtotal_cents']) }}</dd></div>
       </dl>
       <p class="muted">Ongkir dan voucher dihitung ulang server saat membuat pesanan.</p>
     </aside>
@@ -150,14 +151,57 @@
   const csrfMeta = document.querySelector('meta[name="csrf-token"]');
   const csrfToken = csrfMeta?.getAttribute('content') || form.querySelector('[name=_token]')?.value || '';
   const currency = value => 'Rp ' + new Intl.NumberFormat('id-ID').format(value / 100);
+  const promotionInput = document.getElementById('promotion-code');
+  const promotionButton = document.getElementById('apply-promotion');
+  const promotionMessage = document.getElementById('promotion-message');
+  let voucherDiscount = 0;
+  let voucherRequest = 0;
 
   function updateTotal() {
     const rate = rates.querySelector('input:checked');
     const cost = Number(rate?.dataset.cost || 0);
     document.getElementById('checkout-shipping-total').textContent = rate ? currency(cost) : 'Hitung ongkir';
-    estimate.textContent = currency(Number(estimate.dataset.subtotal) + cost);
+    document.getElementById('checkout-voucher-total').textContent = '−' + currency(voucherDiscount);
+    estimate.textContent = currency(Number(estimate.dataset.subtotal) + cost - voucherDiscount);
     submit.disabled = !rate;
   }
+
+  promotionInput.addEventListener('input', () => {
+    voucherRequest += 1;
+    voucherDiscount = 0;
+    promotionButton.disabled = false;
+    promotionMessage.textContent = 'Belum ada kode yang diterapkan.';
+    updateTotal();
+  });
+
+  promotionButton.addEventListener('click', async () => {
+    const code = promotionInput.value.trim();
+    if (!code) { promotionInput.focus(); return; }
+    const sequence = ++voucherRequest;
+    voucherDiscount = 0;
+    updateTotal();
+    promotionButton.disabled = true;
+    promotionMessage.textContent = 'Memeriksa kode voucher…';
+    try {
+      const response = await fetch(@json(route('checkout.promotion-quote')), {
+        method: 'POST', credentials: 'same-origin',
+        headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken},
+        body: JSON.stringify({code}),
+      });
+      const result = await response.json();
+      if (sequence !== voucherRequest) return;
+      if (!response.ok) throw new Error(result.message || 'Kode voucher tidak tersedia.');
+      voucherDiscount = Number(result.discount_cents) || 0;
+      promotionMessage.textContent = 'Kode voucher diterapkan. Total diperiksa ulang saat checkout.';
+    } catch (error) {
+      if (sequence === voucherRequest) promotionMessage.textContent = error.message;
+    } finally {
+      if (sequence === voucherRequest) {
+        promotionButton.disabled = false;
+        updateTotal();
+      }
+    }
+  });
 
   function invalidateRates() {
     rates.replaceChildren();

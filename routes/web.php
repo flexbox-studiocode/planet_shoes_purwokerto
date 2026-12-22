@@ -84,6 +84,7 @@ Route::delete('/keranjang', [CartController::class, 'clear'])->name('cart.clear'
 
 Route::get('/checkout', [CheckoutController::class, 'show'])->name('checkout.show');
 Route::post('/checkout/shipping-rates', [CheckoutController::class, 'shippingRates'])->name('checkout.shipping-rates');
+Route::post('/checkout/voucher', [CheckoutController::class, 'promotionQuote'])->name('checkout.promotion-quote');
 Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
 
 Route::get('/pesanan/{order:access_token}', [OrderStatusController::class, 'show'])->name('order.status');

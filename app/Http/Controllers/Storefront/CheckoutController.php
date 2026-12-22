@@ -205,6 +205,23 @@ class CheckoutController extends Controller
         ]);
     }
 
+    public function promotionQuote(Request $request): JsonResponse
+    {
+        $data = $request->validate(['code' => ['required', 'string', 'max:64']]);
+        $totals = $this->cart->totals();
+        if ($totals['lines']->isEmpty()) {
+            return response()->json(['message' => 'Keranjang masih kosong.'], 422);
+        }
+
+        try {
+            $promotion = $this->promotions->resolve(trim($data['code']), $totals['subtotal_cents']);
+        } catch (\DomainException $error) {
+            return response()->json(['message' => $error->getMessage()], 422);
+        }
+
+        return response()->json(['discount_cents' => $promotion['discount_cents'] ?? 0]);
+    }
+
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([

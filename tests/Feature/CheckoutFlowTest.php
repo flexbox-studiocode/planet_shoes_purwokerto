@@ -120,6 +120,32 @@ class CheckoutFlowTest extends TestCase
         $this->assertSame(5, app(InventoryService::class)->availableFor($this->variant));
     }
 
+    public function test_voucher_preview_uses_cart_total_without_consuming_usage(): void
+    {
+        $cart = Cart::create(['token' => 'quote-cart', 'expires_at' => now()->addDay()]);
+        CartItem::create(['cart_id' => $cart->id, 'product_variant_id' => $this->variant->id, 'quantity' => 2]);
+        $promotion = \App\Models\Promotion::create(['code' => 'LOCAL10', 'name' => 'QA discount', 'type' => 'percent', 'value' => 10, 'is_active' => true, 'usage_limit' => 1]);
+        $this->withSession(['guest_cart_token' => 'quote-cart']);
+
+        $this->postJson(route('checkout.promotion-quote'), ['code' => 'LOCAL10', 'subtotal_cents' => 1])->assertOk()->assertJsonPath('discount_cents', 10000000);
+        $this->postJson(route('checkout.promotion-quote'), ['code' => 'LOCAL10'])->assertOk();
+        $this->postJson(route('checkout.promotion-quote'), ['code' => 'INVALID'])->assertUnprocessable();
+        $this->assertDatabaseCount('promotion_usages', 0);
+        $this->assertFalse($promotion->fresh()->isExhausted());
+    }
+
+    public function test_tracking_shows_provider_data_without_inventing_location(): void
+    {
+        $order = $this->paidReadyOrder();
+        $order->update(['payment_status' => PaymentStatus::Paid, 'order_status' => OrderStatus::Shipped]);
+        $shipment = $order->shipment()->create(['provider' => 'mock', 'service' => 'Reguler QA', 'tracking_number' => 'QA-RESI', 'estimated_delivery_at' => now()->addDay(), 'tracking_link' => 'https://example.com/tracking']);
+        $shipment->trackingHistories()->create(['status' => 'shipped', 'note' => 'Paket QA dikirim', 'location' => 'Banyumas', 'occurred_at' => now()]);
+
+        $this->get(route('order.status', [$order, 'lacak' => 1]))->assertOk()->assertSee('QA-RESI')->assertSee('Estimasi tiba')->assertSee('Paket QA dikirim')->assertSee('https://example.com/tracking');
+        $shipment->update(['tracking_link' => 'javascript:alert(1)', 'estimated_delivery_at' => null]);
+        $this->get(route('order.status', [$order, 'lacak' => 1]))->assertOk()->assertSee('Peta pengiriman belum tersedia.')->assertDontSee('javascript:alert(1)', false);
+    }
+
     public function test_same_cart_cannot_be_checked_out_twice(): void
     {
         $cart = Cart::create(['token' => 'cart-token', 'expires_at' => now()->addDay()]);
