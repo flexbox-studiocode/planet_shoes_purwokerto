@@ -20,6 +20,61 @@ class AdminShipmentListingTest extends TestCase
         $this->get(route('admin.shipments.index'))->assertForbidden();
     }
 
+    /**
+     * Instant Planet Shoes is an internal courier with no carrier waybill, so
+     * admin must be able to record dispatch and move the order to shipped
+     * without entering a tracking number.
+     */
+    public function test_instant_order_can_be_marked_shipped_without_tracking_number(): void
+    {
+        $order = $this->order();
+        $order->update([
+            'payment_status' => 'paid',
+            'order_status' => 'ready_to_ship',
+            'shipping_provider' => 'planet-shoes-instant',
+            'shipping_service' => 'Instant Planet Shoes',
+            'shipping_cost' => 0,
+            'shipping_rate_snapshot' => ['provider' => 'planet-shoes-instant'],
+        ]);
+
+        $this->actingAs($this->admin(User::ROLE_ORDER));
+
+        $this->post(route('admin.orders.shipment', $order), [
+            'provider' => 'planet-shoes-instant',
+            'service' => 'Instant Planet Shoes',
+        ])->assertRedirect();
+
+        $this->assertSame('shipped', $order->fresh()->order_status->value);
+        $this->assertDatabaseHas('shipments', ['order_id' => $order->id, 'provider' => 'planet-shoes-instant']);
+
+        // The order detail page renders the internal-shipment note.
+        $this->get(route('admin.orders.show', $order))->assertOk()->assertSee('Instant Planet Shoes');
+    }
+
+    /**
+     * A regular courier order still requires a tracking number — the instant
+     * exemption must not weaken the normal flow.
+     */
+    public function test_carrier_order_still_requires_tracking_number(): void
+    {
+        $order = $this->order();
+        $order->update([
+            'payment_status' => 'paid',
+            'order_status' => 'ready_to_ship',
+            'shipping_provider' => 'jne',
+            'shipping_service' => 'jne:reg',
+        ]);
+
+        $this->actingAs($this->admin(User::ROLE_ORDER));
+
+        $this->post(route('admin.orders.shipment', $order), [
+            'provider' => 'jne',
+            'service' => 'jne:reg',
+        ])->assertSessionHasErrors('tracking_number');
+
+        $this->assertSame('ready_to_ship', $order->fresh()->order_status->value);
+    }
+
     private function admin(string $role): User
     {
         return User::create(['name' => 'QA '.$role, 'email' => $role.'@qa.test', 'password' => 'password', 'role' => $role, 'is_active' => true]);

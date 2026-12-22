@@ -168,6 +168,64 @@ class BiteshipIntegrationTest extends TestCase
         });
     }
 
+    /**
+     * Regression: when more couriers are configured than the Starter plan
+     * allows (max 3), the checkout couriers (grab/jnt/jne) must be prioritised
+     * so Grab is never silently dropped from the list sent to Biteship.
+     */
+    public function test_rates_prioritise_checkout_couriers_when_over_starter_limit(): void
+    {
+        config(['shipping.biteship.couriers' => ['jne', 'jnt', 'jntcargo', 'pos', 'gojek', 'grab']]);
+
+        Http::fake([
+            'api.biteship.com/v1/rates/couriers' => Http::response(['success' => true, 'pricing' => []], 200),
+        ]);
+
+        (new BiteshipProvider())->rates(
+            new ShippingAddress('Jawa Tengah', 'Purwokerto', 'Baturraden', '53151', 'Jl. Tujuan', -7.4249, 109.2396),
+            [['name' => 'Sepatu', 'weight_grams' => 850, 'quantity' => 1, 'value' => 500000]],
+        );
+
+        Http::assertSent(function (Request $request) {
+            if ($request->url() !== 'https://api.biteship.com/v1/rates/couriers') {
+                return false;
+            }
+            $couriers = explode(',', $request->data()['couriers']);
+            sort($couriers);
+
+            // The three checkout couriers must all be present (Grab must not be
+            // dropped) and the total must stay within the Starter plan limit.
+            return $couriers === ['grab', 'jne', 'jnt'];
+        });
+    }
+
+    /**
+     * Regression: Biteship multiplies item `weight` by `quantity`, so the
+     * per-line `weight_grams` sent to the API must be the unit weight, not
+     * `weight_grams * quantity` (which double-counts).
+     */
+    public function test_rates_send_unit_weight_not_pre_multiplied_weight(): void
+    {
+        config(['shipping.biteship.couriers' => ['jne']]);
+
+        Http::fake([
+            'api.biteship.com/v1/rates/couriers' => Http::response(['success' => true, 'pricing' => []], 200),
+        ]);
+
+        (new BiteshipProvider())->rates(
+            new ShippingAddress('Jawa Tengah', 'Purwokerto', 'Baturraden', '53151', 'Jl. Tujuan', -7.4249, 109.2396),
+            [['name' => 'Sepatu', 'weight_grams' => 850, 'quantity' => 3, 'value' => 500000]],
+        );
+
+        Http::assertSent(function (Request $request) {
+            $item = $request->data()['items'][0] ?? [];
+
+            return $request->url() === 'https://api.biteship.com/v1/rates/couriers'
+                && (int) ($item['weight'] ?? 0) === 850
+                && (int) ($item['quantity'] ?? 0) === 3;
+        });
+    }
+
     public function test_rates_throw_when_api_key_missing_instead_of_faking_rates(): void
     {
         config(['shipping.biteship.api_key' => '']);
@@ -303,8 +361,15 @@ class BiteshipIntegrationTest extends TestCase
         ]);
 
         $result = app(BiteshipShipmentService::class)->ensureShipmentForOrder($instant->fresh());
-        $this->assertFalse($result['created']);
-        $this->assertSame(0, Shipment::query()->count());
+        // Instant Planet Shoes is internal: it records a manual shipment row,
+        // never calls the Biteship API, and charges no courier fee.
+        $this->assertTrue($result['created']);
+        $shipment = Shipment::query()->where('order_id', $instant->id)->sole();
+        $this->assertSame('planet-shoes-instant', $shipment->provider);
+        $this->assertSame(Shipment::CREATION_MANUAL, $shipment->creation_status);
+        $this->assertNull($shipment->biteship_order_id);
+        $this->assertSame(OrderStatus::ReadyToShip, $instant->fresh()->order_status);
+        Http::assertNothingSent();
     }
 
     public function test_webhook_rejects_unauthorized_request_and_records_event(): void
@@ -558,5 +623,136 @@ class BiteshipIntegrationTest extends TestCase
         );
 
         $this->assertSame('1–3 jam', $rates[0]['etd']);
+    }
+
+    /**
+     * When a previous create call succeeded but the response was lost, a retry
+     * gets a "reference_id already exists" error carrying the existing order id.
+     * The service must recover that id instead of creating a second Biteship
+     * order or leaving the shipment stuck as failed.
+     */
+    public function test_duplicate_reference_error_recovers_existing_biteship_order(): void
+    {
+        $order = $this->makePaidOrder();
+
+        Http::fake([
+            'api.biteship.com/v1/orders' => Http::response([
+                'success' => false,
+                'error' => 'reference_id already exists',
+                'details' => ['order_id' => 'ord-existing-777'],
+            ], 400),
+        ]);
+
+        $result = app(BiteshipShipmentService::class)->ensureShipmentForOrder($order);
+
+        $this->assertFalse($result['created']);
+        $this->assertNull($result['error']);
+
+        $shipment = Shipment::query()->where('order_id', $order->id)->sole();
+        $this->assertSame('ord-existing-777', $shipment->biteship_order_id);
+        $this->assertSame(Shipment::CREATION_CREATED, $shipment->creation_status);
+        $this->assertNull($shipment->creation_error);
+
+        // Only one shipment row and one attempt was ever made (no repost).
+        $this->assertSame(1, Shipment::query()->where('order_id', $order->id)->count());
+        Http::assertSentCount(1);
+    }
+
+    /**
+     * The Biteship order payload must include the destination coordinate taken
+     * from the rate snapshot so Grab/JNE instant-type services are accepted.
+     */
+    public function test_order_payload_includes_destination_coordinate_from_snapshot(): void
+    {
+        $order = $this->makePaidOrder();
+
+        $order->update([
+            'shipping_rate_snapshot' => array_merge($order->shipping_rate_snapshot ?? [], [
+                'destination_latitude' => -7.4249,
+                'destination_longitude' => 109.2396,
+            ]),
+        ]);
+
+        Http::fake([
+            'api.biteship.com/v1/orders' => Http::response([
+                'success' => true,
+                'id' => 'ord-coord-1',
+                'status' => 'confirmed',
+                'price' => 18000,
+                'courier' => ['waybill_id' => 'JNE112233', 'company' => 'jne', 'type' => 'reg'],
+            ], 200),
+        ]);
+
+        app(BiteshipShipmentService::class)->ensureShipmentForOrder($order->fresh());
+
+        Http::assertSent(function (Request $request) {
+            if ($request->url() !== 'https://api.biteship.com/v1/orders') {
+                return false;
+            }
+            $coord = $request->data()['destination_coordinate'] ?? null;
+
+            return is_array($coord)
+                && abs($coord['latitude'] - (-7.4249)) < 0.0001
+                && abs($coord['longitude'] - 109.2396) < 0.0001;
+        });
+    }
+
+    /**
+     * Instant Planet Shoes is an internal, free courier. Its shipment record
+     * must exist for the admin to track, be marked manual, and never call
+     * Biteship. Calling ensure twice must not duplicate the row.
+     */
+    public function test_instant_shipment_record_is_internal_manual_and_idempotent(): void
+    {
+        $order = $this->makePaidOrder('instant-planet-shoes');
+        $order->update([
+            'shipping_provider' => 'planet-shoes-instant',
+            'shipping_cost' => '0.00',
+            'shipping_rate_snapshot' => [
+                'provider' => 'planet-shoes-instant',
+                'service' => 'instant-planet-shoes',
+                'cost_cents' => 0,
+                'distance_km' => 3.2,
+            ],
+        ]);
+
+        Http::fake();
+
+        $service = app(BiteshipShipmentService::class);
+        $first = $service->ensureShipmentForOrder($order->fresh());
+        $second = $service->ensureShipmentForOrder($order->fresh());
+
+        $this->assertTrue($first['created']);
+        $this->assertFalse($second['created']);
+        $this->assertSame(1, Shipment::query()->where('order_id', $order->id)->count());
+
+        $shipment = Shipment::query()->where('order_id', $order->id)->sole();
+        $this->assertSame('planet-shoes-instant', $shipment->provider);
+        $this->assertSame(Shipment::CREATION_MANUAL, $shipment->creation_status);
+        $this->assertSame('pending_pickup', $shipment->shipping_status);
+        $this->assertSame('0.00', (string) $shipment->shipping_fee);
+        $this->assertNull($shipment->biteship_order_id);
+        $this->assertSame(3.2, (float) ($shipment->metadata['distance_km'] ?? 0));
+        $this->assertGreaterThanOrEqual(1, $shipment->trackingHistories()->count());
+
+        Http::assertNothingSent();
+    }
+
+    /**
+     * Webhooks must not create a Biteship shipment for an unpaid order — the
+     * shipment service is only ever asked to proceed when the order is paid.
+     */
+    public function test_ensure_shipment_refuses_unpaid_order_before_any_api_call(): void
+    {
+        $order = $this->makePaidOrder();
+        $order->update(['payment_status' => PaymentStatus::Pending]);
+
+        Http::fake();
+
+        $result = app(BiteshipShipmentService::class)->ensureShipmentForOrder($order->fresh());
+
+        $this->assertFalse($result['created']);
+        $this->assertSame(0, Shipment::query()->count());
+        Http::assertNothingSent();
     }
 }

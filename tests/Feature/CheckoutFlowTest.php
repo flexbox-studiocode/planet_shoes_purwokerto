@@ -91,6 +91,7 @@ class CheckoutFlowTest extends TestCase
             'city' => 'Purwokerto',
             'district' => 'Baturraden',
             'village' => 'Purwokerto Kulon',
+            'address' => 'Jalan Uji 1',
         ])->assertOk()->json('rates');
 
         $this->assertNotEmpty($rates);
@@ -161,6 +162,7 @@ class CheckoutFlowTest extends TestCase
             'city' => 'Purwokerto',
             'district' => 'Baturraden',
             'village' => 'Purwokerto Kulon',
+            'address' => 'Jalan Uji 1',
         ])->json('rates.0.service');
 
         $payload = [
@@ -270,6 +272,7 @@ class CheckoutFlowTest extends TestCase
             'city' => 'Purwokerto',
             'district' => 'Baturraden',
             'village' => 'Purwokerto Kulon',
+            'address' => 'Jalan Uji 1',
         ])->json('rates.0.service');
 
         $this->actingAs($customer, 'customer')->post(route('checkout.store'), [
@@ -303,6 +306,7 @@ class CheckoutFlowTest extends TestCase
             'city' => 'Purwokerto',
             'district' => 'Baturraden',
             'village' => 'Purwokerto Kulon',
+            'address' => 'Jalan Uji 1',
         ])->json('rates.0.service');
 
         $this->post(route('checkout.store'), [
