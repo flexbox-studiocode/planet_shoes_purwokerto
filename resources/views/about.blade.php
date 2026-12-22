@@ -17,7 +17,7 @@
   <section class="about-pillars phase-four-official-profile-copy" aria-label="Ringkasan toko Planet Shoes">
     <article class="about-pillar">
       <div class="about-pillar-head"><img class="phase-four-desktop-icon" data-asset="9176afcd0c705e8f.svg" alt=""><img class="phase-four-mobile-icon is-loaded" src="/assets/e6be7b63bcd8e5f5.svg" alt="" width="22" height="22"><h2>Jam buka</h2></div>
-      <p>Konfirmasi jam operasional melalui kontak resmi toko.</p>
+      @include('partials.storehours')
       <a class="text-link" href="/kontak">Kontak toko</a>
     </article>
     <article class="about-pillar">
@@ -27,7 +27,7 @@
     </article>
     <article class="about-pillar">
       <div class="about-pillar-head"><img class="phase-four-desktop-icon" data-asset="dab4026fe90a9fa8.svg" alt=""><img class="phase-four-mobile-icon is-loaded" src="/assets/64f986bc6db43224.svg" alt="" width="22" height="22"><h2>Lokasi</h2></div>
-      <p>Purwokerto dan Purbalingga</p>
+      @include('partials.storelocations')
       <a class="text-link" href="/cabang">Lihat kedua cabang</a>
     </article>
   </section>
