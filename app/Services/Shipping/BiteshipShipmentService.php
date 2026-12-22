@@ -456,7 +456,7 @@ class BiteshipShipmentService
             'shipper_organization' => config('shipping.biteship.shipper_organization', 'Planet Shoes Purwokerto'),
             'origin_contact_name' => config('shipping.biteship.shipper_name', $origin['name'] ?? 'Planet Shoes Purwokerto'),
             'origin_contact_phone' => config('shipping.biteship.shipper_phone', $origin['phone'] ?? ''),
-            'origin_address' => trim((string) ($origin['address'] ?? config('shipping.biteship.shipper_address', ''))),
+            'origin_address' => trim((string) ((($origin['address'] ?? '') ?: config('shipping.biteship.shipper_address', '')))),
             'origin_postal_code' => $origin['postal_code'] ?? config('shipping.biteship.shipper_postal_code'),
             'origin_coordinate' => ($origin['latitude'] ?? null) !== null && ($origin['longitude'] ?? null) !== null
                 ? ['latitude' => (float) $origin['latitude'], 'longitude' => (float) $origin['longitude']]
