@@ -27,15 +27,19 @@ class BiteshipProvider implements ShippingRateProvider
 {
     /**
      * Detect the environment from the Biteship API key prefix.
-     * biteship_test_ = sandbox, biteship_live_ = production.
+     * Biteship issues keys as JWTs prefixed with "biteship_test." (sandbox) or
+     * "biteship_live." (production). Older keys used an underscore form
+     * ("biteship_test_…"), so both separators are accepted.
      */
     public static function environmentFromKey(?string $key): string
     {
-        if (str_starts_with((string) $key, 'biteship_live_')) {
+        $key = (string) $key;
+
+        if (str_starts_with($key, 'biteship_live_') || str_starts_with($key, 'biteship_live.')) {
             return 'live';
         }
 
-        if (str_starts_with((string) $key, 'biteship_test_')) {
+        if (str_starts_with($key, 'biteship_test_') || str_starts_with($key, 'biteship_test.')) {
             return 'sandbox';
         }
 
@@ -156,12 +160,20 @@ class BiteshipProvider implements ShippingRateProvider
         }
 
         if ($response->failed()) {
+            $body = $response->json() ?? [];
+            $biteshipError = $body['error'] ?? $body['message'] ?? '';
+
             Log::warning('Biteship mengembalikan error', [
                 'status' => $response->status(),
                 'body' => mb_substr((string) $response->body(), 0, 500),
             ]);
 
-            throw new ShippingUnavailableException('Provider ongkir gagal merespons (HTTP '.$response->status().').');
+            $message = 'Provider ongkir gagal merespons (HTTP '.$response->status().')';
+            if ($biteshipError) {
+                $message .= ': '.$biteshipError;
+            }
+
+            throw new ShippingUnavailableException($message);
         }
 
         $pricing = $response->json('pricing', []);
@@ -286,19 +298,23 @@ class BiteshipProvider implements ShippingRateProvider
     }
 
     /**
-     * Biteship returns durations as "2 - 3 days" (or a plain number). Convert to
-     * a short Indonesian-friendly label while preserving the range.
+     * Biteship returns durations as "2 - 3 days" (or a plain number), and
+     * instant couriers report hours ("1 - 3 hours"). Convert to a short
+     * Indonesian-friendly label while preserving the unit and range.
      */
     private function formatDuration(string|int|float $duration): string
     {
         $text = trim((string) $duration);
 
+        $isHour = (bool) preg_match('/hour|jam/i', $text);
+        $unit = $isHour ? 'jam' : 'hari';
+
         if (preg_match('/(\d+)\s*-\s*(\d+)/', $text, $matches)) {
-            return $matches[1].'–'.$matches[2].' hari';
+            return $matches[1].'–'.$matches[2].' '.$unit;
         }
 
         if (preg_match('/(\d+)/', $text, $matches)) {
-            return $matches[1].' hari';
+            return $matches[1].' '.$unit;
         }
 
         return $text;
