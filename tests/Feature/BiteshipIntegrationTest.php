@@ -1,0 +1,562 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\OrderStatus;
+use App\Enums\PaymentStatus;
+use App\Models\Category;
+use App\Models\Order;
+use App\Models\Product;
+use App\Models\ProductVariant;
+use App\Models\Shipment;
+use App\Models\ShippingWebhookEvent;
+use App\Services\Shipping\BiteshipProvider;
+use App\Services\Shipping\BiteshipShipmentService;
+use App\Services\Shipping\ShippingAddress;
+use App\Services\Shipping\ShippingUnavailableException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+/**
+ * Biteship integration tests.
+ *
+ * The real sandbox API is exercised through Http::fake() so the request shape
+ * (Authorization header, endpoint, payload fields) is verified without needing
+ * a live API key in CI.
+ */
+class BiteshipIntegrationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config([
+            'shipping.provider' => 'biteship',
+            'shipping.biteship.api_key' => 'biteship_test_abcdef',
+            'shipping.biteship.base_url' => 'https://api.biteship.com',
+            'shipping.biteship.couriers' => ['jne', 'jnt', 'jntcargo', 'pos', 'gojek', 'grab'],
+            'shipping.biteship.max_couriers' => 3,
+            'shipping.biteship.shipper_name' => 'Planet Shoes Purwokerto',
+            'shipping.biteship.shipper_phone' => '081200000000',
+            'shipping.biteship.shipper_email' => 'store@example.test',
+            'shipping.biteship.shipper_organization' => 'Planet Shoes Purwokerto',
+            'shipping.biteship.shipper_address' => 'Jl. Contoh No. 1, Purwokerto',
+            'shipping.biteship.shipper_postal_code' => '53111',
+            'shipping.biteship.webhook_signature_key' => 'biteship_webhook_test_key',
+            'shipping.origin' => [
+                'name' => 'Planet Shoes Purwokerto',
+                'phone' => '081200000000',
+                'address' => 'Jl. Contoh No. 1, Purwokerto',
+                'postal_code' => '53111',
+                'province' => 'Jawa Tengah',
+                'city' => 'Purwokerto',
+                'district' => 'Purwokerto Timur',
+                'latitude' => -7.4249,
+                'longitude' => 109.2396,
+            ],
+            'shipping.default_item_weight_grams' => 850,
+        ]);
+    }
+
+    private function makePaidOrder(string $service = 'jne:reg'): Order
+    {
+        $category = Category::firstOrCreate(['slug' => 'sepatu-lari'], ['name' => 'Sepatu Lari', 'is_active' => true]);
+        $product = Product::firstOrCreate(
+            ['slug' => 'sepatu-test-biteship'],
+            ['category_id' => $category->id, 'name' => 'Sepatu Test Biteship', 'status' => 'active'],
+        );
+        $variant = $product->variants()->firstOrCreate(
+            ['sku' => 'BITESHIP-42'],
+            [
+                'size' => '42',
+                'color' => 'Hitam',
+                'price' => '500000.00',
+                'weight_grams' => 850,
+                'is_active' => true,
+            ],
+        );
+
+        $sequence = Order::query()->count() + 1;
+
+        $order = Order::create([
+            'order_number' => sprintf('PS-2026-%04d', $sequence),
+            'access_token' => 'tok-'.sprintf('%04d', $sequence),
+            'recipient_name' => 'Budi Penerima',
+            'recipient_phone' => '081300000000',
+            'address' => 'Jl. Tujuan No. 9',
+            'province' => 'Jawa Tengah',
+            'city' => 'Purwokerto',
+            'district' => 'Baturraden',
+            'village' => 'Karangmangu',
+            'postal_code' => '53151',
+            'subtotal' => '500000.00',
+            'discount_total' => '0.00',
+            'shipping_cost' => '18000.00',
+            'grand_total' => '518000.00',
+            'order_status' => OrderStatus::Processing,
+            'payment_status' => PaymentStatus::Paid,
+            'shipping_provider' => 'jne',
+            'shipping_service' => $service,
+            'shipping_rate_snapshot' => [
+                'provider' => 'jne',
+                'courier' => 'jne',
+                'service' => $service,
+                'destination_latitude' => -7.4249,
+                'destination_longitude' => 109.2396,
+            ],
+            'placed_at' => now(),
+        ]);
+
+        $order->items()->create([
+            'product_variant_id' => $variant->id,
+            'product_name' => $product->name,
+            'sku' => $variant->sku,
+            'variant_size' => $variant->size,
+            'variant_color' => $variant->color,
+            'unit_price' => '500000.00',
+            'quantity' => 1,
+            'line_total' => '500000.00',
+        ]);
+
+        return $order->fresh();
+    }
+
+    public function test_rates_send_authorization_header_and_limit_couriers_to_starter_plan(): void
+    {
+        Http::fake([
+            'api.biteship.com/v1/rates/couriers' => Http::response([
+                'success' => true,
+                'pricing' => [
+                    [
+                        'courier_code' => 'jne',
+                        'courier_name' => 'JNE',
+                        'courier_service_code' => 'reg',
+                        'courier_service_name' => 'Reguler',
+                        'price' => 18000,
+                        'duration' => '2 - 3 days',
+                        'service_type' => 'reg',
+                    ],
+                ],
+            ], 200),
+        ]);
+
+        $provider = new BiteshipProvider();
+        $rates = $provider->rates(
+            new ShippingAddress('Jawa Tengah', 'Purwokerto', 'Baturraden', '53151', 'Jl. Tujuan', -7.4249, 109.2396),
+            [['name' => 'Sepatu', 'weight_grams' => 850, 'quantity' => 1, 'value' => 500000]],
+        );
+
+        $this->assertCount(1, $rates);
+        $this->assertSame('jne', $rates[0]['courier']);
+        $this->assertSame('jne:reg', $rates[0]['service']);
+        $this->assertSame(1800000, $rates[0]['cost_cents']);
+        $this->assertFalse($rates[0]['is_mock']);
+        $this->assertSame('2–3 hari', $rates[0]['etd']);
+
+        Http::assertSent(function (Request $request) {
+            $body = $request->data();
+
+            return $request->hasHeader('Authorization', 'biteship_test_abcdef')
+                && ! str_starts_with($request->header('Authorization')[0], 'Bearer')
+                && $request->url() === 'https://api.biteship.com/v1/rates/couriers'
+                && count(explode(',', $body['couriers'])) === 3
+                && $body['items'][0]['weight'] === 850;
+        });
+    }
+
+    public function test_rates_throw_when_api_key_missing_instead_of_faking_rates(): void
+    {
+        config(['shipping.biteship.api_key' => '']);
+
+        $this->expectException(ShippingUnavailableException::class);
+
+        (new BiteshipProvider())->rates(
+            new ShippingAddress('Jawa Tengah', 'Purwokerto', 'Baturraden', '53151', 'Jl', -7.4249, 109.2396),
+            [['name' => 'Sepatu', 'weight_grams' => 850, 'quantity' => 1, 'value' => 500000]],
+        );
+    }
+
+    public function test_rates_throw_when_provider_returns_error(): void
+    {
+        Http::fake([
+            'api.biteship.com/v1/rates/couriers' => Http::response(['success' => false, 'error' => 'Area not found'], 400),
+        ]);
+
+        $this->expectException(ShippingUnavailableException::class);
+
+        (new BiteshipProvider())->rates(
+            new ShippingAddress('Jawa Tengah', 'Purwokerto', 'Baturraden', '53151', 'Jl', -7.4249, 109.2396),
+            [['name' => 'Sepatu', 'weight_grams' => 850, 'quantity' => 1, 'value' => 500000]],
+        );
+    }
+
+    public function test_create_order_success_stores_shipment_and_advances_order_status(): void
+    {
+        $order = $this->makePaidOrder();
+
+        Http::fake([
+            'api.biteship.com/v1/orders' => Http::response([
+                'success' => true,
+                'id' => 'ord-abc123',
+                'status' => 'confirmed',
+                'price' => 18000,
+                'courier' => [
+                    'tracking_id' => 'trk-001',
+                    'waybill_id' => 'JNE123456',
+                    'company' => 'jne',
+                    'type' => 'reg',
+                    'name' => 'Reguler',
+                ],
+            ], 200),
+        ]);
+
+        $result = app(BiteshipShipmentService::class)->ensureShipmentForOrder($order);
+
+        $this->assertTrue($result['created']);
+        $this->assertNull($result['error']);
+
+        $shipment = Shipment::query()->where('order_id', $order->id)->sole();
+        $this->assertSame('ord-abc123', $shipment->biteship_order_id);
+        $this->assertSame('JNE123456', $shipment->waybill_id);
+        $this->assertSame('JNE123456', $shipment->tracking_number);
+        $this->assertSame('trk-001', $shipment->tracking_id);
+        $this->assertSame('biteship', $shipment->provider);
+        $this->assertSame(Shipment::CREATION_CREATED, $shipment->creation_status);
+
+        $this->assertSame(OrderStatus::ReadyToShip, $order->fresh()->order_status);
+
+        Http::assertSent(function (Request $request) {
+            if ($request->url() !== 'https://api.biteship.com/v1/orders') {
+                return false;
+            }
+            $body = $request->data();
+            fwrite(STDERR, json_encode($body, JSON_PRETTY_PRINT) . "\n");
+            return $body['reference_id'] === 'PS-2026-0001'
+                && $body['courier_company'] === 'jne'
+                && $body['courier_type'] === 'reg'
+                && (string) $body['origin_postal_code'] === '53111'
+                && (int) $body['destination_postal_code'] === 53151
+                && (int) $body['items'][0]['weight'] === 850
+                && (int) $body['items'][0]['value'] === 500000;
+        });
+    }
+
+    public function test_create_order_is_idempotent_and_never_reposts_when_shipment_exists(): void
+    {
+        $order = $this->makePaidOrder();
+
+        Http::fake([
+            'api.biteship.com/v1/orders' => Http::response([
+                'success' => true,
+                'id' => 'ord-dupe',
+                'status' => 'confirmed',
+                'price' => 18000,
+                'courier' => ['waybill_id' => 'JNE0001', 'company' => 'jne', 'type' => 'reg'],
+            ], 200),
+        ]);
+
+        $service = app(BiteshipShipmentService::class);
+        $service->ensureShipmentForOrder($order);
+        $second = $service->ensureShipmentForOrder($order->fresh());
+
+        $this->assertFalse($second['created']);
+        $this->assertSame(1, Shipment::query()->where('order_id', $order->id)->count());
+        Http::assertSentCount(1);
+    }
+
+    public function test_create_order_failure_keeps_order_paid_and_marks_shipment_failed(): void
+    {
+        $order = $this->makePaidOrder();
+
+        Http::fake([
+            'api.biteship.com/v1/orders' => Http::response(['success' => false, 'error' => 'Courier unavailable'], 400),
+        ]);
+
+        $result = app(BiteshipShipmentService::class)->ensureShipmentForOrder($order);
+
+        $this->assertFalse($result['created']);
+        $this->assertStringContainsString('Courier unavailable', (string) $result['error']);
+
+        $shipment = Shipment::query()->where('order_id', $order->id)->sole();
+        $this->assertSame(Shipment::CREATION_FAILED, $shipment->creation_status);
+        $this->assertSame(PaymentStatus::Paid, $order->fresh()->payment_status);
+    }
+
+    public function test_shipment_is_not_created_for_unpaid_or_instant_orders(): void
+    {
+        $unpaid = $this->makePaidOrder();
+        $unpaid->update(['payment_status' => PaymentStatus::Pending]);
+
+        $result = app(BiteshipShipmentService::class)->ensureShipmentForOrder($unpaid->fresh());
+        $this->assertFalse($result['created']);
+        $this->assertSame(0, Shipment::query()->count());
+
+        $instant = $this->makePaidOrder();
+        $instant->update([
+            'shipping_provider' => 'planet-shoes-instant',
+            'shipping_service' => 'instant-planet-shoes',
+            'shipping_rate_snapshot' => ['provider' => 'planet-shoes-instant'],
+        ]);
+
+        $result = app(BiteshipShipmentService::class)->ensureShipmentForOrder($instant->fresh());
+        $this->assertFalse($result['created']);
+        $this->assertSame(0, Shipment::query()->count());
+    }
+
+    public function test_webhook_rejects_unauthorized_request_and_records_event(): void
+    {
+        $response = $this->postJson(route('webhooks.shipping.biteship'), [
+            'id' => 'evt-1',
+            'event' => 'order.status',
+            'order_id' => 'ord-abc123',
+            'status' => 'delivered',
+        ], ['Authorization' => 'wrong_key']);
+
+        $response->assertStatus(401);
+
+        $event = ShippingWebhookEvent::query()->sole();
+        $this->assertFalse($event->signature_valid);
+        $this->assertSame(ShippingWebhookEvent::STATUS_REJECTED, $event->processing_status);
+    }
+
+    public function test_webhook_updates_shipment_waybill_and_status(): void
+    {
+        $order = $this->makePaidOrder();
+
+        $shipment = Shipment::create([
+            'order_id' => $order->id,
+            'provider' => 'biteship',
+            'biteship_order_id' => 'ord-webhook-1',
+            'creation_status' => Shipment::CREATION_CREATED,
+            'shipping_status' => 'confirmed',
+        ]);
+
+        $response = $this->withHeaders([
+            'Authorization' => 'biteship_webhook_test_key',
+        ])->postJson(route('webhooks.shipping.biteship'), [
+            'id' => 'evt-waybill-1',
+            'event' => 'order.waybill_id',
+            'order_id' => 'ord-webhook-1',
+            'courier_waybill_id' => 'JNE999888',
+            'courier_tracking_id' => 'trk-999888',
+            'status' => 'confirmed',
+        ]);
+
+        $response->assertOk();
+
+        $shipment->refresh();
+        $this->assertSame('JNE999888', $shipment->waybill_id);
+        $this->assertSame('trk-999888', $shipment->tracking_id);
+
+        $event = ShippingWebhookEvent::query()->where('delivery_id', 'evt-waybill-1')->sole();
+        $this->assertTrue($event->signature_valid);
+        $this->assertSame(ShippingWebhookEvent::STATUS_PROCESSED, $event->processing_status);
+    }
+
+    public function test_webhook_delivered_marks_order_completed_once(): void
+    {
+        $order = $this->makePaidOrder();
+        $order->update(['order_status' => OrderStatus::Shipped]);
+
+        Shipment::create([
+            'order_id' => $order->id,
+            'provider' => 'biteship',
+            'biteship_order_id' => 'ord-delivered-1',
+            'creation_status' => Shipment::CREATION_CREATED,
+            'shipping_status' => 'shipping',
+        ]);
+
+        $headers = ['Authorization' => 'biteship_webhook_test_key'];
+
+        $this->withHeaders($headers)->postJson(route('webhooks.shipping.biteship'), [
+            'id' => 'evt-delivered-1',
+            'event' => 'order.status',
+            'order_id' => 'ord-delivered-1',
+            'status' => 'delivered',
+        ])->assertOk();
+
+        $this->assertSame(OrderStatus::Completed, $order->fresh()->order_status);
+        $this->assertNotNull(Shipment::query()->sole()->delivered_at);
+
+        // Second identical delivery (new event id) must not duplicate history.
+        $historyCount = $order->histories()->count();
+
+        $this->withHeaders($headers)->postJson(route('webhooks.shipping.biteship'), [
+            'id' => 'evt-delivered-2',
+            'event' => 'order.status',
+            'order_id' => 'ord-delivered-1',
+            'status' => 'delivered',
+        ])->assertOk();
+
+        $this->assertSame($historyCount, $order->histories()->count());
+    }
+
+    public function test_webhook_duplicate_event_id_is_marked_duplicate(): void
+    {
+        $order = $this->makePaidOrder();
+        Shipment::create([
+            'order_id' => $order->id,
+            'provider' => 'biteship',
+            'biteship_order_id' => 'ord-dupe-1',
+            'creation_status' => Shipment::CREATION_CREATED,
+        ]);
+
+        $headers = ['Authorization' => 'biteship_webhook_test_key'];
+        $payload = [
+            'id' => 'evt-dupe-1',
+            'event' => 'order.status',
+            'order_id' => 'ord-dupe-1',
+            'status' => 'confirmed',
+        ];
+
+        $this->withHeaders($headers)->postJson(route('webhooks.shipping.biteship'), $payload)->assertOk();
+        $this->withHeaders($headers)->postJson(route('webhooks.shipping.biteship'), $payload)->assertOk();
+
+        // Unique delivery_id means only one stored row; the retry is acknowledged
+        // without inserting a duplicate or reprocessing the shipment.
+        $this->assertSame(1, ShippingWebhookEvent::query()->count());
+        $this->assertSame(ShippingWebhookEvent::STATUS_PROCESSED, ShippingWebhookEvent::query()->sole()->processing_status);
+    }
+
+    public function test_tracking_sync_from_biteship_api_populates_history(): void
+    {
+        $order = $this->makePaidOrder();
+        $shipment = Shipment::create([
+            'order_id' => $order->id,
+            'provider' => 'biteship',
+            'biteship_order_id' => 'ord-track-1',
+            'tracking_id' => 'trk-track-1',
+            'creation_status' => Shipment::CREATION_CREATED,
+            'shipping_status' => 'confirmed',
+        ]);
+
+        Http::fake([
+            'api.biteship.com/v1/trackings/trk-track-1' => Http::response([
+                'success' => true,
+                'status' => 'dropping_off',
+                'waybill_id' => 'JNE777666',
+                'link' => 'https://biteship.com/track/JNE777666',
+                'history' => [
+                    ['status' => 'dropping_off', 'note' => 'Kurir menuju alamat', 'updated_at' => '2026-12-24T10:00:00Z'],
+                    ['status' => 'confirmed', 'note' => 'Pesanan dikonfirmasi', 'updated_at' => '2026-12-24T08:00:00Z'],
+                ],
+            ], 200),
+        ]);
+
+        $result = app(BiteshipShipmentService::class)->syncTracking($shipment);
+
+        $this->assertTrue($result['updated']);
+
+        $shipment->refresh();
+        $this->assertSame('dropping_off', $shipment->shipping_status);
+        $this->assertSame('JNE777666', $shipment->waybill_id);
+        $this->assertSame(2, $shipment->trackingHistories()->count());
+        $this->assertNotNull($shipment->tracking_synced_at);
+    }
+
+    public function test_environment_is_detected_from_api_key_prefix(): void
+    {
+        // Legacy underscore form.
+        $this->assertSame('sandbox', BiteshipProvider::environmentFromKey('biteship_test_abc'));
+        $this->assertSame('live', BiteshipProvider::environmentFromKey('biteship_live_abc'));
+        $this->assertSame('unknown', BiteshipProvider::environmentFromKey('other_key'));
+
+        // Current Biteship JWT keys use a dot separator.
+        $this->assertSame('sandbox', BiteshipProvider::environmentFromKey('biteship_test.eyJhbGciOiJIUzI1NiJ9.payload.sig'));
+        $this->assertSame('live', BiteshipProvider::environmentFromKey('biteship_live.eyJhbGciOiJIUzI1NiJ9.payload.sig'));
+
+        config(['shipping.biteship.api_key' => 'biteship_test_abc']);
+        $this->assertSame('sandbox', (new BiteshipProvider())->apiEnvironment());
+    }
+
+    public function test_webhook_accepts_secret_in_configured_signature_header(): void
+    {
+        $order = $this->makePaidOrder();
+
+        Shipment::create([
+            'order_id' => $order->id,
+            'provider' => 'biteship',
+            'biteship_order_id' => 'ord-header-1',
+            'creation_status' => Shipment::CREATION_CREATED,
+        ]);
+
+        config([
+            'shipping.biteship.webhook_signature_key' => 'X-Biteship-Signature',
+            'shipping.biteship.webhook_signature_secret' => 'rahasia_webhook_biteship',
+        ]);
+
+        $this->withHeaders(['X-Biteship-Signature' => 'rahasia_webhook_biteship'])
+            ->postJson(route('webhooks.shipping.biteship'), [
+                'id' => 'evt-header-1',
+                'event' => 'order.status',
+                'order_id' => 'ord-header-1',
+                'status' => 'confirmed',
+            ])
+            ->assertOk();
+
+        $this->assertTrue(ShippingWebhookEvent::query()->where('delivery_id', 'evt-header-1')->sole()->signature_valid);
+    }
+
+    public function test_webhook_rejects_wrong_signature_header_value(): void
+    {
+        $this->withHeaders(['X-Biteship-Signature' => 'salah'])
+            ->postJson(route('webhooks.shipping.biteship'), [
+                'id' => 'evt-header-bad',
+                'event' => 'order.status',
+                'order_id' => 'ord-header-bad',
+                'status' => 'confirmed',
+            ])
+            ->assertStatus(401);
+    }
+
+    public function test_rates_error_message_includes_biteship_reason(): void
+    {
+        Http::fake([
+            'api.biteship.com/v1/rates/couriers' => Http::response([
+                'success' => false,
+                'error' => 'Area not found',
+            ], 400),
+        ]);
+
+        try {
+            (new BiteshipProvider())->rates(
+                new ShippingAddress('Jawa Tengah', 'Purwokerto', 'Baturraden', '53151', 'Jl', -7.4249, 109.2396),
+                [['name' => 'Sepatu', 'weight_grams' => 850, 'quantity' => 1, 'value' => 500000]],
+            );
+            $this->fail('Expected ShippingUnavailableException.');
+        } catch (ShippingUnavailableException $exception) {
+            $this->assertStringContainsString('HTTP 400', $exception->getMessage());
+            $this->assertStringContainsString('Area not found', $exception->getMessage());
+        }
+    }
+
+    public function test_instant_courier_duration_is_labelled_in_hours(): void
+    {
+        Http::fake([
+            'api.biteship.com/v1/rates/couriers' => Http::response([
+                'success' => true,
+                'pricing' => [
+                    [
+                        'courier_code' => 'grab',
+                        'courier_name' => 'GrabExpress',
+                        'courier_service_code' => 'instant',
+                        'courier_service_name' => 'Instant',
+                        'price' => 10000,
+                        'duration' => '1 - 3 hours',
+                    ],
+                ],
+            ], 200),
+        ]);
+
+        $rates = (new BiteshipProvider())->rates(
+            new ShippingAddress('Jawa Tengah', 'Purwokerto', 'Baturraden', '53151', 'Jl', -7.4249, 109.2396),
+            [['name' => 'Sepatu', 'weight_grams' => 850, 'quantity' => 1, 'value' => 500000]],
+        );
+
+        $this->assertSame('1–3 jam', $rates[0]['etd']);
+    }
+}

@@ -11,6 +11,7 @@ use App\Http\Controllers\Storefront\ProductImageController;
 use App\Http\Controllers\Storefront\RegionController;
 use App\Http\Controllers\Storefront\SeoController;
 use App\Http\Controllers\Webhooks\PaymentWebhookController;
+use App\Http\Controllers\Webhooks\ShippingWebhookController;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Support\Facades\Route;
 
@@ -89,6 +90,7 @@ Route::delete('/keranjang', [CartController::class, 'clear'])->name('cart.clear'
 
 Route::get('/checkout', [CheckoutController::class, 'show'])->name('checkout.show');
 Route::post('/checkout/shipping-rates', [CheckoutController::class, 'shippingRates'])->name('checkout.shipping-rates');
+Route::post('/checkout/voucher', [CheckoutController::class, 'promotionQuote'])->name('checkout.promotion-quote');
 Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
 
 Route::get('/pesanan/{order:access_token}', [OrderStatusController::class, 'show'])->name('order.status');
@@ -96,6 +98,7 @@ Route::post('/pesanan/{order:access_token}/pembayaran', [OrderStatusController::
 Route::post('/pesanan/{order:access_token}/bukti-transfer', [OrderStatusController::class, 'uploadProof'])->name('order.proof');
 
 Route::post('/webhooks/payment/{provider}', PaymentWebhookController::class)->withoutMiddleware([VerifyCsrfToken::class])->name('webhooks.payment');
+Route::post('/webhooks/shipping/biteship', ShippingWebhookController::class)->withoutMiddleware([VerifyCsrfToken::class])->name('webhooks.shipping.biteship');
 
 Route::get('/robots.txt', [SeoController::class, 'robots'])->withoutMiddleware('web')->name('seo.robots');
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->withoutMiddleware('web')->name('seo.sitemap');

@@ -46,6 +46,23 @@ class HomeTest extends TestCase
             });
     }
 
+    public function test_card_metrics_use_approved_reviews_and_real_variants(): void
+    {
+        $category = \App\Models\Category::create(['name' => 'QA shoes', 'slug' => 'qa-shoes', 'is_active' => true]);
+        $product = \App\Models\Product::create(['name' => 'QA card', 'slug' => 'qa-card', 'category_id' => $category->id, 'status' => 'active']);
+        $variant = $product->variants()->create(['sku' => 'QA-40', 'size' => '40', 'color' => 'Biru', 'price' => 100000, 'compare_at_price' => 200000, 'is_active' => true]);
+        $product->reviews()->create(['author_name' => 'Approved', 'rating' => 5, 'is_approved' => true]);
+        $product->reviews()->create(['author_name' => 'Approved 2', 'rating' => 4, 'is_approved' => true]);
+        $product->reviews()->create(['author_name' => 'Pending', 'rating' => 1, 'is_approved' => false]);
+        $this->withoutVite();
+
+        $this->assertSame('#1769c2', $variant->color_hex);
+        $this->get('/')->assertOk()->assertSee('Rating 4.5 / 5')->assertSee('Terjual 0')->assertSee('--swatch:#1769c2', false);
+        $this->get('/katalog')->assertOk()->assertSee('Rating 4.5 / 5');
+        $product->reviews()->delete();
+        $this->get('/')->assertOk()->assertDontSee('Rating 4.5 / 5');
+    }
+
     public function test_category_directory_is_a_separate_page(): void
     {
         $this->withoutVite();

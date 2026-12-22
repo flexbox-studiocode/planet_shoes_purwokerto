@@ -4,7 +4,7 @@ import { filterProducts } from './catalog.js';
 import { renderProductGrid } from './components/product/ProductGrid.js';
 
 // Reuse the verified logo files and the same crop wrappers as the home brand rail.
-export function initBrands({ image, brands, catalog = [], createProductImage, formatPrice }) {
+export function initBrands({ image, brands, catalog = [], createProductImage, formatPrice, onQuickView }) {
   const directory = document.getElementById('brand-directory');
   if (!directory) return;
   const query = document.getElementById('brand-directory-query');
@@ -55,7 +55,7 @@ export function initBrands({ image, brands, catalog = [], createProductImage, fo
   if ([...sort.options].some(option => option.value === params.get('sort'))) sort.value = params.get('sort');
   function renderCollection() {
     const found = filterProducts({ category: selectedCategory, sort: sort.value }, listing);
-    renderProductGrid(document.getElementById('brand-product-grid'), found, { createImage: createProductImage, formatPrice, detailed: true });
+    renderProductGrid(document.getElementById('brand-product-grid'), found, { createImage: createProductImage, formatPrice, detailed: true, onQuickView });
     document.getElementById('brand-products-empty').hidden = found.length > 0;
     document.dispatchEvent(new Event('storefront:products-rendered'));
   }

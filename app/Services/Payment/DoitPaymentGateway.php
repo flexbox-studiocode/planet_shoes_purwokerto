@@ -8,16 +8,44 @@ use DomainException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
 class DoitPaymentGateway implements PaymentGateway
 {
+    /**
+     * Detect environment from the API key prefix.
+     * pb_test_ = sandbox, pb_live_ = production. The base URL is the same for
+     * both; DOIT routes by the key itself.
+     */
+    public static function environmentFromKey(?string $key): string
+    {
+        if (str_starts_with((string) $key, 'pb_live_')) {
+            return 'live';
+        }
+
+        if (str_starts_with((string) $key, 'pb_test_')) {
+            return 'sandbox';
+        }
+
+        return 'unknown';
+    }
+
+    public function isSandbox(): bool
+    {
+        return self::environmentFromKey((string) config('payment.doit.api_key')) === 'sandbox';
+    }
+
+    public function isLive(): bool
+    {
+        return self::environmentFromKey((string) config('payment.doit.api_key')) === 'live';
+    }
+
     private function client(): PendingRequest
     {
         $key = (string) config('payment.doit.api_key');
-        if ($key === '' || ! str_starts_with($key, 'pb_test_')) {
-            throw new RuntimeException('DOIT.id sandbox API key belum dikonfigurasi.');
+
+        if ($key === '') {
+            throw new RuntimeException('DOIT.id API key belum dikonfigurasi.');
         }
 
         return Http::baseUrl(rtrim((string) config('payment.doit.base_url'), '/'))
@@ -47,8 +75,12 @@ class DoitPaymentGateway implements PaymentGateway
             default => throw new RuntimeException('Metode DOIT.id tidak dikenal.'),
         };
         $vaBank = $rail === 'va' ? substr($payment->method, strlen('doit_va_')) : null;
-        $reference = $order->order_number;
+
+        // One DOIT payment per Planet Shoes payment attempt. The suffix keeps
+        // retries of the same order from reusing a reference DOIT already saw.
+        $reference = $order->order_number.'-'.$payment->id;
         $idempotency = 'payment-'.$payment->id;
+
         $payload = [
             'amount' => intdiv(Money::toCents($payment->amount), 100),
             'rail' => $rail,
@@ -57,11 +89,14 @@ class DoitPaymentGateway implements PaymentGateway
             ...($vaBank ? ['va_bank' => $vaBank] : []),
             'return_url' => route('order.status', $order),
             'customer' => ['name' => $order->recipient_name, 'phone' => $order->recipient_phone],
-            'metadata' => ['order_number' => $reference, 'payment_id' => $payment->id],
+            'metadata' => ['order_number' => $order->order_number, 'payment_id' => $payment->id],
         ];
 
-        $response = $this->client()->withHeaders(['Idempotency-Key' => $idempotency])
-            ->post('/v1/payments', $payload)->throw()->json();
+        $response = $this->client()
+            ->withHeaders(['Idempotency-Key' => $idempotency])
+            ->post('/v1/payments', $payload)
+            ->throw()
+            ->json();
 
         return [
             'provider_reference' => (string) ($response['reference'] ?? $reference),
@@ -121,6 +156,14 @@ class DoitPaymentGateway implements PaymentGateway
         ];
     }
 
+    /**
+     * Verify and parse a DOIT webhook.
+     *
+     * DOIT signs every request with a PayBridge-Signature header:
+     *   t=<unix>,v1=<hex hmac>
+     * where v1 = HMAC-SHA256(secret, "<t>.<raw body>"). A stale `t` is rejected
+     * to stop replays.
+     */
     public function verifyWebhook(Request $request): array
     {
         $raw = $request->getContent();
@@ -129,22 +172,29 @@ class DoitPaymentGateway implements PaymentGateway
         $timestamp = $parts['t'] ?? '';
         $provided = $parts['v1'] ?? '';
         $secret = (string) config('payment.doit.webhook_secret');
+
         $expected = hash_hmac('sha256', $timestamp.'.'.$raw, $secret);
+
         if ($secret === '' || $timestamp === '' || $provided === '' || ! hash_equals($expected, $provided)) {
             throw new DomainException('Signature webhook DOIT.id tidak valid.');
         }
 
-        if ($timestamp !== '' && abs(time() - (int) $timestamp) > 300) {
+        $tolerance = (int) config('payment.doit.webhook_tolerance_seconds', 300);
+        if ($tolerance > 0 && abs(time() - (int) $timestamp) > $tolerance) {
             throw new DomainException('Timestamp webhook DOIT.id kedaluwarsa.');
         }
 
         $payload = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
         $data = $payload['data'] ?? $payload;
-        $status = strtolower((string) ($payload['type'] ?? $data['status'] ?? 'pending'));
-        $status = str_replace('payment.', '', $status);
+
+        // Event type is the authoritative status for DOIT (payment.paid etc.);
+        // fall back to data.status for older payload shapes.
+        $status = (string) ($payload['type'] ?? $data['status'] ?? 'pending');
+        $status = strtolower(str_replace('payment.', '', $status));
 
         return [
             'event_id' => $payload['id'] ?? null,
+            'provider_payment_id' => $data['id'] ?? null,
             'reference' => $data['reference'] ?? $data['merchant_order_id'] ?? $data['metadata']['order_number'] ?? '',
             'status' => $status,
             'amount_cents' => (int) ($data['amount'] ?? 0) * 100,

@@ -7,7 +7,8 @@
   <section class="section-one-contact-grid" aria-label="Kontak resmi">
     <article class="section-one-panel">
       <h2>WhatsApp toko</h2>
-      <p class="muted">0898 1103 354<br>Konfirmasi jam buka melalui WhatsApp.</p>
+      <p class="muted">0898 1103 354</p>
+      @include('partials.storehours')
       <a class="button" href="https://wa.me/628981103354" target="_blank" rel="noopener noreferrer">Chat melalui WhatsApp</a>
       <p class="muted">Sertakan nomor pesanan jika kendalamu terkait transaksi.</p>
     </article>

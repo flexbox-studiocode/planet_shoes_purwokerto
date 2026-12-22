@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class ProductVariant extends Model
 {
+    protected $appends = ['color_hex'];
+
     protected $fillable = [
         'product_id',
         'sku',
@@ -17,11 +19,37 @@ class ProductVariant extends Model
         'compare_at_price',
         'is_active',
         'sort_order',
+        'weight_grams',
     ];
 
     protected function casts(): array
     {
         return ['price' => 'decimal:2', 'compare_at_price' => 'decimal:2', 'is_active' => 'boolean'];
+    }
+
+    public function getColorHexAttribute(): ?string
+    {
+        $color = trim((string) $this->color);
+        if (preg_match('/^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i', $color)) {
+            return $color;
+        }
+
+        return match (strtolower($color)) {
+            'hitam', 'black' => '#171717',
+            'putih', 'white' => '#ffffff',
+            'abu-abu', 'grey', 'gray' => '#9c9c9c',
+            'merah', 'red' => '#d52027',
+            'biru', 'blue' => '#1769c2',
+            'navy', 'biru tua' => '#172753',
+            'hijau', 'green' => '#378c43',
+            'kuning', 'yellow' => '#ffea00',
+            'oranye', 'orange' => '#f47e23',
+            'ungu', 'purple' => '#8357a5',
+            'pink', 'merah muda' => '#e9a0be',
+            'cokelat', 'coklat', 'brown' => '#805438',
+            'krem', 'cream', 'beige' => '#e5d8bf',
+            default => null,
+        };
     }
 
     public function product(): BelongsTo

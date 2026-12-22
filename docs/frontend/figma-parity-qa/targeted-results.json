@@ -1,0 +1,38 @@
+{
+  "results": [
+    {
+      "width": 320,
+      "rating": "4.5",
+      "categoryCount": 23,
+      "overflow": 0
+    },
+    {
+      "width": 390,
+      "rating": "4.5",
+      "categoryCount": 23,
+      "overflow": 0
+    },
+    {
+      "width": 430,
+      "rating": "4.5",
+      "categoryCount": 23,
+      "overflow": 0
+    },
+    {
+      "width": 1280,
+      "rating": "4.5",
+      "categoryCount": 23,
+      "overflow": 0
+    },
+    {
+      "width": 1440,
+      "rating": "4.5",
+      "categoryCount": 23,
+      "overflow": 0
+    },
+    {
+      "checkout": "guest voucher preview and invalidation passed"
+    }
+  ],
+  "errors": []
+}

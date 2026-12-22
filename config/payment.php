@@ -6,7 +6,14 @@ return [
         'api_key' => env('DOIT_API_KEY', ''),
         'merchant_id' => env('DOIT_MERCHANT_ID', ''),
         'base_url' => env('DOIT_BASE_URL', 'https://pay.doit.id'),
+        /*
+         * DOIT webhook signing secret ("Signing secret" in portal → Developer).
+         * Used to verify the PayBridge-Signature header:
+         *   v1 = HMAC-SHA256(secret, t + "." + raw body)
+         */
         'webhook_secret' => env('DOIT_WEBHOOK_SECRET', ''),
+        /* Tolerance for the `t=` timestamp in the signature header (seconds). */
+        'webhook_tolerance_seconds' => (int) env('DOIT_WEBHOOK_TOLERANCE', 300),
     ],
 
     'manual' => [

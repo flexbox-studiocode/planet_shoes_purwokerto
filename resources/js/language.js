@@ -47,6 +47,30 @@ export const english = {
   'Bagaimana jika pesanan bermasalah?': 'What if there is a problem with my order?',
   'Selesaikan perubahan stok': 'Review stock changes',
   'Peta dan estimasi tiba belum tersedia. Perkembangan pengiriman mengikuti informasi yang tercatat pada pesanan.': 'Map and estimated arrival are unavailable. Shipment progress follows the recorded order information.',
+  'Pantau perkembangan pesananmu, mulai dari pembayaran hingga tiba di tujuan.': 'Track your order from payment to delivery.',
+  'Sedang diproses': 'Processing',
+  'Dalam pengiriman': 'On the way',
+  'Pesanan selesai': 'Order completed',
+  'Riwayat pesanan': 'Order history',
+  'Riwayat pengiriman': 'Shipment history',
+  'Peta pengiriman': 'Delivery map',
+  'Peta pengiriman belum tersedia.': 'Delivery map is not available yet.',
+  'Ikuti perkembangan paket melalui halaman pelacakan resmi kurir.': 'Follow your package through the courier’s official tracking page.',
+  'Buka tracking kurir ↗': 'Open courier tracking ↗',
+  'Lokasi paket akan ditampilkan oleh kurir setelah informasi pelacakan tersedia.': 'The courier will display the package location when tracking information is available.',
+  'Estimasi tiba': 'Estimated arrival',
+  'Perkembangan pengiriman mengikuti informasi yang tercatat pada pesanan.': 'Shipment progress follows the information recorded on the order.',
+  'Pantau riwayat pengiriman untuk informasi terbaru.': 'Check shipment history for the latest updates.',
+  'Nomor resi akan muncul setelah paket diserahkan ke kurir.': 'The tracking number will appear after the package is handed to the courier.',
+  'Dokumentasi event': 'Event gallery',
+  'Geser daftar kategori': 'Scroll categories',
+  'Geser daftar brand': 'Scroll brands',
+  'Memeriksa kode voucher…': 'Checking voucher code…',
+  'Terapkan': 'Apply',
+  'Diskon voucher': 'Voucher discount',
+  'Kode voucher diterapkan. Total diperiksa ulang saat checkout.': 'Voucher applied. The total will be checked again at checkout.',
+  'Kode voucher tidak tersedia.': 'Voucher code unavailable.',
+  'Konfirmasi melalui kontak resmi toko': 'Confirm through the official store contact',
   'Nomor resi:': 'Tracking number:',
   'Diskon terbesar': 'Biggest discount',
   'Semua warna': 'All colors',
@@ -905,6 +929,8 @@ export function translate(text, language = 'id') {
     else if ((match = source.match(/^Buka Instagram Planet Shoes \(@planetshoespwt\.id\) — foto koleksi (\d+)$/))) result = `Open Planet Shoes Instagram (@planetshoespwt.id) — collection photo ${match[1]}`;
     else if ((match = source.match(/^Lihat koleksi (.+)$/))) result = `Explore ${match[1]}`;
     else if ((match = source.match(/^Lihat detail (.+)$/))) result = `View details for ${match[1]}`;
+    else if ((match = source.match(/^Pratinjau cepat (.+)$/))) result = `Quick preview of ${match[1]}`;
+    else if ((match = source.match(/^Terjual ([\d.]+)$/))) result = `Sold ${match[1].replaceAll('.', ',')}`;
     else if ((match = source.match(/^Lihat semua (.+)$/))) result = `View all ${match[1]}`;
     else if ((match = source.match(/^Pencarian: (.*)$/))) result = `Search: ${match[1]}`;
     else if ((match = source.match(/^(\d+) produk$/))) result = `${match[1]} ${match[1] === '1' ? 'product' : 'products'}`;

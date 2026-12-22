@@ -1,10 +1,11 @@
 import { categoryGroups, catalogLink } from './taxonomy.js';
-import { initBrandRail } from './navigation.js';
+import { initBrandRail, initRailScrollbar } from './navigation.js';
 
 export function initCategoryRail() {
   const rail = document.getElementById('category-grid');
   if (!rail) return;
   initBrandRail(rail);
+  initRailScrollbar(rail, document.getElementById('category-scrollbar'));
   const mobile = matchMedia('(max-width: 760px)');
   const sync = () => {
     const isGrid = mobile.matches && document.body.dataset.page === 'home';
