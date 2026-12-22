@@ -20,6 +20,8 @@ class CustomerAuthenticationTest extends TestCase
         ])->assertRedirect(route('customer.profile'));
 
         $customer = Customer::firstOrFail();
+        $this->assertSame(config('policies.version'), $customer->policy_version);
+        $this->assertNotNull($customer->policy_accepted_at);
         $this->assertAuthenticated('customer');
         $this->get(route('customer.profile'))->assertOk()->assertSee('Customer QA');
         $this->put(route('customer.profile.update'), [
