@@ -18,6 +18,7 @@
 [data-page="home"] .product-body h3{font-size:16px;line-height:23px;min-height:46px;font-weight:600}
 [data-page="home"] .prices{font-size:14px;line-height:17px;gap:0;margin-top:auto;margin-bottom:16px}
 [data-page="home"] .prices strong{line-height:20px}
+[data-page="home"] .product-price-row{margin-bottom:16px}
 [data-page="home"] .product-actions{gap:6px;grid-template-columns:1.32fr 1fr}
 [data-page="home"] .product-actions .button{font-size:clamp(10px,.94vw,12px);font-weight:400;min-height:29px;padding:3px 6px;white-space:nowrap}
 [data-page="home"] .categories{padding-top:126px;padding-bottom:223px}
@@ -109,10 +110,11 @@
  [data-page="home"] .product-body{padding:7px 7px 8px;position:relative}
  [data-page="home"] .product-meta{font-size:10px;min-height:15px;line-height:15px;display:block;letter-spacing:.6px;padding:0}
  [data-page="home"] .product-body h3{font-size:13px;line-height:18px;min-height:36px;font-weight:600;margin-top:5px}
- [data-page="home"] .swatches{position:absolute;right:10px;bottom:98px;gap:3px}
+ [data-page="home"] .swatches{justify-content:flex-end;gap:3px}
  [data-page="home"] .swatches span{width:8px;height:8px}
  [data-page="home"] .prices{font-size:12px;line-height:17px;gap:0;margin-top:auto;margin-bottom:18px}
  [data-page="home"] .prices strong{font-size:13px;line-height:20px}
+ [data-page="home"] .product-price-row{margin-bottom:8px}
  [data-page="home"] .product-actions{grid-template-columns:1fr;gap:5px}
  [data-page="home"] .product-actions .button{min-height:34px;font-size:12px;padding:4px 2px}
  [data-page="home"] .discount{top:4px;left:-18px;min-width:74px;padding:2px;font-size:9px;line-height:13px}

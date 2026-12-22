@@ -49,6 +49,25 @@
 @media(max-width:650px){[data-page="home"] .category-carousel .category-rail{grid-template-columns:repeat(5,minmax(150px,44vw));column-gap:14px;row-gap:24px;margin-top:16px;padding-bottom:22px}[data-page="home"] .categories{padding-bottom:36px}[data-page="home"] .category-image{border-radius:8px}}
 
 .category-rail::-webkit-scrollbar-thumb:hover{background:#555550}
+.has-rail-scrollbar{scrollbar-width:none!important}
+.has-rail-scrollbar::-webkit-scrollbar{display:none}
+.rail-scrollbar{display:block;appearance:none;width:calc(100% - 64px);height:8px;margin:0 32px;padding:0;cursor:ew-resize;background:#f2f2ef;border:0;border-radius:6px;accent-color:#929292}
+.rail-scrollbar::-webkit-slider-runnable-track{height:8px;background:#f2f2ef;border-radius:6px}
+.rail-scrollbar::-webkit-slider-thumb{appearance:none;width:var(--rail-thumb,40px);height:6px;margin-top:1px;background:#929292;border:0;border-radius:6px}
+.rail-scrollbar::-moz-range-track{height:8px;background:#f2f2ef;border-radius:6px}
+.rail-scrollbar::-moz-range-thumb{width:var(--rail-thumb,40px);height:6px;background:#929292;border:0;border-radius:6px}
+.rail-scrollbar:focus-visible{outline-offset:4px}
+@media(max-width:760px){.rail-scrollbar{width:100%;margin:0}}
+[data-page="home"] .category-directory-link{display:none}
+@media(min-width:761px){
+ [data-page="home"] .category-carousel .category-rail{grid-template-columns:repeat(5,calc((100% - 84px)/5));grid-auto-columns:calc((100% - 84px)/5);grid-template-rows:auto auto;overflow-x:auto;overflow-y:hidden}
+ [data-page="home"] .category-rail>a{grid-column:var(--category-column);grid-row:var(--category-row)}
+}
+.category-image-text{background:#f2f2ef;color:#171717;padding:14px;font-size:clamp(14px,1.8vw,22px);text-wrap:balance}
+@media(max-width:760px){
+ [data-page="home"] .category-extra{display:none}
+ [data-page="home"] .category-directory-link{display:block;width:max-content;margin:20px auto 0}
+}
 @media(prefers-reduced-motion:no-preference){
  .category-directory-group a{transition:color var(--motion-micro) var(--ease-standard)}
 }

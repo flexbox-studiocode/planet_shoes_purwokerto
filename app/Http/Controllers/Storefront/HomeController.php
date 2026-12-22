@@ -228,7 +228,7 @@ class HomeController extends Controller
                 ->where('orders.payment_status', PaymentStatus::Paid->value)
                 ->where('orders.order_status', '!=', OrderStatus::Cancelled->value)
                 ->selectRaw('COALESCE(SUM(order_items.quantity), 0)'),
-        ])->with([
+        ])->withAvg(['reviews as rating_average' => fn (Builder $q) => $q->where('is_approved', true)], 'rating')->with([
             'category:id,name,slug', 'brand:id,name,slug',
             'variants' => fn (HasMany $q) => $q->where('is_active', true)->with('inventory'),
             'images' => fn (HasMany $q) => $q->where('is_active', true)->orderByDesc('is_primary')->orderBy('sort_order'),

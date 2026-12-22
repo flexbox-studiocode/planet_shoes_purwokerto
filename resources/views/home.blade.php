@@ -69,12 +69,14 @@
     <section class="wrap section-one-banner home-revised"><div><h2>Event Planet Shoes</h2><p>Ikuti agenda dan informasi kegiatan toko.</p></div><a class="button dark" href="/kegiatan">Lihat event</a></section>
     <section class="wrap section-one-profile-summary home-revised"><div><h2>Planet Shoes Purwokerto &amp; Purbalingga</h2><p class="muted">WhatsApp 0898 1103 354</p></div><a class="text-link" href="/tentang">Profil toko</a></section>
     <section id="brand" class="wrap brands home-original" aria-labelledby="brand-title">
-      <div class="section-title"><h2 id="brand-title">BELANJA BERDASARKAN BRAND</h2><p>Pilihan brand dalam daftar koleksi</p></div>
+      <div class="section-title"><h2 id="brand-title">BELANJA BERDASARKAN BRAND</h2><p>Pilihan dari 49 brand dalam daftar koleksi</p></div>
       <div class="brand-list" id="brand-list" aria-label="Pilih brand"></div>
+      <input class="rail-scrollbar" id="brand-scrollbar" type="range" min="0" max="1000" value="0" aria-label="Geser daftar brand" aria-controls="brand-list" hidden>
     </section>
     <section id="kategori" class="wrap categories home-original" aria-labelledby="category-title">
-      <div class="section-title"><h2 id="category-title">BELANJA BERDASARKAN KATEGORI</h2><p>Kategori untuk olahraga dan aktivitas sehari-hari</p></div>
+      <div class="section-title"><h2 id="category-title">BELANJA BERDASARKAN KATEGORI</h2><p>23 kategori untuk olahraga dan aktivitas sehari-hari</p></div>
       @include('partials.categoryrail')
+      <a class="category-directory-link text-link" href="/kategori">Semua kategori</a>
     </section>
     <section id="kegiatan" class="wrap community home-original" aria-labelledby="community-title">
       <div class="community-copy"><p class="eyebrow">PLANET SHOES COMMUNITY</p><h2 id="community-title">GOOD SHOES.<br>GREAT COMPANY.</h2><p>Ketemu teman baru. Temukan ritme baru.<br>Kenali event dan aktivitas Planet Shoes.</p><a class="button" href="/kegiatan">Lihat Event</a></div>

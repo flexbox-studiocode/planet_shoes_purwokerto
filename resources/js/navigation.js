@@ -285,3 +285,25 @@ export function initBrandRail(rail) {
     else rail.scrollBy({ left: event.key === 'ArrowRight' ? 220 : -220, behavior });
   });
 }
+
+export function initRailScrollbar(rail, scrollbar) {
+  if (!rail || !scrollbar) return;
+  rail.classList.add('has-rail-scrollbar');
+  const scrollLimit = () => Math.max(0, rail.scrollWidth - rail.clientWidth);
+  function sync() {
+    const limit = scrollLimit();
+    scrollbar.hidden = limit < 2;
+    scrollbar.value = limit ? String(Math.round(rail.scrollLeft / limit * 1000)) : '0';
+    if (!scrollbar.hidden) {
+      const thumb = Math.max(14, scrollbar.clientWidth * rail.clientWidth / rail.scrollWidth);
+      scrollbar.style.setProperty('--rail-thumb', thumb + 'px');
+    }
+  }
+  scrollbar.addEventListener('input', () => {
+    rail.scrollTo({ left: Number(scrollbar.value) / 1000 * scrollLimit(), behavior: 'instant' });
+  });
+  rail.addEventListener('scroll', sync, { passive: true });
+  const observer = new ResizeObserver(sync);
+  observer.observe(rail);
+  sync();
+}

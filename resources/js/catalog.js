@@ -80,7 +80,8 @@ function resolveColorOptions(raw, variants, swatches) {
   const fromVariants = [];
   const seen = new Set();
   for (const variant of variants) {
-    const hex = typeof variant.color === 'string' && /^#[0-9a-f]{3,8}$/i.test(variant.color.trim()) ? variant.color.trim() : '';
+    const candidate = variant.color_hex || variant.color;
+    const hex = typeof candidate === 'string' && /^#[0-9a-f]{3,8}$/i.test(candidate.trim()) ? candidate.trim() : '';
     const name = typeof variant.color_name === 'string' && variant.color_name.trim() !== '' ? variant.color_name.trim() : String(variant.color || '').trim();
     if (!name || seen.has(name.toLowerCase())) continue;
     seen.add(name.toLowerCase());
@@ -136,7 +137,7 @@ export function normalizeProduct(raw) {
   const sizes = Array.isArray(raw.sizes) && raw.sizes.length > 0
     ? [...raw.sizes]
     : [...new Set(sizesFromVariants)];
-  const swatchesFromVariants = variants.map(v => v.color).filter(c => typeof c === 'string' && /^#[0-9a-f]{3,8}$/i.test(c.trim()));
+  const swatchesFromVariants = variants.map(v => v.color_hex || v.color).filter(c => typeof c === 'string' && /^#[0-9a-f]{3,8}$/i.test(c.trim()));
   const swatches = Array.isArray(raw.swatches) && raw.swatches.length > 0
     ? [...raw.swatches]
     : [...new Set(swatchesFromVariants)];
@@ -166,7 +167,7 @@ export function normalizeProduct(raw) {
     oldPrice: oldPrice > price ? oldPrice : price,
     discount,
     badgeVariant: raw.badgeVariant === 'tag' ? 'tag' : 'ribbon',
-    quickView: Boolean(raw.quickView),
+    quickView: Boolean(raw.quickView ?? (raw.storefront_image?.src || resolveProductImageUrl(raw))),
     swatches,
     colorOptions,
     sizes,
@@ -174,6 +175,8 @@ export function normalizeProduct(raw) {
     variants: variants.map(variant => ({ ...variant, stock: variant.inventory?.quantity_on_hand ?? variant.stock ?? variant.quantity ?? 0 })),
     createdAt: String(raw.created_at ?? raw.createdAt ?? ''),
     soldUnits: Number(raw.sold_units ?? raw.soldUnits ?? 0),
+    rating: Number(raw.rating_average ?? raw.rating) >= 1 && Number(raw.rating_average ?? raw.rating) <= 5
+      ? Number(raw.rating_average ?? raw.rating) : null,
     soldOut,
     description: typeof raw.description === 'string' ? raw.description : '',
     details: typeof raw.details === 'string' ? raw.details : '',

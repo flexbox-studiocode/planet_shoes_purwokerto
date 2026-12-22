@@ -91,6 +91,17 @@ img.is-loaded{visibility:visible}
 .swatches span{width:12px;height:12px;border:1px solid #0000001f;border-radius:50%;background:var(--swatch)}
 .product-body h3{min-height:43px;font-size:16px;line-height:1.35}
 .prices{display:grid;gap:3px;margin-bottom:12px;font-size:14px}
+.product-price-row{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:4px 8px;margin-top:auto;margin-bottom:12px}
+.product-card .product-price-row .prices{margin:0;min-width:0;padding:0}
+.product-metrics{display:flex;align-items:center;gap:8px;margin-left:auto;padding-bottom:2px;font:400 10px/1.2 Inter,Arial,sans-serif;white-space:nowrap}
+.product-sales{color:#555;text-decoration:underline;text-underline-offset:1px}
+.product-rating{display:inline-flex;align-items:center;gap:2px;padding:1px 3px;border:.75px solid #ffea00;border-radius:3px;background:#ffea0033;color:#000;font-weight:500}
+.product-rating img{display:block;width:9px;height:9px;flex:none;object-fit:contain}
+@media(max-width:760px){
+ .product-metrics{gap:4px;font-size:8px}
+ .product-rating img{width:8px;height:8px}
+ .product-price-row{gap:4px;margin-bottom:7px}
+}
 del{color:var(--muted)}
 .product-actions{display:grid;grid-template-columns:1.25fr 1fr;gap:5px}
 .product-actions .button{gap:5px;min-height:30px;padding:4px 6px;border-radius:10px;font-size:clamp(9px,1vw,12px);font-weight:600;line-height:1.15}
