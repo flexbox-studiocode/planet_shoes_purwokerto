@@ -79,6 +79,14 @@ function defaultBreadcrumbs(page, pageMeta) {
     catalog: 'Katalog',
     branches: 'Cabang',
     about: 'Tentang Kami',
+    contact: 'Kontak',
+    sizeguide: 'Panduan Ukuran',
+    'policies.privacy': 'Kebijakan Privasi',
+    'policies.terms': 'Syarat dan Ketentuan',
+    'policies.returns': 'Kebijakan Retur dan Refund',
+    'policies.shipping': 'Kebijakan Pengiriman',
+    'policies.cookies': 'Kebijakan Cookie',
+    'policies.warranty': 'Kebijakan Garansi',
     events: 'Event',
     event: 'Sunday 5K Run',
   };
@@ -361,6 +369,26 @@ function buildSchemas(page, siteUrl, canonicalUrl, title, description, breadcrum
   if (page === 'brands' || page === 'catalog' || page === 'events') {
     graph.push({
       '@type': 'CollectionPage',
+      name: title,
+      description,
+      inLanguage: 'id-ID',
+      ...(canonicalUrl ? { url: canonicalUrl } : {}),
+    });
+  }
+
+  if (page === 'contact') {
+    graph.push({
+      '@type': 'ContactPage',
+      name: title,
+      description,
+      inLanguage: 'id-ID',
+      ...(canonicalUrl ? { url: canonicalUrl } : {}),
+    });
+  }
+
+  if (page === 'sizeguide' || page.startsWith('policies.')) {
+    graph.push({
+      '@type': 'WebPage',
       name: title,
       description,
       inLanguage: 'id-ID',

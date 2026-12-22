@@ -15,7 +15,6 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password as PasswordRule;
 use Illuminate\Validation\ValidationException;
-use Illuminate\View\View;
 
 class CustomerAuthController extends Controller
 {
@@ -37,7 +36,7 @@ class CustomerAuthController extends Controller
     {
         $request->session()->put('url.intended', route('checkout.show'));
 
-        return response()->view('customer.checkout-login', $this->viewData($seo, 'login'))
+        return response()->view('customer.checkout-login', $this->viewData($seo, 'checkout-login'))
             ->header('X-Robots-Tag', 'noindex, nofollow');
     }
 
@@ -131,12 +130,12 @@ class CustomerAuthController extends Controller
         return back()->with('status', 'Jika email terdaftar, instruksi reset sudah dikirim.');
     }
 
-    public function showReset(string $token, SeoManager $seo): View
+    public function showReset(string $token, SeoManager $seo): Response
     {
-        return view('customer.reset-password', array_merge(
+        return response()->view('customer.reset-password', array_merge(
             $this->viewData($seo, 'reset-password'),
             ['token' => $token, 'email' => request('email')],
-        ));
+        ))->header('X-Robots-Tag', 'noindex, nofollow');
     }
 
     public function reset(Request $request): RedirectResponse

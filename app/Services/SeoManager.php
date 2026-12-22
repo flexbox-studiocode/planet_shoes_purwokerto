@@ -136,7 +136,14 @@ class SeoManager
     public function resolve(string $page, array $query = [], array $product = [], ?Request $request = null): array
     {
         $pages = $this->metadata['pages'] ?? [];
-        $pageMeta = $pages[$page] ?? $pages['home'];
+        $knownPage = isset($pages[$page]);
+        $pageMeta = $knownPage ? $pages[$page] : [
+            'title' => $pages['home']['title'] ?? 'Planet Shoes',
+            'description' => $pages['home']['description'] ?? '',
+            'robots' => 'noindex, nofollow',
+            'path' => '',
+            'ogType' => 'website',
+        ];
 
         $title = $pageMeta['title'];
         $description = $pageMeta['description'];
@@ -189,15 +196,15 @@ class SeoManager
             ];
         }
 
-        if ($page === 'event' || ($page === 'product' && $product === [])) {
-            $robots = 'noindex, follow';
+        if (! $knownPage || $page === 'event' || ($page === 'product' && $product === [])) {
+            $robots = ! $knownPage ? 'noindex, nofollow' : 'noindex, follow';
         }
         if (! $this->isSiteIndexable($request)) {
             $robots = 'noindex, nofollow';
         }
 
         $siteUrl = $this->isSiteIndexable($request) ? $this->resolveSiteUrl() : null;
-        $canonicalUrl = $siteUrl !== null ? $siteUrl.$canonicalPath : null;
+        $canonicalUrl = $siteUrl !== null && $canonicalPath !== '' ? $siteUrl.$canonicalPath : null;
         $ogImageUrl = ($siteUrl ?? '').($this->metadata['site']['ogImagePath'] ?? '/assets/og-planet-shoes.jpg');
         $productImage = $page === 'product' ? $this->absoluteImageUrl($product['image'] ?? '', $siteUrl) : null;
         $indexable = ! str_contains($robots, 'noindex');
@@ -624,6 +631,26 @@ class SeoManager
             ];
         }
 
+        if ($page === 'contact') {
+            $graph[] = [
+                '@type' => 'ContactPage',
+                'name' => $title,
+                'description' => $description,
+                'inLanguage' => 'id-ID',
+                ...($canonicalUrl !== null ? ['url' => $canonicalUrl] : []),
+            ];
+        }
+
+        if ($page === 'sizeguide' || str_starts_with($page, 'policies.')) {
+            $graph[] = [
+                '@type' => 'WebPage',
+                'name' => $title,
+                'description' => $description,
+                'inLanguage' => 'id-ID',
+                ...($canonicalUrl !== null ? ['url' => $canonicalUrl] : []),
+            ];
+        }
+
         if ($page === 'event' || $page === 'managed-event') {
             $graph[] = [
                 '@type' => 'WebPage',
@@ -858,6 +885,14 @@ class SeoManager
             'catalog' => 'Katalog',
             'branches' => 'Cabang',
             'about' => 'Tentang Kami',
+            'contact' => 'Kontak',
+            'sizeguide' => 'Panduan Ukuran',
+            'policies.privacy' => 'Kebijakan Privasi',
+            'policies.terms' => 'Syarat dan Ketentuan',
+            'policies.returns' => 'Kebijakan Retur dan Refund',
+            'policies.shipping' => 'Kebijakan Pengiriman',
+            'policies.cookies' => 'Kebijakan Cookie',
+            'policies.warranty' => 'Kebijakan Garansi',
             'events' => 'Event',
             'event' => 'Sunday 5K Run',
         ];
