@@ -84,6 +84,18 @@ class AdminSystemTest extends TestCase
         $this->get(route('admin.settings.activity'))->assertForbidden();
     }
 
+    public function test_member_list_uses_existing_membership_status_and_search(): void
+    {
+        $this->actingAs($this->admin(User::ROLE_ADMIN));
+        $active = \App\Models\Customer::create(['name' => 'Active QA Member', 'email' => 'active-member@qa.test', 'password' => 'qa-password', 'membership_status' => 'active', 'membership_starts_at' => now()->subDay()]);
+        \App\Models\Customer::create(['name' => 'Expired QA Member', 'email' => 'expired-member@qa.test', 'password' => 'qa-password', 'membership_status' => 'active', 'membership_ends_at' => now()->subDay()]);
+        \App\Models\Customer::create(['name' => 'Regular QA Customer', 'email' => 'regular@qa.test', 'password' => 'qa-password']);
+
+        $this->get(route('admin.members.index'))->assertOk()->assertSee('Active QA Member')->assertDontSee('Expired QA Member');
+        $this->get(route('admin.members.index', ['status' => 'inactive']))->assertOk()->assertSee('Expired QA Member')->assertDontSee('Active QA Member');
+        $this->get(route('admin.members.index', ['status' => 'all', 'q' => '#'.$active->id]))->assertOk()->assertSee('Active QA Member')->assertDontSee('Expired QA Member')->assertDontSee('Regular QA Customer');
+    }
+
     public function test_voucher_and_banner_use_existing_storage_and_validation(): void
     {
         Storage::fake('public');

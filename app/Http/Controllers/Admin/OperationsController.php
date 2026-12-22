@@ -70,8 +70,15 @@ class OperationsController extends Controller
         $members = ($status === 'all' ? $registered : ($status === 'inactive'
             ? (clone $registered)->whereNotNull('membership_ends_at')->where('membership_ends_at', '<', now())
             : $active))->when($request->filled('q'), function ($query) use ($request) {
-                $term = '%'.$request->string('q')->trim().'%';
-                $query->where(fn ($q) => $q->where('name', 'like', $term)->orWhere('email', 'like', $term)->orWhere('phone', 'like', $term));
+                $search = $request->string('q')->trim()->toString();
+                $term = '%'.$search.'%';
+                $id = ltrim($search, '#');
+                $query->where(function ($q) use ($term, $id) {
+                    $q->where('name', 'like', $term)->orWhere('email', 'like', $term)->orWhere('phone', 'like', $term);
+                    if (ctype_digit($id)) {
+                        $q->orWhere('id', $id);
+                    }
+                });
             })->latest('membership_starts_at')->paginate(20)->withQueryString();
 
         return view('admin.operations.members', compact('members', 'totalMembers', 'activeMembers', 'status'));
