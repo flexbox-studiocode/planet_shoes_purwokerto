@@ -20,7 +20,8 @@
 .policy-storage dt{font-weight:600}
 .policy-storage dd{margin:4px 0 0}
 .policy-contact{background:#f7f7f7;border-radius:8px;padding:22px;margin-top:36px}
-.footer-policies{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:12px 24px;padding:20px 0;border-top:1px solid #ffffff26;font-size:13px}
+.footer-policies{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:6px 24px;padding:16px 0;border-top:1px solid #ffffff26;font-size:13px}
+.footer-policies a,.footer-policies button{display:inline-flex;align-items:center;min-height:24px}
 .footer-policies button{border:0;background:none;padding:0;text-align:left;color:inherit}
 .footer-policies a:hover,.footer-policies button:hover{text-decoration:underline}
 .policy-check{align-items:flex-start}
@@ -50,7 +51,7 @@
   .policy-navigation h2{grid-column:1/-1;margin:0 0 4px}
   .policy-navigation a{font-size:12px;padding:8px}
   .policy-content{font-size:14px}
-  .footer-policies{gap:10px 16px;font-size:12px}
+  .footer-policies{gap:6px 16px;font-size:12px}
   .cookie-banner{inset:auto 12px max(12px,env(safe-area-inset-bottom)) 12px;width:auto;padding:16px}
   .cookie-banner h2,.cookie-dialog h2{font-size:18px}
   .cookie-actions{gap:6px;margin-top:14px}

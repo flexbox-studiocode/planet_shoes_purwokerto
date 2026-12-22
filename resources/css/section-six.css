@@ -55,6 +55,7 @@
   .site-footer .footer-grid > div:nth-child(4) { grid-column: 1; grid-row: 3; padding: 0; }
   .site-footer .footer-grid h2 { font-size: 14px; line-height: 22px; margin-bottom: 9px; }
   .site-footer .footer-grid a:not(.logo), .site-footer .footer-grid button { font-size: 13px; line-height: 21px; margin-bottom: 8px; }
+  .site-footer .footer-grid button { min-height: 24px; display: inline-flex; align-items: center; }
   .site-footer .footer-grid .logo { width: 166px; aspect-ratio: 166 / 61; margin: 0; }
   .site-footer .footer-grid > div:first-child > p { margin-top: 10px; font-size: 14px; line-height: 24px; }
   .site-footer .footer-grid .footer-summary { display: block; margin-top: 8px; font-size: 12px; line-height: 20px; }
@@ -133,6 +134,7 @@
   [data-page="product"] .detail-tabs button { font-size: 12px; white-space: nowrap; }
   [data-page="product"] .size-buttons { gap: 7px; }
   [data-page="product"] .size-buttons span { min-width: 34px; padding: 7px; }
+  [data-page="product"] [data-size-guide] { display: inline-flex; align-items: center; min-height: 24px; }
   [data-page="product"] .detail-tab-panel dd { overflow-wrap: anywhere; word-break: break-word; }
 
   /* Cart rows, validation state and payment summary. */

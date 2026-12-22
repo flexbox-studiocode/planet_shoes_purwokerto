@@ -6,7 +6,7 @@
 <script>window.__PLANET_SHOES_CATALOG__ = @json($catalogProducts);</script>
 <script id="home-taxonomy-data" type="application/json">@json(['brandNames' => $homeBrands->pluck('name')->all(), 'categories' => $homeCategories->pluck('name', 'slug')->all()])</script>
 <script id="home-banner-data" type="application/json">@json($banners)</script>
-<main id="main">
+<main id="main" tabindex="-1">
     <section class="hero-carousel" data-hero-carousel aria-label="Sorotan Planet Shoes" aria-roledescription="carousel">
     <div class="hero-slide hero-collection" data-hero-slide data-title="Koleksi sepatu hitam" role="group" aria-roledescription="slide" aria-label="1 dari 2">
       <div class="collection-copy"><p class="eyebrow">PLANET SHOES / KOLEKSI</p><h1>SEPATU<br>HITAM.</h1><p>Pilihan lifestyle dan running dalam satu katalog. Temukan koleksi untuk langkahmu.</p><a class="button" href="/katalog">Belanja sepatu</a></div>
