@@ -120,27 +120,34 @@ class ShippingWebhookController extends Controller
     }
 
     /**
-     * Biteship sends the webhook signature key verbatim in the Authorization
-     * header for webhook callbacks. We compare it to the key configured on our
-     * side (BITESHIP_WEBHOOK_SIGNATURE_KEY / _SECRET).
+     * Biteship sends the webhook signature key verbatim as a header with the
+     * name configured in the dashboard (default: X-Biteship-Signature) and the
+     * secret as its value. We compare the header value to the configured secret.
+     * Fall back to the legacy Authorization header (which carries the key value)
+     * for backward compatibility.
      */
     private function isAuthorized(Request $request): bool
     {
-        $expected = (string) (
-            config('shipping.biteship.webhook_signature_key')
-            ?: config('shipping.biteship.webhook_signature_secret')
-        );
+        $header_name = config('shipping.biteship.webhook_signature_key') ?: 'X-Biteship-Signature';
+        $secret = (string) config('shipping.biteship.webhook_signature_secret');
 
-        if ($expected === '') {
-            return false;
+        // New Biteship style: header named by the signature key carries the secret.
+        if ($secret !== '') {
+            $provided = (string) $request->header($header_name, '');
+            if ($provided !== '' && hash_equals($secret, trim($provided))) {
+                return true;
+            }
         }
 
-        $provided = (string) $request->header('Authorization', '');
+        // Legacy: the Authorization header carries the configured key value.
+        $legacy_key = (string) config('shipping.biteship.webhook_signature_key');
+        if ($legacy_key !== '' && ! str_starts_with($legacy_key, 'X-')) {
+            $provided = preg_replace('/^bearer\s+/i', '', (string) $request->header('Authorization', '')) ?? '';
+            if (hash_equals($legacy_key, trim($provided))) {
+                return true;
+            }
+        }
 
-        // Tolerate a "Bearer " prefix just in case the dashboard is configured
-        // that way; Biteship docs send the key as-is.
-        $provided = preg_replace('/^bearer\s+/i', '', $provided) ?? '';
-
-        return hash_equals($expected, trim($provided));
+        return false;
     }
 }
