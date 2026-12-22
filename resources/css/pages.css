@@ -403,17 +403,47 @@ body{min-width:280px}
 }
 
 /* Tiered shipping UI (Instant Planet Shoes / Grab / J&T / JNE) */
+.checkout-shipping-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.checkout-shipping-toolbar .button{width:auto!important;margin-top:0!important}
+.checkout-shipping-status{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.checkout-spinner{width:14px;height:14px;flex:none;border:2px solid #d4d4d0;border-top-color:var(--ink);border-radius:50%;animation:checkout-spin .7s linear infinite}
+@keyframes checkout-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.checkout-spinner{animation:none}}
 .tier-header{margin:4px 0 0;font-size:12px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--muted)}
-.checkout-courier-card{display:grid;gap:10px;padding:14px 16px;border:1px solid #deded8;border-radius:10px;background:#fff;cursor:pointer}
+.checkout-courier-card{display:grid;gap:10px;padding:14px 16px;border:1px solid #deded8;border-radius:10px;background:#fff}
 .checkout-courier-card.selected{border-color:var(--ink);background:#fffdf0}
-.courier-logo{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700;color:var(--ink)}
-.courier-logo img{width:28px;height:28px;object-fit:contain;border-radius:6px;background:#f7f7f4}
-.courier-services{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
-.service-badge{display:grid;gap:2px;padding:10px 12px;border:1px solid #e6e6e0;border-radius:8px;background:#fafaf7;cursor:pointer}
-.service-badge.selected{border-color:var(--ink);background:var(--yellow)}
+.checkout-courier-card.is-unavailable{opacity:.65}
+.courier-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.courier-logo{display:inline-flex;align-items:center;gap:10px;font-size:14px;font-weight:700;color:var(--ink)}
+.logo-box{display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:8px;overflow:hidden;background:#f7f7f4}
+.logo-box img{width:40px;height:40px;object-fit:contain;display:block}
+.courier-services{display:grid;gap:8px}
+.service-badge{display:grid;gap:2px;padding:10px 12px;border:1px solid #e6e6e0;border-radius:8px;background:#fafaf7;cursor:pointer;transition:border-color var(--motion-micro) var(--ease-standard),background-color var(--motion-micro) var(--ease-standard)}
+.service-badge:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+.service-badge input[type=radio]{position:absolute;width:1px;height:1px;margin:0;opacity:0;pointer-events:none}
+.service-badge-hit{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;cursor:pointer}
+.service-badge:has(input:checked),.service-badge.selected{border-color:var(--ink);background:var(--yellow)}
+.service-badge-icon{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:6px;background:#fff;overflow:hidden}
+.service-badge-icon img{width:28px;height:28px;object-fit:contain;display:block}
+.service-badge-info{display:grid;gap:1px;min-width:0}
 .service-badge .svc-name{font-size:13px;font-weight:700;color:var(--ink)}
 .service-badge .svc-etd{font-size:11px;color:var(--muted)}
-.service-badge .svc-price{font-size:12px;font-weight:700;color:var(--ink)}
+.service-badge .svc-price{font-size:13px;font-weight:700;color:var(--ink);white-space:nowrap}
+.svc-detail{font-size:11px;color:var(--muted)}
+.svc-detail summary{cursor:pointer;font-weight:600;color:var(--ink);width:fit-content}
+.svc-detail span{display:block;margin-top:4px;line-height:1.5}
+.svc-detail .svc-insurance{color:var(--ink);font-weight:600}
 .service-badge.unavailable{opacity:.5;cursor:not-allowed}
 .tier-unavailable{margin:0;font-size:11px;color:var(--muted)}
 .instant-card{border-color:var(--ink);background:#fffdf0}
+.instant-card.selected,.instant-card:has(input:checked){background:var(--yellow);border-color:var(--ink)}
+.instant-card .courier-title{font-size:13px;color:var(--ink)}
+.instant-card .courier-etd{font-size:11px;color:var(--muted)}
+.instant-card .courier-desc{font-size:11px;color:var(--muted);line-height:1.4}
+.instant-note{margin:0}
+@media(max-width:600px){
+ .checkout-courier-card{padding:12px}
+ .courier-services{grid-template-columns:1fr}
+ .service-badge{padding:10px}
+ .courier-head{gap:6px}
+}

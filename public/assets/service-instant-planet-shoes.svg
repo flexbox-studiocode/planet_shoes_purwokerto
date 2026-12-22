@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="Instant Planet Shoes">
+  <title>Instant Planet Shoes</title>
+  <rect width="64" height="64" rx="12" fill="#171717"/>
+  <circle cx="46" cy="17" r="4.2" fill="#FFEA00"/>
+  <ellipse cx="32" cy="36" rx="19" ry="13" fill="none" stroke="#FFEA00" stroke-width="4"/>
+  <ellipse cx="32" cy="42" rx="4.4" ry="3.2" fill="#FFEA00"/>
+</svg>

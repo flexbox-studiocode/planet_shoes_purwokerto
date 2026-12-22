@@ -19,7 +19,7 @@
     <div class="cart-reminder" role="alert"><strong>Periksa kembali pesananmu</strong><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul><a class="text-link" href="{{ route('cart') }}">Periksa keranjang</a></div>
   @endif
   <div class="checkout-layout section-one-checkout-grid">
-    <form method="post" action="{{ route('checkout.store') }}" class="checkout-form section-one-fields" id="checkout-form" data-has-old-address="{{ old('address') !== null ? '1' : '0' }}" data-region-endpoints='@json($addressEndpoints)'>
+    <form method="post" action="{{ route('checkout.store') }}" class="checkout-form section-one-fields" id="checkout-form" data-has-old-address="{{ old('address') !== null ? '1' : '0' }}" data-region-endpoints='@json($addressEndpoints)' data-cart-fingerprint="{{ $cartFingerprint ?? '' }}">
       @csrf
       <input type="hidden" name="checkout_token" value="{{ $checkoutToken }}">
       @auth('customer')
@@ -45,6 +45,8 @@
                     data-village-id="{{ $savedAddress->village_id }}"
                     data-village="{{ $savedAddress->village?->name }}"
                     data-postal-code="{{ $savedAddress->postal_code }}"
+                    data-latitude="{{ $savedAddress->latitude }}"
+                    data-longitude="{{ $savedAddress->longitude }}"
                     aria-label="Gunakan alamat {{ $savedAddress->label }}"
                   >
                   <span class="checkout-address-card-head">
@@ -110,7 +112,15 @@
       <fieldset class="section-one-shipping"><legend>Metode pengiriman</legend>
         <input type="hidden" name="shipping_service" value="">
         <input type="hidden" name="shipping_provider" value="">
-        <button class="button section-one-outline" type="button" id="calculate-shipping">Hitung ongkir</button>
+        <input type="hidden" name="latitude" value="{{ old('latitude') }}">
+        <input type="hidden" name="longitude" value="{{ old('longitude') }}">
+        <div class="checkout-shipping-toolbar">
+          <button class="button section-one-outline" type="button" id="calculate-shipping">Hitung ongkir</button>
+          <button class="button section-one-outline" type="button" id="refresh-shipping">Perbarui ongkir</button>
+          <span class="checkout-shipping-status" id="shipping-status" role="status" aria-live="polite" hidden>
+            <span class="checkout-spinner" aria-hidden="true"></span><span id="shipping-status-text">Menghitung ongkir…</span>
+          </span>
+        </div>
         <p id="shipping-message" role="status" aria-live="polite"></p>
         <div id="shipping-rates" class="checkout-shipping-list">
           @foreach($shippingRates as $rate)
@@ -146,14 +156,23 @@
 <script>
 (async () => {
   const form = document.getElementById('checkout-form');
+  if (!form) return;
+
   const button = document.getElementById('calculate-shipping');
   const message = document.getElementById('shipping-message');
   const rates = document.getElementById('shipping-rates');
+  const statusEl = document.getElementById('shipping-status');
+  const statusText = document.getElementById('shipping-status-text');
   const submit = form.querySelector('[type=submit]');
   const estimate = document.getElementById('checkout-estimate');
   const csrfMeta = document.querySelector('meta[name="csrf-token"]');
   const csrfToken = csrfMeta?.getAttribute('content') || form.querySelector('[name=_token]')?.value || '';
-  const currency = value => 'Rp ' + new Intl.NumberFormat('id-ID').format(value / 100);
+  const latField = form.elements.namedItem('latitude');
+  const lngField = form.elements.namedItem('longitude');
+
+  const currencyFromCents = cents => 'Rp ' + new Intl.NumberFormat('id-ID').format(Math.round(cents / 100));
+  const esc = text => String(text ?? '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
   const promotionInput = document.getElementById('promotion-code');
   const promotionButton = document.getElementById('apply-promotion');
   const promotionMessage = document.getElementById('promotion-message');
@@ -170,7 +189,7 @@
 
   // Single source of truth for the selected shipping option. The server only
   // trusts its own cached rate (matched by `service`); the hidden inputs carry
-  // the selection for form submission. {service, provider, costCents}
+  // the selection for form submission. {service, provider, costCents, label}
   let selectedOption = null;
 
   function persistSelection() {
@@ -182,11 +201,12 @@
 
   function updateTotal() {
     const cost = selectedOption?.costCents ?? 0;
-    document.getElementById('checkout-shipping-total').textContent =
-      selectedOption ? currency(cost) : 'Hitung ongkir';
-    document.getElementById('checkout-voucher-total').textContent = '−' + currency(voucherDiscount);
-    estimate.textContent = currency(Number(estimate.dataset.subtotal) + cost - voucherDiscount);
-    submit.disabled = !selectedOption;
+    const shippingTotal = document.getElementById('checkout-shipping-total');
+    if (shippingTotal) shippingTotal.textContent = selectedOption ? currencyFromCents(cost) : 'Hitung ongkir';
+    const voucherTotal = document.getElementById('checkout-voucher-total');
+    if (voucherTotal) voucherTotal.textContent = '−' + currencyFromCents(voucherDiscount);
+    if (estimate) estimate.textContent = currencyFromCents(Number(estimate.dataset.subtotal) + cost - voucherDiscount);
+    if (submit) submit.disabled = !selectedOption;
   }
 
   function selectOption(option) {
@@ -201,9 +221,8 @@
     updateTotal();
   }
 
-  // Read the selection state from a (possibly server-rendered) checked radio.
   function selectFromRadio(radio) {
-    if (! radio || ! radio.checked) return clearSelection();
+    if (!radio || !radio.checked) return clearSelection();
     selectOption({
       service: radio.value,
       provider: radio.dataset.provider || radio.dataset.courier || '',
@@ -211,15 +230,26 @@
     });
   }
 
-  promotionInput.addEventListener('input', () => {
+  // ---- Status / loading indicator ----
+  function setLoading(loading, text = 'Menghitung ongkir…') {
+    if (statusEl) statusEl.hidden = !loading;
+    if (statusText) statusText.textContent = text;
+    if (button) {
+      button.disabled = loading;
+      button.setAttribute('aria-busy', loading ? 'true' : 'false');
+    }
+  }
+
+  // ---- Voucher ----
+  promotionInput?.addEventListener('input', () => {
     voucherRequest += 1;
     voucherDiscount = 0;
-    promotionButton.disabled = false;
-    promotionMessage.textContent = 'Belum ada kode yang diterapkan.';
+    if (promotionButton) promotionButton.disabled = false;
+    if (promotionMessage) promotionMessage.textContent = 'Belum ada kode yang diterapkan.';
     updateTotal();
   });
 
-  promotionButton.addEventListener('click', async () => {
+  promotionButton?.addEventListener('click', async () => {
     const code = promotionInput.value.trim();
     if (!code) { promotionInput.focus(); return; }
     const sequence = ++voucherRequest;
@@ -230,8 +260,8 @@
     try {
       const response = await fetch(@json(route('checkout.promotion-quote')), {
         method: 'POST', credentials: 'same-origin',
-        headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken},
-        body: JSON.stringify({code}),
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+        body: JSON.stringify({ code }),
       });
       const result = await response.json();
       if (sequence !== voucherRequest) return;
@@ -247,12 +277,6 @@
       }
     }
   });
-
-  function invalidateRates() {
-    rates.replaceChildren();
-    clearSelection();
-    message.textContent = 'Alamat berubah. Hitung ulang ongkir.';
-  }
 
   // ---- Cascading region dropdowns (checkout manual address) ----
   let regionEndpoints = {};
@@ -377,32 +401,39 @@
     await ensureProvinces();
     const province = findRegionByName('province', regionSelects.province.value);
     if (province) await loadRegion('city', province.id);
-    invalidateRates();
+    scheduleRateRefresh();
   });
   regionSelects.city?.addEventListener('change', async () => {
     resetRegionFrom('district');
     const city = findRegionByName('city', regionSelects.city.value);
     if (city) await loadRegion('district', city.id);
-    invalidateRates();
+    scheduleRateRefresh();
   });
   regionSelects.district?.addEventListener('change', async () => {
     resetRegionFrom('village');
     const district = findRegionByName('district', regionSelects.district.value);
     if (district) await loadRegion('village', district.id);
-    invalidateRates();
+    scheduleRateRefresh();
   });
   regionSelects.village?.addEventListener('change', () => {
     const option = regionSelects.village.selectedOptions[0];
     const postal = option?.dataset.postalCode;
     const postalInput = form.elements.namedItem('postal_code');
     if (postal && postalInput) postalInput.value = postal;
-    invalidateRates();
+    scheduleRateRefresh();
   });
 
   // ---- Saved address cards ----
   const savedAddressCards = [...form.querySelectorAll('[data-address-card]')];
   function markSelectedCard(radio) {
     savedAddressCards.forEach(card => card.classList.toggle('is-selected', card.querySelector('input') === radio));
+  }
+
+  function setCoordinates(latitude, longitude) {
+    const lat = latitude === undefined || latitude === null || latitude === '' ? '' : Number(latitude);
+    const lng = longitude === undefined || longitude === null || longitude === '' ? '' : Number(longitude);
+    if (latField) latField.value = Number.isFinite(lat) ? String(lat) : '';
+    if (lngField) lngField.value = Number.isFinite(lng) ? String(lng) : '';
   }
 
   async function applySavedAddress(option) {
@@ -414,6 +445,7 @@
     assign('recipient_phone', option.dataset.recipientPhone);
     assign('address', option.dataset.address);
     assign('postal_code', option.dataset.postalCode);
+    setCoordinates(option.dataset.latitude, option.dataset.longitude);
 
     // Reset and reload the region chain from this saved address.
     resetRegionFrom('city');
@@ -434,6 +466,7 @@
     assign('recipient_phone', '');
     assign('address', '');
     assign('postal_code', '');
+    setCoordinates('', '');
     resetRegionFrom('province');
     await ensureProvinces(true);
     invalidateRates();
@@ -445,212 +478,368 @@
       if (!radio.checked) return;
       markSelectedCard(radio);
       if (radio.value === '') {
-        clearManualFields();
+        await clearManualFields();
         return;
       }
       await applySavedAddress(radio);
     });
   });
 
-  // Radio inputs (server-rendered rates or the tiered UI instant card) share the
-  // name shipping_service with the hidden carrier input; a checked radio wins at
-  // submit time, and hidden carries badge selections (which are not radios).
-  rates.addEventListener('change', e => {
-    if (e.target.matches('input[name="shipping_service"]')) selectFromRadio(e.target);
-    else updateTotal();
-  });
-  ['address', 'postal_code'].forEach(name => form.elements[name]?.addEventListener('input', invalidateRates));
+  // ---- Rate fetching: debounce + AbortController + cache ----
+  const RATE_DEBOUNCE_MS = 500;
+  const RATE_TIMEOUT_MS = 20000;
 
-  // Initial state: if a saved address is pre-selected, load the cascading region
-  // chain for it so the selects reflect the saved values.
+  let debounceTimer = null;
+  let activeController = null;
+  let rateRequestSequence = 0;
+  const rateCache = new Map();
+  let lastRateCacheKey = null;
+
+  // A request key must reflect every field that changes the quoted rates:
+  // the destination (incl. coordinates) plus the cart (item variants+qty).
+  // The cart part comes from a server-rendered fingerprint on the form so
+  // weight/dimension changes also invalidate.
+  function rateRequestKey() {
+    const fields = ['province', 'city', 'district', 'village', 'postal_code', 'address', 'latitude', 'longitude'];
+    const parts = fields.map(name => String(form.elements.namedItem(name)?.value ?? ''));
+    parts.push(form.dataset.cartFingerprint || '');
+    return parts.join('|');
+  }
+
+  function invalidateRates() {
+    // Cancel any in-flight request and clear cached quotes for the old key.
+    if (activeController) activeController.abort();
+    activeController = null;
+    if (debounceTimer) { clearTimeout(debounceTimer); debounceTimer = null; }
+    rateCache.clear();
+    lastRateCacheKey = null;
+    rates.replaceChildren();
+    clearSelection();
+    setLoading(false);
+    if (message) message.textContent = 'Alamat berubah. Hitung ulang ongkir.';
+  }
+
+  // Address edits: debounce then auto-refresh rates (no button click needed).
+  function scheduleRateRefresh() {
+    invalidateRates();
+    debounceTimer = setTimeout(() => { debounceTimer = null; requestRates({ auto: true }); }, RATE_DEBOUNCE_MS);
+  }
+
+  ['address', 'postal_code'].forEach(name => {
+    const field = form.elements.namedItem(name);
+    field?.addEventListener('input', scheduleRateRefresh);
+    field?.addEventListener('blur', () => {
+      if (debounceTimer) { clearTimeout(debounceTimer); debounceTimer = null; requestRates({ auto: true }); }
+    });
+  });
+
+  // Ask the browser for destination coordinates only when none exist yet
+  // (saved addresses already carry their own coordinates, so we never block
+  // on a permission prompt). Denying permission is fine: the backend then
+  // quotes postal-code couriers only.
+  function requestCoordinates() {
+    return new Promise(resolve => {
+      if (!('geolocation' in navigator)) return resolve(null);
+      const timer = setTimeout(() => resolve(null), 5000);
+      navigator.geolocation.getCurrentPosition(
+        position => { clearTimeout(timer); resolve({ latitude: position.coords.latitude, longitude: position.coords.longitude }); },
+        () => { clearTimeout(timer); resolve(null); },
+        { enableHighAccuracy: true, timeout: 5000, maximumAge: 600000 },
+      );
+    });
+  }
+
+  // ---- Tiered shipping UI ----
+  const COURIER_LOGOS = {
+    grab: '/assets/courier-grab.svg',
+    jnt: '/assets/courier-jnt.svg',
+    jne: '/assets/courier-jne.svg',
+    instant: '/assets/courier-instant.svg',
+  };
+  const FALLBACK_LOGO = '/assets/courier-instant.svg';
+
+  function logoMarkup(src, alt) {
+    // `onerror` falls back to the local Planet Shoes mark so a missing logo
+    // never leaves a broken image in the card.
+    const safeSrc = src ? esc(src) : '';
+    const safeAlt = esc(alt || '');
+    return `<img src="${safeSrc}" alt="${safeAlt}" width="40" height="40" loading="lazy" decoding="async" data-logo onerror="this.onerror=null;this.src='${FALLBACK_LOGO}'">`;
+  }
+
+  function renderInstantCard(instant) {
+    const card = document.createElement('label');
+    card.className = 'checkout-option-card checkout-shipping-card instant-card';
+    const checked = selectedOption?.service === 'instant-planet-shoes' ? 'checked' : '';
+    card.innerHTML = `
+      <input type="radio" name="shipping_service" value="instant-planet-shoes" ${checked} data-provider="planet-shoes-instant" data-cost="0">
+      <span class="courier-logo instant"><span class="logo-box">${logoMarkup('/assets/courier-instant.svg', 'Planet Shoes')}</span></span>
+      <span class="checkout-option-copy">
+        <strong class="courier-title">Instant Planet Shoes</strong>
+        <span class="courier-etd">Kurir internal Planet Shoes${instant.distance_km !== null && instant.distance_km !== undefined ? ' · ' + Math.round(Number(instant.distance_km)) + ' km' : ''}</span>
+        <span class="courier-desc">${esc(instant.reason || 'Gratis ongkir untuk area terjangkau.')}</span>
+      </span>
+      <strong class="checkout-option-price">Rp 0</strong>`;
+    const radio = card.querySelector('input');
+    radio?.addEventListener('change', () => {
+      if (!radio.checked) return;
+      selectOption({ service: 'instant-planet-shoes', provider: 'planet-shoes-instant', costCents: 0 });
+      rerenderSelected();
+    });
+    return card;
+  }
+
+  function renderCourierCard(courier, unavailableSet) {
+    const logo = courier.logo_url || COURIER_LOGOS[courier.code] || '';
+    const card = document.createElement('div');
+    card.className = 'checkout-courier-card' + (courier.available ? '' : ' is-unavailable');
+    card.dataset.courier = courier.code;
+
+    const serviceBadges = (courier.services || []).map(svc => {
+      const isSelected = selectedOption?.service === svc.service;
+      const iconSrc = svc.icon_url || '';
+      return `<div class="service-badge${isSelected ? ' selected' : ''}" data-service="${esc(svc.service)}" data-provider="${esc(courier.code)}" data-cost="${Number(svc.price || 0)}">
+          <label class="service-badge-hit">
+            <input type="radio" name="shipping_service_tier" value="${esc(svc.service)}" ${isSelected ? 'checked' : ''}>
+            <span class="service-badge-icon">${iconSrc ? `<img src="${esc(iconSrc)}" alt="" width="28" height="28" loading="lazy" decoding="async" onerror="this.style.display='none'">` : ''}</span>
+            <span class="service-badge-info">
+              <span class="svc-name">${esc(svc.service_name)}</span>
+              <span class="svc-etd">${esc(svc.etd || 'Estimasi belum tersedia')}</span>
+            </span>
+            <span class="svc-price">${esc(svc.price_rupiah || '—')}</span>
+          </label>
+          <details class="svc-detail">
+            <summary>Info</summary>
+            <span>${esc(svc.description || 'Informasi layanan belum tersedia.')}</span>
+            ${svc.available_for_insurance ? `<span class="svc-insurance">Asuransi tersedia${svc.insurance_fee ? ' · ' + currencyFromCents(Number(svc.insurance_fee) * 100) : ''}</span>` : ''}
+          </details>
+        </div>`;
+    }).join('');
+
+    card.innerHTML = `
+      <div class="courier-head">
+        <span class="courier-logo ${esc(courier.code)}"><span class="logo-box">${logoMarkup(logo, courier.name)}</span><span>${esc(courier.name)}</span></span>
+        ${courier.available ? '' : `<span class="tier-unavailable">${esc(courier.message || 'Tidak tersedia untuk alamat tersebut.')}</span>`}
+      </div>
+      <div class="courier-services">${serviceBadges}</div>`;
+
+    if (courier.available) {
+      card.addEventListener('change', event => {
+        const input = event.target.closest('.service-badge input[type=radio]');
+        if (!input) return;
+        const badge = input.closest('.service-badge');
+        const key = badge.dataset.service;
+        if (unavailableSet.has(String(key).split(':').pop())) {
+          input.checked = false;
+          return;
+        }
+        selectOption({
+          service: key,
+          provider: badge.dataset.provider || courier.code,
+          costCents: Number(badge.dataset.cost || 0),
+        });
+        rerenderSelected();
+      });
+    }
+
+    return card;
+  }
+
+  let lastGroupedPayload = null;
+
+  function rerenderSelected() {
+    // Re-apply `.selected` / `:checked` classes without refetching.
+    rates.querySelectorAll('.service-badge').forEach(badge => {
+      const active = selectedOption?.service === badge.dataset.service;
+      badge.classList.toggle('selected', active);
+      const input = badge.querySelector('input[type=radio]');
+      if (input) input.checked = active;
+    });
+    rates.querySelectorAll('.instant-card input[type=radio]').forEach(input => {
+      input.checked = selectedOption?.service === 'instant-planet-shoes';
+    });
+    rates.querySelectorAll('.instant-card').forEach(card => card.classList.toggle('selected', selectedOption?.service === 'instant-planet-shoes'));
+    updateTotal();
+  }
+
+  function renderTieredRates(result) {
+    lastGroupedPayload = result;
+    rates.replaceChildren();
+
+    // 1. Instant Planet Shoes (internal, free, distance-gated)
+    if (result.instant?.available) {
+      rates.append(renderInstantCard(result.instant));
+    } else if (result.instant) {
+      const note = document.createElement('p');
+      note.className = 'checkout-field-note instant-note';
+      note.textContent = 'Instant Planet Shoes: ' + (result.instant.reason || 'tidak tersedia untuk alamat ini.');
+      rates.append(note);
+    }
+
+    // 2. Courier tier (Grab / J&T / JNE)
+    const couriers = (result.grouped?.couriers || []).filter(c => c.available);
+    if (couriers.length > 0) {
+      const tierHeader = document.createElement('p');
+      tierHeader.className = 'tier-header';
+      tierHeader.textContent = 'Pilih kurir';
+      rates.append(tierHeader);
+      couriers.forEach(courier => {
+        const unavailableSet = new Set(courier.unavailable_services || []);
+        rates.append(renderCourierCard(courier, unavailableSet));
+      });
+    }
+
+    const hasInstant = !!result.instant?.available;
+    if (!hasInstant && couriers.length === 0) {
+      const noCourier = document.createElement('p');
+      noCourier.className = 'muted';
+      noCourier.textContent = 'Tidak ada layanan tersedia untuk alamat tujuan.';
+      rates.append(noCourier);
+    }
+
+    updateTotal();
+  }
+
+  async function requestRates({ auto = false } = {}) {
+    // Validate required destination regions unless this is a background refresh.
+    if (!auto) {
+      const fields = ['province', 'city', 'district', 'village'];
+      for (const field of fields) {
+        const el = form.elements.namedItem(field);
+        if (el && typeof el.reportValidity === 'function' && !el.reportValidity()) return;
+      }
+    }
+
+    if (rateCache.has(rateRequestKey())) {
+      const cached = rateCache.get(rateRequestKey());
+      renderTieredRates(cached);
+      if (message) message.textContent = 'Pilih layanan pengiriman.';
+      return;
+    }
+
+    if (activeController) activeController.abort();
+    activeController = new AbortController();
+    const sequence = ++rateRequestSequence;
+    const key = rateRequestKey();
+    const timeoutId = setTimeout(() => activeController?.abort(), RATE_TIMEOUT_MS);
+
+    setLoading(true, 'Menghitung ongkir…');
+    if (message) message.textContent = '';
+
+    // If the destination has no coordinates yet, try once (non-blocking) to
+    // enrich the request so instant couriers can quote.
+    if (!form.elements.namedItem('latitude')?.value || !form.elements.namedItem('longitude')?.value) {
+      const coords = await requestCoordinates();
+      if (coords && sequence === rateRequestSequence) {
+        setCoordinates(coords.latitude, coords.longitude);
+      }
+    }
+
+    const payload = Object.fromEntries(new FormData(form));
+    // Never submit the voucher code to the rates endpoint.
+    delete payload.promotion_code;
+    delete payload.checkout_token;
+    delete payload.terms;
+
+    try {
+      const response = await fetch(@json(route('checkout.shipping-rates')), {
+        method: 'POST',
+        credentials: 'same-origin',
+        signal: activeController.signal,
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+        body: JSON.stringify(payload),
+      });
+      const result = await response.json();
+      if (sequence !== rateRequestSequence) return; // superseded
+      if (!response.ok) throw new Error(result.message || 'Ongkir tidak dapat dihitung.');
+      if (key !== rateRequestKey()) return; // address/cart changed during fetch
+
+      rateCache.set(key, result);
+      lastRateCacheKey = key;
+      renderTieredRates(result);
+
+      const hasService = !!result.instant?.available || (result.grouped?.couriers || []).some(c => c.available);
+      message.textContent = hasService ? 'Pilih layanan pengiriman.' : 'Tidak ada layanan tersedia untuk alamat tujuan.';
+    } catch (error) {
+      if (error.name === 'AbortError') return;
+      if (sequence !== rateRequestSequence) return;
+      message.textContent = error.message || 'Ongkir tidak dapat dihitung. Coba lagi.';
+      rates.replaceChildren();
+    } finally {
+      clearTimeout(timeoutId);
+      if (sequence === rateRequestSequence) setLoading(false);
+    }
+  }
+
+  const refreshButton = document.getElementById('refresh-shipping');
+
+  function forceRateRefresh() {
+    if (debounceTimer) { clearTimeout(debounceTimer); debounceTimer = null; }
+    rateCache.clear();
+    lastRateCacheKey = null;
+    requestRates({ auto: false });
+  }
+
+  button?.addEventListener('click', forceRateRefresh);
+  refreshButton?.addEventListener('click', forceRateRefresh);
+
+  // Sync hidden shipping_service/provider whenever a radio changes (server
+  // rendered fallback view).
+  rates.addEventListener('change', event => {
+    const radio = event.target.closest('input[name="shipping_service"]');
+    if (radio) selectFromRadio(radio);
+  });
+
+  // ---- Initial state ----
+  // The server renders prefilled region names (saved address or old input) as
+  // the selected option of each <select>. Populate the dependent selects from
+  // that selection so the form is consistent on load.
+  async function hydrateRegionsFromPrefill() {
+    const provinceName = regionSelects.province?.value || '';
+    if (!provinceName) return;
+    await ensureProvinces();
+    if (!regionSelects.province.value) regionSelects.province.value = provinceName;
+    const already = regionSelects.city?.value || '';
+    if (already) {
+      // Full chain pre-rendered (old input): rebuild lower levels from DB data.
+      await loadRegionChain(
+        provinceName,
+        regionSelects.city.value,
+        regionSelects.district?.value || '',
+        regionSelects.village?.value || '',
+      );
+      return;
+    }
+    const province = findRegionByName('province', provinceName);
+    if (province) await loadRegion('city', province.id);
+  }
+
   const initialRadio = form.querySelector('[data-address-card] input[type=radio]:checked');
   if (initialRadio && initialRadio.value !== '') {
     markSelectedCard(initialRadio);
     await applySavedAddress(initialRadio);
   } else {
-    // Manual entry: load the province list first, then cascade provinces if data
-    // (province select is server-rendered with only one option, then async load rest).
-    (async () => {
-      await ensureProvinces();
-      if (regionSelects.province && regionSelects.province.options.length > 1) {
-        const initialProvince = regionSelects.province.value;
-        // If a province was prefilled from old()/prefill, cascade from it.
-        if (initialProvince) await loadRegionChain(initialProvince);
-      }
-    })();
+    // Manual entry (guest or "alamat lain"): restore any server-rendered
+    // prefill (old input after a validation error) without overwriting it.
+    await hydrateRegionsFromPrefill();
   }
 
   // Restore a server-rendered preselected rate (old() refill) into the state.
   selectFromRadio(rates.querySelector('input[name="shipping_service"]:checked'));
   updateTotal();
 
-  // Ask the browser for the destination coordinates. Instant Planet Shoes and
-  // instant couriers (Grab/GoSend) need lat/lng; without them the backend can
-  // only quote postal-code couriers (JNE, J&T). Denying permission is fine —
-  // we simply skip coordinates and the rates still load.
-  function requestCoordinates() {
-    return new Promise(resolve => {
-      if (!('geolocation' in navigator)) return resolve(null);
-      const timer = setTimeout(() => resolve(null), 8000);
-      navigator.geolocation.getCurrentPosition(
-        position => {
-          clearTimeout(timer);
-          resolve({ latitude: position.coords.latitude, longitude: position.coords.longitude });
-        },
-        () => { clearTimeout(timer); resolve(null); },
-        { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 },
-      );
+  // On first load, if the destination region is already complete (saved
+  // address or old input), fetch rates once so the customer is not forced to
+  // press a button. Debounced to let the region chain settle.
+  function destinationComplete() {
+    return ['province', 'city', 'district', 'village'].every(name => {
+      const el = form.elements.namedItem(name);
+      return el && String(el.value || '').trim() !== '';
     });
   }
 
-  // Tiered shipping UI constants
-  const COURIER_LOGOS = {
-    grab: '/assets/courier-grab.svg',
-    jnt: '/assets/courier-jnt.svg',
-    jne: '/assets/courier-jne.svg',
-  };
-
-  function getCourierLogo(code) {
-    return COURIER_LOGOS[code] || '';
+  if (destinationComplete() && rates.children.length === 0) {
+    debounceTimer = setTimeout(() => { debounceTimer = null; requestRates({ auto: true }); }, RATE_DEBOUNCE_MS);
   }
-
-  button.addEventListener('click', async () => {
-    const fields = ['province', 'city', 'district', 'village'];
-    for (const field of fields) if (!form.elements[field].reportValidity()) return;
-    const payload = Object.fromEntries(new FormData(form));
-    message.textContent = 'Menghitung ongkir…';
-    button.disabled = true;
-    const addressSnapshot = JSON.stringify(fields.concat('postal_code').map(name => form.elements[name].value));
-    rates.replaceChildren(); clearSelection();
-    try {
-      const coordinates = await requestCoordinates();
-      if (coordinates) {
-        payload.latitude = coordinates.latitude;
-        payload.longitude = coordinates.longitude;
-      }
-      const response = await fetch(@json(route('checkout.shipping-rates')), {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken},
-        body: JSON.stringify(payload),
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.message || 'Ongkir tidak dapat dihitung.');
-      if (addressSnapshot !== JSON.stringify(fields.concat('postal_code').map(name => form.elements[name].value))) return;
-
-      // --- TIERED SHIPPING UI (Instant Planet Shoes / Grab / J&T / JNE) ---
-
-      // Map the full service identifier (courier:service) -> service payload.
-      // The backend validates the submitted shipping_service against its cached
-      // rate by this exact `service` identifier, so we must carry the full one.
-      const servicesByKey = {};
-      (result.grouped?.couriers ?? []).forEach(c => {
-        c.services?.forEach(s => { servicesByKey[s.service] = { ...s, courier: c.code, courierName: c.name }; });
-      });
-
-      function renderTieredRates() {
-        rates.replaceChildren();
-
-        // 1. Instant Planet Shoes (internal, free, distance-gated)
-        if (result.instant?.available) {
-          const instantCard = document.createElement('label');
-          instantCard.className = 'checkout-option-card checkout-shipping-card instant-card';
-          instantCard.innerHTML = `<input type="radio" name="shipping_service" value="instant-planet-shoes"
-                   ${ selectedOption?.service === 'instant-planet-shoes' ? 'checked' : '' }
-                   data-provider="planet-shoes-instant"
-                   data-cost="0">
-                   <div class="checkout-option-copy">
-                     <strong>Instant Planet Shoes</strong>
-                     <span class="muted">Gratis ongkir${result.instant.distance_km !== null ? ', jarak ' + Math.round(result.instant.distance_km) + ' km dari cabang' : ''}</span>
-                     <small>${esc(result.instant.reason)}</small>
-                   </div>
-                   <span class="checkout-option-price">Rp 0</span>`;
-          instantCard.querySelector('input')?.addEventListener('change', () => {
-            selectOption({ service: 'instant-planet-shoes', provider: 'planet-shoes-instant', costCents: 0 });
-            renderTieredRates();
-          });
-          rates.append(instantCard);
-        } else if (result.instant && !result.instant.available) {
-          const instantNote = document.createElement('p');
-          instantNote.className = 'checkout-field-note';
-          instantNote.textContent = 'Instant Planet Shoes: ' + (result.instant.reason || 'tidak tersedia untuk alamat ini.');
-          rates.append(instantNote);
-        }
-
-        // 2. Courier tier (Grab / J&T / JNE)
-        const couriers = result.grouped?.couriers ?? [];
-        if (couriers.length > 0) {
-          const tierHeader = document.createElement('p');
-          tierHeader.className = 'muted tier-header';
-          tierHeader.textContent = 'Pilih kurir';
-          rates.append(tierHeader);
-
-          couriers.forEach(courier => {
-            const unavailableSet = new Set(courier.unavailable_services || []);
-            const serviceBadges = courier.services?.map(s => {
-              const isSelected = selectedOption?.service === s.service;
-              return `<div class="service-badge ${isSelected ? 'selected' : ''}" data-service="${esc(s.service)}" data-provider="${esc(courier.code)}" data-cost="${Number(s.price || 0)}" title="${esc(s.description || '')}">
-                  <span class="svc-name">${esc(s.service_name)}</span>
-                  <span class="svc-etd">${esc(s.etd || '—')}</span>
-                  <span class="svc-price">${esc(s.price_rupiah || '—')}</span>
-                </div>`;
-            }).join('') || '<span class="muted">Tidak ada layanan tersedia</span>';
-
-            const courierCard = document.createElement('div');
-            courierCard.className = 'checkout-courier-card' + (courier.available ? '' : ' is-unavailable');
-            courierCard.setAttribute('data-courier', courier.code);
-            courierCard.innerHTML = `<div class="courier-logo ${courier.code}">
-                <img src="${getCourierLogo(courier.code)}" alt="${esc(courier.name)}" width="28" height="28">
-                <span>${esc(courier.name)}</span>
-              </div>
-              <div class="courier-services">
-                ${serviceBadges}
-              </div>
-              ${courier.message ? `<p class="tier-unavailable">${esc(courier.message)}</p>` : ''}`;
-
-            // Click a badge to select that service.
-            courierCard.addEventListener('click', (e) => {
-              const badge = e.target.closest('.service-badge');
-              if (!badge) return;
-              const key = badge.dataset.service;
-              if (unavailableSet.has(key.split(':').pop())) return;
-              const svc = servicesByKey[key];
-              if (!svc) return;
-              selectOption({ service: svc.service, provider: svc.courier, costCents: Number(svc.price || 0) });
-              renderTieredRates();
-            });
-
-            rates.append(courierCard);
-          });
-        } else {
-          const noCourier = document.createElement('p');
-          noCourier.className = 'muted';
-          noCourier.textContent = 'Tidak ada kurir tersedia untuk alamat tujuan.';
-          rates.append(noCourier);
-        }
-
-        updateSummary();
-      }
-
-      function esc(text) {
-        return String(text ?? '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-      }
-
-      function updateSummary() {
-        // updateTotal() already renders subtotal + shipping − voucherDiscount.
-        // subtotal_cents is the post-product-discount subtotal, so no further
-        // subtraction here.
-        updateTotal();
-      }
-
-      renderTieredRates();
-
-      message.textContent = Object.keys(servicesByKey).length || result.instant?.available
-        ? 'Pilih layanan pengiriman.'
-        : 'Tidak ada layanan tersedia.';
-    } catch (error) { message.textContent = error.message; }
-    finally { button.disabled = false; updateTotal(); }
-  });
 })();
 </script>
 </body></html>
