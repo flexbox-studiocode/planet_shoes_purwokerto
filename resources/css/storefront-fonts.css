@@ -7,3 +7,5 @@
 @font-face { font-family: Montserrat; font-style: italic; font-weight: 800; font-display: swap; src: url('../../public/fonts/montserrat/800-italic.woff2') format('woff2'); }
 @font-face { font-family: Inter; font-style: normal; font-weight: 400; font-display: swap; src: url('../../public/fonts/inter/400.woff2') format('woff2'); }
 @font-face { font-family: Inter; font-style: normal; font-weight: 500; font-display: swap; src: url('../../public/fonts/inter/500.woff2') format('woff2'); }
+@font-face { font-family: 'Poppins Fallback'; font-style: normal; font-weight: 400 500; src: local('Arial'); size-adjust: 113.39%; ascent-override: 92.6%; descent-override: 30.87%; line-gap-override: 0%; }
+@font-face { font-family: 'Poppins Fallback'; font-style: normal; font-weight: 600 800; src: local('Arial Bold'), local('Arial'); size-adjust: 109.65%; ascent-override: 95.76%; descent-override: 31.92%; line-gap-override: 0%; }
