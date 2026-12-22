@@ -774,9 +774,8 @@ class SeoManager
         }
 
         $ga4 = trim((string) ($this->config['ga4_measurement_id'] ?? ''));
-        if ($ga4 !== '' && preg_match('/^G-[A-Z0-9]+$/', $ga4) && ! empty($data['canonicalUrl'])) {
-            $lines[] = '<script async src="https://www.googletagmanager.com/gtag/js?id='.$e($ga4).'"></script>';
-            $lines[] = '<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag(\'js\',new Date());gtag(\'config\',\''.$e($ga4).'\');</script>';
+        if ($ga4 !== '' && preg_match('/^G-[A-Z0-9]+$/', $ga4) && ! empty($data['canonicalUrl']) && ! str_contains($data['robots'], 'noindex')) {
+            $lines[] = '<meta name="planet-shoes-ga4" content="'.$e($ga4).'">';
         }
 
         foreach ($data['schemas'] as $schema) {

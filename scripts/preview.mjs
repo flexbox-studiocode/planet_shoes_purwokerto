@@ -16,6 +16,12 @@ export const routeViews = new Map([
   ['/kategori', 'categories'],
   ['/brand', 'brands'],
   ['/tentang', 'about'],
+  ['/kebijakan-privasi', 'policies.privacy'],
+  ['/syarat-dan-ketentuan', 'policies.terms'],
+  ['/kebijakan-retur', 'policies.returns'],
+  ['/kebijakan-pengiriman', 'policies.shipping'],
+  ['/kebijakan-cookie', 'policies.cookies'],
+  ['/kebijakan-garansi', 'policies.warranty'],
   ['/kontak', 'contact'],
   ['/pengaduan', 'complaint'],
   ['/panduan-ukuran', 'sizeguide'],
@@ -113,7 +119,7 @@ export async function getPreviewCss() {
   if (!previewCssPromise) {
     previewCssPromise = Promise.all([
       'storefront-fonts.css', 'storefront.css', 'pages.css', 'home.css', 'navigation.css',
-      'interactions.css', 'account.css', 'language.css', 'categories.css', 'editorial.css', 'section-one.css', 'section-two.css', 'section-six.css', 'phase-four.css', 'auth-preview.css',
+      'interactions.css', 'account.css', 'language.css', 'categories.css', 'editorial.css', 'section-one.css', 'section-two.css', 'section-six.css', 'phase-four.css', 'auth-preview.css', 'policies.css',
     ].map(file => readFile(path.join(root, 'resources/css', file), 'utf8')))
       .then(chunks => minifyCss(chunks.join('\n').replaceAll('../../public/assets/', '/assets/').replaceAll('../../public/fonts/', '/fonts/')));
   }
@@ -269,7 +275,7 @@ export async function handlePreviewRequest(request, response, seoOptions = {}) {
       type = 'text/javascript; charset=utf-8';
       extraHeaders['Cache-Control'] = 'public, max-age=3600';
       content = PREVIEW_APP_SOURCE;
-    } else if (/^\/resources\/js\/(?:storefront|catalog|motion|navigation|taxonomy|home-interactions|brand-logos|account|auth-preview|auth-preview-state|language|error-language|category-rail|brands|branch|components\/(?:product\/(?:ProductCard|ProductGrid|ProductDetail|ProductImageGallery|ProductVariantSelector|ProductQuantitySelector)|cart\/(?:CartItem|CartSummary)|checkout\/(?:CheckoutFlow|OrderSummary)))\.js$/.test(pathname)) {
+    } else if (/^\/resources\/js\/(?:storefront|cookie-consent|catalog|motion|navigation|taxonomy|home-interactions|brand-logos|account|auth-preview|auth-preview-state|language|error-language|category-rail|brands|branch|components\/(?:product\/(?:ProductCard|ProductGrid|ProductDetail|ProductImageGallery|ProductVariantSelector|ProductQuantitySelector)|cart\/(?:CartItem|CartSummary)|checkout\/(?:CheckoutFlow|OrderSummary)))\.js$/.test(pathname)) {
       type = 'text/javascript; charset=utf-8';
       extraHeaders['Cache-Control'] = 'public, max-age=3600';
       content = await getCachedFile(jsModuleCache, path.join(root, pathname.slice(1)));

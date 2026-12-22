@@ -455,11 +455,8 @@ export function resolvePageSeo(page, searchParams = new URLSearchParams(), optio
     );
   }
 
-  if (ga4 && /^G-[A-Z0-9]+$/.test(ga4) && indexableSite) {
-    lines.push(
-      `<script async src="https://www.googletagmanager.com/gtag/js?id=${escapeHtml(ga4)}"></script>`,
-      `<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${escapeHtml(ga4)}');</script>`,
-    );
+  if (ga4 && /^G-[A-Z0-9]+$/.test(ga4) && indexableSite && indexable) {
+    lines.push(`<meta name="planet-shoes-ga4" content="${escapeHtml(ga4)}">`);
   }
 
   for (const schema of schemas) {

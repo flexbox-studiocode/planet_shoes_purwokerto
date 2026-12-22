@@ -14,11 +14,21 @@
       <div><h2>Kategori</h2><a href="/katalog?category=Sepak%20Bola">Sepatu Bola</a><a href="/katalog?category=Running">Sepatu Running</a><a href="/katalog?category=Lifestyle">Sepatu Lifestyle</a><a href="/katalog?category=Futsal">Sepatu Futsal</a><a href="/katalog?category=Jersey">Jersey</a><a href="/katalog?category=T-Shirt">T-shirt</a><a href="/katalog?category=Aksesoris">Aksesoris</a><a href="/kategori">Semua Kategori</a></div>
       <div><h2>Bantuan</h2><a href="/kontak">Hubungi Kami</a><a href="/pengaduan">Pengaduan</a><button type="button" data-size-guide>Panduan Ukuran</button><a href="/akun#pesanan">Pesanan Saya</a><a href="/keranjang">Keranjang Saya</a><a href="/cabang">Informasi Cabang</a></div>
     </div>
+    <nav class="footer-policies" aria-label="Kebijakan Planet Shoes">
+    <a href="/kebijakan-privasi">Kebijakan Privasi</a>
+    <a href="/syarat-dan-ketentuan">Syarat dan Ketentuan</a>
+    <a href="/kebijakan-retur">Kebijakan Retur dan Refund</a>
+    <a href="/kebijakan-pengiriman">Kebijakan Pengiriman</a>
+    <a href="/kebijakan-cookie">Kebijakan Cookie</a>
+    <a href="/kebijakan-garansi">Kebijakan Garansi</a>
+    <button type="button" data-cookie-settings>Pengaturan Cookie</button>
+    </nav>
     <div class="copyright"><span>© 2026 Planet Shoes.</span><span>Planet Shoes Purwokerto &amp; Purbalingga.</span></div>
     <a class="phase-four-layout-return" href="/" hidden>Tampilan lengkap</a>
     <p class="footer-wordmark" aria-hidden="true">PlanetShoes</p>
   </div>
 </footer>
+@include('partials.cookieconsent')
 <nav class="section-six-bottom-nav" aria-label="Navigasi cepat">
   <a href="/" data-mobile-section="home"><span class="section-six-nav-icon"><img class="is-loaded" src="/assets/afd12b072f58e929.svg" alt="" width="22" height="22" data-asset="afd12b072f58e929.svg"></span><span>Home</span></a>
   <a href="/katalog" data-mobile-section="catalog"><span class="section-six-nav-icon"><img class="is-loaded" src="/assets/88f802caa33bccc5.svg" alt="" width="22" height="22" data-asset="88f802caa33bccc5.svg"></span><span>Katalog</span></a>
