@@ -125,4 +125,92 @@ class SeoTest extends TestCase
         $this->get('https://planetshoes.id/produk/sepatu-uji-seo')->assertNotFound();
         $this->get('https://planetshoes.id/sitemap.xml')->assertDontSee('sepatu-uji-seo', false);
     }
+
+    public function test_policy_contact_and_sizeguide_pages_are_in_sitemap_and_emit_structured_data(): void
+    {
+        config(['app.env' => 'production', 'seo.canonical_url' => 'https://planetshoes.id', 'seo.indexable' => true]);
+
+        $sitemap = $this->get('https://planetshoes.id/sitemap.xml')->assertOk()->getContent();
+        $expected = [
+            '/kebijakan-privasi' => 'WebPage',
+            '/syarat-dan-ketentuan' => 'WebPage',
+            '/kebijakan-retur' => 'WebPage',
+            '/kebijakan-pengiriman' => 'WebPage',
+            '/kebijakan-cookie' => 'WebPage',
+            '/kebijakan-garansi' => 'WebPage',
+            '/kontak' => 'ContactPage',
+            '/panduan-ukuran' => 'WebPage',
+        ];
+
+        $titles = [];
+        $descriptions = [];
+        foreach ($expected as $route => $schemaType) {
+            $url = 'https://planetshoes.id'.$route;
+            $this->assertStringContainsString('<loc>'.$url.'</loc>', $sitemap);
+
+            $response = $this->get($url)->assertOk()
+                ->assertSee('<link rel="canonical" href="'.$url.'">', false)
+                ->assertSee('<meta name="robots" content="index, follow, max-image-preview:large">', false);
+
+            $html = $response->getContent();
+            preg_match('~<title>(.*?)</title>~s', $html, $t);
+            preg_match('~<meta name="description" content="([^"]*)"~', $html, $d);
+            $this->assertNotEmpty($t[1] ?? '');
+            $this->assertNotEmpty($d[1] ?? '');
+            $titles[] = $t[1];
+            $descriptions[] = $d[1];
+
+            preg_match('~<script type="application/ld\+json">(.*?)</script>~s', $html, $m);
+            $this->assertNotEmpty($m[1] ?? '', "Missing JSON-LD on {$route}");
+            $types = collect(json_decode($m[1], true)['@graph'] ?? [])->pluck('@type')->all();
+            $this->assertContains($schemaType, $types, $route);
+            $this->assertContains('BreadcrumbList', $types, $route);
+        }
+
+        $this->assertCount(count($expected), array_unique($titles));
+        $this->assertCount(count($expected), array_unique($descriptions));
+    }
+
+    public function test_private_customer_and_auth_routes_enforce_noindex_without_home_fallback_or_ga4(): void
+    {
+        config([
+            'app.env' => 'production',
+            'seo.canonical_url' => 'https://planetshoes.id',
+            'seo.indexable' => true,
+            'seo.ga4_measurement_id' => 'G-TEST1234',
+        ]);
+
+        $customer = \App\Models\Customer::create([
+            'name' => 'SEO Customer',
+            'email' => 'seo-customer@example.test',
+            'password' => 'secret-password',
+            'is_active' => true,
+        ]);
+
+        $routes = [
+            '/akun/lupa-kata-sandi' => null,
+            '/akun/reset-kata-sandi/qa-token?email=seo-customer%40example.test' => null,
+            '/checkout/masuk' => null,
+            '/akun' => $customer,
+        ];
+
+        foreach ($routes as $route => $user) {
+            $request = $user ? $this->actingAs($user, 'customer') : $this;
+            $response = $request->get('https://planetshoes.id'.$route)
+                ->assertOk()
+                ->assertHeader('X-Robots-Tag', 'noindex, nofollow')
+                ->assertSee('<meta name="robots" content="noindex, nofollow">', false)
+                ->assertDontSee('name="planet-shoes-ga4"', false)
+                ->assertDontSee('<link rel="canonical" href="https://planetshoes.id/">', false)
+                ->assertDontSee('Planet Shoes Purwokerto — Toko Sepatu', false);
+
+            $this->assertStringNotContainsString('rel="canonical" href="https://planetshoes.id/masuk"', $route === '/checkout/masuk' ? $response->getContent() : '');
+        }
+
+        $seo = new SeoManager(null, array_merge(config('seo'), ['app_env' => 'production']));
+        $unknown = $seo->resolve('non-existent-route-key');
+        $this->assertSame('noindex, nofollow', $unknown['robots']);
+        $this->assertFalse($unknown['indexable']);
+        $this->assertNull($unknown['canonicalUrl']);
+    }
 }
