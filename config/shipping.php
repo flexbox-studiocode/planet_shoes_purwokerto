@@ -11,6 +11,8 @@ return [
     'biteship' => [
         'api_key' => env('BITESHIP_API_KEY', ''),
         'base_url' => env('BITESHIP_BASE_URL', 'https://api.biteship.com'),
+        'webhook_signature_key' => env('BITESHIP_WEBHOOK_SIGNATURE_KEY', ''),
+        'webhook_signature_secret' => env('BITESHIP_WEBHOOK_SIGNATURE_SECRET', ''),
         /*
          * Courier codes sent to Biteship's /v1/rates/couriers. Only codes that
          * Biteship actually recognises are listed here. Notes:
@@ -19,8 +21,10 @@ return [
          *    integration (see docs/shipping.md). Do not add it here.
          *  - J&T Cargo (`jntcargo`) has mandatory insurance and needs a
          *    declared item value, which the provider sends automatically.
+         *  - The Biteship Starter plan allows at most 3 installed couriers.
          */
         'couriers' => array_values(array_filter(array_map('trim', explode(',', env('BITESHIP_COURIERS', 'jne,jnt,jntcargo,pos,gojek,grab'))))),
+        'max_couriers' => (int) env('BITESHIP_MAX_COURIERS', 3),
         'timeout_seconds' => (int) env('BITESHIP_TIMEOUT_SECONDS', 15),
         /*
          * Human labels for courier codes so checkout shows the storefront name
@@ -36,11 +40,22 @@ return [
             'sicepat' => 'SiCepat',
             'anteraja' => 'AnterAja',
         ],
+        /* Shipper details sent to POST /v1/orders. Fill via env in production. */
+        'shipper_name' => env('BITESHIP_SHIPPER_NAME', 'Planet Shoes Purwokerto'),
+        'shipper_phone' => env('BITESHIP_SHIPPER_PHONE', ''),
+        'shipper_email' => env('BITESHIP_SHIPPER_EMAIL', ''),
+        'shipper_organization' => env('BITESHIP_SHIPPER_ORGANIZATION', 'Planet Shoes Purwokerto'),
+        'shipper_address' => env('BITESHIP_SHIPPER_ADDRESS', ''),
+        'shipper_postal_code' => env('BITESHIP_SHIPPER_POSTAL_CODE', ''),
     ],
 
     'default_item_weight_grams' => (int) env('SHIPPING_ITEM_WEIGHT_GRAMS', 1000),
 
     'origin' => [
+        'name' => env('SHIPPING_ORIGIN_NAME', 'Planet Shoes Purwokerto'),
+        'phone' => env('SHIPPING_ORIGIN_PHONE', ''),
+        'address' => env('SHIPPING_ORIGIN_ADDRESS', ''),
+        'postal_code' => env('SHIPPING_ORIGIN_POSTAL_CODE', ''),
         'province' => env('SHIPPING_ORIGIN_PROVINCE', ''),
         'city' => env('SHIPPING_ORIGIN_CITY', ''),
         'district' => env('SHIPPING_ORIGIN_DISTRICT', ''),

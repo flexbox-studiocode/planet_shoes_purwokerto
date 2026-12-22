@@ -17,6 +17,7 @@ class ProductVariant extends Model
         'compare_at_price',
         'is_active',
         'sort_order',
+        'weight_grams',
     ];
 
     protected function casts(): array

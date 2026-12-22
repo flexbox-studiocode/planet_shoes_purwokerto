@@ -9,11 +9,12 @@ use App\Models\Payment;
 use App\Models\PaymentNotification;
 use App\Models\User;
 use App\Services\Inventory\InventoryService;
+use App\Services\Shipping\BiteshipShipmentService;
 use App\Support\Money;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Carbon;
 use Throwable;
 
 class PaymentService
@@ -161,6 +162,8 @@ class PaymentService
 
             $this->markOrderPaid($payment->order, $admin, 'Pembayaran transfer manual disetujui admin.');
         });
+
+        $this->createShipmentAfterPayment($payment->order->fresh());
     }
 
     public function rejectManual(Payment $payment, User $admin, string $reason): void
@@ -177,6 +180,10 @@ class PaymentService
         ]);
     }
 
+    /**
+     * Handle a payment provider webhook. Verifies signature, deduplicates on
+     * the provider event id, checks the amount, and applies the status.
+     */
     public function handleWebhook(string $provider, Request $request): void
     {
         $gateway = match ($provider) {
@@ -195,19 +202,40 @@ class PaymentService
         $payment = Payment::query()->where('provider_reference', $reference)->first();
 
         if (! $payment) {
+            // Fall back to the DOIT payment id stored in metadata. Cheap
+            // lookups only — never scan by a provider-generated event id.
+            foreach (array_filter([$event['provider_payment_id'] ?? null, $event['event_id'] ?? null]) as $candidate) {
+                $payment = Payment::query()->where('metadata->doit_payment_id', $candidate)->first();
+                if ($payment) {
+                    break;
+                }
+            }
+        }
+
+        if (! $payment && $reference !== '') {
+            // Last resort: the reference we put in `metadata.order_number` is
+            // "<order_number>-<payment_id>". Recover the payment by its id.
+            if (preg_match('/-(\d+)$/', $reference, $matches)) {
+                $payment = Payment::query()->find((int) $matches[1]);
+            }
+        }
+
+        if (! $payment) {
             Log::warning('Webhook pembayaran dengan reference tidak dikenal', ['reference' => $reference, 'provider' => $provider]);
             $this->recordNotification(null, $event, 'unmatched');
 
             return;
         }
 
-        DB::transaction(function () use ($payment, $event, $provider, $gateway) {
+        $becamePaid = false;
+
+        DB::transaction(function () use ($payment, $event, $provider, &$becamePaid) {
             $payment = Payment::query()->lockForUpdate()->find($payment->id);
 
             $notification = $this->recordNotification($payment, $event, 'received');
 
             if ($notification === null) {
-                return; // duplicate event id
+                return; // duplicate event id — already processed, return 2xx
             }
 
             if ($payment->status === PaymentStatus::Paid) {
@@ -224,32 +252,63 @@ class PaymentService
                 return;
             }
 
+            // Amount mismatch: record but do NOT mark paid. A webhook that reports
+            // a different amount could be a forgery or a bad event.
             if (Money::toCents($payment->amount) !== (int) $event['amount_cents']) {
-                $payment->update(['status' => PaymentStatus::Failed, 'rejection_reason' => 'Nominal webhook tidak cocok.']);
-                $notification->update(['processing_status' => 'amount_mismatch', 'processed_at' => now()]);
+                $notification->update([
+                    'processing_status' => 'amount_mismatch',
+                    'processed_at' => now(),
+                ]);
+
+                Log::warning('Webhook pembayaran: nominal tidak cocok', [
+                    'payment_id' => $payment->id,
+                    'expected_cents' => Money::toCents($payment->amount),
+                    'event_cents' => (int) $event['amount_cents'],
+                ]);
 
                 return;
             }
 
-            $status = match ($event['status']) {
-                'paid', 'success', 'settlement' => PaymentStatus::Paid,
-                'failed', 'deny' => PaymentStatus::Failed,
-                'expired' => PaymentStatus::Expired,
-                'cancelled', 'cancel' => PaymentStatus::Cancelled,
-                default => PaymentStatus::Pending,
-            };
+            $status = $this->mapProviderStatus($event['status']);
 
             $payment->update([
                 'status' => $status,
                 'paid_at' => $status === PaymentStatus::Paid ? now() : null,
+                'metadata' => array_merge($payment->metadata ?? [], array_filter([
+                    'doit_payment_id' => $event['provider_payment_id'] ?? null,
+                    'last_webhook_event' => $event['event_type'] ?? $event['status'] ?? null,
+                    'last_webhook_at' => now()->toIso8601String(),
+                ])),
             ]);
 
             if ($status === PaymentStatus::Paid) {
                 $this->markOrderPaid($payment->order, null, 'Pembayaran terverifikasi via webhook '.$provider.'.');
+                $becamePaid = true;
             }
 
             $notification->update(['processing_status' => 'processed', 'processed_at' => now()]);
         });
+
+        // Shipment creation must happen after the transaction commits so a slow
+        // Biteship call cannot hold row locks. Failures here never roll back
+        // the payment, which is already recorded as Paid.
+        if (! empty($becamePaid)) {
+            $this->createShipmentAfterPayment($payment->order->fresh());
+        }
+    }
+
+    /**
+     * Map a DOIT/provider status string to our PaymentStatus enum.
+     */
+    private function mapProviderStatus(string $status): PaymentStatus
+    {
+        return match (strtolower(trim($status))) {
+            'paid', 'success', 'settlement' => PaymentStatus::Paid,
+            'failed', 'deny' => PaymentStatus::Failed,
+            'expired' => PaymentStatus::Expired,
+            'cancelled', 'cancel' => PaymentStatus::Cancelled,
+            default => PaymentStatus::Pending,
+        };
     }
 
     private function recordNotification(?Payment $payment, array $event, string $status): ?PaymentNotification
@@ -262,7 +321,7 @@ class PaymentService
             'payment_id' => $payment?->id,
             'provider_event_id' => $event['event_id'] ?: null,
             'provider_reference' => $event['reference'] ?? null,
-            'event_type' => $event['status'] ?? null,
+            'event_type' => $event['event_type'] ?? $event['status'] ?? null,
             'payload_redacted' => $this->redact($event['payload'] ?? []),
             'signature_valid' => true,
             'processing_status' => $status,
@@ -305,6 +364,27 @@ class PaymentService
         ]);
 
         $this->inventory->deductForPaidOrder($order);
+    }
+
+    /**
+     * After an order is confirmed paid, try to create a Biteship shipment.
+     * Failures NEVER change payment state: the payment stays Paid and the
+     * shipment is marked for admin retry.
+     */
+    public function createShipmentAfterPayment(Order $order): void
+    {
+        if (! $order->isPaid()) {
+            return;
+        }
+
+        try {
+            app(BiteshipShipmentService::class)->ensureShipmentForOrder($order);
+        } catch (Throwable $exception) {
+            Log::error('Gagal membuat shipment setelah pembayaran lunas', [
+                'order_id' => $order->id,
+                'error' => $exception->getMessage(),
+            ]);
+        }
     }
 
     /**
@@ -373,13 +453,7 @@ class PaymentService
             ];
         }
 
-        $newStatus = match ($result['status']) {
-            'paid', 'success', 'settlement' => PaymentStatus::Paid,
-            'failed', 'deny' => PaymentStatus::Failed,
-            'expired' => PaymentStatus::Expired,
-            'cancelled', 'cancel' => PaymentStatus::Cancelled,
-            default => PaymentStatus::Pending,
-        };
+        $newStatus = $this->mapProviderStatus((string) $result['status']);
 
         $updated = false;
 
@@ -389,7 +463,7 @@ class PaymentService
 
                 $payment->update([
                     'status' => $newStatus,
-                    'paid_at' => $newStatus === PaymentStatus::Paid ? ($result['paid_at'] ? now()->parse($result['paid_at']) : now()) : $payment->paid_at,
+                    'paid_at' => $newStatus === PaymentStatus::Paid ? ($result['paid_at'] ? Carbon::parse($result['paid_at']) : now()) : $payment->paid_at,
                     'metadata' => array_merge($payment->metadata ?? [], [
                         'hosted_url' => $result['hosted_url'] ?? ($payment->metadata['hosted_url'] ?? null),
                         'qr_content' => $result['qr_content'] ?? ($payment->metadata['qr_content'] ?? null),
@@ -406,6 +480,10 @@ class PaymentService
             $updated = true;
         }
 
+        if ($updated && $newStatus === PaymentStatus::Paid) {
+            $this->createShipmentAfterPayment($payment->order->fresh());
+        }
+
         return [
             'status' => $newStatus,
             'amount_cents' => $result['amount_cents'],
@@ -413,4 +491,5 @@ class PaymentService
             'hosted_url' => $result['hosted_url'] ?? ($payment->metadata['hosted_url'] ?? null),
             'updated' => $updated,
         ];
-    }}
+    }
+}

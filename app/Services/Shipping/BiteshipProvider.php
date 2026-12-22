@@ -2,36 +2,106 @@
 
 namespace App\Services\Shipping;
 
+use App\Models\Order;
+use App\Models\Shipment;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Biteship rate provider.
+ * Biteship integration: rates, order creation, and tracking.
  *
- * Calls POST /v1/rates/couriers with the configured courier codes and maps the
- * returned pricing entries into storefront rates. Nothing is fabricated: if the
- * API is unavailable, times out, or returns an error, we throw
- * ShippingUnavailableException and let the caller fall back to other providers.
+ * Endpoints used (see https://biteship.com/id/docs):
+ *  - POST /v1/rates/couriers      (rate quotes)
+ *  - POST /v1/orders              (create shipment)
+ *  - GET  /v1/trackings/{id}      (tracking status)
  *
- * Biteship's pricing entry uses `courier_code`/`courier_service_code` (not the
- * legacy `company` field). We accept either to stay compatible with older
- * responses.
+ * Authentication: `Authorization: <API key>` header (NOT Bearer).
+ * Biteship keys: biteship_test_ (sandbox) / biteship_live_ (production).
+ *
+ * Nothing is fabricated: if the API fails or the key is missing we throw
+ * ShippingUnavailableException so the checkout never shows a fake rate.
  */
 class BiteshipProvider implements ShippingRateProvider
 {
+    /**
+     * Detect the environment from the Biteship API key prefix.
+     * biteship_test_ = sandbox, biteship_live_ = production.
+     */
+    public static function environmentFromKey(?string $key): string
+    {
+        if (str_starts_with((string) $key, 'biteship_live_')) {
+            return 'live';
+        }
+
+        if (str_starts_with((string) $key, 'biteship_test_')) {
+            return 'sandbox';
+        }
+
+        return 'unknown';
+    }
+
+    public function apiKey(): string
+    {
+        return (string) config('shipping.biteship.api_key');
+    }
+
+    public function apiEnvironment(): string
+    {
+        $env = self::environmentFromKey($this->apiKey());
+        if ($env !== 'unknown') {
+            return $env;
+        }
+
+        return app()->environment('production') ? 'live' : 'sandbox';
+    }
+
+    public function baseUrl(): string
+    {
+        return rtrim((string) config('shipping.biteship.base_url', 'https://api.biteship.com'), '/');
+    }
+
+    /**
+     * Build a Biteship HTTP client with the correct Authorization header.
+     * Biteship uses `Authorization: <key>`, not `Bearer`.
+     */
+    private function client(): \Illuminate\Http\Client\PendingRequest
+    {
+        $key = $this->apiKey();
+
+        if ($key === '') {
+            throw new ShippingUnavailableException('Biteship API key belum dikonfigurasi (BITESHIP_API_KEY).');
+        }
+
+        return Http::baseUrl($this->baseUrl())
+            ->withHeaders(['Authorization' => $key])
+            ->acceptJson()
+            ->asJson()
+            ->timeout((int) config('shipping.biteship.timeout_seconds', 15));
+    }
+
+    /**
+     * @param  list<array{name?: string, description?: string, weight_grams: int, quantity: int, value?: int, length?: ?int, width?: ?int, height?: ?int}>  $packages
+     * @return list<array{provider: string, courier: string, service: string, label: string, cost_cents: int, etd: ?string, is_mock: bool}>
+     */
     public function rates(ShippingAddress $address, array $packages): array
     {
-        $token = (string) config('shipping.biteship.api_key');
         $originLat = config('shipping.origin.latitude');
         $originLng = config('shipping.origin.longitude');
 
-        if ($token === '' || $originLat === null || $originLng === null) {
-            throw new ShippingUnavailableException('Biteship belum dikonfigurasi lengkap: API key dan koordinat asal wajib.');
+        if ($originLat === null || $originLng === null) {
+            throw new ShippingUnavailableException('Biteship belum dikonfigurasi lengkap: koordinat asal wajib.');
         }
 
-        if ($address->latitude === null || $address->longitude === null) {
-            throw new ShippingUnavailableException('Biteship membutuhkan koordinat alamat tujuan.');
+        $destinationLat = $address->latitude ?? null;
+        $destinationLng = $address->longitude ?? null;
+
+        // Docs: rates can be by coordinate, postal code, area ID or a mix.
+        // Courier instant services (grab/gojek) require coordinates; fall back
+        // to postal code when a customer did not share coordinates.
+        if (($destinationLat === null || $destinationLng === null) && blank($address->postalCode)) {
+            throw new ShippingUnavailableException('Biteship membutuhkan koordinat atau kode pos tujuan.');
         }
 
         $couriers = array_values(array_filter((array) config('shipping.biteship.couriers', [])));
@@ -40,32 +110,45 @@ class BiteshipProvider implements ShippingRateProvider
             throw new ShippingUnavailableException('Daftar kurir Biteship kosong. Isi BITESHIP_COURIERS.');
         }
 
-        $items = array_map(fn (array $item) => [
+        // The account is on the Starter plan (max 3 installed couriers). Do
+        // not send more than 3 courier codes so we do not get rejected.
+        $maxCouriers = (int) config('shipping.biteship.max_couriers', 3);
+        if ($maxCouriers > 0 && count($couriers) > $maxCouriers) {
+            Log::warning('Biteship: jumlah kurir melebihi batas paket, memakai kurir pertama saja', [
+                'requested' => $couriers,
+                'max' => $maxCouriers,
+            ]);
+            $couriers = array_slice($couriers, 0, $maxCouriers);
+        }
+
+        $items = array_map(fn (array $item) => array_filter([
             'name' => $item['name'] ?? 'Planet Shoes',
             'description' => $item['description'] ?? 'Sepatu',
             'category' => 'fashion',
             'value' => (int) ($item['value'] ?? 0),
+            'length' => $item['length'] ?? null,
+            'width' => $item['width'] ?? null,
+            'height' => $item['height'] ?? null,
             'weight' => (int) $item['weight_grams'],
             'quantity' => (int) $item['quantity'],
-        ], $packages);
+        ], fn ($value) => $value !== null && $value !== ''), $packages);
 
-        $timeout = (int) config('shipping.biteship.timeout_seconds', 15);
+        $body = [
+            'origin_latitude' => (float) $originLat,
+            'origin_longitude' => (float) $originLng,
+            'couriers' => implode(',', $couriers),
+            'items' => $items,
+        ];
+
+        if ($destinationLat !== null && $destinationLng !== null) {
+            $body['destination_latitude'] = (float) $destinationLat;
+            $body['destination_longitude'] = (float) $destinationLng;
+        } elseif (filled($address->postalCode)) {
+            $body['destination_postal_code'] = (int) $address->postalCode;
+        }
 
         try {
-            $response = Http::withToken($token)
-                ->acceptJson()
-                ->timeout($timeout)
-                ->post(
-                    rtrim((string) config('shipping.biteship.base_url'), '/').'/v1/rates/couriers',
-                    [
-                        'origin_latitude' => (float) $originLat,
-                        'origin_longitude' => (float) $originLng,
-                        'destination_latitude' => (float) $address->latitude,
-                        'destination_longitude' => (float) $address->longitude,
-                        'couriers' => implode(',', $couriers),
-                        'items' => $items,
-                    ]
-                );
+            $response = $this->client()->post('/v1/rates/couriers', $body);
         } catch (ConnectionException $exception) {
             Log::warning('Biteship timeout/koneksi gagal', ['message' => $exception->getMessage()]);
 
@@ -88,7 +171,6 @@ class BiteshipProvider implements ShippingRateProvider
         }
 
         $rates = [];
-        $labels = (array) config('shipping.biteship.courier_labels', []);
 
         foreach ($pricing as $rate) {
             $courierCode = (string) ($rate['courier_code'] ?? $rate['company'] ?? '');
@@ -101,8 +183,8 @@ class BiteshipProvider implements ShippingRateProvider
                 continue;
             }
 
-            $courierName = $rate['courier_name'] ?? $labels[$courierCode] ?? ucfirst($courierCode);
-            $serviceName = $rate['courier_service_name'] ?? $serviceCode;
+            $courierName = (string) ($rate['courier_name'] ?? $courierCode);
+            $serviceName = (string) ($rate['courier_service_name'] ?? $serviceCode);
             $duration = $rate['duration'] ?? $rate['shipment_duration_range'] ?? null;
 
             $rates[] = [
@@ -113,10 +195,94 @@ class BiteshipProvider implements ShippingRateProvider
                 'cost_cents' => $price * 100,
                 'etd' => $duration ? $this->formatDuration($duration) : null,
                 'is_mock' => false,
+                'insurance_fee' => (int) ($rate['insurance_fee'] ?? 0),
+                'available_for_insurance' => (bool) ($rate['available_for_insurance'] ?? false),
+                'available_for_cash_on_delivery' => (bool) ($rate['available_for_cash_on_delivery'] ?? false),
+                'service_type' => $rate['service_type'] ?? null,
+                'shipping_type' => $rate['shipping_type'] ?? null,
+                'shipping_fee' => (int) ($rate['shipping_fee'] ?? $price),
+                'raw' => $rate,
             ];
         }
 
         return $rates;
+    }
+
+    /**
+     * Create a Biteship order (shipment) for a paid Planet Shoes order.
+     *
+     * @return array{order_id: string, tracking_id: ?string, waybill_id: ?string, courier_company: string, courier_service_code: string, price: int, status: string, raw: array}
+     *
+     * @throws ShippingUnavailableException
+     */
+    public function createOrder(Order $order, array $payload): array
+    {
+        try {
+            $response = $this->client()->post('/v1/orders', $payload);
+        } catch (ConnectionException $exception) {
+            Log::warning('Biteship create order timeout', ['message' => $exception->getMessage()]);
+
+            throw new ShippingUnavailableException('Biteship tidak dapat dihubungi saat membuat pengiriman.');
+        }
+
+        if ($response->failed()) {
+            $body = $response->json() ?? [];
+            $message = (string) ($body['error'] ?? $body['message'] ?? 'Biteship gagal membuat pengiriman (HTTP '.$response->status().').');
+
+            Log::warning('Biteship create order gagal', [
+                'status' => $response->status(),
+                'body' => mb_substr((string) $response->body(), 0, 800),
+            ]);
+
+            throw new ShippingUnavailableException($message);
+        }
+
+        $data = $response->json() ?? [];
+
+        if (($data['success'] ?? false) !== true) {
+            throw new ShippingUnavailableException((string) ($data['error'] ?? $data['message'] ?? 'Biteship gagal membuat pengiriman.'));
+        }
+
+        return [
+            'order_id' => (string) ($data['id'] ?? ''),
+            'tracking_id' => isset($data['courier']['tracking_id']) ? (string) $data['courier']['tracking_id'] : null,
+            'waybill_id' => isset($data['courier']['waybill_id']) ? (string) $data['courier']['waybill_id'] : null,
+            'courier_company' => (string) ($data['courier']['company'] ?? ''),
+            'courier_service_code' => (string) ($data['courier']['type'] ?? ''),
+            'courier_service_name' => $data['courier']['name'] ?? null,
+            'price' => (int) ($data['price'] ?? 0),
+            'status' => (string) ($data['status'] ?? 'confirmed'),
+            'driver_name' => $data['courier']['driver_name'] ?? null,
+            'driver_phone' => $data['courier']['driver_phone'] ?? null,
+            'driver_plate_number' => $data['courier']['driver_plate_number'] ?? null,
+            'driver_photo_url' => $data['courier']['driver_photo_url'] ?? null,
+            'link' => $data['courier']['link'] ?? null,
+            'raw' => $data,
+        ];
+    }
+
+    /**
+     * Retrieve the current tracking state for a Biteship order.
+     *
+     * @return array<string, mixed>|null
+     *
+     * @throws ShippingUnavailableException
+     */
+    public function getTracking(string $trackingId): ?array
+    {
+        try {
+            $response = $this->client()->get('/v1/trackings/'.urlencode($trackingId));
+        } catch (ConnectionException $exception) {
+            throw new ShippingUnavailableException('Biteship tidak dapat dihubungi saat mengambil tracking.');
+        }
+
+        if ($response->failed()) {
+            return null;
+        }
+
+        $data = $response->json();
+
+        return is_array($data) ? $data : null;
     }
 
     /**

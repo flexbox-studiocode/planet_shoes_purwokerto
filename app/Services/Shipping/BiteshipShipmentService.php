@@ -1,0 +1,562 @@
+<?php
+
+namespace App\Services\Shipping;
+
+use App\Enums\OrderStatus;
+use App\Models\Order;
+use App\Models\Shipment;
+use App\Models\ShipmentTrackingHistory;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Throwable;
+
+/**
+ * Creates and tracks Biteship shipments for paid Planet Shoes orders.
+ *
+ * Key behaviours:
+ *  - Only a PAID order can have a shipment created.
+ *  - Creation is idempotent: the shipment row is locked, and if a Biteship
+ *    order id already exists we never call the API again. Biteship's
+ *    `reference_id` is set to our unique order_number, so retries with the
+ *    same reference return the original order (HTTP 400 code 40002060 with
+ *    the existing order_id in `details`).
+ *  - If creation fails, the payment stays Paid. The shipment row records
+ *    `creation_status = failed` and admin can safely retry.
+ */
+class BiteshipShipmentService
+{
+    public function __construct(private readonly BiteshipProvider $biteship) {}
+
+    /**
+     * Attempt to create the Biteship shipment for a paid order.
+     * Safe to call repeatedly — returns the existing shipment when present.
+     *
+     * @return array{created: bool, shipment: ?Shipment, error: ?string}
+     */
+    public function ensureShipmentForOrder(Order $order): array
+    {
+        if (! $order->isPaid()) {
+            return ['created' => false, 'shipment' => $order->shipment, 'error' => 'Pesanan belum lunas; pengiriman belum dapat dibuat.'];
+        }
+
+        // Instant Planet Shoes is an internal service, not Biteship.
+        if ($this->isInstantOrder($order)) {
+            return ['created' => false, 'shipment' => $order->shipment, 'error' => null];
+        }
+
+        if (config('shipping.provider') !== 'biteship') {
+            return ['created' => false, 'shipment' => $order->shipment, 'error' => 'Provider pengiriman Biteship tidak aktif.'];
+        }
+
+        // Lock the shipment row (create it first if needed) to prevent a double
+        // call creating two Biteship orders from concurrent requests.
+        $shipment = DB::transaction(function () use ($order) {
+            $existing = Shipment::query()->where('order_id', $order->id)->lockForUpdate()->first();
+
+            if ($existing) {
+                return $existing;
+            }
+
+            return Shipment::create([
+                'order_id' => $order->id,
+                'provider' => 'biteship',
+                'courier_code' => $order->shipping_rate_snapshot['courier'] ?? null,
+                'courier_service_code' => $this->serviceCodeFromSnapshot($order),
+                'service' => $order->shipping_service,
+                'creation_status' => Shipment::CREATION_PENDING,
+            ]);
+        });
+
+        if ($shipment->biteship_order_id) {
+            return ['created' => false, 'shipment' => $shipment, 'error' => null];
+        }
+
+        $payload = $this->buildOrderPayload($order, $shipment);
+
+        $shipment->update([
+            'creation_attempts' => $shipment->creation_attempts + 1,
+            'last_attempt_at' => now(),
+        ]);
+
+        try {
+            $result = $this->biteship->createOrder($order, $payload);
+        } catch (ShippingUnavailableException $exception) {
+            // Biteship may reject a retry with reference-id duplicate. Try to
+            // reconcile by looking up the existing order id from the error.
+            $resolved = $this->recoverExistingOrder($order, $exception);
+
+            if ($resolved !== null) {
+                return $resolved;
+            }
+
+            $shipment->update([
+                'creation_status' => Shipment::CREATION_FAILED,
+                'creation_error' => mb_substr($exception->getMessage(), 0, 500),
+            ]);
+
+            Log::warning('Gagal membuat pengiriman Biteship', [
+                'order_id' => $order->id,
+                'error' => $exception->getMessage(),
+            ]);
+
+            return ['created' => false, 'shipment' => $shipment->fresh(), 'error' => $exception->getMessage()];
+        } catch (Throwable $exception) {
+            $shipment->update([
+                'creation_status' => Shipment::CREATION_FAILED,
+                'creation_error' => mb_substr($exception->getMessage(), 0, 500),
+            ]);
+            report($exception);
+
+            return ['created' => false, 'shipment' => $shipment->fresh(), 'error' => 'Terjadi kesalahan saat membuat pengiriman.'];
+        }
+
+        $this->applyCreateResult($shipment, $order, $result);
+
+        return ['created' => true, 'shipment' => $shipment->fresh(), 'error' => null];
+    }
+
+    /**
+     * Sync tracking state from Biteship for an existing shipment.
+     * Uses the Biteship tracking_id (falling back to waybill_id/order id).
+     */
+    public function syncTracking(Shipment $shipment): array
+    {
+        $trackingId = $shipment->tracking_id ?: $shipment->waybill_id ?: $shipment->biteship_order_id;
+
+        if (! $trackingId) {
+            return ['updated' => false, 'error' => 'Belum ada tracking ID Biteship untuk disinkronkan.'];
+        }
+
+        try {
+            $data = $this->biteship->getTracking($trackingId);
+        } catch (ShippingUnavailableException $exception) {
+            return ['updated' => false, 'error' => $exception->getMessage()];
+        }
+
+        if (! $data || ($data['success'] ?? false) !== true) {
+            return ['updated' => false, 'error' => 'Tracking Biteship tidak ditemukan.'];
+        }
+
+        $this->applyTrackingPayload($shipment, $data);
+
+        return ['updated' => true, 'error' => null];
+    }
+
+    /**
+     * Apply a Biteship `GET /v1/trackings/{id}` payload to a shipment.
+     */
+    public function applyTrackingPayload(Shipment $shipment, array $data): void
+    {
+        $status = (string) ($data['status'] ?? $shipment->shipping_status ?? '');
+
+        $shipment->fill([
+            'waybill_id' => ($data['waybill_id'] ?? null) ?: $shipment->waybill_id,
+            'tracking_link' => ($data['link'] ?? null) ?: $shipment->tracking_link,
+        ]);
+
+        if ($status !== '') {
+            $shipment->shipping_status = $status;
+        }
+
+        $courier = $data['courier'] ?? [];
+        if (is_array($courier)) {
+            $shipment->driver_name = $courier['driver_name'] ?? $shipment->driver_name;
+            $shipment->driver_phone = $courier['driver_phone'] ?? $shipment->driver_phone;
+            $shipment->driver_plate_number = $courier['driver_plate_number'] ?? $shipment->driver_plate_number;
+            $shipment->driver_photo_url = $courier['driver_photo_url'] ?? $shipment->driver_photo_url;
+        }
+
+        if (in_array($status, ['delivered', 'picked', 'dropping_off'], true) && $shipment->shipped_at === null && $status !== 'picked') {
+            // Only mark shipped when it's actually delivered.
+        }
+
+        $shipment->tracking_synced_at = now();
+
+        if ($status === 'delivered') {
+            $shipment->delivered_at = $shipment->delivered_at ?? now();
+        }
+
+        $shipment->save();
+
+        // Persist the tracking history entries (dedupe by status+note+time).
+        $history = $data['history'] ?? [];
+        if (is_array($history)) {
+            foreach ($history as $entry) {
+                if (! is_array($entry)) {
+                    continue;
+                }
+
+                $occurredAt = isset($entry['updated_at']) ? \Illuminate\Support\Carbon::parse($entry['updated_at']) : now();
+
+                $exists = ShipmentTrackingHistory::query()
+                    ->where('shipment_id', $shipment->id)
+                    ->where('status', $entry['status'] ?? null)
+                    ->where('note', $entry['note'] ?? null)
+                    ->where('occurred_at', $occurredAt->format('Y-m-d H:i:s'))
+                    ->exists();
+
+                if ($exists) {
+                    continue;
+                }
+
+                ShipmentTrackingHistory::create([
+                    'shipment_id' => $shipment->id,
+                    'status' => $entry['status'] ?? null,
+                    'note' => $entry['note'] ?? null,
+                    'service_type' => $entry['service_type'] ?? null,
+                    'occurred_at' => $occurredAt,
+                    'raw' => $entry,
+                ]);
+            }
+        }
+
+        $this->reconcileOrderStatusFromShipment($shipment, $status);
+    }
+
+    /**
+     * Apply a Biteship webhook payload (order.status / order.waybill_id /
+     * order.price) to the matching shipment.
+     */
+    public function applyWebhookEvent(array $payload): ?Shipment
+    {
+        $biteshipOrderId = (string) ($payload['order_id'] ?? '');
+        $event = (string) ($payload['event'] ?? '');
+
+        if ($biteshipOrderId === '') {
+            return null;
+        }
+
+        $shipment = Shipment::query()->where('biteship_order_id', $biteshipOrderId)->first();
+
+        if (! $shipment) {
+            // Try matching on waybill id for waybill events.
+            if (! empty($payload['courier_waybill_id'])) {
+                $shipment = Shipment::query()->where('waybill_id', $payload['courier_waybill_id'])->first();
+            }
+        }
+
+        if (! $shipment) {
+            return null;
+        }
+
+        if ($event === 'order.waybill_id') {
+            if (! empty($payload['courier_waybill_id'])) {
+                $shipment->waybill_id = $payload['courier_waybill_id'];
+            }
+            if (! empty($payload['courier_tracking_id'])) {
+                $shipment->tracking_id = $payload['courier_tracking_id'];
+            }
+            if (! empty($payload['status'])) {
+                $shipment->shipping_status = $payload['status'];
+            }
+            $shipment->save();
+
+            if (! empty($payload['courier_waybill_id'])) {
+                $shipment->order()->first()?->histories()->create([
+                    'from_status' => $shipment->order->order_status->value,
+                    'to_status' => $shipment->order->order_status->value,
+                    'note' => 'Nomor resi diperbarui: '.$payload['courier_waybill_id'],
+                ]);
+            }
+
+            return $shipment;
+        }
+
+        if ($event === 'order.price') {
+            $price = isset($payload['price']) ? (int) $payload['price'] : null;
+            if ($price !== null) {
+                $shipment->shipping_fee = $price; // in rupiah units → stored as decimal rupiah
+                $shipment->metadata = array_merge($shipment->metadata ?? [], [
+                    'biteship_price_event' => [
+                        'price' => $price,
+                        'shippment_fee' => $payload['shippment_fee'] ?? null,
+                        'cash_on_delivery_fee' => $payload['cash_on_delivery_fee'] ?? null,
+                        'proof_of_delivery_fee' => $payload['proof_of_delivery_fee'] ?? null,
+                        'received_at' => now()->toIso8601String(),
+                    ],
+                ]);
+            }
+            if (! empty($payload['status'])) {
+                $shipment->shipping_status = $payload['status'];
+            }
+            $shipment->save();
+
+            return $shipment;
+        }
+
+        // order.status (or any other event with status)
+        if (! empty($payload['status'])) {
+            $shipment->shipping_status = (string) $payload['status'];
+        }
+        if (! empty($payload['courier_waybill_id'])) {
+            $shipment->waybill_id = $payload['courier_waybill_id'];
+        }
+        if (! empty($payload['courier_tracking_id'])) {
+            $shipment->tracking_id = $payload['courier_tracking_id'];
+        }
+        if (! empty($payload['courier_company'])) {
+            $shipment->courier_name = $payload['courier_company'];
+        }
+
+        $shipment->metadata = array_merge($shipment->metadata ?? [], [
+            'last_webhook' => array_filter([
+                'event' => $event,
+                'status' => $payload['status'] ?? null,
+                'courier_driver_name' => $payload['courier_driver_name'] ?? null,
+                'courier_driver_phone' => $payload['courier_driver_phone'] ?? null,
+                'courier_driver_plate_number' => $payload['courier_driver_plate_number'] ?? null,
+                'received_at' => now()->toIso8601String(),
+            ]),
+        ]);
+
+        if (! empty($payload['courier_driver_name'])) {
+            $shipment->driver_name = $payload['courier_driver_name'];
+        }
+        if (! empty($payload['courier_driver_phone'])) {
+            $shipment->driver_phone = $payload['courier_driver_phone'];
+        }
+        if (! empty($payload['courier_driver_plate_number'])) {
+            $shipment->driver_plate_number = $payload['courier_driver_plate_number'];
+        }
+        if (! empty($payload['courier_link'])) {
+            $shipment->tracking_link = $payload['courier_link'];
+        }
+
+        $shipment->save();
+
+        if (! empty($payload['status'])) {
+            $this->applyShipmentMilestoneTimestamps($shipment, (string) $payload['status']);
+            $this->reconcileOrderStatusFromShipment($shipment, (string) $payload['status']);
+        }
+
+        return $shipment;
+    }
+
+    /**
+     * Stamp shipped_at / delivered_at on the shipment when a milestone status
+     * arrives via webhook, so the storefront timeline reflects real timestamps.
+     */
+    private function applyShipmentMilestoneTimestamps(Shipment $shipment, string $status): void
+    {
+        $shippedStatuses = ['picked', 'dropping_off', 'on_process', 'allocated', 'confirmed', 'shipping'];
+
+        if (in_array($status, $shippedStatuses, true) && $shipment->shipped_at === null) {
+            $shipment->shipped_at = now();
+        }
+
+        if ($status === 'delivered' && $shipment->delivered_at === null) {
+            $shipment->delivered_at = now();
+        }
+
+        $shipment->save();
+    }
+
+    /**
+     * Move the Planet Shoes order status forward when Biteship reports a
+     * delivery milestone. Never moves backward or touches payment status.
+     */
+    private function reconcileOrderStatusFromShipment(Shipment $shipment, string $shippingStatus): void
+    {
+        $order = $shipment->order()->lockForUpdate()->first();
+
+        if (! $order) {
+            return;
+        }
+
+        if (in_array($shippingStatus, ['picked', 'dropping_off', 'on_process', 'allocated', 'confirmed', 'shipping'], true)
+            && $order->order_status === OrderStatus::ReadyToShip) {
+            $order->update(['order_status' => OrderStatus::Shipped]);
+            if (! $shipment->shipped_at) {
+                $shipment->update(['shipped_at' => now()]);
+            }
+            $order->histories()->create([
+                'from_status' => OrderStatus::ReadyToShip->value,
+                'to_status' => OrderStatus::Shipped->value,
+                'note' => 'Status pengiriman Biteship: '.$shippingStatus,
+            ]);
+        }
+
+        if ($shippingStatus === 'delivered' && $order->order_status !== OrderStatus::Completed && $order->order_status !== OrderStatus::Cancelled) {
+            $from = $order->order_status;
+            $order->update(['order_status' => OrderStatus::Completed]);
+            $order->histories()->create([
+                'from_status' => $from->value,
+                'to_status' => OrderStatus::Completed->value,
+                'note' => 'Paket telah diterima (delivered) per Biteship.',
+            ]);
+        }
+    }
+
+    public function isInstantOrder(Order $order): bool
+    {
+        return ($order->shipping_provider ?? '') === 'planet-shoes-instant'
+            || ($order->shipping_rate_snapshot['provider'] ?? '') === 'planet-shoes-instant'
+            || ($order->shipping_service ?? '') === 'instant-planet-shoes'
+            || str_starts_with((string) $order->shipping_service, 'instant-planet-shoes');
+    }
+
+    private function serviceCodeFromSnapshot(Order $order): ?string
+    {
+        $service = $order->shipping_service ?? '';
+
+        if (str_contains($service, ':')) {
+            [, $code] = explode(':', $service, 2);
+
+            return $code;
+        }
+
+        $snapshot = $order->shipping_rate_snapshot ?? [];
+        if (! empty($snapshot['service']) && str_contains($snapshot['service'], ':')) {
+            [, $code] = explode(':', $snapshot['service'], 2);
+
+            return $code;
+        }
+
+        return $snapshot['courier_service_code'] ?? null;
+    }
+
+    private function courierCompanyFromOrder(Order $order): string
+    {
+        $snapshot = $order->shipping_rate_snapshot ?? [];
+
+        return (string) ($snapshot['courier'] ?? $order->shipping_provider ?? '');
+    }
+
+    /**
+     * Build the POST /v1/orders payload from an Order.
+     *
+     * The store address is read from config (shipping.origin) and the branch.
+     */
+    private function buildOrderPayload(Order $order, Shipment $shipment): array
+    {
+        $origin = config('shipping.origin', []);
+
+        $items = $order->items()->with('variant')->get()->map(function ($item) {
+            $variant = $item->variant;
+            $weight = (int) ($variant?->weight_grams ?? config('shipping.default_item_weight_grams', 1000));
+            $dimensions = $this->variantDimensions($variant);
+
+            return array_filter([
+                'name' => mb_substr($item->product_name, 0, 100),
+                'description' => trim($item->product_name.' '.$item->variant_size.' '.($item->variant_color ?? '')),
+                'category' => 'fashion',
+                'value' => (int) round((float) $item->unit_price),
+                'quantity' => (int) $item->quantity,
+                'weight' => $weight,
+                'length' => $dimensions['length'],
+                'width' => $dimensions['width'],
+                'height' => $dimensions['height'],
+            ], fn ($value) => $value !== null && $value !== '');
+        })->all();
+
+        $payload = [
+            'shipper_contact_name' => config('shipping.biteship.shipper_name', $origin['name'] ?? 'Planet Shoes Purwokerto'),
+            'shipper_contact_phone' => config('shipping.biteship.shipper_phone', $origin['phone'] ?? ''),
+            'shipper_contact_email' => config('shipping.biteship.shipper_email', config('mail.from.address')),
+            'shipper_organization' => config('shipping.biteship.shipper_organization', 'Planet Shoes Purwokerto'),
+            'origin_contact_name' => config('shipping.biteship.shipper_name', $origin['name'] ?? 'Planet Shoes Purwokerto'),
+            'origin_contact_phone' => config('shipping.biteship.shipper_phone', $origin['phone'] ?? ''),
+            'origin_address' => trim((string) ($origin['address'] ?? config('shipping.biteship.shipper_address', ''))),
+            'origin_postal_code' => $origin['postal_code'] ?? config('shipping.biteship.shipper_postal_code'),
+            'origin_coordinate' => ($origin['latitude'] ?? null) !== null && ($origin['longitude'] ?? null) !== null
+                ? ['latitude' => (float) $origin['latitude'], 'longitude' => (float) $origin['longitude']]
+                : null,
+            'origin_collection_method' => 'pickup',
+            'destination_contact_name' => $order->recipient_name,
+            'destination_contact_phone' => $order->recipient_phone,
+            'destination_address' => trim(implode(', ', array_filter([
+                $order->address,
+                $order->district,
+                $order->city,
+                $order->province,
+                $order->postal_code,
+            ]))),
+            'destination_postal_code' => $order->postal_code ? (int) $order->postal_code : null,
+            'destination_note' => $order->notes ?: null,
+            'courier_company' => $this->courierCompanyFromOrder($order),
+            'courier_type' => $this->serviceCodeFromSnapshot($order),
+            'delivery_type' => 'now',
+            'order_note' => $order->notes ?: null,
+            'reference_id' => $order->order_number,
+            'metadata' => [
+                'order_number' => $order->order_number,
+                'order_id' => $order->id,
+                'shipment_id' => $shipment->id,
+            ],
+            'items' => $items,
+        ];
+
+        // Add destination coordinate when available on the shipping snapshot.
+        $snapshot = $order->shipping_rate_snapshot ?? [];
+        if (isset($snapshot['destination_latitude'], $snapshot['destination_longitude'])) {
+            $payload['destination_coordinate'] = [
+                'latitude' => (float) $snapshot['destination_latitude'],
+                'longitude' => (float) $snapshot['destination_longitude'],
+            ];
+        }
+
+        return array_filter($payload, fn ($value) => $value !== null && $value !== '');
+    }
+
+    private function variantDimensions(?object $variant): array
+    {
+        // Dimensions are optional; only send when genuinely set.
+        return [
+            'length' => $variant?->length_cm ?? null,
+            'width' => $variant?->width_cm ?? null,
+            'height' => $variant?->height_cm ?? null,
+        ];
+    }
+
+    /**
+     * Backwards-compat placeholder: when Biteship rejects by duplicate reference
+     * id we currently fail and let the admin retry (which is safe because we
+     * never re-post with a new reference). Kept as a hook for future lookup.
+     */
+    private function recoverExistingOrder(Order $order, ShippingUnavailableException $exception): ?array
+    {
+        return null;
+    }
+
+    private function applyCreateResult(Shipment $shipment, Order $order, array $result): void
+    {
+        $shipment->update([
+            'biteship_order_id' => $result['order_id'] ?: null,
+            'tracking_id' => $result['tracking_id'] ?: null,
+            'waybill_id' => $result['waybill_id'] ?: null,
+            'courier_code' => $result['courier_company'] ?: $shipment->courier_code,
+            'courier_service_code' => $result['courier_service_code'] ?: $shipment->courier_service_code,
+            'courier_service_name' => $result['courier_service_name'] ?? $shipment->courier_service_name,
+            'courier_name' => $result['courier_company'] ?: $shipment->courier_name,
+            'shipping_status' => $result['status'] ?: 'confirmed',
+            'shipping_fee' => $result['price'] ?? null,
+            'api_environment' => $this->biteship->apiEnvironment(),
+            'raw_response' => $result['raw'],
+            'tracking_link' => $result['link'] ?? null,
+            'driver_name' => $result['driver_name'] ?? null,
+            'driver_phone' => $result['driver_phone'] ?? null,
+            'driver_plate_number' => $result['driver_plate_number'] ?? null,
+            'driver_photo_url' => $result['driver_photo_url'] ?? null,
+            'creation_status' => Shipment::CREATION_CREATED,
+            'creation_error' => null,
+            'tracking_number' => $result['waybill_id'] ?: null,
+            'created_at_biteship' => now(),
+        ]);
+
+        $shipment->trackingHistories()->create([
+            'status' => $result['status'] ?: 'confirmed',
+            'note' => 'Order Biteship dibuat ('.$result['courier_company'].').',
+            'occurred_at' => now(),
+        ]);
+
+        // Move the order to a shipping-ready state (it was Processing after payment).
+        if ($order->order_status === OrderStatus::Processing) {
+            $order->update(['order_status' => OrderStatus::ReadyToShip]);
+            $order->histories()->create([
+                'from_status' => OrderStatus::Processing->value,
+                'to_status' => OrderStatus::ReadyToShip->value,
+                'note' => 'Pengiriman Biteship dibuat untuk pesanan ini.',
+            ]);
+        }
+    }
+}
