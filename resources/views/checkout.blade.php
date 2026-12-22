@@ -116,6 +116,7 @@
           @endforeach
         </div>
       </fieldset>
+      <label class="checkout-confirm-check policy-check"><input name="terms" type="checkbox" value="1" @checked(old('terms')) required><span>Saya menyetujui <a href="/syarat-dan-ketentuan" target="_blank" rel="noopener">Syarat dan Ketentuan</a> dan telah membaca <a href="/kebijakan-privasi" target="_blank" rel="noopener">Kebijakan Privasi</a>, <a href="/kebijakan-pengiriman" target="_blank" rel="noopener">Pengiriman</a>, serta <a href="/kebijakan-retur" target="_blank" rel="noopener">Retur dan Refund</a>.</span></label>
       <button class="button checkout-primary-btn" type="submit" @disabled($cartTotals['lines']->isEmpty())>Lanjut ke pembayaran</button>
     </form>
     <aside class="cart-summary section-one-checkout-summary">

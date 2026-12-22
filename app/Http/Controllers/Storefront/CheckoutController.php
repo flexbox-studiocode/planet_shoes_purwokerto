@@ -209,6 +209,7 @@ class CheckoutController extends Controller
     {
         $data = $request->validate([
             'checkout_token' => ['required', 'string'],
+            'terms' => ['required', 'accepted'],
             'recipient_name' => ['required', 'string', 'max:255'],
             'recipient_phone' => ['required', 'string', 'max:32', 'regex:/^[0-9+\-\s()]{8,32}$/'],
             'address' => ['required', 'string', 'max:500'],

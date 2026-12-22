@@ -36,6 +36,8 @@ class Order extends Model
         'shipping_service',
         'shipping_rate_snapshot',
         'placed_at',
+        'policy_version',
+        'policy_accepted_at',
     ];
 
     protected function casts(): array
@@ -49,6 +51,7 @@ class Order extends Model
             'order_status' => OrderStatus::class,
             'payment_status' => PaymentStatus::class,
             'placed_at' => 'datetime',
+            'policy_accepted_at' => 'datetime',
         ];
     }
 
