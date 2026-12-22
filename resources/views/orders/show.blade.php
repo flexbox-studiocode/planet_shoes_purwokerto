@@ -174,7 +174,11 @@
           <div class="status-box-head"><h2>{{ $availableMethods[$record->method] ?? $record->method }}</h2><span class="section-one-badge">{{ $record->status->label() }}</span></div>
           @if($record->instructions)<pre class="payment-instructions" id="payment-instructions-{{ $record->id }}">{{ $record->instructions }}</pre><button class="text-button" type="button" data-copy-target="payment-instructions-{{ $record->id }}">Salin instruksi pembayaran</button>@endif
           @if($record->provider === 'doit')
-            @if(data_get($record->metadata, 'hosted_url'))<a class="button" href="{{ data_get($record->metadata, 'hosted_url') }}" target="_blank" rel="noopener">Lanjutkan pembayaran</a>@endif
+            @php
+              $hostedUrl = data_get($record->metadata, 'hosted_url');
+              $hostedUrl = is_string($hostedUrl) && filter_var($hostedUrl, FILTER_VALIDATE_URL) && in_array(parse_url($hostedUrl, PHP_URL_SCHEME), ['http', 'https'], true) ? $hostedUrl : null;
+            @endphp
+            @if($hostedUrl)<a class="button" href="{{ $hostedUrl }}" target="_blank" rel="noopener">Lanjutkan pembayaran</a>@endif
             @if(data_get($record->metadata, 'va_number'))<p class="status-subnote">Nomor VA: <strong>{{ data_get($record->metadata, 'va_number') }}</strong>@if(data_get($record->metadata, 'va_bank')) · Bank: {{ data_get($record->metadata, 'va_bank') }}@endif</p>@endif
             @if(data_get($record->metadata, 'qr_content'))<p class="status-subnote">QRIS tersedia pada halaman pembayaran DOIT.id.</p>@endif
           @endif

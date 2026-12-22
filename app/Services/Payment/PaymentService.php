@@ -199,13 +199,19 @@ class PaymentService
         $event = $gateway->verifyWebhook($request);
         $reference = $event['reference'] ?: '';
 
-        $payment = Payment::query()->where('provider_reference', $reference)->first();
+        $payment = Payment::query()
+            ->where('provider', $provider)
+            ->where('provider_reference', $reference)
+            ->first();
 
         if (! $payment) {
             // Fall back to the DOIT payment id stored in metadata. Cheap
             // lookups only — never scan by a provider-generated event id.
             foreach (array_filter([$event['provider_payment_id'] ?? null, $event['event_id'] ?? null]) as $candidate) {
-                $payment = Payment::query()->where('metadata->doit_payment_id', $candidate)->first();
+                $payment = Payment::query()
+                    ->where('provider', $provider)
+                    ->where('metadata->doit_payment_id', $candidate)
+                    ->first();
                 if ($payment) {
                     break;
                 }
@@ -214,9 +220,15 @@ class PaymentService
 
         if (! $payment && $reference !== '') {
             // Last resort: the reference we put in `metadata.order_number` is
-            // "<order_number>-<payment_id>". Recover the payment by its id.
-            if (preg_match('/-(\d+)$/', $reference, $matches)) {
-                $payment = Payment::query()->find((int) $matches[1]);
+            // "<order_number>-<payment_id>". Require matching provider and order_number.
+            if (preg_match('/^(.+)-(\d+)$/', $reference, $matches)) {
+                $candidatePayment = Payment::query()
+                    ->with('order')
+                    ->where('provider', $provider)
+                    ->find((int) $matches[2]);
+                if ($candidatePayment?->order?->order_number === $matches[1]) {
+                    $payment = $candidatePayment;
+                }
             }
         }
 
@@ -408,7 +420,7 @@ class PaymentService
 
         if ($payment->provider !== 'doit') {
             return [
-                'status' => $payment->status,
+                'status' => $payment->status->value,
                 'amount_cents' => Money::toCents($payment->amount),
                 'paid_at' => $payment->paid_at,
                 'hosted_url' => $payment->metadata['hosted_url'] ?? null,
@@ -427,7 +439,7 @@ class PaymentService
             ]);
 
             return [
-                'status' => $payment->status,
+                'status' => $payment->status->value,
                 'amount_cents' => Money::toCents($payment->amount),
                 'paid_at' => $payment->paid_at,
                 'hosted_url' => $payment->metadata['hosted_url'] ?? null,
@@ -445,7 +457,7 @@ class PaymentService
             ]);
 
             return [
-                'status' => $payment->status,
+                'status' => $payment->status->value,
                 'amount_cents' => $storedCents,
                 'paid_at' => $payment->paid_at,
                 'hosted_url' => $payment->metadata['hosted_url'] ?? null,
@@ -454,41 +466,54 @@ class PaymentService
         }
 
         $newStatus = $this->mapProviderStatus((string) $result['status']);
-
         $updated = false;
+        $becamePaid = false;
 
-        if ($newStatus !== $payment->status) {
-            DB::transaction(function () use ($payment, $newStatus, $result) {
-                $payment = Payment::query()->lockForUpdate()->find($payment->id);
+        DB::transaction(function () use ($payment, $newStatus, $result, &$updated, &$becamePaid) {
+            $locked = Payment::query()->lockForUpdate()->findOrFail($payment->id);
 
-                $payment->update([
-                    'status' => $newStatus,
-                    'paid_at' => $newStatus === PaymentStatus::Paid ? ($result['paid_at'] ? Carbon::parse($result['paid_at']) : now()) : $payment->paid_at,
-                    'metadata' => array_merge($payment->metadata ?? [], [
-                        'hosted_url' => $result['hosted_url'] ?? ($payment->metadata['hosted_url'] ?? null),
-                        'qr_content' => $result['qr_content'] ?? ($payment->metadata['qr_content'] ?? null),
-                        'va_number' => $result['va_number'] ?? ($payment->metadata['va_number'] ?? null),
-                        'reconciled_at' => now()->toIso8601String(),
-                    ]),
-                ]);
+            if ($locked->status === PaymentStatus::Paid) {
+                return;
+            }
 
-                if ($newStatus === PaymentStatus::Paid) {
-                    $this->markOrderPaid($payment->order, null, 'Pembayaran terverifikasi via rekonsiliasi DOIT.id.');
-                }
-            });
+            if ($newStatus === PaymentStatus::Pending && $locked->status !== PaymentStatus::Pending) {
+                return;
+            }
+
+            if ($newStatus === $locked->status) {
+                return;
+            }
+
+            $locked->update([
+                'status' => $newStatus,
+                'paid_at' => $newStatus === PaymentStatus::Paid ? ($result['paid_at'] ? Carbon::parse($result['paid_at']) : now()) : $locked->paid_at,
+                'metadata' => array_merge($locked->metadata ?? [], [
+                    'hosted_url' => $result['hosted_url'] ?? ($locked->metadata['hosted_url'] ?? null),
+                    'qr_content' => $result['qr_content'] ?? ($locked->metadata['qr_content'] ?? null),
+                    'va_number' => $result['va_number'] ?? ($locked->metadata['va_number'] ?? null),
+                    'reconciled_at' => now()->toIso8601String(),
+                ]),
+            ]);
+
+            if ($newStatus === PaymentStatus::Paid) {
+                $this->markOrderPaid($locked->order, null, 'Pembayaran terverifikasi via rekonsiliasi DOIT.id.');
+                $becamePaid = true;
+            }
 
             $updated = true;
-        }
+        });
 
-        if ($updated && $newStatus === PaymentStatus::Paid) {
-            $this->createShipmentAfterPayment($payment->order->fresh());
+        $fresh = $payment->fresh();
+
+        if ($becamePaid) {
+            $this->createShipmentAfterPayment($fresh->order->fresh());
         }
 
         return [
-            'status' => $newStatus,
+            'status' => $fresh->status->value,
             'amount_cents' => $result['amount_cents'],
-            'paid_at' => $payment->fresh()->paid_at,
-            'hosted_url' => $result['hosted_url'] ?? ($payment->metadata['hosted_url'] ?? null),
+            'paid_at' => $fresh->paid_at,
+            'hosted_url' => $result['hosted_url'] ?? ($fresh->metadata['hosted_url'] ?? null),
             'updated' => $updated,
         ];
     }
