@@ -32,6 +32,17 @@ $app = Application::configure(basePath: dirname(__DIR__))
 
         $middleware->append(SecurityHeaders::class);
         $middleware->append(PreventUnintendedIndexing::class);
+
+        // Payment/shipping webhooks are called by external providers (DOIT,
+        // Biteship) and carry no CSRF token — they are authenticated by
+        // provider signature instead. Laravel 13 renamed the CSRF middleware to
+        // PreventRequestForgery, so the legacy withoutMiddleware(VerifyCsrfToken)
+        // no longer works; exclude the webhook paths here instead.
+        $middleware->preventRequestForgery(except: [
+            'webhooks/payment/*',
+            'webhooks/shipping/*',
+        ]);
+
         $middleware->alias([
             'admin' => EnsureAdmin::class,
             'customer.active' => EnsureActiveCustomer::class,

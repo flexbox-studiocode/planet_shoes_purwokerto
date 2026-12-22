@@ -12,7 +12,6 @@ use App\Http\Controllers\Storefront\RegionController;
 use App\Http\Controllers\Storefront\SeoController;
 use App\Http\Controllers\Webhooks\PaymentWebhookController;
 use App\Http\Controllers\Webhooks\ShippingWebhookController;
-use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
@@ -99,8 +98,8 @@ Route::get('/pesanan/{order:access_token}', [OrderStatusController::class, 'show
 Route::post('/pesanan/{order:access_token}/pembayaran', [OrderStatusController::class, 'choosePayment'])->middleware('throttle:20,1')->name('order.payment');
 Route::post('/pesanan/{order:access_token}/bukti-transfer', [OrderStatusController::class, 'uploadProof'])->middleware('throttle:15,1')->name('order.proof');
 
-Route::post('/webhooks/payment/{provider}', PaymentWebhookController::class)->withoutMiddleware([VerifyCsrfToken::class])->name('webhooks.payment');
-Route::post('/webhooks/shipping/biteship', ShippingWebhookController::class)->withoutMiddleware([VerifyCsrfToken::class])->name('webhooks.shipping.biteship');
+Route::post('/webhooks/payment/{provider}', PaymentWebhookController::class)->name('webhooks.payment');
+Route::post('/webhooks/shipping/biteship', ShippingWebhookController::class)->name('webhooks.shipping.biteship');
 
 Route::get('/robots.txt', [SeoController::class, 'robots'])->withoutMiddleware('web')->name('seo.robots');
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->withoutMiddleware('web')->name('seo.sitemap');
