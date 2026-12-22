@@ -121,6 +121,8 @@ class CheckoutService
             'shipping_service' => $rate['label'].($rate['is_mock'] ? ' [MOCK]' : ''),
             'shipping_rate_snapshot' => $rate,
             'placed_at' => now(),
+            'policy_version' => ! empty($data['terms']) ? config('policies.version') : null,
+            'policy_accepted_at' => ! empty($data['terms']) ? now() : null,
         ]);
 
         foreach ($totals['lines'] as $line) {

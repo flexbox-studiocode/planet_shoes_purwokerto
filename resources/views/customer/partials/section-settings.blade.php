@@ -65,6 +65,8 @@
     </div>
   </form>
 
+  <section class="account-card"><h2>Privasi &amp; cookie</h2><p class="account-helper-text">Kelola pilihan analytics untuk browser ini dan baca <a class="text-link" href="/kebijakan-privasi">Kebijakan Privasi</a>.</p><button type="button" class="account-btn account-btn-secondary" data-cookie-settings>Pengaturan Cookie</button></section>
+
   <form class="account-card" method="post" action="{{ route('customer.password.change') }}" data-password-form>
     @csrf
     @method('PUT')

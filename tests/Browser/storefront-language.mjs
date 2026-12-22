@@ -7,6 +7,8 @@ import { createPreviewServer, routeViews } from '../../scripts/preview.mjs';
 const expected = new Map([
   ['/', 'There are no paid product sales yet'], ['/-', 'Page not found'], ['/kategori', 'Shop by category'], ['/brand', 'Explore the collection by brand'],
   ['/tentang', 'Opening hours'], ['/kontak', 'Contact Planet Shoes'], ['/pengaduan', 'Help & complaints'], ['/panduan-ukuran', 'Measure your foot length'],
+  ['/kebijakan-privasi', 'Privacy Policy'], ['/syarat-dan-ketentuan', 'Terms and Conditions'], ['/kebijakan-retur', 'Return and Refund Policy'],
+  ['/kebijakan-pengiriman', 'Shipping Policy'], ['/kebijakan-cookie', 'Cookie Policy'], ['/kebijakan-garansi', 'Warranty Policy'],
   ['/kegiatan', 'Sunday 5K Run'], ['/kegiatan/sunday-5k-run', 'Sunday 5K Run'], ['/katalog', 'All products'], ['/keranjang', 'Your bag is empty'],
   ['/cabang', 'Find this store on Google Maps'], ['/masuk', 'Forgot password?'], ['/daftar', 'Already have an account?'],
   ['/akun/verifikasi-email', 'Verification code'], ['/akun/verifikasi-email/berhasil', 'Email verified!'], ['/akun/lupa-kata-sandi', 'Send code'],

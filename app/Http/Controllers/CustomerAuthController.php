@@ -72,12 +72,13 @@ class CustomerAuthController extends Controller
             'email.unique' => 'Email sudah terdaftar. Silakan masuk atau gunakan email lain.',
         ]);
 
-        // `terms` is only a consent checkbox, never a customers column.
         $customer = Customer::create([
             'name' => $data['name'],
             'email' => $data['email'],
             'password' => $data['password'],
             'is_active' => true,
+            'policy_version' => config('policies.version'),
+            'policy_accepted_at' => now(),
         ]);
 
         Auth::guard('customer')->login($customer);

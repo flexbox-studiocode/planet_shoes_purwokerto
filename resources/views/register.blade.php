@@ -38,7 +38,7 @@
         </div>
         <label class="account-check account-consent">
           <input name="terms" type="checkbox" value="1" required>
-          Saya menyetujui ketentuan belanja dan kebijakan privasi.
+          <span>Saya menyetujui <a href="/syarat-dan-ketentuan" target="_blank" rel="noopener">Syarat dan Ketentuan</a> serta telah membaca <a href="/kebijakan-privasi" target="_blank" rel="noopener">Kebijakan Privasi</a>.</span>
         </label>
         <button class="button account-submit" type="submit" disabled>Buat akun</button>
       </form>

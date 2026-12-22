@@ -98,6 +98,7 @@ class CheckoutFlowTest extends TestCase
 
         $this->post(route('checkout.store'), [
             'checkout_token' => 'checkout-token',
+            'terms' => '1',
             'recipient_name' => 'Pembeli Uji',
             'recipient_phone' => '081200000000',
             'address' => 'Jalan Uji 1',
@@ -111,6 +112,8 @@ class CheckoutFlowTest extends TestCase
         ])->assertRedirect();
 
         $order = Order::query()->sole();
+        $this->assertSame(config('policies.version'), $order->policy_version);
+        $this->assertNotNull($order->policy_accepted_at);
 
         $this->assertSame('1000000.00', $order->subtotal);
         $this->assertSame(OrderStatus::PendingPayment, $order->order_status);
@@ -162,6 +165,7 @@ class CheckoutFlowTest extends TestCase
 
         $payload = [
             'checkout_token' => 'checkout-token',
+            'terms' => '1',
             'recipient_name' => 'Pembeli Uji',
             'recipient_phone' => '081200000000',
             'address' => 'Jalan Uji 1',
@@ -172,6 +176,8 @@ class CheckoutFlowTest extends TestCase
             'shipping_service' => $service,
         ];
 
+        $this->post(route('checkout.store'), array_diff_key($payload, ['terms' => true]))->assertSessionHasErrors('terms');
+        $this->assertSame(0, Order::count());
         $this->post(route('checkout.store'), $payload)->assertRedirect();
         $this->post(route('checkout.store'), $payload)->assertSessionHasErrors('checkout');
 
@@ -268,6 +274,7 @@ class CheckoutFlowTest extends TestCase
 
         $this->actingAs($customer, 'customer')->post(route('checkout.store'), [
             'checkout_token' => 'checkout-token',
+            'terms' => '1',
             'recipient_name' => 'Pembeli Terdaftar',
             'recipient_phone' => '081200000000',
             'address' => 'Jalan Uji 1',
@@ -300,6 +307,7 @@ class CheckoutFlowTest extends TestCase
 
         $this->post(route('checkout.store'), [
             'checkout_token' => 'checkout-token',
+            'terms' => '1',
             'recipient_name' => 'Tamu',
             'recipient_phone' => '081200000000',
             'address' => 'Jalan Uji 1',

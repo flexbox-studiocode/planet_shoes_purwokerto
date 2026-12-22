@@ -143,6 +143,11 @@ class HomeController extends Controller
         return $this->renderStorefront('complaint', 'complaint', $request);
     }
 
+    public function policy(Request $request, string $policy): Response
+    {
+        return $this->renderStorefront('policies.'.$policy, 'policies.'.$policy, $request);
+    }
+
     public function sizeGuide(Request $request): Response
     {
         return $this->renderStorefront('sizeguide', 'sizeguide', $request);

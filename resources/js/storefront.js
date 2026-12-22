@@ -1,3 +1,4 @@
+import './cookie-consent.js';
 import { initNavigation, initBrandRail, initRailScrollbar } from './navigation.js';
 import { initMotion } from './motion.js';
 import { brandNames, navigationCategories, catalogContext } from './taxonomy.js';

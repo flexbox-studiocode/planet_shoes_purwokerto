@@ -22,6 +22,8 @@ class Customer extends Authenticatable
         'phone',
         'password',
         'is_active',
+        'policy_version',
+        'policy_accepted_at',
         'membership_status',
         'membership_starts_at',
         'membership_ends_at',
@@ -43,6 +45,7 @@ class Customer extends Authenticatable
     {
         return [
             'password' => 'hashed',
+            'policy_accepted_at' => 'datetime',
             'email_verified_at' => 'datetime',
             'membership_starts_at' => 'datetime',
             'membership_ends_at' => 'datetime',
