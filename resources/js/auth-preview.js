@@ -92,7 +92,6 @@ export function initAuthPreview() {
     }
     const input = form.elements.code;
     const slots = [...document.querySelectorAll('.account-otp-slots > span')];
-    const code = document.querySelector('[data-demo-code]');
     const expiry = document.querySelector('[data-demo-expiry]');
     const countdown = document.querySelector('[data-demo-countdown]');
     const resend = document.querySelector('[data-demo-resend]');
@@ -178,14 +177,12 @@ export function initAuthPreview() {
         return;
       }
       state = result.state;
-      code.textContent = state.code;
       input.value = '';
       updateInput();
       input.focus();
-      showMessage(status, 'Kode demo baru telah tersedia.');
+      showMessage(status, 'Permintaan kode baru berhasil.');
       updateTimer();
     });
-    code.textContent = state.code;
     renderSlots();
     updateTimer();
     const timer = setInterval(updateTimer, 1000);

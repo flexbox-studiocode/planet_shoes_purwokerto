@@ -1,9 +1,4 @@
-<div class="account-demo-notice account-demo-inbox">
-  <span class="account-demo-label">Kode OTP</span>
-  <p>Tujuan <span data-demo-email translate="no">—</span></p>
-  <output data-demo-code class="account-demo-code" aria-label="Kode demo" translate="no">——————</output>
-  <p>Gunakan kode demo di atas. Email tidak dikirim.</p>
-</div>
+<p class="account-otp-destination">Email tujuan <span data-demo-email translate="no">—</span></p>
 <form class="account-form" data-demo-form method="post" action="#">
   <div class="account-field">
     <label for="demo-otp">Kode verifikasi</label>
