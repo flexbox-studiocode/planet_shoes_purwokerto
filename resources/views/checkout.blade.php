@@ -108,11 +108,13 @@
         <label>Catatan untuk kurir (opsional)<textarea name="notes" maxlength="500">{{ old('notes') }}</textarea><span class="checkout-field-note">Contoh: warna pagar atau patokan rumah.</span></label>
       </fieldset>
       <fieldset class="section-one-shipping"><legend>Metode pengiriman</legend>
+        <input type="hidden" name="shipping_service" value="">
+        <input type="hidden" name="shipping_provider" value="">
         <button class="button section-one-outline" type="button" id="calculate-shipping">Hitung ongkir</button>
         <p id="shipping-message" role="status" aria-live="polite"></p>
         <div id="shipping-rates" class="checkout-shipping-list">
           @foreach($shippingRates as $rate)
-            <label class="checkout-option-card checkout-shipping-card"><input type="radio" name="shipping_service" value="{{ $rate['service'] }}" data-cost="{{ $rate['cost_cents'] }}" required @checked(old('shipping_service') === $rate['service'] && !empty($shippingRates))><span class="checkout-option-copy"><strong>{{ $rate['label'] }}</strong><span>{{ $rate['etd'] }} @if($rate['is_mock'])(MOCK DEVELOPMENT)@endif</span></span><strong class="checkout-option-price">{{ \App\Support\Money::rupiah($rate['cost_cents']) }}</strong></label>
+            <label class="checkout-option-card checkout-shipping-card"><input type="radio" name="shipping_service" value="{{ $rate['service'] }}" data-cost="{{ $rate['cost_cents'] }}" data-provider="{{ $rate['provider'] ?? '' }}" @checked(old('shipping_service') === $rate['service'] && !empty($shippingRates))><span class="checkout-option-copy"><strong>{{ $rate['label'] }}</strong><span>{{ $rate['etd'] }} @if($rate['is_mock'])(MOCK DEVELOPMENT)@endif</span></span><strong class="checkout-option-price">{{ \App\Support\Money::rupiah($rate['cost_cents']) }}</strong></label>
           @endforeach
         </div>
       </fieldset>
@@ -135,7 +137,7 @@
         <div><dt>Subtotal</dt><dd>{{ \App\Support\Money::rupiah($cartTotals['subtotal_cents']) }}</dd></div>
         <div><dt>Pengiriman</dt><dd id="checkout-shipping-total">Hitung ongkir</dd></div>
         <div class="cart-discount"><dt>Diskon voucher</dt><dd id="checkout-voucher-total">−Rp 0</dd></div>
-        <div class="cart-grand"><dt>Total</dt><dd id="checkout-estimate" data-subtotal="{{ $cartTotals['subtotal_cents'] }}">{{ \App\Support\Money::rupiah($cartTotals['subtotal_cents']) }}</dd></div>
+        <div class="cart-grand"><dt>Total</dt><dd id="checkout-estimate" data-subtotal="{{ $cartTotals['subtotal_cents'] }}" data-discount="{{ $cartTotals['discount_cents'] }}">{{ \App\Support\Money::rupiah($cartTotals['subtotal_cents']) }}</dd></div>
       </dl>
       <p class="muted">Ongkir dan voucher dihitung ulang server saat membuat pesanan.</p>
     </aside>
@@ -158,13 +160,55 @@
   let voucherDiscount = 0;
   let voucherRequest = 0;
 
+  // Subtotal/discount are rendered server-side (data attributes) and used only
+  // for the client-side estimate. The real total is always recalculated on the
+  // server when the order is placed.
+  const cartTotals = {
+    subtotal: Number(estimate?.dataset.subtotal || 0),
+    discount: Number(estimate?.dataset.discount || 0),
+  };
+
+  // Single source of truth for the selected shipping option. The server only
+  // trusts its own cached rate (matched by `service`); the hidden inputs carry
+  // the selection for form submission. {service, provider, costCents}
+  let selectedOption = null;
+
+  function persistSelection() {
+    const svc = form.querySelector('input[type="hidden"][name="shipping_service"]');
+    const prov = form.querySelector('input[type="hidden"][name="shipping_provider"]');
+    if (svc) svc.value = selectedOption?.service ?? '';
+    if (prov) prov.value = selectedOption?.provider ?? '';
+  }
+
   function updateTotal() {
-    const rate = rates.querySelector('input:checked');
-    const cost = Number(rate?.dataset.cost || 0);
-    document.getElementById('checkout-shipping-total').textContent = rate ? currency(cost) : 'Hitung ongkir';
+    const cost = selectedOption?.costCents ?? 0;
+    document.getElementById('checkout-shipping-total').textContent =
+      selectedOption ? currency(cost) : 'Hitung ongkir';
     document.getElementById('checkout-voucher-total').textContent = '−' + currency(voucherDiscount);
     estimate.textContent = currency(Number(estimate.dataset.subtotal) + cost - voucherDiscount);
-    submit.disabled = !rate;
+    submit.disabled = !selectedOption;
+  }
+
+  function selectOption(option) {
+    selectedOption = option;
+    persistSelection();
+    updateTotal();
+  }
+
+  function clearSelection() {
+    selectedOption = null;
+    persistSelection();
+    updateTotal();
+  }
+
+  // Read the selection state from a (possibly server-rendered) checked radio.
+  function selectFromRadio(radio) {
+    if (! radio || ! radio.checked) return clearSelection();
+    selectOption({
+      service: radio.value,
+      provider: radio.dataset.provider || radio.dataset.courier || '',
+      costCents: Number(radio.dataset.cost || 0),
+    });
   }
 
   promotionInput.addEventListener('input', () => {
@@ -206,8 +250,8 @@
 
   function invalidateRates() {
     rates.replaceChildren();
+    clearSelection();
     message.textContent = 'Alamat berubah. Hitung ulang ongkir.';
-    updateTotal();
   }
 
   // ---- Cascading region dropdowns (checkout manual address) ----
@@ -408,7 +452,13 @@
     });
   });
 
-  rates.addEventListener('change', updateTotal);
+  // Radio inputs (server-rendered rates or the tiered UI instant card) share the
+  // name shipping_service with the hidden carrier input; a checked radio wins at
+  // submit time, and hidden carries badge selections (which are not radios).
+  rates.addEventListener('change', e => {
+    if (e.target.matches('input[name="shipping_service"]')) selectFromRadio(e.target);
+    else updateTotal();
+  });
   ['address', 'postal_code'].forEach(name => form.elements[name]?.addEventListener('input', invalidateRates));
 
   // Initial state: if a saved address is pre-selected, load the cascading region
@@ -430,6 +480,8 @@
     })();
   }
 
+  // Restore a server-rendered preselected rate (old() refill) into the state.
+  selectFromRadio(rates.querySelector('input[name="shipping_service"]:checked'));
   updateTotal();
 
   // Ask the browser for the destination coordinates. Instant Planet Shoes and
@@ -451,6 +503,17 @@
     });
   }
 
+  // Tiered shipping UI constants
+  const COURIER_LOGOS = {
+    grab: '/assets/courier-grab.svg',
+    jnt: '/assets/courier-jnt.svg',
+    jne: '/assets/courier-jne.svg',
+  };
+
+  function getCourierLogo(code) {
+    return COURIER_LOGOS[code] || '';
+  }
+
   button.addEventListener('click', async () => {
     const fields = ['province', 'city', 'district', 'village'];
     for (const field of fields) if (!form.elements[field].reportValidity()) return;
@@ -458,7 +521,7 @@
     message.textContent = 'Menghitung ongkir…';
     button.disabled = true;
     const addressSnapshot = JSON.stringify(fields.concat('postal_code').map(name => form.elements[name].value));
-    rates.replaceChildren(); updateTotal();
+    rates.replaceChildren(); clearSelection();
     try {
       const coordinates = await requestCoordinates();
       if (coordinates) {
@@ -474,20 +537,117 @@
       const result = await response.json();
       if (!response.ok) throw new Error(result.message || 'Ongkir tidak dapat dihitung.');
       if (addressSnapshot !== JSON.stringify(fields.concat('postal_code').map(name => form.elements[name].value))) return;
-      for (const rate of result.rates) {
-        const label = document.createElement('label'); label.className = 'checkout-option-card checkout-shipping-card';
-        const input = document.createElement('input'); input.type = 'radio'; input.name = 'shipping_service'; input.value = rate.service; input.required = true; input.dataset.cost = String(rate.cost_cents ?? Number(rate.cost.replace(/[^0-9]/g, '')) * 100);
-        const copy = document.createElement('span'); copy.className = 'checkout-option-copy';
-        const title = document.createElement('strong'); title.textContent = rate.label;
-        const detail = document.createElement('span'); detail.textContent = (rate.etd || '') + (rate.is_mock ? ' (MOCK DEVELOPMENT)' : '');
-        const price = document.createElement('strong'); price.className = 'checkout-option-price'; price.textContent = rate.cost;
-        copy.append(title, detail); label.append(input, copy, price); rates.append(label);
+
+      // --- TIERED SHIPPING UI (Instant Planet Shoes / Grab / J&T / JNE) ---
+
+      // Map the full service identifier (courier:service) -> service payload.
+      // The backend validates the submitted shipping_service against its cached
+      // rate by this exact `service` identifier, so we must carry the full one.
+      const servicesByKey = {};
+      (result.grouped?.couriers ?? []).forEach(c => {
+        c.services?.forEach(s => { servicesByKey[s.service] = { ...s, courier: c.code, courierName: c.name }; });
+      });
+
+      function renderTieredRates() {
+        rates.replaceChildren();
+
+        // 1. Instant Planet Shoes (internal, free, distance-gated)
+        if (result.instant?.available) {
+          const instantCard = document.createElement('label');
+          instantCard.className = 'checkout-option-card checkout-shipping-card instant-card';
+          instantCard.innerHTML = `<input type="radio" name="shipping_service" value="instant-planet-shoes"
+                   ${ selectedOption?.service === 'instant-planet-shoes' ? 'checked' : '' }
+                   data-provider="planet-shoes-instant"
+                   data-cost="0">
+                   <div class="checkout-option-copy">
+                     <strong>Instant Planet Shoes</strong>
+                     <span class="muted">Gratis ongkir${result.instant.distance_km !== null ? ', jarak ' + Math.round(result.instant.distance_km) + ' km dari cabang' : ''}</span>
+                     <small>${esc(result.instant.reason)}</small>
+                   </div>
+                   <span class="checkout-option-price">Rp 0</span>`;
+          instantCard.querySelector('input')?.addEventListener('change', () => {
+            selectOption({ service: 'instant-planet-shoes', provider: 'planet-shoes-instant', costCents: 0 });
+            renderTieredRates();
+          });
+          rates.append(instantCard);
+        } else if (result.instant && !result.instant.available) {
+          const instantNote = document.createElement('p');
+          instantNote.className = 'checkout-field-note';
+          instantNote.textContent = 'Instant Planet Shoes: ' + (result.instant.reason || 'tidak tersedia untuk alamat ini.');
+          rates.append(instantNote);
+        }
+
+        // 2. Courier tier (Grab / J&T / JNE)
+        const couriers = result.grouped?.couriers ?? [];
+        if (couriers.length > 0) {
+          const tierHeader = document.createElement('p');
+          tierHeader.className = 'muted tier-header';
+          tierHeader.textContent = 'Pilih kurir';
+          rates.append(tierHeader);
+
+          couriers.forEach(courier => {
+            const unavailableSet = new Set(courier.unavailable_services || []);
+            const serviceBadges = courier.services?.map(s => {
+              const isSelected = selectedOption?.service === s.service;
+              return `<div class="service-badge ${isSelected ? 'selected' : ''}" data-service="${esc(s.service)}" data-provider="${esc(courier.code)}" data-cost="${Number(s.price || 0)}" title="${esc(s.description || '')}">
+                  <span class="svc-name">${esc(s.service_name)}</span>
+                  <span class="svc-etd">${esc(s.etd || '—')}</span>
+                  <span class="svc-price">${esc(s.price_rupiah || '—')}</span>
+                </div>`;
+            }).join('') || '<span class="muted">Tidak ada layanan tersedia</span>';
+
+            const courierCard = document.createElement('div');
+            courierCard.className = 'checkout-courier-card' + (courier.available ? '' : ' is-unavailable');
+            courierCard.setAttribute('data-courier', courier.code);
+            courierCard.innerHTML = `<div class="courier-logo ${courier.code}">
+                <img src="${getCourierLogo(courier.code)}" alt="${esc(courier.name)}" width="28" height="28">
+                <span>${esc(courier.name)}</span>
+              </div>
+              <div class="courier-services">
+                ${serviceBadges}
+              </div>
+              ${courier.message ? `<p class="tier-unavailable">${esc(courier.message)}</p>` : ''}`;
+
+            // Click a badge to select that service.
+            courierCard.addEventListener('click', (e) => {
+              const badge = e.target.closest('.service-badge');
+              if (!badge) return;
+              const key = badge.dataset.service;
+              if (unavailableSet.has(key.split(':').pop())) return;
+              const svc = servicesByKey[key];
+              if (!svc) return;
+              selectOption({ service: svc.service, provider: svc.courier, costCents: Number(svc.price || 0) });
+              renderTieredRates();
+            });
+
+            rates.append(courierCard);
+          });
+        } else {
+          const noCourier = document.createElement('p');
+          noCourier.className = 'muted';
+          noCourier.textContent = 'Tidak ada kurir tersedia untuk alamat tujuan.';
+          rates.append(noCourier);
+        }
+
+        updateSummary();
       }
-      if (result.instant && result.instant.reason) {
-        const note = document.createElement('p'); note.className = 'checkout-field-note'; note.dataset.instantInfo = '1'; note.textContent = result.instant.reason;
-        rates.append(note);
+
+      function esc(text) {
+        return String(text ?? '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
       }
-      message.textContent = result.rates.length ? 'Pilih layanan pengiriman.' : 'Tidak ada layanan tersedia.';
+
+      function updateSummary() {
+        // updateTotal() already renders subtotal + shipping − voucherDiscount.
+        // subtotal_cents is the post-product-discount subtotal, so no further
+        // subtraction here.
+        updateTotal();
+      }
+
+      renderTieredRates();
+
+      message.textContent = Object.keys(servicesByKey).length || result.instant?.available
+        ? 'Pilih layanan pengiriman.'
+        : 'Tidak ada layanan tersedia.';
     } catch (error) { message.textContent = error.message; }
     finally { button.disabled = false; updateTotal(); }
   });

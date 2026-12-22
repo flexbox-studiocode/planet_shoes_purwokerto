@@ -402,3 +402,18 @@ body{min-width:280px}
  .checkout-step-line{min-width:8px;max-width:24px}
 }
 
+/* Tiered shipping UI (Instant Planet Shoes / Grab / J&T / JNE) */
+.tier-header{margin:4px 0 0;font-size:12px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--muted)}
+.checkout-courier-card{display:grid;gap:10px;padding:14px 16px;border:1px solid #deded8;border-radius:10px;background:#fff;cursor:pointer}
+.checkout-courier-card.selected{border-color:var(--ink);background:#fffdf0}
+.courier-logo{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700;color:var(--ink)}
+.courier-logo img{width:28px;height:28px;object-fit:contain;border-radius:6px;background:#f7f7f4}
+.courier-services{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.service-badge{display:grid;gap:2px;padding:10px 12px;border:1px solid #e6e6e0;border-radius:8px;background:#fafaf7;cursor:pointer}
+.service-badge.selected{border-color:var(--ink);background:var(--yellow)}
+.service-badge .svc-name{font-size:13px;font-weight:700;color:var(--ink)}
+.service-badge .svc-etd{font-size:11px;color:var(--muted)}
+.service-badge .svc-price{font-size:12px;font-weight:700;color:var(--ink)}
+.service-badge.unavailable{opacity:.5;cursor:not-allowed}
+.tier-unavailable{margin:0;font-size:11px;color:var(--muted)}
+.instant-card{border-color:var(--ink);background:#fffdf0}
