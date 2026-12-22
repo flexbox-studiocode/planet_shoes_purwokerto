@@ -40,7 +40,17 @@ class CheckoutService
             throw new \DomainException('Keranjang masih kosong.');
         }
 
-        $rate = $this->shippingService->rateByService($cart, $data['shipping_service']);
+        $address = new \App\Services\Shipping\ShippingAddress(
+            (string) $data['province'],
+            (string) $data['city'],
+            (string) $data['district'],
+            $data['postal_code'] ?? null,
+            $data['address'] ?? null,
+            isset($data['latitude']) && is_numeric($data['latitude']) ? (float) $data['latitude'] : null,
+            isset($data['longitude']) && is_numeric($data['longitude']) ? (float) $data['longitude'] : null,
+        );
+
+        $rate = $this->shippingService->rateByService($cart, $data['shipping_service'], $address);
 
         if (! $rate) {
             throw new \DomainException('Layanan pengiriman tidak valid. Hitung ulang ongkir terlebih dahulu.');

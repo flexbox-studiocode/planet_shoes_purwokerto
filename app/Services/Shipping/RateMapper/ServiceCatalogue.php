@@ -73,10 +73,11 @@ final class ServiceCatalogue
      */
     public static function decorate(array $rate): array
     {
-        $courierCode = (string) ($rate['courier_code'] ?? $rate['courier'] ?? '');
-        $serviceCode = (string) ($rate['courier_service_code'] ?? '');
+        $courierCode = strtolower((string) ($rate['courier_code'] ?? $rate['courier'] ?? ''));
+        $serviceCode = strtolower((string) ($rate['courier_service_code'] ?? ''));
         if ($serviceCode === '' && isset($rate['service']) && str_contains((string) $rate['service'], ':')) {
             [, $serviceCode] = explode(':', (string) $rate['service'], 2);
+            $serviceCode = strtolower($serviceCode);
         }
 
         $key = $courierCode.':'.$serviceCode;
@@ -84,10 +85,10 @@ final class ServiceCatalogue
         $courier = self::COURIERS[$courierCode] ?? null;
 
         $rate['courier_code'] = $courierCode;
-        $rate['courier_name'] = $rate['courier_name'] ?? $courier['name'] ?? $courierCode;
+        $rate['courier_name'] = $courier['name'] ?? ($rate['courier_name'] ?? $courierCode);
         $rate['courier_logo'] = $courier['logo'] ?? null;
         $rate['courier_service_code'] = $serviceCode;
-        $rate['service'] = $rate['service'] ?? $courierCode.':'.$serviceCode;
+        $rate['service'] = $courierCode.':'.$serviceCode;
         $rate['courier_service_name'] = $catalogue['name'] ?? ($rate['courier_service_name'] ?? $serviceCode);
         $rate['service_description'] = $catalogue['description'] ?? ($rate['description'] ?? '');
         $rate['service_icon'] = $catalogue['icon'] ?? null;
@@ -127,6 +128,13 @@ final class ServiceCatalogue
             if (($rate['provider'] ?? '') === 'planet-shoes-instant'
                 || $rate['service'] === 'instant-planet-shoes'
                 || ($rate['instant_info'] ?? null) !== null) {
+                // Fill in the Planet Shoes identity/logo so the checkout card
+                // can render a consistent left-hand logo.
+                $rate['courier_logo'] = $rate['courier_logo'] ?? 'courier-instant';
+                $rate['logo_url'] = '/assets/courier-instant.svg';
+                $rate['courier_name'] = $rate['courier_name'] ?? 'Instant Planet Shoes';
+                $rate['service_icon'] = $rate['service_icon'] ?? 'instant-planet-shoes';
+                $rate['icon_url'] = '/assets/service-instant-planet-shoes.svg';
                 $instant = $rate;
                 continue;
             }
@@ -163,6 +171,7 @@ final class ServiceCatalogue
                 'code'                => $code,
                 'name'                => $meta['name'],
                 'logo'                => $meta['logo'],
+                'logo_url'            => '/assets/'.$meta['logo'].'.svg',
                 'available'           => $services !== [],
                 'services'            => $services,
                 'unavailable_services'=> $unavailable,
@@ -183,11 +192,18 @@ final class ServiceCatalogue
      */
     private static function servicePayload(array $rate): array
     {
+        $icon = $rate['service_icon'] ?? null;
+
         return [
             'service'          => $rate['service'],
             'service_code'     => $rate['courier_service_code'],
             'service_name'     => $rate['courier_service_name'],
-            'service_icon'     => $rate['service_icon'],
+            'service_icon'     => $icon,
+            'icon_url'         => $icon ? '/assets/service-'.$icon.'.svg' : null,
+            'courier_code'     => $rate['courier_code'] ?? null,
+            'courier_name'     => $rate['courier_name'] ?? null,
+            'courier_logo'     => $rate['courier_logo'] ?? null,
+            'logo_url'         => isset($rate['courier_logo']) ? '/assets/'.$rate['courier_logo'].'.svg' : null,
             'description'      => $rate['service_description'],
             'etd'              => $rate['etd'] ?? null,
             'price'            => $rate['cost_cents'] ?? null,

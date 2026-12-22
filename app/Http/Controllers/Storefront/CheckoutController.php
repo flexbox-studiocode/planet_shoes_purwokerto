@@ -124,6 +124,9 @@ class CheckoutController extends Controller
         $products = new EloquentCollection($totals['lines']->pluck('variant.product')->filter()->all());
         $products->loadMissing('images');
 
+        $cart = $this->cart->current();
+        $cartFingerprint = $cart ? $this->shipping->cartFingerprint($cart) : '';
+
         $response = $this->renderStorefront('checkout', 'checkout', $request, [
             'cartTotals' => $totals,
             'checkoutToken' => $token,
@@ -133,6 +136,7 @@ class CheckoutController extends Controller
             'selectedSavedAddressId' => $selectedAddress?->id,
             'hasOldAddress' => $hasOldAddress,
             'prefill' => $prefill,
+            'cartFingerprint' => $cartFingerprint,
         ]);
 
         $response->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
@@ -169,7 +173,7 @@ class CheckoutController extends Controller
             $data['city'],
             $data['district'],
             $data['postal_code'] ?? null,
-            $data['village'] ?? null,
+            $data['address'] ?? null,
             isset($data['latitude']) ? (float) $data['latitude'] : null,
             isset($data['longitude']) ? (float) $data['longitude'] : null,
         );
@@ -182,14 +186,26 @@ class CheckoutController extends Controller
 
         $instantInfo = $this->shipping->instantInfo($address);
 
+        // Persist the destination coordinates in each rate snapshot so the
+        // Biteship order payload can carry destination_coordinate later.
+        $ratesWithDestination = array_map(function (array $rate) use ($address) {
+            $rate['destination_latitude'] = $address->latitude;
+            $rate['destination_longitude'] = $address->longitude;
+            $rate['destination_address'] = $address->address;
+            $rate['destination_postal_code'] = $address->postalCode;
+
+            return $rate;
+        }, $rates);
+
         session([
-            'checkout_rates' => $rates,
+            'checkout_rates' => $ratesWithDestination,
             'checkout_rates_address' => $this->addressFingerprint($data),
         ]);
 
-        // Map ServiceCatalogue descriptions to the 'description' field expected
-        // by the frontend CheckoutFlow component, so service blurbs (e.g. "Pengiriman
-        // cepat untuk area yang dijangkau layanan Grab.") appear under each option.
+        // Map ServiceCatalogue descriptions to the 'description' field so
+        // service blurbs (e.g. "Pengiriman cepat untuk area yang dijangkau
+        // layanan Grab.") are available for the checkout card detail. This is
+        // rendered by the inline checkout script; CheckoutFlow.js is unused.
         $descriptionMap = [];
         foreach ($rates as $rate) {
             $svcKey = $rate['service'] ?? '';
@@ -205,7 +221,8 @@ class CheckoutController extends Controller
             'cost_cents'  => $rate['cost_cents'],
             'etd'         => $rate['etd'],
             'is_mock'     => $rate['is_mock'],
-            'courier'     => $rate['courier'] ?? null,
+            'courier'     => $rate['courier'] ?? ($rate['courier_code'] ?? null),
+            'provider'    => $rate['provider'] ?? null,
             'description' => $descriptionMap[$rate['service']] ?? '',
         ], $rates);
 
@@ -255,6 +272,8 @@ class CheckoutController extends Controller
             'district' => ['required', 'string', 'max:100'],
             'village' => ['required', 'string', 'max:255'],
             'postal_code' => ['nullable', 'string', 'max:10'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
             'notes' => ['nullable', 'string', 'max:500'],
             'shipping_service' => ['required', 'string', 'max:100'],
             'promotion_code' => ['nullable', 'string', 'max:64'],
@@ -287,6 +306,8 @@ class CheckoutController extends Controller
                     'district' => $savedAddress->district?->name ?? $data['district'],
                     'village' => $savedAddress->village?->name ?? $data['village'],
                     'postal_code' => $savedAddress->postal_code ?? $data['postal_code'],
+                    'latitude' => $savedAddress->latitude !== null ? (float) $savedAddress->latitude : ($data['latitude'] ?? null),
+                    'longitude' => $savedAddress->longitude !== null ? (float) $savedAddress->longitude : ($data['longitude'] ?? null),
                 ]);
             }
         }
@@ -306,14 +327,14 @@ class CheckoutController extends Controller
         // used when "Hitung ongkir" was clicked. If the address has changed since then
         // (saved-address switch or manual edit), reject the stale rate and require a
         // fresh calculation so a customer is never charged for the previous address.
+        // Even without a stored fingerprint, CheckoutService::placeOrder re-validates
+        // the address fingerprint against the cached rate set, so a stale rate can
+        // never be accepted.
         $ratesAddress = session('checkout_rates_address');
-        if ($ratesAddress !== null) {
-            $currentFingerprint = $this->addressFingerprint($finalData);
-            if (! hash_equals((string) $ratesAddress, $currentFingerprint)) {
-                return back()->withErrors([
-                    'shipping_service' => 'Alamat berubah. Hitung ulang ongkir sebelum membuat pesanan.',
-                ])->withInput();
-            }
+        if ($ratesAddress !== null && ! hash_equals((string) $ratesAddress, $this->addressFingerprint($finalData))) {
+            return back()->withErrors([
+                'shipping_service' => 'Alamat berubah. Hitung ulang ongkir sebelum membuat pesanan.',
+            ])->withInput();
         }
 
         try {
@@ -336,12 +357,22 @@ class CheckoutController extends Controller
 
     private function addressFingerprint(array $data): string
     {
-        return hash('sha256', json_encode([
+        $parts = [
             'province' => trim((string) ($data['province'] ?? '')),
             'city' => trim((string) ($data['city'] ?? '')),
             'district' => trim((string) ($data['district'] ?? '')),
-            'village' => trim((string) ($data['village'] ?? '')),
+            'address' => trim((string) ($data['address'] ?? '')),
             'postal_code' => trim((string) ($data['postal_code'] ?? '')),
-        ], JSON_THROW_ON_ERROR));
+        ];
+
+        // Only include coordinates when they are actually provided and valid.
+        if (isset($data['latitude']) && is_numeric($data['latitude'])) {
+            $parts['latitude'] = round((float) $data['latitude'], 5);
+        }
+        if (isset($data['longitude']) && is_numeric($data['longitude'])) {
+            $parts['longitude'] = round((float) $data['longitude'], 5);
+        }
+
+        return hash('sha256', json_encode($parts, JSON_THROW_ON_ERROR));
     }
 }
