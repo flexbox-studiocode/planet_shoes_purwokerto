@@ -629,7 +629,7 @@ if (byId('product-grid')) {
     const found = isFiltered
       ? filterProducts({ ...homeState, sort }, resolved.items)
       : originalHome.matches && !document.body.classList.contains('section-six-compact-home')
-        ? resolved.items
+        ? resolved.items.slice(0, 8)
         : [...resolved.items].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 4);
     renderProductGrid(byId('product-grid'), found, {
       createImage: createProductImage,
