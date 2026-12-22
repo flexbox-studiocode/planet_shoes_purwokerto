@@ -32,6 +32,11 @@ test('vercel prerender emits permanent routes as static HTML with zero preview a
     'kegiatan/sunday-5k-run/index.html',
     'masuk/index.html',
     'daftar/index.html',
+    'akun/verifikasi-email/index.html',
+    'akun/verifikasi-email/berhasil/index.html',
+    'akun/lupa-kata-sandi/index.html',
+    'akun/verifikasi-reset/index.html',
+    'akun/reset-kata-sandi/index.html',
     '404.html',
     'preview.css',
     'preview-app.js',
@@ -70,11 +75,12 @@ test('vercel prerender emits permanent routes as static HTML with zero preview a
   const cart = await readFile(path.join(out, 'keranjang/index.html'), 'utf8');
   assert.match(cart, /"lines":\[\],"quantity":0/);
   const login = await readFile(path.join(out, 'masuk/index.html'), 'utf8');
-  assert.match(login, /Masuk dan pendaftaran tersedia melalui aplikasi Laravel/);
-  assert.match(login, /<button type="submit"[^>]*disabled>/);
+  assert.match(login, /Simulasi frontend/);
+  assert.match(login, /<button[^>]*type="submit"[^>]*disabled>/);
   const css = await readFile(path.join(out, 'preview.css'), 'utf8');
   assert.match(css, /\.section-one-banner/);
 
   const app = await readFile(path.join(out, 'preview-app.js'), 'utf8');
-  assert.equal(app.trim(), "import '/resources/js/storefront.js';");
+  assert.match(app, /import '\/resources\/js\/storefront\.js';/);
+  assert.match(app, /document\.body\.dataset\.authDemo[\s\S]*auth-preview\.js/);
 });

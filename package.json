@@ -13,7 +13,8 @@
     "build:vercel": "node scripts/prerender.mjs",
     "test:smoke": "node --test tests/Smoke/preview-http.mjs",
     "test:vercel": "node --test tests/Smoke/prerender-dist.mjs",
-    "test:admin-browser": "node tests/Browser/admin-sidebar.mjs"
+    "test:admin-browser": "node tests/Browser/admin-sidebar.mjs",
+    "test:auth-preview": "node --test tests/Browser/auth-preview.mjs"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.0",

@@ -2,7 +2,7 @@ import { readFile, writeFile, mkdir, copyFile, cp, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolvePageSeo, buildRobotsTxt, buildSitemapXml } from './seo.mjs';
-import { routeViews, renderPreview, getPreviewCss } from './preview.mjs';
+import { routeViews, renderPreview, getPreviewCss, PREVIEW_APP_SOURCE } from './preview.mjs';
 
 // Static prerender for the Vercel client preview.
 // Reuses the same Blade-without-PHP rendering the local `npm run preview` server uses,
@@ -33,7 +33,7 @@ async function main() {
 
   // Generated CSS bundle and app entry
   await writeFile(path.join(dist, 'preview.css'), await getPreviewCss(), 'utf8');
-  await writeFile(path.join(dist, 'preview-app.js'), "import '/resources/js/storefront.js';", 'utf8');
+  await writeFile(path.join(dist, 'preview-app.js'), PREVIEW_APP_SOURCE, 'utf8');
 
   // Prerendered pages
   const routes = [...routeViews];
