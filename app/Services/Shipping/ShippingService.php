@@ -39,8 +39,13 @@ class ShippingService
         // evaluated against the designated Purwokerto origin and never throws,
         // so a missing origin simply hides it.
         if ($this->instantEnabled()) {
-            $instantRates = app(InstantDeliveryProvider::class)->rates($address);
-            $rates = array_merge($rates, $instantRates);
+            try {
+                $instantRates = app(InstantDeliveryProvider::class)->rates($address);
+                $rates = array_merge($rates, $instantRates);
+            } catch (\Throwable) {
+                // Instant delivery is additive; a failure here must never block
+                // the carrier API rates.
+            }
         }
 
         try {
@@ -64,9 +69,43 @@ class ShippingService
             }
         }
 
-        Cache::put($this->cacheKey($cart), $deduped, now()->addMinutes(30));
+        Cache::put($this->cacheKey($cart), [
+            'address' => $this->addressFingerprint($address),
+            'cart' => $this->cartFingerprint($cart),
+            'rates' => $deduped,
+        ], now()->addMinutes(30));
 
         return $deduped;
+    }
+
+    /**
+     * Recompute the address fingerprint for a destination so a cached rate is
+     * only ever reused for the exact same address.
+     */
+    public function addressFingerprint(ShippingAddress $address): string
+    {
+        return hash('sha256', json_encode([
+            'province' => trim($address->province),
+            'city' => trim($address->city),
+            'district' => trim($address->district),
+            'address' => trim((string) $address->address),
+            'postal_code' => trim((string) $address->postalCode),
+            'latitude' => $address->latitude !== null ? round($address->latitude, 5) : null,
+            'longitude' => $address->longitude !== null ? round($address->longitude, 5) : null,
+        ], JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * Cart fingerprint: item variants + quantities. Any cart/weight change
+     * invalidates the cached rate set.
+     */
+    public function cartFingerprint(Cart $cart): string
+    {
+        $rows = $cart->items()->orderBy('id')->get()
+            ->map(fn ($item) => $item->product_variant_id.':'.$item->quantity)
+            ->implode(',');
+
+        return hash('sha256', (string) $rows);
     }
 
     /**
@@ -87,12 +126,26 @@ class ShippingService
     /**
      * @return array{provider: string, service: string, label: string, cost_cents: int, etd: ?string, is_mock: bool}|null
      */
-    public function rateByService(Cart $cart, string $service): ?array
+    public function rateByService(Cart $cart, string $service, ?ShippingAddress $address = null): ?array
     {
-        $rates = Cache::get($this->cacheKey($cart), []);
+        $entry = Cache::get($this->cacheKey($cart));
 
-        foreach ($rates as $rate) {
-            if ($rate['service'] === $service) {
+        if (! is_array($entry) || ! isset($entry['rates']) || ! is_array($entry['rates'])) {
+            return null;
+        }
+
+        // Reject a cached rate set whose cart items changed since it was fetched.
+        if (($entry['cart'] ?? null) !== $this->cartFingerprint($cart)) {
+            return null;
+        }
+
+        // Reject a cached rate set bound to a different destination address.
+        if ($address !== null && ($entry['address'] ?? null) !== $this->addressFingerprint($address)) {
+            return null;
+        }
+
+        foreach ($entry['rates'] as $rate) {
+            if (($rate['service'] ?? null) === $service) {
                 return $rate;
             }
         }
@@ -101,6 +154,9 @@ class ShippingService
     }
 
     /**
+     * Per-item packages: Biteship multiplies `weight` by `quantity`, so
+     * `weight_grams` is the unit weight (not pre-multiplied).
+     *
      * @return list<array{name: string, weight_grams: int, quantity: int, value: int}>
      */
     private function packages(Cart $cart): array
@@ -111,7 +167,7 @@ class ShippingService
             return [
                 'name' => 'Planet Shoes',
                 'description' => 'Sepatu',
-                'weight_grams' => $weight * $item->quantity,
+                'weight_grams' => $weight,
                 'quantity' => $item->quantity,
                 'value' => (int) round((float) $item->variant->price),
             ];

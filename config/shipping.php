@@ -59,8 +59,8 @@ return [
         'province' => env('SHIPPING_ORIGIN_PROVINCE', ''),
         'city' => env('SHIPPING_ORIGIN_CITY', ''),
         'district' => env('SHIPPING_ORIGIN_DISTRICT', ''),
-        'latitude' => env('SHIPPING_ORIGIN_LAT') !== '' ? (float) env('SHIPPING_ORIGIN_LAT') : null,
-        'longitude' => env('SHIPPING_ORIGIN_LNG') !== '' ? (float) env('SHIPPING_ORIGIN_LNG') : null,
+        'latitude' => is_numeric(env('SHIPPING_ORIGIN_LAT')) ? (float) env('SHIPPING_ORIGIN_LAT') : null,
+        'longitude' => is_numeric(env('SHIPPING_ORIGIN_LNG')) ? (float) env('SHIPPING_ORIGIN_LNG') : null,
     ],
 
     'instant' => [

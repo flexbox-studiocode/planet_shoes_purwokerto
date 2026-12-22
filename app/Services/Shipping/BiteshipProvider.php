@@ -106,6 +106,13 @@ class BiteshipProvider implements ShippingRateProvider
             $body = $response->json() ?? [];
             $message = (string) ($body['error'] ?? $body['message'] ?? 'Biteship gagal membuat pengiriman (HTTP '.$response->status().').');
 
+            // Include the structured details (e.g. the existing order_id on a
+            // duplicate reference_id) so callers can recover the prior order
+            // instead of creating a second one.
+            if (! empty($body['details'])) {
+                $message .= ' '.json_encode($body['details']);
+            }
+
             Log::warning('Biteship create order gagal', [
                 'status' => $response->status(),
                 'body' => mb_substr((string) $response->body(), 0, 800),
@@ -227,14 +234,26 @@ class BiteshipProvider implements ShippingRateProvider
             throw new ShippingUnavailableException('Daftar kurir Biteship kosong. Isi BITESHIP_COURIERS.');
         }
 
-        // The account is on the Starter plan (max 3 installed couriers). Do
-        // not send more than 3 courier codes so we do not get rejected.
+        // The account is on the Starter plan (max 3 installed couriers). When
+        // more are configured we must never silently drop a checkout courier
+        // (grab/jnt/jne) — prioritise those first, then truncate with a log.
         $maxCouriers = (int) config('shipping.biteship.max_couriers', 3);
         if ($maxCouriers > 0 && count($couriers) > $maxCouriers) {
-            Log::warning('Biteship: jumlah kurir melebihi batas paket, memulai kurir pertama saja', [
-                'requested' => $couriers,
-                'max' => $maxCouriers,
-            ]);
+            $priority = ['grab', 'jnt', 'jne'];
+            $couriers = array_values(array_unique(array_merge(
+                array_values(array_intersect($priority, $couriers)),
+                $couriers,
+            )));
+            $dropped = array_slice($couriers, $maxCouriers);
+
+            if ($dropped !== []) {
+                Log::warning('Biteship: sebagian kurir dikonfigurasi melebihi batas paket dan tidak dikirim', [
+                    'requested' => $couriers,
+                    'dropped' => $dropped,
+                    'max' => $maxCouriers,
+                ]);
+            }
+
             $couriers = array_slice($couriers, 0, $maxCouriers);
         }
 
