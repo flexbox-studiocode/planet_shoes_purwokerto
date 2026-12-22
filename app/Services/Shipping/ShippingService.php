@@ -39,20 +39,34 @@ class ShippingService
         // evaluated against the designated Purwokerto origin and never throws,
         // so a missing origin simply hides it.
         if ($this->instantEnabled()) {
-            $rates = app(InstantDeliveryProvider::class)->rates($address);
+            $instantRates = app(InstantDeliveryProvider::class)->rates($address);
+            $rates = array_merge($rates, $instantRates);
         }
 
         try {
-            $rates = array_merge($rates, $this->provider()->rates($address, $packages));
+            $apiRates = $this->provider()->rates($address, $packages);
+
+            $rates = array_merge($rates, $apiRates);
         } catch (ShippingUnavailableException $exception) {
             if ($rates === []) {
                 throw $exception;
             }
         }
 
-        Cache::put($this->cacheKey($cart), $rates, now()->addMinutes(30));
+        // Deduplicate by service code so the frontend can't pick two rates for the same service.
+        $seen = [];
+        $deduped = [];
+        foreach ($rates as $rate) {
+            $svc = $rate['service'] ?? '';
+            if (! isset($seen[$svc])) {
+                $seen[$svc] = true;
+                $deduped[] = $rate;
+            }
+        }
 
-        return $rates;
+        Cache::put($this->cacheKey($cart), $deduped, now()->addMinutes(30));
+
+        return $deduped;
     }
 
     /**

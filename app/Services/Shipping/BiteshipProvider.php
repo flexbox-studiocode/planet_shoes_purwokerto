@@ -86,8 +86,121 @@ class BiteshipProvider implements ShippingRateProvider
     }
 
     /**
+     * Build a Biteship order (shipment) for a paid order.
+     *
+     * @return array{order_id: string, tracking_id: ?string, waybill_id: ?string, courier_company: string, courier_service_code: string, price: int, status: string, raw: array}
+     *
+     * @throws ShippingUnavailableException
+     */
+    public function createOrder(Order $order, array $payload): array
+    {
+        try {
+            $response = $this->client()->post('/v1/orders', $payload);
+        } catch (ConnectionException $exception) {
+            Log::warning('Biteship create order timeout', ['message' => $exception->getMessage()]);
+
+            throw new ShippingUnavailableException('Biteship tidak dapat dihubungi saat membuat pengiriman.');
+        }
+
+        if ($response->failed()) {
+            $body = $response->json() ?? [];
+            $message = (string) ($body['error'] ?? $body['message'] ?? 'Biteship gagal membuat pengiriman (HTTP '.$response->status().').');
+
+            Log::warning('Biteship create order gagal', [
+                'status' => $response->status(),
+                'body' => mb_substr((string) $response->body(), 0, 800),
+            ]);
+
+            throw new ShippingUnavailableException($message);
+        }
+
+        $data = $response->json() ?? [];
+
+        if (($data['success'] ?? false) !== true) {
+            throw new ShippingUnavailableException((string) ($data['error'] ?? $data['message'] ?? 'Biteship gagal membuat pengiriman.'));
+        }
+
+        return [
+            'order_id'        => (string) ($data['id'] ?? ''),
+            'tracking_id'     => isset($data['courier']['tracking_id']) ? (string) $data['courier']['tracking_id'] : null,
+            'waybill_id'      => isset($data['courier']['waybill_id']) ? (string) $data['courier']['waybill_id'] : null,
+            'courier_company' => (string) ($data['courier']['company'] ?? ''),
+            'courier_service_code' => (string) ($data['courier']['type'] ?? ''),
+            'courier_service_name' => $data['courier']['name'] ?? null,
+            'price'           => (int) ($data['price'] ?? 0),
+            'status'          => (string) ($data['status'] ?? 'confirmed'),
+            'driver_name'     => $data['courier']['driver_name'] ?? null,
+            'driver_phone'    => $data['courier']['driver_phone'] ?? null,
+            'driver_plate_number' => $data['courier']['driver_plate_number'] ?? null,
+            'driver_photo_url' => $data['courier']['driver_photo_url'] ?? null,
+            'link'            => $data['courier']['link'] ?? null,
+            'raw'             => $data,
+        ];
+    }
+
+    /**
+     * Retrieve the current tracking state for a Biteship order.
+     *
+     * @return array<string, mixed>|null
+     *
+     * @throws ShippingUnavailableException
+     */
+    public function getTracking(string $trackingId): ?array
+    {
+        try {
+            $response = $this->client()->get('/v1/trackings/'.urlencode($trackingId));
+        } catch (ConnectionException $exception) {
+            throw new ShippingUnavailableException('Biteship tidak dapat dihubungi saat mengambil tracking.');
+        }
+
+        if ($response->failed()) {
+            return null;
+        }
+
+        $data = $response->json();
+
+        return is_array($data) ? $data : null;
+    }
+
+    /**
+     * Biteship returns durations as "2 - 3 days" (or a plain number), and
+     * instant couriers report hours ("1 - 3 hours"). Convert to a short
+     * Indonesian-friendly label while preserving the unit and range.
+     */
+    private function formatDuration(string|int|float $duration): string
+    {
+        $text = trim((string) $duration);
+
+        $isHour = (bool) preg_match('/hour|jam/i', $text);
+        $unit = $isHour ? 'jam' : 'hari';
+
+        if (preg_match('/(\d+)\s*-\s*(\d+)/', $text, $matches)) {
+            // Collapse an identical range ("1 - 1 days") to "1 hari".
+            if ($matches[1] === $matches[2]) {
+                return $matches[1].' '.$unit;
+            }
+
+            return $matches[1].'–'.$matches[2].' '.$unit;
+        }
+
+        if (preg_match('/(\d+)/', $text, $matches)) {
+            return $matches[1].' '.$unit;
+        }
+
+        return $text;
+    }
+
+    /**
+     * Get rates from Biteship's /v1/rates/couriers endpoint.
+     *
+     * Each returned rate is decorated with ServiceCatalogue description/icon
+     * metadata. Grouping into the tiered checkout happens in the controller
+     * via ServiceCatalogue::group(). No fake prices, no MOCK entries.
+     *
      * @param  list<array{name?: string, description?: string, weight_grams: int, quantity: int, value?: int, length?: ?int, width?: ?int, height?: ?int}>  $packages
-     * @return list<array{provider: string, courier: string, service: string, label: string, cost_cents: int, etd: ?string, is_mock: bool}>
+     * @return list<array<string, mixed>> Flat, catalogue-decorated rate list.
+     *
+     * @throws ShippingUnavailableException
      */
     public function rates(ShippingAddress $address, array $packages): array
     {
@@ -118,13 +231,14 @@ class BiteshipProvider implements ShippingRateProvider
         // not send more than 3 courier codes so we do not get rejected.
         $maxCouriers = (int) config('shipping.biteship.max_couriers', 3);
         if ($maxCouriers > 0 && count($couriers) > $maxCouriers) {
-            Log::warning('Biteship: jumlah kurir melebihi batas paket, memakai kurir pertama saja', [
+            Log::warning('Biteship: jumlah kurir melebihi batas paket, memulai kurir pertama saja', [
                 'requested' => $couriers,
                 'max' => $maxCouriers,
             ]);
             $couriers = array_slice($couriers, 0, $maxCouriers);
         }
 
+        // Build payload for Biteship API
         $items = array_map(fn (array $item) => array_filter([
             'name' => $item['name'] ?? 'Planet Shoes',
             'description' => $item['description'] ?? 'Sepatu',
@@ -179,12 +293,17 @@ class BiteshipProvider implements ShippingRateProvider
         $pricing = $response->json('pricing', []);
 
         if (! is_array($pricing)) {
-            throw new ShippingUnavailableException('Respons provider ongkir tidak valid.');
+            throw new ShippingUnavailableException('Respons provider ongkir gagal: pricing tidak valid.');
         }
 
         $rates = [];
 
         foreach ($pricing as $rate) {
+            // Map Biteship's real response fields. The response provides:
+            //   courier_code, courier_name, courier_service_code, courier_service_name,
+            //   duration, shipment_duration_range, shipment_duration_unit,
+            //   price, shipping_fee, service_type, shipping_type, description,
+            //   available_for_insurance, insurance_fee, available_for_cash_on_delivery
             $courierCode = (string) ($rate['courier_code'] ?? $rate['company'] ?? '');
             $serviceCode = (string) ($rate['courier_service_code'] ?? $rate['type'] ?? '');
             $price = (int) ($rate['price'] ?? 0);
@@ -197,126 +316,45 @@ class BiteshipProvider implements ShippingRateProvider
 
             $courierName = (string) ($rate['courier_name'] ?? $courierCode);
             $serviceName = (string) ($rate['courier_service_name'] ?? $serviceCode);
-            $duration = $rate['duration'] ?? $rate['shipment_duration_range'] ?? null;
+            $duration = $rate['duration'] ?? null;
+
+            // duration_unit/duration_range are preferred, but `duration` string
+            // is always present. Fall back to the range+unit when it is missing.
+            if (blank($duration) && filled($rate['shipment_duration_range'] ?? null)) {
+                $duration = trim((string) $rate['shipment_duration_range'].' '.($rate['shipment_duration_unit'] ?? 'days'));
+            }
+
+            $serviceDescription = (string) ($rate['description'] ?? '');
+
+            // Use the catalogue name/description when known, without overwriting
+            // the courier's own service name from the API.
+            $catalogueKey = $courierCode.':'.$serviceCode;
+            $catalogueService = \App\Services\Shipping\RateMapper\ServiceCatalogue::SERVICES[$catalogueKey] ?? null;
 
             $rates[] = [
-                'provider' => 'biteship',
-                'courier' => $courierCode,
-                'service' => $courierCode.':'.$serviceCode,
-                'label' => $courierName.' - '.$serviceName,
-                'cost_cents' => $price * 100,
-                'etd' => $duration ? $this->formatDuration($duration) : null,
-                'is_mock' => false,
-                'insurance_fee' => (int) ($rate['insurance_fee'] ?? 0),
-                'available_for_insurance' => (bool) ($rate['available_for_insurance'] ?? false),
-                'available_for_cash_on_delivery' => (bool) ($rate['available_for_cash_on_delivery'] ?? false),
-                'service_type' => $rate['service_type'] ?? null,
-                'shipping_type' => $rate['shipping_type'] ?? null,
-                'shipping_fee' => (int) ($rate['shipping_fee'] ?? $price),
-                'raw' => $rate,
+                'provider'                        => 'biteship',
+                'courier'                         => $courierCode,
+                'courier_code'                    => $courierCode,
+                'courier_name'                    => $courierName,
+                'courier_service_code'            => $serviceCode,
+                'courier_service_name'            => $catalogueService['name'] ?? $serviceName,
+                'service'                         => $courierCode.':'.$serviceCode,
+                'label'                           => $courierName.' - '.($catalogueService['name'] ?? $serviceName),
+                'service_description'             => $catalogueService['description'] ?? $serviceDescription,
+                'service_icon'                    => $catalogueService['icon'] ?? null,
+                'cost_cents'                      => $price * 100,
+                'etd'                             => $duration ? $this->formatDuration($duration) : null,
+                'is_mock'                         => false,
+                'insurance_fee'                   => (int) ($rate['insurance_fee'] ?? 0),
+                'available_for_insurance'         => (bool) ($rate['available_for_insurance'] ?? false),
+                'available_for_cash_on_delivery'  => (bool) ($rate['available_for_cash_on_delivery'] ?? false),
+                'service_type'                    => $rate['service_type'] ?? null,
+                'shipping_type'                   => $rate['shipping_type'] ?? null,
+                'shipping_fee'                    => (int) ($rate['shipping_fee'] ?? $price),
+                'raw'                             => $rate,
             ];
         }
 
         return $rates;
-    }
-
-    /**
-     * Create a Biteship order (shipment) for a paid Planet Shoes order.
-     *
-     * @return array{order_id: string, tracking_id: ?string, waybill_id: ?string, courier_company: string, courier_service_code: string, price: int, status: string, raw: array}
-     *
-     * @throws ShippingUnavailableException
-     */
-    public function createOrder(Order $order, array $payload): array
-    {
-        try {
-            $response = $this->client()->post('/v1/orders', $payload);
-        } catch (ConnectionException $exception) {
-            Log::warning('Biteship create order timeout', ['message' => $exception->getMessage()]);
-
-            throw new ShippingUnavailableException('Biteship tidak dapat dihubungi saat membuat pengiriman.');
-        }
-
-        if ($response->failed()) {
-            $body = $response->json() ?? [];
-            $message = (string) ($body['error'] ?? $body['message'] ?? 'Biteship gagal membuat pengiriman (HTTP '.$response->status().').');
-
-            Log::warning('Biteship create order gagal', [
-                'status' => $response->status(),
-                'body' => mb_substr((string) $response->body(), 0, 800),
-            ]);
-
-            throw new ShippingUnavailableException($message);
-        }
-
-        $data = $response->json() ?? [];
-
-        if (($data['success'] ?? false) !== true) {
-            throw new ShippingUnavailableException((string) ($data['error'] ?? $data['message'] ?? 'Biteship gagal membuat pengiriman.'));
-        }
-
-        return [
-            'order_id' => (string) ($data['id'] ?? ''),
-            'tracking_id' => isset($data['courier']['tracking_id']) ? (string) $data['courier']['tracking_id'] : null,
-            'waybill_id' => isset($data['courier']['waybill_id']) ? (string) $data['courier']['waybill_id'] : null,
-            'courier_company' => (string) ($data['courier']['company'] ?? ''),
-            'courier_service_code' => (string) ($data['courier']['type'] ?? ''),
-            'courier_service_name' => $data['courier']['name'] ?? null,
-            'price' => (int) ($data['price'] ?? 0),
-            'status' => (string) ($data['status'] ?? 'confirmed'),
-            'driver_name' => $data['courier']['driver_name'] ?? null,
-            'driver_phone' => $data['courier']['driver_phone'] ?? null,
-            'driver_plate_number' => $data['courier']['driver_plate_number'] ?? null,
-            'driver_photo_url' => $data['courier']['driver_photo_url'] ?? null,
-            'link' => $data['courier']['link'] ?? null,
-            'raw' => $data,
-        ];
-    }
-
-    /**
-     * Retrieve the current tracking state for a Biteship order.
-     *
-     * @return array<string, mixed>|null
-     *
-     * @throws ShippingUnavailableException
-     */
-    public function getTracking(string $trackingId): ?array
-    {
-        try {
-            $response = $this->client()->get('/v1/trackings/'.urlencode($trackingId));
-        } catch (ConnectionException $exception) {
-            throw new ShippingUnavailableException('Biteship tidak dapat dihubungi saat mengambil tracking.');
-        }
-
-        if ($response->failed()) {
-            return null;
-        }
-
-        $data = $response->json();
-
-        return is_array($data) ? $data : null;
-    }
-
-    /**
-     * Biteship returns durations as "2 - 3 days" (or a plain number), and
-     * instant couriers report hours ("1 - 3 hours"). Convert to a short
-     * Indonesian-friendly label while preserving the unit and range.
-     */
-    private function formatDuration(string|int|float $duration): string
-    {
-        $text = trim((string) $duration);
-
-        $isHour = (bool) preg_match('/hour|jam/i', $text);
-        $unit = $isHour ? 'jam' : 'hari';
-
-        if (preg_match('/(\d+)\s*-\s*(\d+)/', $text, $matches)) {
-            return $matches[1].'–'.$matches[2].' '.$unit;
-        }
-
-        if (preg_match('/(\d+)/', $text, $matches)) {
-            return $matches[1].' '.$unit;
-        }
-
-        return $text;
     }
 }

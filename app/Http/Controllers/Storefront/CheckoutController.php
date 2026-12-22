@@ -187,20 +187,40 @@ class CheckoutController extends Controller
             'checkout_rates_address' => $this->addressFingerprint($data),
         ]);
 
+        // Map ServiceCatalogue descriptions to the 'description' field expected
+        // by the frontend CheckoutFlow component, so service blurbs (e.g. "Pengiriman
+        // cepat untuk area yang dijangkau layanan Grab.") appear under each option.
+        $descriptionMap = [];
+        foreach ($rates as $rate) {
+            $svcKey = $rate['service'] ?? '';
+            if ($svcKey && isset($rate['service_description'])) {
+                $descriptionMap[$svcKey] = $rate['service_description'];
+            }
+        }
+
+        $mappedRates = array_map(fn (array $rate) => [
+            'service'     => $rate['service'],
+            'label'       => $rate['label'],
+            'cost'        => Money::rupiah($rate['cost_cents']),
+            'cost_cents'  => $rate['cost_cents'],
+            'etd'         => $rate['etd'],
+            'is_mock'     => $rate['is_mock'],
+            'courier'     => $rate['courier'] ?? null,
+            'description' => $descriptionMap[$rate['service']] ?? '',
+        ], $rates);
+
+        // Tiered grouping (Instant Planet Shoes / Grab / J&T / JNE) for the
+        // checkout UI. This is built from the same stored rates — the frontend
+        // never sees prices that aren't already server-validated.
+        $grouped = \App\Services\Shipping\RateMapper\ServiceCatalogue::group($rates);
+
         return response()->json([
-            'rates' => array_map(fn (array $rate) => [
-                'service' => $rate['service'],
-                'label' => $rate['label'],
-                'cost' => Money::rupiah($rate['cost_cents']),
-                'cost_cents' => $rate['cost_cents'],
-                'etd' => $rate['etd'],
-                'is_mock' => $rate['is_mock'],
-                'courier' => $rate['courier'] ?? null,
-            ], $rates),
+            'rates' => $mappedRates,
+            'grouped' => $grouped,
             'instant' => $instantInfo === null ? null : [
                 'available' => $instantInfo['available'],
                 'distance_km' => $instantInfo['distance_km'],
-                'reason' => $instantInfo['reason'],
+                'reason'    => $instantInfo['reason'],
             ],
         ]);
     }
