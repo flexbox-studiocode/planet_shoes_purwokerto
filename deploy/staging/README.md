@@ -57,11 +57,13 @@ MAIL_FROM_NAME="Planet Shoes QA"
 ADMIN_EMAIL=<staging-admin@planetshoes.id>
 ADMIN_PASSWORD=<strong-random>
 
-# DOIT.id — keep disabled until live/sandbox merchant credentials are confirmed.
-DOIT_ENABLED=false
-DOIT_API_KEY=
+# DOIT.id — staging uses the sandbox/test key (DOIT_API_KEY starts with pb_test_).
+# Set DOIT_ENABLED=true only while a sandbox key is present; production requires
+# live merchant credentials (see BLOCKER-PAYMENT-01).
+DOIT_ENABLED=true
+DOIT_API_KEY=<pb_test_ sandbox key>
 DOIT_BASE_URL=https://pay.doit.id
-DOIT_WEBHOOK_SECRET=
+DOIT_WEBHOOK_SECRET=<random>
 PAYMENT_MOCK_ENABLED=false
 
 # Manual transfer (staging test bank)
