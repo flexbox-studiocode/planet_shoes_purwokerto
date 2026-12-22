@@ -73,7 +73,8 @@ class OrderController extends Controller
             if (! $locked->order_status->canTransitionTo($next) || ($next !== OrderStatus::Cancelled && ! $locked->isPaid())) {
                 return 'Transisi status tidak diizinkan sebelum pembayaran terverifikasi.';
             }
-            if ($next === OrderStatus::Shipped && ! $locked->shipment?->tracking_number) {
+            if ($next === OrderStatus::Shipped && ! $locked->shipment?->tracking_number
+                && ($locked->shipping_provider ?? '') !== 'planet-shoes-instant') {
                 return 'Simpan nomor resi terlebih dahulu.';
             }
             $from = $locked->order_status;
@@ -91,10 +92,14 @@ class OrderController extends Controller
 
     public function updateShipment(Request $request, Order $order): RedirectResponse
     {
+        $isInstant = ($order->shipping_provider ?? '') === 'planet-shoes-instant';
+
         $data = $request->validate([
             'provider' => ['required', 'string', 'max:100'],
             'service' => ['required', 'string', 'max:100'],
-            'tracking_number' => ['required', 'string', 'max:100'],
+            // Internal Instant Planet Shoes has no carrier waybill; admin records
+            // dispatch/delivery manually instead.
+            'tracking_number' => [$isInstant ? 'nullable' : 'required', 'string', 'max:100'],
             'shipped_at' => ['nullable', 'date'],
             'notes' => ['nullable', 'string', 'max:500'],
         ]);
@@ -109,7 +114,10 @@ class OrderController extends Controller
             if ($from === OrderStatus::ReadyToShip) {
                 $locked->update(['order_status' => OrderStatus::Shipped]);
             }
-            $locked->histories()->create(['from_status' => $from->value, 'to_status' => OrderStatus::Shipped->value, 'note' => 'Resi '.$data['tracking_number'].' diinput admin.', 'changed_by' => $request->user()->id]);
+            $note = filled($data['tracking_number'] ?? null)
+                ? 'Resi '.$data['tracking_number'].' diinput admin.'
+                : 'Pengiriman internal Instant Planet Shoes dicatat admin.';
+            $locked->histories()->create(['from_status' => $from->value, 'to_status' => OrderStatus::Shipped->value, 'note' => $note, 'changed_by' => $request->user()->id]);
 
             return true;
         });

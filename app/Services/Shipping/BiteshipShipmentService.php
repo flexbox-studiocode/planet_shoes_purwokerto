@@ -39,9 +39,10 @@ class BiteshipShipmentService
             return ['created' => false, 'shipment' => $order->shipment, 'error' => 'Pesanan belum lunas; pengiriman belum dapat dibuat.'];
         }
 
-        // Instant Planet Shoes is an internal service, not Biteship.
+        // Instant Planet Shoes is an internal service, not Biteship. It still
+        // needs a shipment row so admin can record dispatch/tracking.
         if ($this->isInstantOrder($order)) {
-            return ['created' => false, 'shipment' => $order->shipment, 'error' => null];
+            return $this->ensureInstantShipment($order);
         }
 
         if (config('shipping.provider') !== 'biteship') {
@@ -113,6 +114,66 @@ class BiteshipShipmentService
         $this->applyCreateResult($shipment, $order, $result);
 
         return ['created' => true, 'shipment' => $shipment->fresh(), 'error' => null];
+    }
+
+    /**
+     * Create the internal shipment record for an Instant Planet Shoes order.
+     * Idempotent: an existing shipment row is returned unchanged.
+     *
+     * @return array{created: bool, shipment: ?Shipment, error: ?string}
+     */
+    private function ensureInstantShipment(Order $order): array
+    {
+        $wasCreated = false;
+
+        $shipment = DB::transaction(function () use ($order, &$wasCreated) {
+            $existing = Shipment::query()->where('order_id', $order->id)->lockForUpdate()->first();
+
+            if ($existing) {
+                return $existing;
+            }
+
+            $wasCreated = true;
+            $snapshot = $order->shipping_rate_snapshot ?? [];
+
+            $shipment = Shipment::create([
+                'order_id' => $order->id,
+                'provider' => 'planet-shoes-instant',
+                'courier_code' => 'instant',
+                'courier_service_code' => 'instant',
+                'courier_service_name' => 'Instant Planet Shoes',
+                'courier_name' => 'Planet Shoes',
+                'service' => $order->shipping_service ?: 'Instant Planet Shoes',
+                'shipping_status' => 'pending_pickup',
+                'shipping_fee' => 0,
+                'creation_status' => Shipment::CREATION_MANUAL,
+                'metadata' => array_filter([
+                    'internal' => true,
+                    'distance_km' => $snapshot['distance_km'] ?? null,
+                    'source' => 'instant-planet-shoes',
+                ], fn ($value) => $value !== null),
+            ]);
+
+            $shipment->trackingHistories()->create([
+                'status' => 'pending_pickup',
+                'note' => 'Pesanan Instant Planet Shoes diterima. Menunggu penugasan kurir internal.',
+                'occurred_at' => now(),
+            ]);
+
+            return $shipment;
+        });
+
+        // Move a Processing order to ReadyToShip once, like a carrier shipment.
+        if ($wasCreated && $order->order_status === OrderStatus::Processing) {
+            $order->update(['order_status' => OrderStatus::ReadyToShip]);
+            $order->histories()->create([
+                'from_status' => OrderStatus::Processing->value,
+                'to_status' => OrderStatus::ReadyToShip->value,
+                'note' => 'Pesanan Instant Planet Shoes siap diantar kurir internal.',
+            ]);
+        }
+
+        return ['created' => $wasCreated, 'shipment' => $shipment->fresh(), 'error' => null];
     }
 
     /**
@@ -357,6 +418,13 @@ class BiteshipShipmentService
      */
     private function reconcileOrderStatusFromShipment(Shipment $shipment, string $shippingStatus): void
     {
+        DB::transaction(function () use ($shipment, $shippingStatus) {
+            $this->reconcileOrderStatusInTransaction($shipment, $shippingStatus);
+        });
+    }
+
+    private function reconcileOrderStatusInTransaction(Shipment $shipment, string $shippingStatus): void
+    {
         $order = $shipment->order()->lockForUpdate()->first();
 
         if (! $order) {
@@ -419,7 +487,22 @@ class BiteshipShipmentService
     {
         $snapshot = $order->shipping_rate_snapshot ?? [];
 
-        return (string) ($snapshot['courier'] ?? $order->shipping_provider ?? '');
+        $candidate = (string) ($snapshot['courier_code'] ?? $snapshot['courier'] ?? '');
+
+        if ($candidate === '' && str_contains((string) $order->shipping_service, ':')) {
+            [$candidate] = explode(':', (string) $order->shipping_service, 2);
+        }
+
+        if ($candidate === '') {
+            $candidate = (string) ($order->shipping_provider ?? '');
+        }
+
+        // `biteship` is the provider name, not a courier company code.
+        if (in_array(strtolower($candidate), ['', 'biteship', 'planet-shoes-instant', 'mock'], true)) {
+            return '';
+        }
+
+        return $candidate;
     }
 
     /**
@@ -509,13 +592,52 @@ class BiteshipShipmentService
     }
 
     /**
-     * Backwards-compat placeholder: when Biteship rejects by duplicate reference
-     * id we currently fail and let the admin retry (which is safe because we
-     * never re-post with a new reference). Kept as a hook for future lookup.
+     * When Biteship rejects a create with a duplicate reference_id it means an
+     * order for this order_number already exists (a previous attempt succeeded
+     * but the response was lost). Try to recover its id from the error message
+     * so the shipment row can be reconciled without creating a second order.
      */
     private function recoverExistingOrder(Order $order, ShippingUnavailableException $exception): ?array
     {
-        return null;
+        $message = $exception->getMessage();
+        $orderId = null;
+
+        // Biteship returns the existing order id inside the error details, e.g.
+        // `reference_id already exists` with `{"order_id":"..."}` or an id in
+        // the message body.
+        if (preg_match('/"order_id"\s*:\s*"([^"]+)"/', $message, $m)) {
+            $orderId = $m[1];
+        } elseif (preg_match('/order[_\s]?id[^a-z0-9]*([A-Za-z0-9_-]{6,})/i', $message, $m)) {
+            $orderId = $m[1];
+        }
+
+        $isDuplicate = str_contains(strtolower($message), 'reference')
+            && (str_contains(strtolower($message), 'exist') || str_contains(strtolower($message), 'duplicate')
+                || str_contains(strtolower($message), 'already'));
+
+        if (! $isDuplicate || $orderId === null) {
+            return null;
+        }
+
+        $shipment = Shipment::query()->where('order_id', $order->id)->first();
+
+        if (! $shipment) {
+            return null;
+        }
+
+        $shipment->update([
+            'biteship_order_id' => $orderId,
+            'creation_status' => Shipment::CREATION_CREATED,
+            'creation_error' => null,
+            'api_environment' => $this->biteship->apiEnvironment(),
+        ]);
+
+        Log::info('Biteship: memulihkan order yang sudah ada dari error reference duplikat', [
+            'order_id' => $order->id,
+            'biteship_order_id' => $orderId,
+        ]);
+
+        return ['created' => false, 'shipment' => $shipment->fresh(), 'error' => null];
     }
 
     private function applyCreateResult(Shipment $shipment, Order $order, array $result): void
@@ -539,7 +661,7 @@ class BiteshipShipmentService
             'driver_photo_url' => $result['driver_photo_url'] ?? null,
             'creation_status' => Shipment::CREATION_CREATED,
             'creation_error' => null,
-            'tracking_number' => $result['waybill_id'] ?: null,
+            'tracking_number' => $result['waybill_id'] ?: $shipment->tracking_number,
             'created_at_biteship' => now(),
         ]);
 

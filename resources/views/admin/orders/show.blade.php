@@ -12,10 +12,14 @@
 <section class="admin-panel"><h2>Pengiriman</h2>
   <p><strong>{{ $order->recipient_name }}</strong> · {{ $order->recipient_phone }}<br>{{ $order->address }}, {{ $order->district }}, {{ $order->city }} {{ $order->postal_code }}</p>
   <p class="admin-note">Status: {{ $order->order_status->label() }} · {{ $order->payment_status->label() }}</p>
+  @php($isInstant = ($order->shipping_provider ?? '') === 'planet-shoes-instant' || ($order->shipping_rate_snapshot['provider'] ?? '') === 'planet-shoes-instant')
+  @if($isInstant)
+    <p class="admin-note">Instant Planet Shoes · kurir internal (tanpa resi kurir). @if($order->shipment?->shipping_status) Status pengiriman: {{ $order->shipment->shipping_status }}. @endif</p>
+  @endif
   @if($order->isPaid() && in_array($order->order_status->value,['ready_to_ship','shipped']))
   <form method="post" action="{{ route('admin.orders.shipment',$order) }}" class="admin-form">@csrf
     <div class="admin-grid"><label>Kurir<input name="provider" required value="{{ old('provider',$order->shipment?->provider ?? $order->shipping_provider) }}"></label><label>Layanan<input name="service" required value="{{ old('service',$order->shipment?->service ?? $order->shipping_service) }}"></label></div>
-    <label>Nomor resi<input name="tracking_number" required value="{{ old('tracking_number',$order->shipment?->tracking_number) }}"></label>
+    <label>Nomor resi{{ $isInstant ? ' (opsional untuk kurir internal)' : '' }}<input name="tracking_number" @unless($isInstant) required @endunless value="{{ old('tracking_number',$order->shipment?->tracking_number) }}"></label>
     <label>Tanggal kirim<input type="datetime-local" name="shipped_at" value="{{ old('shipped_at',$order->shipment?->shipped_at?->format('Y-m-d\TH:i')) }}"></label>
     <label>Catatan pengiriman<textarea name="notes">{{ old('notes',$order->shipment?->notes) }}</textarea></label>
     <div class="admin-form-actions"><button class="button primary">Simpan resi</button></div>
