@@ -34,7 +34,7 @@ img { display: block; max-width: 100%; }
 .admin-mobile-nav > summary { display: none; }
 .admin-nav-section { min-width: 0; }
 .admin-nav-section + .admin-nav-section { margin-top: 21px; }
-.admin-nav-label { padding-left: 13px; margin: 0 0 9px; font-size: 10px; line-height: 15px; font-weight: 400; text-transform: uppercase; letter-spacing: 1.3px; color: #777; }
+.admin-nav-label { padding-left: 13px; margin: 0 0 9px; font-size: 10px; line-height: 15px; font-weight: 400; text-transform: uppercase; letter-spacing: 1.3px; color: #9a9a9a; }
 .admin-nav-items { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; }
 .admin-nav-link { display: flex; align-items: center; position: relative; gap: 10px; min-width: 0; padding: 0 13px 0 14.6px; min-height: 39px; text-decoration: none; font-size: 12px; line-height: 18px; font-weight: 400; }
 .admin-nav-link img { flex: 0 0 17px; width: 17px; height: 17px; }
