@@ -19,6 +19,17 @@ $app = Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware) {
+        // Behind Coolify/Traefik the TLS connection is terminated at the proxy.
+        // Trust the proxy headers so Laravel sees HTTPS and @vite emits https
+        // asset URLs (no mixed content). Configured via TRUSTED_PROXIES; a
+        // single "*" trusts any upstream proxy.
+        $trustedProxies = env('TRUSTED_PROXIES', '');
+        if ($trustedProxies !== '' && $trustedProxies !== null) {
+            $middleware->trustProxies(
+                at: $trustedProxies === '*' ? '*' : array_values(array_filter(array_map('trim', explode(',', (string) $trustedProxies)))),
+            );
+        }
+
         $middleware->append(SecurityHeaders::class);
         $middleware->append(PreventUnintendedIndexing::class);
         $middleware->alias([
