@@ -57,6 +57,7 @@
   .site-footer .footer-grid a:not(.logo), .site-footer .footer-grid button { font-size: 13px; line-height: 21px; margin-bottom: 8px; }
   .site-footer .footer-grid button { min-height: 24px; display: inline-flex; align-items: center; }
   .site-footer .footer-grid .logo { width: 166px; aspect-ratio: 166 / 61; margin: 0; }
+  .site-footer .footer-grid .logo img { top: -92%; height: 284%; }
   .site-footer .footer-grid > div:first-child > p { margin-top: 10px; font-size: 14px; line-height: 24px; }
   .site-footer .footer-grid .footer-summary { display: block; margin-top: 8px; font-size: 12px; line-height: 20px; }
   .site-footer .copyright { display: flex; flex-direction: column; align-items: start; gap: 8px; padding-block: 16px 24px; font-size: 12px; }

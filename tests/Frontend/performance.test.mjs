@@ -154,3 +154,24 @@ test('account profile activates hash section pre-paint and lazily initializes ad
   assert.match(branchJs, /if \(currentBranch \|\| document\.documentElement\.dataset\.preferredBranch\) \{\s*syncBranchUi\(currentBranch\);/);
   assert.match(storefrontJs, /setTimeout\(\(\) => \{\s*import\('\.\/branch\.js'\)/);
 });
+
+test('metric-matched Poppins fallback and logo aspect-ratio attributes prevent layout shifts', async () => {
+  const [fontsCss, storefrontCss, homeCss, sectionSixCss, interactionsCss, mobileMenu, brandsBlade] = await Promise.all([
+    readFile(path.join(root, 'resources/css/storefront-fonts.css'), 'utf8'),
+    readFile(path.join(root, 'resources/css/storefront.css'), 'utf8'),
+    readFile(path.join(root, 'resources/css/home.css'), 'utf8'),
+    readFile(path.join(root, 'resources/css/section-six.css'), 'utf8'),
+    readFile(path.join(root, 'resources/css/interactions.css'), 'utf8'),
+    readFile(path.join(root, 'resources/views/partials/mobilemenu.blade.php'), 'utf8'),
+    readFile(path.join(root, 'resources/views/brands.blade.php'), 'utf8'),
+  ]);
+
+  assert.match(fontsCss, /font-family:\s*'Poppins Fallback'/);
+  assert.match(fontsCss, /size-adjust:/);
+  assert.match(storefrontCss, /font-family:Poppins,'Poppins Fallback',Arial,sans-serif/);
+  assert.match(interactionsCss, /html\{scrollbar-gutter:stable\}/);
+  assert.match(homeCss, /\.footer-grid \.logo img\{top:-130%;height:360%\}/);
+  assert.match(sectionSixCss, /\.site-footer \.footer-grid \.logo img \{ top: -92%; height: 284%; \}/);
+  assert.match(mobileMenu, /551d40425f15fd56\.webp"[^>]*width="157" height="117"/);
+  assert.match(brandsBlade, /710d2ea6c4db68af\.webp"[^>]*width="76" height="52"/);
+});

@@ -183,6 +183,7 @@
 }
 
 /* First-visit branch selection modal and navbar switcher. */
+html{scrollbar-gutter:stable}
 html.has-modal-open{overflow:hidden}
 dialog.branch-dialog{width:min(calc(100% - 32px),640px);padding:28px;border:1px solid #e6e6e0;border-radius:16px;background:#fff;color:var(--ink);box-shadow:0 24px 60px #00000038}
 dialog.branch-dialog::backdrop{background:#1111119e;backdrop-filter:blur(2px)}

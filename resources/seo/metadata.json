@@ -343,6 +343,42 @@
       "sitemap": false,
       "changefreq": "never",
       "priority": "0.1"
+    },
+    "profile": {
+      "path": "/akun",
+      "title": "Akun Saya — Planet Shoes",
+      "description": "Kelola profil, pesanan, alamat tersimpan, dan pengaturan akun Planet Shoes.",
+      "robots": "noindex, nofollow",
+      "ogType": "website",
+      "indexable": false,
+      "sitemap": false
+    },
+    "checkout-login": {
+      "path": "/checkout/masuk",
+      "title": "Masuk Sebelum Checkout — Planet Shoes",
+      "description": "Masuk atau lanjutkan sebagai tamu sebelum menyelesaikan checkout di Planet Shoes.",
+      "robots": "noindex, nofollow",
+      "ogType": "website",
+      "indexable": false,
+      "sitemap": false
+    },
+    "forgot-password": {
+      "path": "/akun/lupa-kata-sandi",
+      "title": "Lupa Kata Sandi — Planet Shoes",
+      "description": "Permintaan tautan reset kata sandi akun pelanggan Planet Shoes.",
+      "robots": "noindex, nofollow",
+      "ogType": "website",
+      "indexable": false,
+      "sitemap": false
+    },
+    "reset-password": {
+      "path": "/akun/reset-kata-sandi",
+      "title": "Buat Kata Sandi Baru — Planet Shoes",
+      "description": "Atur ulang kata sandi akun pelanggan Planet Shoes.",
+      "robots": "noindex, nofollow",
+      "ogType": "website",
+      "indexable": false,
+      "sitemap": false
     }
   },
   "categoryGroups": [

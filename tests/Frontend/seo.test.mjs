@@ -23,7 +23,12 @@ async function request(url, method = 'GET', seoOptions = {}) {
 }
 
 test('indexable public pages emit unique titles, meta descriptions, canonicals, and Open Graph in production mode', async () => {
-  const publicRoutes = ['/', '/kategori', '/brand', '/katalog', '/cabang', '/tentang', '/kegiatan', '/kegiatan/sunday-5k-run'];
+  const publicRoutes = [
+    '/', '/kategori', '/brand', '/katalog', '/cabang', '/tentang',
+    '/kontak', '/panduan-ukuran', '/kegiatan', '/kegiatan/sunday-5k-run',
+    '/kebijakan-privasi', '/syarat-dan-ketentuan', '/kebijakan-retur',
+    '/kebijakan-pengiriman', '/kebijakan-cookie', '/kebijakan-garansi',
+  ];
   const titles = new Set();
   const descriptions = new Set();
 
@@ -103,6 +108,16 @@ test('structured data JSON-LD parses cleanly and matches visible business facts'
   const catLd = JSON.parse(categories.body.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
   const itemList = catLd['@graph'].find(item => item['@type'] === 'CollectionPage').mainEntity;
   assert.equal(itemList.numberOfItems, 23);
+
+  const contact = await request('/kontak', 'GET', prodOptions);
+  const contactLd = JSON.parse(contact.body.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  assert.deepEqual(contactLd['@graph'].map(item => item['@type']), ['ContactPage', 'BreadcrumbList']);
+
+  for (const route of ['/panduan-ukuran', '/kebijakan-privasi', '/syarat-dan-ketentuan', '/kebijakan-retur', '/kebijakan-pengiriman', '/kebijakan-cookie', '/kebijakan-garansi']) {
+    const res = await request(route, 'GET', prodOptions);
+    const ld = JSON.parse(res.body.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+    assert.deepEqual(ld['@graph'].map(item => item['@type']), ['WebPage', 'BreadcrumbList'], route);
+  }
 });
 
 test('robots.txt, sitemap.xml, redirects, 404, and SSR crawlable links work as specified', async () => {

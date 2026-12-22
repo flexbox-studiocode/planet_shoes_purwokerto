@@ -1,6 +1,6 @@
 <dialog id="mobile-nav-dialog" class="section-six-drawer section-six-menu-drawer" aria-labelledby="mobile-nav-title">
   <div class="section-six-drawer-head">
-    <a class="logo" href="/" aria-label="Planet Shoes, beranda"><span>planet<span>shoes</span></span><img class="is-loaded" src="/assets/551d40425f15fd56.webp" data-asset="551d40425f15fd56.png" alt="" width="113" height="39"></a>
+    <a class="logo" href="/" aria-label="Planet Shoes, beranda"><span>planet<span>shoes</span></span><img class="is-loaded" src="/assets/551d40425f15fd56.webp" data-asset="551d40425f15fd56.png" alt="" width="157" height="117"></a>
     <form method="dialog"><button class="section-six-drawer-close" type="submit" aria-label="Tutup menu"><img class="is-loaded" src="/assets/998d1a66aa00687a.svg" alt="" width="20" height="20"></button></form>
   </div>
   <nav class="section-six-menu-content" aria-label="Navigasi mobile">
