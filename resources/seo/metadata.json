@@ -216,6 +216,46 @@
       "changefreq": "never",
       "priority": "0.1"
     },
+    "authpreview.verifyemail": {
+      "path": "/akun/verifikasi-email",
+      "title": "Verifikasi Email — Planet Shoes",
+      "description": "Simulasi verifikasi email pelanggan Planet Shoes.",
+      "robots": "noindex, nofollow",
+      "indexable": false,
+      "sitemap": false
+    },
+    "authpreview.complete": {
+      "path": "/akun/verifikasi-email/berhasil",
+      "title": "Verifikasi Berhasil — Planet Shoes",
+      "description": "Simulasi pendaftaran yang telah selesai.",
+      "robots": "noindex, nofollow",
+      "indexable": false,
+      "sitemap": false
+    },
+    "authpreview.forgot": {
+      "path": "/akun/lupa-kata-sandi",
+      "title": "Lupa Kata Sandi — Planet Shoes",
+      "description": "Simulasi permintaan kode reset kata sandi.",
+      "robots": "noindex, nofollow",
+      "indexable": false,
+      "sitemap": false
+    },
+    "authpreview.verifyreset": {
+      "path": "/akun/verifikasi-reset",
+      "title": "Verifikasi Kode Reset — Planet Shoes",
+      "description": "Simulasi verifikasi kode reset kata sandi.",
+      "robots": "noindex, nofollow",
+      "indexable": false,
+      "sitemap": false
+    },
+    "authpreview.reset": {
+      "path": "/akun/reset-kata-sandi",
+      "title": "Buat Kata Sandi Baru — Planet Shoes",
+      "description": "Simulasi pembuatan kata sandi baru.",
+      "robots": "noindex, nofollow",
+      "indexable": false,
+      "sitemap": false
+    },
     "checkout": {
       "path": "/checkout",
       "title": "Checkout — Planet Shoes",

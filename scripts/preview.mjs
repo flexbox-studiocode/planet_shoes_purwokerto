@@ -26,7 +26,13 @@ export const routeViews = new Map([
   ['/cabang', 'branches'],
   ['/masuk', 'login'],
   ['/daftar', 'register'],
+  ['/akun/verifikasi-email', 'authpreview.verifyemail'],
+  ['/akun/verifikasi-email/berhasil', 'authpreview.complete'],
+  ['/akun/lupa-kata-sandi', 'authpreview.forgot'],
+  ['/akun/verifikasi-reset', 'authpreview.verifyreset'],
+  ['/akun/reset-kata-sandi', 'authpreview.reset'],
 ]);
+export const PREVIEW_APP_SOURCE = "import '/resources/js/storefront.js';\nif (document.body.dataset.authDemo) import('/resources/js/auth-preview.js').then(({ initAuthPreview }) => initAuthPreview());";
 const productIds = new Set();
 
 const templateCache = new Map();
@@ -107,7 +113,7 @@ export async function getPreviewCss() {
   if (!previewCssPromise) {
     previewCssPromise = Promise.all([
       'storefront-fonts.css', 'storefront.css', 'pages.css', 'home.css', 'navigation.css',
-      'interactions.css', 'account.css', 'language.css', 'categories.css', 'editorial.css', 'section-one.css', 'section-two.css', 'section-six.css', 'phase-four.css',
+      'interactions.css', 'account.css', 'language.css', 'categories.css', 'editorial.css', 'section-one.css', 'section-two.css', 'section-six.css', 'phase-four.css', 'auth-preview.css',
     ].map(file => readFile(path.join(root, 'resources/css', file), 'utf8')))
       .then(chunks => minifyCss(chunks.join('\n').replaceAll('../../public/assets/', '/assets/').replaceAll('../../public/fonts/', '/fonts/')));
   }
@@ -169,11 +175,6 @@ export async function renderPreview(view, depth = 0, context = {}) {
     .replace(/\{\{\s*session\(\s*'status'\s*\)\s*\}\}/g, '')
     .replace(/\{\{\s*\$[a-zA-Z0-9_]+(?:->[a-zA-Z0-9_]+)?\s*\}\}/g, '')
     .replace(/\{\{\s*\$[a-zA-Z0-9_]+\?->[a-zA-Z0-9_]+\s*\}\}/g, '');
-  if (view === 'login' || view === 'register') {
-    html = html
-      .replace('<form class="account-form"', '<p class="account-status">Masuk dan pendaftaran tersedia melalui aplikasi Laravel.</p><form class="account-form"')
-      .replace(/(<button type="submit"[^>]*)(>)/g, '$1 disabled$2');
-  }
   if (/@(?:include|json|vite|extends|section|foreach|php|auth|guest|endauth|endguest|csrf|if|else|endif)\b/.test(html) || /\{!!|\{\{/.test(html)) {
     throw new Error('Unsupported Blade directive in preview');
   }
@@ -266,8 +267,8 @@ export async function handlePreviewRequest(request, response, seoOptions = {}) {
     } else if (pathname === '/preview-app.js') {
       type = 'text/javascript; charset=utf-8';
       extraHeaders['Cache-Control'] = 'public, max-age=3600';
-      content = "import '/resources/js/storefront.js';";
-    } else if (/^\/resources\/js\/(?:storefront|catalog|motion|navigation|taxonomy|home-interactions|brand-logos|account|language|category-rail|brands|branch|components\/(?:product\/(?:ProductCard|ProductGrid|ProductDetail|ProductImageGallery|ProductVariantSelector|ProductQuantitySelector)|cart\/(?:CartItem|CartSummary)|checkout\/(?:CheckoutFlow|OrderSummary)))\.js$/.test(pathname)) {
+      content = PREVIEW_APP_SOURCE;
+    } else if (/^\/resources\/js\/(?:storefront|catalog|motion|navigation|taxonomy|home-interactions|brand-logos|account|auth-preview|auth-preview-state|language|category-rail|brands|branch|components\/(?:product\/(?:ProductCard|ProductGrid|ProductDetail|ProductImageGallery|ProductVariantSelector|ProductQuantitySelector)|cart\/(?:CartItem|CartSummary)|checkout\/(?:CheckoutFlow|OrderSummary)))\.js$/.test(pathname)) {
       type = 'text/javascript; charset=utf-8';
       extraHeaders['Cache-Control'] = 'public, max-age=3600';
       content = await getCachedFile(jsModuleCache, path.join(root, pathname.slice(1)));

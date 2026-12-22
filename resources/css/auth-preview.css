@@ -1,0 +1,92 @@
+/* Account UI scoped to the client-only preview. */
+[data-auth-demo] .account-demo-step {
+  margin: 0 0 14px;
+  color: #626262;
+  font-size: 12px;
+  font-weight: 600;
+}
+[data-auth-demo] .account-demo-notice {
+  display: grid;
+  gap: 7px;
+  margin-top: 20px;
+  padding: 15px 16px;
+  border: 1px solid #e3e1d3;
+  border-radius: 12px;
+  background: #faf9ef;
+  color: #575341;
+  font-size: 12px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+[data-auth-demo] .account-demo-label { color: #242019; font-size: 12px; font-weight: 700; }
+[data-auth-demo] .account-demo-code {
+  display: block;
+  color: #181818;
+  font-size: 29px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .2em;
+  font-weight: 700;
+  line-height: 1.25;
+}
+[data-auth-demo] .account-otp-control { position: relative; }
+[data-auth-demo] .account-otp-slots { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+[data-auth-demo] .account-otp-slots span {
+  min-width: 0;
+  min-height: 54px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #c7c7c7;
+  border-radius: 10px;
+  color: #111;
+  background: #fff;
+  font-size: 23px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+[data-auth-demo] .account-otp-control:focus-within .account-otp-slots span[data-active] {
+  outline: 2px solid #776900;
+  outline-offset: 2px;
+  border-color: #776900;
+}
+[data-auth-demo] .account-otp-control:has(input[aria-invalid="true"]) .account-otp-slots span { border-color: #b3261e; }
+[data-auth-demo] .account-otp-control input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  font-size: 16px;
+  cursor: text;
+}
+[data-auth-demo] .account-demo-resend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: 13px;
+  margin-top: 14px;
+}
+[data-auth-demo] .account-demo-resend button { min-height: 44px; text-decoration: underline; text-underline-offset: 3px; }
+[data-auth-demo] .account-demo-resend button:disabled { color: #777; cursor: default; text-decoration: none; }
+[data-auth-demo] .account-status:not([hidden]) { margin-top: 14px; }
+[data-auth-demo] .account-demo-success-icon {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  aspect-ratio: 1;
+  margin-bottom: 20px;
+  border-radius: 50%;
+  color: #111;
+  background: #fff000;
+  font-size: 29px;
+  font-weight: 700;
+}
+[data-auth-demo] .account-submit:disabled { opacity: .55; cursor: not-allowed; }
+[data-auth-demo] .account-intro { overflow-wrap: anywhere; }
+@media (max-width: 650px) {
+  .account-page[data-auth-demo] .account-art { display: none; }
+  .account-page[data-auth-demo] .account-layout { min-height: 0; padding: 24px 20px 42px; }
+  .account-page[data-auth-demo] .account-content { padding: 4px 0 0; }
+  [data-auth-demo] .account-otp-slots { gap: 6px; }
+  [data-auth-demo] .account-otp-slots span { min-height: 49px; font-size: 20px; }
+}

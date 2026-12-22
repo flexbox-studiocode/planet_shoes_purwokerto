@@ -14,7 +14,7 @@ async function request(url, method = 'GET') {
 }
 
 test('all storefront routes render shared views without unresolved Blade directives', async () => {
-  for (const path of ['/', '/kategori', '/brand?brand=Adidas', '/tentang', '/kegiatan', '/kegiatan/sunday-5k-run', '/katalog?category=Running', '/katalog?q=zen', '/keranjang', '/cabang', '/masuk', '/daftar']) {
+  for (const path of ['/', '/kategori', '/brand?brand=Adidas', '/tentang', '/kegiatan', '/kegiatan/sunday-5k-run', '/katalog?category=Running', '/katalog?q=zen', '/keranjang', '/cabang', '/masuk', '/daftar', '/akun/verifikasi-email', '/akun/verifikasi-email/berhasil', '/akun/lupa-kata-sandi', '/akun/verifikasi-reset', '/akun/reset-kata-sandi']) {
     const result = await request(path);
     assert.equal(result.status, 200, path);
     assert.match(result.body, /asset-manifest/);
@@ -28,13 +28,25 @@ test('preview serves assets and JavaScript with correct MIME types', async () =>
   assert.equal(image.status, 200);
   assert.equal(image.headers['content-type'], 'image/png');
   assert.equal(image.body, '');
-  for (const module of ['storefront', 'catalog', 'motion', 'navigation', 'taxonomy', 'account', 'language', 'category-rail', 'brands']) {
+  for (const module of ['storefront', 'catalog', 'motion', 'navigation', 'taxonomy', 'account', 'auth-preview', 'auth-preview-state', 'language', 'category-rail', 'brands']) {
     const response = await request('/resources/js/' + module + '.js');
     assert.equal(response.status, 200, module);
     assert.equal(response.headers['content-type'], 'text/javascript; charset=utf-8');
     assert.ok(response.body.length > 0);
   }
   assert.equal((await request('/preview.css')).headers['content-type'], 'text/css; charset=utf-8');
+});
+
+test('auth preview screens are non-indexable and require the explicit demo script', async () => {
+  for (const page of ['/masuk', '/daftar', '/akun/verifikasi-email', '/akun/lupa-kata-sandi', '/akun/verifikasi-reset', '/akun/reset-kata-sandi', '/akun/verifikasi-email/berhasil']) {
+    const response = await request(page);
+    assert.equal(response.headers['x-robots-tag'], 'noindex, nofollow');
+    assert.match(response.body, /data-auth-demo=/);
+    assert.match(response.body, /Simulasi frontend|Simulasi email masuk/);
+    assert.equal((await request(page, 'POST')).status, 405);
+  }
+  assert.match((await request('/akun/verifikasi-email')).body, /autocomplete="one-time-code"/);
+  assert.match((await request('/masuk')).body, /href="\/akun\/lupa-kata-sandi"/);
 });
 test('preview rejects private paths, unknown products and mutation requests', async () => {
   for (const path of ['/.env', '/composer.json', '/.git/config', '/.planet_shoes-planning/PRD.md', '/produk/unknown', '/produk/morelia', '/resources/js/../../.env']) {
