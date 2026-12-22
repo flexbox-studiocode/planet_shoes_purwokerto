@@ -75,7 +75,8 @@ test('vercel prerender emits permanent routes as static HTML with zero preview a
   const cart = await readFile(path.join(out, 'keranjang/index.html'), 'utf8');
   assert.match(cart, /"lines":\[\],"quantity":0/);
   const login = await readFile(path.join(out, 'masuk/index.html'), 'utf8');
-  assert.match(login, /Simulasi frontend/);
+  assert.doesNotMatch(login, /simulasi/i);
+  assert.match(login, /Gunakan data contoh/);
   assert.match(login, /<button[^>]*type="submit"[^>]*disabled>/);
   const css = await readFile(path.join(out, 'preview.css'), 'utf8');
   assert.match(css, /\.section-one-banner/);

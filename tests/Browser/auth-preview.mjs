@@ -135,12 +135,12 @@ for (const engine of selected) {
     await page.locator('form .account-submit').click();
     await page.waitForURL('**/masuk');
     await page.locator('[data-demo-status]').waitFor({ state: 'visible' });
-    assert.match(await page.locator('[data-demo-status]').textContent(), /Simulasi perubahan kata sandi berhasil/);
+    assert.match(await page.locator('[data-demo-status]').textContent(), /Demo reset kata sandi berhasil/);
     assert.equal(await page.evaluate(() => sessionStorage.getItem('planet-shoes:auth-demo')), null);
     await page.locator('#account-email').fill('reset@example.test');
     await page.locator('#account-password').fill('NewPassword456');
     await page.locator('form .account-submit').click();
-    assert.match(await page.locator('[data-demo-status]').textContent(), /Simulasi masuk berhasil/);
+    assert.match(await page.locator('[data-demo-status]').textContent(), /Demo masuk berhasil/);
     assert.equal(await page.locator('#account-password').inputValue(), '');
     await page.goto(base + '/akun/reset-kata-sandi');
     await page.waitForURL('**/akun/lupa-kata-sandi');
