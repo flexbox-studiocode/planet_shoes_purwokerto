@@ -22,10 +22,14 @@
   a { text-decoration: none; padding: 12px 20px; border-radius: 6px; font-weight: 600; font-size: 14px; }
   .primary { background: #fff000; color: #111; }
   .secondary { border: 1px solid #ddd; color: #111; }
+  .language-picker { display: flex; justify-content: center; margin-bottom: 24px; }
+  .language-picker button { background: #fff; border-radius: 999px; border: 1px solid #ddd; padding: 10px 16px; min-height: 44px; font: inherit; font-size: 13px; cursor: pointer; }
 </style>
+@vite('resources/js/error-language.js')
 </head>
 <body>
   <main id="main">
+    <div class="language-picker" translate="no"><button id="language-toggle" type="button" aria-label="Ubah bahasa ke Inggris" title="Ubah bahasa ke Inggris"><span id="language-code">ID</span></button><span id="language-status" hidden></span></div>
     <p class="code">404 / Tidak ditemukan</p>
     <h1>Halaman tidak ditemukan</h1>
     <p>Halaman atau produk yang Anda cari belum tersedia atau tautannya sudah berubah.</p>

@@ -1,3 +1,5 @@
+import { initLanguage, translate } from './language.js';
+
 const SECTION_BREADCRUMBS = {
   profil: 'Profil saya',
   pesanan: 'Pesanan saya',
@@ -59,6 +61,8 @@ function syncLanguagePreference(lang) {
   for (const select of document.querySelectorAll('[data-language-select]')) {
     if (select.value !== lang) select.value = lang;
   }
+  initLanguage();
+  document.dispatchEvent(new CustomEvent('storefront:language-request', { detail: { language: lang } }));
 }
 
 export function initAccountHub() {
@@ -184,7 +188,7 @@ export function initAccountHub() {
       birthInput.value = savedProfile.birth_date;
     }
     if (localeSelect) {
-      localeSelect.value = savedProfile.locale || currentLang;
+      localeSelect.value = currentLang;
     }
 
     const initialSnapshot = {
@@ -702,7 +706,7 @@ export function initAccountHub() {
       const deleteBtn = event.target.closest('[data-address-delete]');
       if (deleteBtn) {
         const targetId = deleteBtn.dataset.addressDelete;
-        if (!window.confirm('Hapus alamat ini?')) return;
+        if (!window.confirm(translate('Hapus alamat ini?', document.documentElement.lang))) return;
         try {
           const payload = await apiRequest(`${endpoints.destroy}`.replace('__ID__', encodeURIComponent(targetId)), { method: 'DELETE' });
           addresses = Array.isArray(payload?.data) ? payload.data : addresses;
@@ -1057,7 +1061,7 @@ export function initAccountHub() {
     }
 
     if (langSelect) {
-      langSelect.value = savedPrefs.display_language || 'id';
+      try { langSelect.value = localStorage.getItem('planet-shoes:language') || 'id'; } catch { langSelect.value = savedPrefs.display_language || 'id'; }
     }
 
     for (const button of switches) {
@@ -1103,11 +1107,12 @@ export function initAccountHub() {
     const validateMatch = () => {
       if (!confirmPassword || !newPassword) return;
       const mismatch = confirmPassword.value && confirmPassword.value !== newPassword.value;
-      confirmPassword.setCustomValidity(mismatch ? 'Konfirmasi kata sandi baru belum cocok.' : '');
+      confirmPassword.setCustomValidity(mismatch ? translate('Konfirmasi kata sandi baru belum cocok.', document.documentElement.lang) : '');
     };
 
     newPassword?.addEventListener('input', validateMatch);
     confirmPassword?.addEventListener('input', validateMatch);
+    document.addEventListener('storefront:language-changed', validateMatch);
     passwordForm.addEventListener('submit', event => {
       validateMatch();
       if (!passwordForm.checkValidity()) {
@@ -1116,6 +1121,12 @@ export function initAccountHub() {
       }
     });
   }
+
+  document.addEventListener('storefront:language-changed', event => {
+    for (const select of root.querySelectorAll('[data-language-select]')) {
+      select.value = event.detail.language;
+    }
+  });
 
   showSection(resolveSectionFromHash(), { updateHash: false, keepFeedback: true });
 }

@@ -152,6 +152,7 @@ export async function renderPreview(view, depth = 0, context = {}) {
     .replaceAll('{!! $seoBrandDirectory !!}', brandDirectoryHtmlCache)
     .replace(/@if\(request\(\)->routeIs\('customer\.profile'\)\)[\s\S]*?@else([\s\S]*?)@endif/g, '$1')
     .replace(/@vite\(\['resources\/css\/app\.css', 'resources\/js\/app\.js'\]\)/g, '<link rel="stylesheet" href="/preview.css"><script type="module" src="/preview-app.js"></script>')
+    .replace(/@vite\('resources\/js\/error-language\.js'\)/g, '<script type="module" src="/resources/js/error-language.js"></script>')
     .replace(/@json\(\$availableAssets\)/g, assetsJson)
     .replace(/@json\(\$catalogProducts\)/g, '[]')
     .replace(/@json\(\['brandNames' => \$homeBrands->pluck\('name'\)->all\(\), 'categories' => \$homeCategories->pluck\('name', 'slug'\)->all\(\)\]\)/g, '{"brandNames":[],"categories":{}}')
@@ -268,7 +269,7 @@ export async function handlePreviewRequest(request, response, seoOptions = {}) {
       type = 'text/javascript; charset=utf-8';
       extraHeaders['Cache-Control'] = 'public, max-age=3600';
       content = PREVIEW_APP_SOURCE;
-    } else if (/^\/resources\/js\/(?:storefront|catalog|motion|navigation|taxonomy|home-interactions|brand-logos|account|auth-preview|auth-preview-state|language|category-rail|brands|branch|components\/(?:product\/(?:ProductCard|ProductGrid|ProductDetail|ProductImageGallery|ProductVariantSelector|ProductQuantitySelector)|cart\/(?:CartItem|CartSummary)|checkout\/(?:CheckoutFlow|OrderSummary)))\.js$/.test(pathname)) {
+    } else if (/^\/resources\/js\/(?:storefront|catalog|motion|navigation|taxonomy|home-interactions|brand-logos|account|auth-preview|auth-preview-state|language|error-language|category-rail|brands|branch|components\/(?:product\/(?:ProductCard|ProductGrid|ProductDetail|ProductImageGallery|ProductVariantSelector|ProductQuantitySelector)|cart\/(?:CartItem|CartSummary)|checkout\/(?:CheckoutFlow|OrderSummary)))\.js$/.test(pathname)) {
       type = 'text/javascript; charset=utf-8';
       extraHeaders['Cache-Control'] = 'public, max-age=3600';
       content = await getCachedFile(jsModuleCache, path.join(root, pathname.slice(1)));
@@ -281,7 +282,7 @@ export async function handlePreviewRequest(request, response, seoOptions = {}) {
       extraHeaders['Cache-Control'] = 'public, max-age=86400';
       content = await getCachedFile(staticAssetCache, path.join(root, 'public', pathname.slice(1)));
     } else {
-      const notFoundHtml = await getCompiledTemplate('errors.404');
+      const notFoundHtml = await renderPreview('errors.404');
       await sendResponse(request, response, 404, { 'Content-Type': type, 'X-Robots-Tag': 'noindex, nofollow' }, notFoundHtml);
       return;
     }

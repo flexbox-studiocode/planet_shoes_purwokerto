@@ -1,4 +1,4 @@
-import { readFile, writeFile, mkdir, copyFile, cp, rm } from 'node:fs/promises';
+import { writeFile, mkdir, copyFile, cp, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolvePageSeo, buildRobotsTxt, buildSitemapXml } from './seo.mjs';
@@ -47,7 +47,7 @@ async function main() {
   }
 
   // 404
-  await writeFile(path.join(dist, '404.html'), await readFile(path.join(root, 'resources/views/errors/404.blade.php'), 'utf8'), 'utf8');
+  await writeFile(path.join(dist, '404.html'), await renderPreview('errors.404'), 'utf8');
   console.log('✓ /404');
 
   // robots.txt + sitemap.xml (noindex: frontend-only static host, not indexed)
