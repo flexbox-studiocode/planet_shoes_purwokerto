@@ -28,6 +28,9 @@ class CustomerProfileController extends Controller
     public function update(Request $request): RedirectResponse
     {
         $customer = $request->user('customer');
+        if ($request->has('email')) {
+            $request->merge(['email' => mb_strtolower(trim((string) $request->input('email')))]);
+        }
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'phone' => ['nullable', 'string', 'max:32'],
@@ -46,6 +49,7 @@ class CustomerProfileController extends Controller
             'password' => ['required', 'confirmed', PasswordRule::defaults()],
         ]);
         $customer->update(['password' => Hash::make($data['password'])]);
+        $request->session()->regenerate();
 
         return back()->with('success', 'Kata sandi diperbarui.');
     }

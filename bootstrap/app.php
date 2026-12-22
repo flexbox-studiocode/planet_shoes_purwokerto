@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Middleware\EnsureActiveCustomer;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\PreventUnintendedIndexing;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -17,9 +19,11 @@ $app = Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware) {
+        $middleware->append(SecurityHeaders::class);
         $middleware->append(PreventUnintendedIndexing::class);
         $middleware->alias([
             'admin' => EnsureAdmin::class,
+            'customer.active' => EnsureActiveCustomer::class,
         ]);
 
         $middleware->redirectGuestsTo(fn () => route('customer.login'));

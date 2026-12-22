@@ -33,30 +33,17 @@ class ShippingWebhookController extends Controller
         }
 
         $authorized = $this->isAuthorized($request);
-
-        // Use firstOrCreate so duplicate webhook deliveries with the same
-        // delivery_id are handled gracefully instead of throwing a constraint
-        // violation. We always update the processing_status after.
         $deliveryId = $payload['id'] ?? null;
 
-        if ($deliveryId !== null) {
-            $existing = ShippingWebhookEvent::query()
-                ->where('delivery_id', $deliveryId)
-                ->first();
+        $existing = $deliveryId !== null
+            ? ShippingWebhookEvent::query()->where('delivery_id', $deliveryId)->first()
+            : null;
 
-            // A retry of an event we either processed, could not match, or
-            // already flagged as duplicate: acknowledge without reprocessing.
-            // The unique delivery_id means there is nothing new to store.
-            if ($existing && $existing->processing_status !== 'failed') {
-                return response('Duplicate event.');
-            }
-
-            if ($existing) {
-                // A previously failed event is retried: reuse the row.
-                $event = $existing;
-                $event->update(['signature_valid' => $authorized, 'payload' => $payload]);
-            } else {
-                $event = ShippingWebhookEvent::create([
+        // Verify signature before duplicate short-circuiting so unauthorized callers
+        // cannot probe delivery IDs or poison an unseen delivery_id to block genuine retries.
+        if (! $authorized) {
+            if (! $existing) {
+                ShippingWebhookEvent::create([
                     'provider' => 'biteship',
                     'delivery_id' => $deliveryId,
                     'event_type' => $payload['event'] ?? null,
@@ -65,33 +52,50 @@ class ShippingWebhookController extends Controller
                     'courier_waybill_id' => $payload['courier_waybill_id'] ?? null,
                     'status' => $payload['status'] ?? null,
                     'payload' => $payload,
-                    'signature_valid' => $authorized,
+                    'signature_valid' => false,
+                    'processing_status' => ShippingWebhookEvent::STATUS_REJECTED,
+                    'processing_error' => 'Authorization header tidak cocok dengan Biteship webhook key.',
+                    'processed_at' => now(),
                 ]);
             }
-        } else {
-            $event = ShippingWebhookEvent::create([
-                'provider' => 'biteship',
-                'delivery_id' => null,
+
+            Log::warning('Webhook Biteship ditolak: signature tidak valid', ['ip' => $request->ip()]);
+
+            return response('Invalid signature.', 401);
+        }
+
+        if ($existing) {
+            // A retry of an event we already processed, marked unmatched, or flagged
+            // as duplicate: acknowledge without reprocessing.
+            if (! in_array($existing->processing_status, ['failed', ShippingWebhookEvent::STATUS_REJECTED], true)) {
+                return response('Duplicate event.');
+            }
+
+            // Retry of a previously failed event, or a genuine event whose delivery_id
+            // was previously poisoned by an unauthorized request.
+            $event = $existing;
+            $event->update([
                 'event_type' => $payload['event'] ?? null,
                 'biteship_order_id' => $payload['order_id'] ?? null,
                 'courier_tracking_id' => $payload['courier_tracking_id'] ?? null,
                 'courier_waybill_id' => $payload['courier_waybill_id'] ?? null,
                 'status' => $payload['status'] ?? null,
                 'payload' => $payload,
-                'signature_valid' => $authorized,
+                'signature_valid' => true,
+                'processing_error' => null,
             ]);
-        }
-
-        if (! $authorized) {
-            $event->update([
-                'processing_status' => ShippingWebhookEvent::STATUS_REJECTED,
-                'processing_error' => 'Authorization header tidak cocok dengan Biteship webhook key.',
-                'processed_at' => now(),
+        } else {
+            $event = ShippingWebhookEvent::create([
+                'provider' => 'biteship',
+                'delivery_id' => $deliveryId,
+                'event_type' => $payload['event'] ?? null,
+                'biteship_order_id' => $payload['order_id'] ?? null,
+                'courier_tracking_id' => $payload['courier_tracking_id'] ?? null,
+                'courier_waybill_id' => $payload['courier_waybill_id'] ?? null,
+                'status' => $payload['status'] ?? null,
+                'payload' => $payload,
+                'signature_valid' => true,
             ]);
-
-            Log::warning('Webhook Biteship ditolak: signature tidak valid', ['ip' => $request->ip()]);
-
-            return response('Invalid signature.', 401);
         }
 
         try {

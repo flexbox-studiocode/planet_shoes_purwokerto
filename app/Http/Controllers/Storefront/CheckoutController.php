@@ -304,7 +304,7 @@ class CheckoutController extends Controller
             return back()->withErrors(['checkout' => $exception->getMessage()])->withInput();
         }
 
-        session()->forget(['checkout_token', 'checkout_rates']);
+        session()->forget(['checkout_token', 'checkout_rates', 'checkout_rates_address']);
 
         return redirect()->route('order.status', $order)->with('success', 'Pesanan '.$order->order_number.' dibuat. Pilih metode pembayaran.');
     }

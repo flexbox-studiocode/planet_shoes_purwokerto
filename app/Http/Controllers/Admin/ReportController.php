@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\ProductVariant;
+use App\Support\Csv;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -46,12 +47,12 @@ class ReportController extends Controller
             fputcsv($out, []);
             fputcsv($out, ['Metrik', 'Nilai']);
             foreach ($summary as $label => $value) {
-                fputcsv($out, [$label, $value]);
+                fputcsv($out, Csv::safeRow([$label, $value]));
             }
             fputcsv($out, []);
             fputcsv($out, ['Produk', 'SKU', 'Qty terjual', 'Omzet']);
             foreach ($top as $row) {
-                fputcsv($out, [$row->product_name, $row->sku, $row->quantity, $row->revenue]);
+                fputcsv($out, Csv::safeRow([$row->product_name, $row->sku, $row->quantity, $row->revenue]));
             }
             fclose($out);
         }, 'laporan-'.$from->format('Ymd').'-'.$to->format('Ymd').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);

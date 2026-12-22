@@ -43,9 +43,9 @@ Route::get('/cabang', [HomeController::class, 'branches'])->name('branches');
 Route::middleware('guest:customer')->group(function () {
     Route::get('/checkout/masuk', [CustomerAuthController::class, 'showCheckoutLogin'])->name('checkout.login');
     Route::get('/masuk', [CustomerAuthController::class, 'showLogin'])->name('customer.login');
-    Route::post('/masuk', [CustomerAuthController::class, 'login'])->name('customer.login.submit');
+    Route::post('/masuk', [CustomerAuthController::class, 'login'])->middleware('throttle:20,1')->name('customer.login.submit');
     Route::get('/daftar', [CustomerAuthController::class, 'showRegister'])->name('customer.register');
-    Route::post('/daftar', [CustomerAuthController::class, 'register'])->name('customer.register.submit');
+    Route::post('/daftar', [CustomerAuthController::class, 'register'])->middleware('throttle:15,1')->name('customer.register.submit');
 });
 
 // Legacy English paths redirect to the canonical Bahasa URLs.
@@ -57,11 +57,11 @@ Route::prefix('akun')->name('customer.')->group(function () {
         Route::get('/masuk', [CustomerAuthController::class, 'showLogin'])->name('login.alias');
         Route::get('/daftar', [CustomerAuthController::class, 'showRegister'])->name('register.alias');
         Route::get('/lupa-kata-sandi', [CustomerAuthController::class, 'showForgot'])->name('password.request');
-        Route::post('/lupa-kata-sandi', [CustomerAuthController::class, 'sendResetLink'])->name('password.email');
+        Route::post('/lupa-kata-sandi', [CustomerAuthController::class, 'sendResetLink'])->middleware('throttle:10,1')->name('password.email');
         Route::get('/reset-kata-sandi/{token}', [CustomerAuthController::class, 'showReset'])->name('password.reset');
-        Route::post('/reset-kata-sandi', [CustomerAuthController::class, 'reset'])->name('password.update');
+        Route::post('/reset-kata-sandi', [CustomerAuthController::class, 'reset'])->middleware('throttle:10,1')->name('password.update');
     });
-    Route::middleware('auth:customer')->group(function () {
+    Route::middleware(['auth:customer', 'customer.active'])->group(function () {
         Route::get('/', [CustomerProfileController::class, 'show'])->name('profile');
         Route::put('/profil', [CustomerProfileController::class, 'update'])->name('profile.update');
         Route::put('/kata-sandi', [CustomerProfileController::class, 'updatePassword'])->name('password.change');
@@ -88,14 +88,16 @@ Route::patch('/keranjang/items/{item}', [CartController::class, 'update'])->name
 Route::delete('/keranjang/items/{item}', [CartController::class, 'destroy'])->name('cart.items.destroy');
 Route::delete('/keranjang', [CartController::class, 'clear'])->name('cart.clear');
 
-Route::get('/checkout', [CheckoutController::class, 'show'])->name('checkout.show');
-Route::post('/checkout/shipping-rates', [CheckoutController::class, 'shippingRates'])->name('checkout.shipping-rates');
-Route::post('/checkout/voucher', [CheckoutController::class, 'promotionQuote'])->name('checkout.promotion-quote');
-Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
+Route::middleware('customer.active')->group(function () {
+    Route::get('/checkout', [CheckoutController::class, 'show'])->name('checkout.show');
+    Route::post('/checkout/shipping-rates', [CheckoutController::class, 'shippingRates'])->middleware('throttle:30,1')->name('checkout.shipping-rates');
+    Route::post('/checkout/voucher', [CheckoutController::class, 'promotionQuote'])->middleware('throttle:30,1')->name('checkout.promotion-quote');
+    Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:20,1')->name('checkout.store');
+});
 
 Route::get('/pesanan/{order:access_token}', [OrderStatusController::class, 'show'])->name('order.status');
-Route::post('/pesanan/{order:access_token}/pembayaran', [OrderStatusController::class, 'choosePayment'])->name('order.payment');
-Route::post('/pesanan/{order:access_token}/bukti-transfer', [OrderStatusController::class, 'uploadProof'])->name('order.proof');
+Route::post('/pesanan/{order:access_token}/pembayaran', [OrderStatusController::class, 'choosePayment'])->middleware('throttle:20,1')->name('order.payment');
+Route::post('/pesanan/{order:access_token}/bukti-transfer', [OrderStatusController::class, 'uploadProof'])->middleware('throttle:15,1')->name('order.proof');
 
 Route::post('/webhooks/payment/{provider}', PaymentWebhookController::class)->withoutMiddleware([VerifyCsrfToken::class])->name('webhooks.payment');
 Route::post('/webhooks/shipping/biteship', ShippingWebhookController::class)->withoutMiddleware([VerifyCsrfToken::class])->name('webhooks.shipping.biteship');
