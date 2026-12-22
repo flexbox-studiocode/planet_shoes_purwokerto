@@ -249,11 +249,15 @@
  [data-page="home"] .contact h2{font-size:20px;line-height:27px}
  [data-page="home"] .contact p{font-size:12px;line-height:18px;color:#171717;margin-top:6px}
  [data-page="home"] .contact .button{min-width:124px;min-height:42px;border-radius:7px;font-size:12px;font-weight:600}
- [data-page="home"] .assistant-panel{display:block;min-height:0;padding:10px;background:#f6f6f4;border:1px solid #e8e8e6;border-radius:8px}
- [data-page="home"] .assistant-panel::before,[data-page="home"] .assistant-panel>div{display:none}
- [data-page="home"] .assistant-panel form{padding:0;background:transparent}
- [data-page="home"] .assistant-panel input{min-height:44px;padding:8px;font-size:16px;background:#fff;border:1px solid #ddd}
- [data-page="home"] .assistant-panel button{width:44px;min-height:44px}
+ [data-page="home"] .assistant-panel{display:grid;min-height:54px;padding:8px;grid-template-columns:90px minmax(0,1fr);gap:8px;background:#171717;border:1px solid #171717;border-radius:6px}
+ [data-page="home"] .assistant-panel>div{display:block}
+ [data-page="home"] .assistant-panel>div h2{font-size:12px;line-height:16px}
+ [data-page="home"] .assistant-panel>div p{font-size:8px;line-height:11px}
+ [data-page="home"] .assistant-panel form{padding:3px;background:#fff}
+ [data-page="home"] .assistant-panel input{min-height:44px;padding:6px;font-size:14px;background:#fff;border:0}
+ [data-page="home"] .assistant-panel button{width:38px;min-height:44px}
+ [data-page="home"] .about-motto,[data-page="home"] .about-storefront{display:none}
+ [data-page="home"] .about h2 mark{background:none;padding:0}
 }
 .admin-published-banner { position: relative; overflow: hidden; background: #151515; min-height: 280px; }
 .admin-published-banner > img { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; }
