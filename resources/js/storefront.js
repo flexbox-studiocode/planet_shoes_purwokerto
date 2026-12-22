@@ -1108,6 +1108,7 @@ function renderManagedEvents() {
     poster.className = 'event-poster-link section-two-event-poster';
     poster.href = href;
     poster.setAttribute('aria-label', 'Lihat detail ' + event.title_id);
+    poster.dataset.englishAriaLabel = 'View details for ' + (event.title_en || event.title_id);
     if (event.banner_path) {
       const cover = document.createElement('img');
       cover.src = '/storage/' + event.banner_path.split('/').map(encodeURIComponent).join('/');
@@ -1121,6 +1122,7 @@ function renderManagedEvents() {
       const title = document.createElement('p');
       title.className = 'event-poster-title';
       title.textContent = event.title_id;
+      title.dataset.englishText = event.title_en || event.title_id;
       artwork.append(title);
       poster.append(artwork);
     }
@@ -1134,9 +1136,13 @@ function renderManagedEvents() {
 
     const heading = document.createElement('h2');
     heading.textContent = event.title_id || '';
+    heading.dataset.englishText = event.title_en || event.title_id || '';
 
     const description = document.createElement('p');
-    description.textContent = event.description_id || '';
+    const descriptionText = document.createElement('span');
+    descriptionText.textContent = event.description_id || event.description_en || '';
+    descriptionText.dataset.englishText = event.description_en || event.description_id || '';
+    description.append(descriptionText);
     if (event.location) {
       description.append(document.createElement('br'), 'Lokasi: ' + event.location);
     }

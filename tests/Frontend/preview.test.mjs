@@ -43,7 +43,12 @@ test('auth preview screens are non-indexable and require the explicit demo scrip
     assert.equal(response.headers['x-robots-tag'], 'noindex, nofollow');
     assert.match(response.body, /data-auth-demo=/);
     assert.doesNotMatch(response.body, /simulasi/i);
-    assert.match(response.body, /Email tidak dikirim/);
+    if (page === '/akun/verifikasi-email' || page === '/akun/verifikasi-reset') {
+      assert.match(response.body, /data-demo-email/);
+      assert.doesNotMatch(response.body, /data-demo-code|account-demo-inbox/);
+    } else {
+      assert.match(response.body, /Email tidak dikirim/);
+    }
     assert.equal((await request(page, 'POST')).status, 405);
   }
   assert.match((await request('/akun/verifikasi-email')).body, /autocomplete="one-time-code"/);

@@ -14,7 +14,8 @@
     "test:smoke": "node --test tests/Smoke/preview-http.mjs",
     "test:vercel": "node --test tests/Smoke/prerender-dist.mjs",
     "test:admin-browser": "node tests/Browser/admin-sidebar.mjs",
-    "test:auth-preview": "node --test tests/Browser/auth-preview.mjs"
+    "test:auth-preview": "node --test tests/Browser/auth-preview.mjs",
+    "test:storefront-language": "node --test tests/Browser/storefront-language.mjs"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.0",

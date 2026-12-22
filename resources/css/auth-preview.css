@@ -18,16 +18,14 @@
   line-height: 1.65;
   overflow-wrap: anywhere;
 }
-[data-auth-demo] .account-demo-label { color: #242019; font-size: 12px; font-weight: 700; }
-[data-auth-demo] .account-demo-code {
-  display: block;
-  color: #181818;
-  font-size: 29px;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: .2em;
-  font-weight: 700;
-  line-height: 1.25;
+[data-auth-demo] .account-otp-destination {
+  margin-top: 12px;
+  color: #686868;
+  font-size: 14px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
 }
+[data-auth-demo] .account-otp-destination span { color: #111; font-weight: 600; }
 [data-auth-demo] .account-otp-control { position: relative; }
 [data-auth-demo] .account-otp-slots { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
 [data-auth-demo] .account-otp-slots span {

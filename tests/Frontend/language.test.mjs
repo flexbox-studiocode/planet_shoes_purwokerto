@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { translate } from '../../resources/js/language.js';
+import { navigationCategories, categoryContext } from '../../resources/js/taxonomy.js';
 
 test('English covers navigation, categories, account forms and empty states', () => {
   for (const [id, en] of [
@@ -13,6 +14,13 @@ test('English covers navigation, categories, account forms and empty states', ()
   ]) {
     assert.equal(translate(id, 'en'), en);
     assert.equal(translate(id, 'id'), id);
+  }
+});
+
+test('all catalog category descriptions have English translations', () => {
+  for (const category of navigationCategories) {
+    const description = categoryContext(category.value).description;
+    assert.notEqual(translate(description, 'en'), description, category.value);
   }
 });
 
@@ -40,4 +48,24 @@ test('category links, collection counts and singular products use complete Engli
   assert.equal(translate('1 produk', 'en'), '1 product');
   assert.equal(translate('1 item dalam keranjangmu.', 'en'), '1 item in your bag.');
   assert.equal(translate('Semua produk →', 'id'), 'Semua produk →');
+});
+
+test('storefront customer pages and dynamic order, catalog, product and profile messages have English copy', () => {
+  for (const [id, en] of [
+    ['Jam buka', 'Opening hours'], ['Pengaduan', 'Complaints'], ['Paling relevan', 'Most relevant'],
+    ['Ukur panjang kaki sebelum memilih ukuran sepatu.', 'Measure your foot length before choosing a shoe size.'],
+    ['Sudah punya akun?', 'Already have an account?'], ['Email tujuan', 'Recipient email'],
+    ['Periksa kembali pesananmu', 'Review your order'], ['Pilih provinsi', 'Select a province'],
+    ['Alamat tersimpan', 'Saved addresses'], ['Pengaturan akun', 'Account settings'], ['Detail pesanan', 'Order details'],
+    ['Konfirmasi kata sandi baru belum cocok.', 'The new passwords do not match.'], ['Halaman tidak ditemukan', 'Page not found'],
+    ['Menampilkan 2 pesanan', 'Showing 2 orders'], ['1 hasil untuk “sepatu merah”', '1 result for “sepatu merah”'],
+    ['Ukuran dipilih: 42 · Stok tersedia: 1 pasang.', 'Selected size: 42 · 1 pair available.'],
+    ['Hitam · EU 39', 'Black · EU 39'], ['Adidas / Sepatu Voli', 'Adidas / Volleyball Shoes'],
+    ['ID akun #1 · Bergabung 22 Desember 2026', 'Account ID #1 · Joined 22 December 2026'],
+    ['Pesanan: Dikirim', 'Order: Shipped'], ['Ubah alamat: Rumah Saya', 'Edit address: Rumah Saya'],
+    ['Terima kasih, Reiner. Berikut ringkasan pesananmu.', 'Thank you, Reiner. Here is your order summary.'],
+  ]) {
+    assert.equal(translate(id, 'en'), en, id);
+    assert.equal(translate(id, 'id'), id, id);
+  }
 });

@@ -29,8 +29,13 @@ async function fillRegistration(page, email = 'demo@example.test') {
 }
 
 async function getCode(page) {
-  await page.waitForFunction(() => /^\d{6}$/.test(document.querySelector('[data-demo-code]')?.textContent));
-  return page.locator('[data-demo-code]').textContent();
+  await page.waitForFunction(() => {
+    const challenge = JSON.parse(sessionStorage.getItem('planet-shoes:auth-demo'));
+    return /^\d{6}$/.test(challenge?.code) && document.querySelector('[data-demo-email]')?.textContent === challenge.email;
+  });
+  const code = await page.evaluate(() => JSON.parse(sessionStorage.getItem('planet-shoes:auth-demo')).code);
+  assert.equal(await page.locator('[data-demo-code], .account-demo-inbox').count(), 0);
+  return code;
 }
 
 async function verify(page, code, next) {

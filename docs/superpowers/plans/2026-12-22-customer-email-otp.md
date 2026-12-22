@@ -13,7 +13,7 @@ Mendemonstrasikan pengalaman pendaftaran akun dan pemulihan kata sandi melalui k
 - Pendaftaran: `/daftar` → `/akun/verifikasi-email` → `/akun/verifikasi-email/berhasil` → katalog atau halaman masuk.
 - Reset: `/masuk` → `/akun/lupa-kata-sandi` → `/akun/verifikasi-reset` → `/akun/reset-kata-sandi` → `/masuk` dengan konfirmasi sukses simulasi.
 - OTP demo enam digit, kadaluarsa 10 menit, kirim ulang setelah 60 detik, dan paling banyak lima percobaan salah dalam 10 menit.
-- Alamat email ditampilkan tersamarkan. Kode demo ditampilkan pada panel simulasi inbox. Password, nama, dan alamat email lengkap tidak disimpan dalam state simulasi.
+- Alamat email ditampilkan tersamarkan. Kode demo hanya tersedia dalam sessionStorage pengujian. Password, nama, dan alamat email lengkap tidak disimpan dalam state simulasi.
 - Halaman verifikasi dan reset menolak akses langsung tanpa state yang sesuai. Refresh halaman mempertahankan state sampai batas durasi. Pengiriman ulang membuat kode lama tidak berlaku.
 
 ## Arsitektur dan file
@@ -44,4 +44,4 @@ Simulasi menggunakan `sessionStorage` per tab untuk challenge, batas waktu, alam
 
 Jalankan `npm test`, `npm run test:smoke`, `npm run test:vercel`, `npm run build`, dan `npm run test:auth-preview` (memerlukan browser Playwright Chromium, Firefox, dan WebKit yang terpasang). Instal browser dengan `npx playwright install chromium firefox webkit` bila perlu.
 
-Jalankan `npm run preview` lalu buka `/daftar` atau `/masuk`. Gunakan alamat email dan password contoh. Panel inbox demo menyediakan kode yang bisa digunakan selama simulasi.
+Jalankan `npm run preview` lalu buka `/daftar` atau `/masuk`. Gunakan alamat email dan password contoh. Saat halaman verifikasi terbuka, ambil kode untuk pengujian manual melalui konsol browser dengan `JSON.parse(sessionStorage.getItem('planet-shoes:auth-demo')).code`. Kode tidak ditampilkan pada antarmuka verifikasi.
