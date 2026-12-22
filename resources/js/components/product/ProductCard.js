@@ -107,6 +107,31 @@ export function createProductCard(product, options = {}) {
   strong.textContent = formatPrice(product.price);
   prices.append(strong);
 
+  const priceRow = document.createElement('div');
+  priceRow.className = 'product-price-row';
+  priceRow.append(prices);
+  const metrics = document.createElement('div');
+  metrics.className = 'product-metrics';
+  const sold = document.createElement('span');
+  sold.className = 'product-sales';
+  sold.textContent = 'Terjual ' + Math.max(0, product.soldUnits || 0).toLocaleString('id-ID');
+  metrics.append(sold);
+  if (product.rating != null) {
+    const rating = document.createElement('span');
+    rating.className = 'product-rating';
+    rating.setAttribute('aria-label', 'Rating ' + product.rating.toFixed(1) + ' / 5');
+    const star = document.createElement('img');
+    star.className = 'is-loaded';
+    star.src = '/assets/aff6a3b94c2387d9.png';
+    star.alt = '';
+    star.width = 9;
+    star.height = 9;
+    star.loading = 'lazy';
+    rating.append(star, document.createTextNode(product.rating.toFixed(1)));
+    metrics.append(rating);
+  }
+  priceRow.append(metrics);
+
   const actions = document.createElement('div');
   actions.className = 'product-actions';
 
@@ -149,7 +174,7 @@ export function createProductCard(product, options = {}) {
     sizes.textContent = product.sizes.length ? 'Ukuran ' + product.sizes.join(' · ') : 'Ukuran belum tersedia';
     body.append(sizes);
   }
-  body.append(prices);
+  body.append(priceRow);
   if (!searchResult) body.append(actions);
   card.append(media, body);
   return card;

@@ -1,4 +1,4 @@
-import { initNavigation, initBrandRail } from './navigation.js';
+import { initNavigation, initBrandRail, initRailScrollbar } from './navigation.js';
 import { initMotion } from './motion.js';
 import { brandNames, navigationCategories, catalogContext } from './taxonomy.js';
 import {
@@ -366,6 +366,15 @@ function openDialog(dialog, trigger = null) {
 document.addEventListener('click', event => {
   const sizeGuideTrigger = event.target.closest('[data-size-guide]');
   if (sizeGuideTrigger) openDialog(byId('size-dialog'), sizeGuideTrigger);
+  const branchHero = event.target.closest('.hero-mobile-cta');
+  if (branchHero && mobileMenu && matchMedia('(max-width: 760px)').matches) {
+    const branchGroup = mobileMenu.querySelector('[data-mobile-menu-branch-label]')?.closest('details');
+    if (branchGroup) {
+      event.preventDefault();
+      branchGroup.open = true;
+      openDialog(mobileMenu, branchHero);
+    }
+  }
   if (navigation && narrow.matches && navigation.open && !navigation.contains(event.target)) navigation.open = false;
   if (searchPanel && searchToggle && !searchPanel.hidden && !searchPanel.contains(event.target) && !searchToggle.contains(event.target)) closeSearch();
 });
@@ -416,6 +425,15 @@ function createProductImage(product, kind = 'card') {
     return img;
   }
   return image(product?.image || '', product?.name || '');
+}
+
+function previewProductPhoto(product, trigger) {
+  const preview = byId('photo-preview');
+  if (!preview) return;
+  const photo = createProductImage(product, 'zoom');
+  photo.loading = 'eager';
+  preview.replaceChildren(photo);
+  openDialog(byId('photo-dialog'), trigger);
 }
 
 function readRealCatalogProducts() {
@@ -515,9 +533,10 @@ if (byId('brand-list') || byId('brand-directory')) {
       }
       brandList.replaceChildren(fragment);
       initBrandRail(brandList);
+      initRailScrollbar(brandList, byId('brand-scrollbar'));
     }
     if (byId('brand-directory')) {
-      import('./brands.js').then(({ initBrands }) => initBrands({ image, brands, catalog: getRealCatalog(), createProductImage, formatPrice: money }));
+      import('./brands.js').then(({ initBrands }) => initBrands({ image, brands, catalog: getRealCatalog(), createProductImage, formatPrice: money, onQuickView: previewProductPhoto }));
     }
   });
 }
@@ -552,6 +571,28 @@ if (byId('category-grid')) {
     link.append(tile, caption);
     fragment.append(link);
     categoryResize.observe(tile);
+  }
+  if (document.body.dataset.page === 'home') {
+    // Preserve the ten illustrated Figma tiles, then expose the remaining categories.
+    const illustrated = new Set(categories.map(([, value]) => value));
+    for (const category of navigationCategories.filter(item => !illustrated.has(item.value))) {
+      const link = document.createElement('a');
+      link.className = 'category-extra';
+      link.href = '/katalog?category=' + encodeURIComponent(category.value);
+      const tile = document.createElement('div');
+      tile.className = 'category-image category-image-text';
+      tile.textContent = category.label;
+      const caption = document.createElement('span');
+      caption.textContent = category.label;
+      link.append(tile, caption);
+      fragment.append(link);
+    }
+    [...fragment.children].forEach((link, index) => {
+      const column = index < 10 ? index % 5 + 1 : 6 + Math.floor((index - 10) / 2);
+      const row = index < 10 ? Math.floor(index / 5) + 1 : (index - 10) % 2 + 1;
+      link.style.setProperty('--category-column', column);
+      link.style.setProperty('--category-row', row);
+    });
   }
   grid.replaceChildren(fragment);
 }
@@ -588,12 +629,13 @@ if (byId('product-grid')) {
     const found = isFiltered
       ? filterProducts({ ...homeState, sort }, resolved.items)
       : originalHome.matches && !document.body.classList.contains('section-six-compact-home')
-        ? resolved.items
+        ? resolved.items.slice(0, 8)
         : [...resolved.items].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 4);
     renderProductGrid(byId('product-grid'), found, {
       createImage: createProductImage,
       formatPrice: money,
       getProductUrl: item => productUrl(item.slug || item.id),
+      onQuickView: previewProductPhoto,
     });
     document.dispatchEvent(new Event('storefront:products-rendered'));
     const emptyEl = byId('product-empty');
@@ -634,6 +676,7 @@ if (byId('product-grid')) {
       createImage: createProductImage,
       formatPrice: money,
       getProductUrl: item => productUrl(item.slug || item.id),
+      onQuickView: previewProductPhoto,
     });
     byId('home-bestsellers-empty').hidden = sold.length > 0;
   }
@@ -644,6 +687,7 @@ if (byId('product-grid')) {
       createImage: createProductImage,
       formatPrice: money,
       getProductUrl: item => productUrl(item.slug || item.id),
+      onQuickView: previewProductPhoto,
     });
     byId('home-discounts-empty').hidden = discounted.length > 0;
   }
@@ -771,6 +815,7 @@ if (byId('catalog-grid')) {
       createImage: createProductImage,
       formatPrice: money,
       getProductUrl: item => productUrl(item.slug || item.id),
+      onQuickView: previewProductPhoto,
       detailed: true,
       searchResult: Boolean(query),
     });
@@ -897,14 +942,7 @@ if (byId('product-page')) {
       createImage: createProductImage,
       formatPrice: money,
       focusBuyNow,
-      onZoom(item, trigger) {
-        const previewEl = byId('photo-preview');
-        const img = createProductImage(item, 'zoom');
-        if (previewEl && img) {
-          previewEl.replaceChildren(img);
-          openDialog(byId('photo-dialog'), trigger);
-        }
-      },
+      onZoom: previewProductPhoto,
       async onAddToCart({ product: item, size, color, quantity, variant: selectedVariant }) {
         const variant = selectedVariant || resolveVariant(item, size, color);
         if (!variant?.id) return toast('Varian produk tidak tersedia.');

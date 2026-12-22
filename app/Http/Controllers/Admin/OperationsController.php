@@ -60,9 +60,28 @@ class OperationsController extends Controller
         return view('admin.operations.ticket-editor');
     }
 
-    public function members(): View
+    public function members(Request $request): View
     {
-        return view('admin.operations.members');
+        $registered = Customer::query()->whereNotNull('membership_status')->whereNotIn('membership_status', ['', '0']);
+        $active = (clone $registered)->where(fn ($query) => $query->whereNull('membership_ends_at')->orWhere('membership_ends_at', '>=', now()));
+        $totalMembers = (clone $registered)->count();
+        $activeMembers = (clone $active)->count();
+        $status = $request->validate(['status' => ['nullable', 'in:active,inactive,all'], 'q' => ['nullable', 'string', 'max:100']])['status'] ?? 'active';
+        $members = ($status === 'all' ? $registered : ($status === 'inactive'
+            ? (clone $registered)->whereNotNull('membership_ends_at')->where('membership_ends_at', '<', now())
+            : $active))->when($request->filled('q'), function ($query) use ($request) {
+                $search = $request->string('q')->trim()->toString();
+                $term = '%'.$search.'%';
+                $id = ltrim($search, '#');
+                $query->where(function ($q) use ($term, $id) {
+                    $q->where('name', 'like', $term)->orWhere('email', 'like', $term)->orWhere('phone', 'like', $term);
+                    if (ctype_digit($id)) {
+                        $q->orWhere('id', $id);
+                    }
+                });
+            })->latest('membership_starts_at')->paginate(20)->withQueryString();
+
+        return view('admin.operations.members', compact('members', 'totalMembers', 'activeMembers', 'status'));
     }
 
     public function memberDiscount(): View

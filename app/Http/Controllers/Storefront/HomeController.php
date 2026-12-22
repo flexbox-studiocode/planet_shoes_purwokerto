@@ -7,6 +7,7 @@ use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Storefront\Concerns\RendersStorefrontPage;
 use App\Models\Banner;
+use App\Models\Branch;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Event;
@@ -129,12 +130,12 @@ class HomeController extends Controller
 
     public function about(Request $request): Response
     {
-        return $this->renderStorefront('about', 'about', $request);
+        return $this->renderStorefront('about', 'about', $request, ['storeBranches' => $this->activeBranches()]);
     }
 
     public function contact(Request $request): Response
     {
-        return $this->renderStorefront('contact', 'contact', $request);
+        return $this->renderStorefront('contact', 'contact', $request, ['storeBranches' => $this->activeBranches()]);
     }
 
     public function complaint(Request $request): Response
@@ -178,7 +179,7 @@ class HomeController extends Controller
 
     private function renderPublishedEvent(Request $request, Event $event): Response
     {
-        return $this->renderStorefront('managed-event', 'managed-event', $request, ['event' => $event], [
+        return $this->renderStorefront('managed-event', 'managed-event', $request, ['event' => $event->load('images')], [
             'name' => $event->title_id,
             'slug' => $event->slug,
             'description' => strip_tags($event->description_id ?? ''),
@@ -208,6 +209,11 @@ class HomeController extends Controller
         return $this->renderStorefront('branches', 'branches', $request);
     }
 
+    private function activeBranches(): \Illuminate\Support\Collection
+    {
+        return Branch::query()->where('is_active', true)->orderBy('sort_order')->get();
+    }
+
     public function redirectToLogin(): RedirectResponse
     {
         return to_route('customer.login', [], 301);
@@ -228,7 +234,7 @@ class HomeController extends Controller
                 ->where('orders.payment_status', PaymentStatus::Paid->value)
                 ->where('orders.order_status', '!=', OrderStatus::Cancelled->value)
                 ->selectRaw('COALESCE(SUM(order_items.quantity), 0)'),
-        ])->with([
+        ])->withAvg(['reviews as rating_average' => fn (Builder $q) => $q->where('is_approved', true)], 'rating')->with([
             'category:id,name,slug', 'brand:id,name,slug',
             'variants' => fn (HasMany $q) => $q->where('is_active', true)->with('inventory'),
             'images' => fn (HasMany $q) => $q->where('is_active', true)->orderByDesc('is_primary')->orderBy('sort_order'),

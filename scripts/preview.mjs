@@ -92,7 +92,11 @@ async function getCompiledTemplate(view, depth = 0) {
   for (const match of includes) {
     // Database-backed initial content is intentionally empty in static previews.
     const databasePartials = ['partials.catalog-initial', 'partials.catalog-pagination', 'partials.product-initial', 'partials.product-breadcrumb'];
-    const staticPartial = match[1] === 'partials.cart-initial'
+    const staticPartial = match[1] === 'partials.storehours'
+      ? '<p>Konfirmasi jam operasional melalui kontak resmi toko.</p>'
+      : match[1] === 'partials.storelocations'
+        ? '<p>Purwokerto dan Purbalingga</p>'
+        : match[1] === 'partials.cart-initial'
       ? '<div class="page-heading" hidden><div><h1>Keranjang belanja</h1><p id="cart-page-count" class="muted"></p></div><a class="text-link" href="/katalog">Lanjut belanja</a></div><div id="cart-page"><div class="cart-empty"><img class="cart-empty-icon is-loaded" src="/assets/1cad4aecc2d654b0.svg" alt="" width="48" height="48" data-asset="1cad4aecc2d654b0.svg"><h1>Keranjang masih kosong</h1><p>Pilih produk dan ukuran yang kamu perlukan, lalu tambahkan ke keranjang.</p><a class="button cart-empty-cta" href="/katalog">Mulai belanja</a></div></div>'
       : null;
     html = html.replace(match[0], staticPartial !== null ? staticPartial : databasePartials.includes(match[1]) ? '' : await getCompiledTemplate(match[1], depth + 1));

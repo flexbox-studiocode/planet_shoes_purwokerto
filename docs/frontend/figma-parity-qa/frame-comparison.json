@@ -1,0 +1,2941 @@
+{
+  "summary": {
+    "frames": 146,
+    "reference_fragments_excluded": [
+      "463:2413",
+      "463:2418",
+      "463:2462",
+      "463:2465",
+      "463:7201"
+    ],
+    "render_errors": [],
+    "overflow_frames": 0,
+    "broken_image_frames": 0,
+    "median_overlap_difference_pct": 21.77,
+    "median_first_viewport_difference_pct": 16.52,
+    "identical_frames": 0
+  },
+  "method": "Top-left shared pixel area; differs when any RGB channel differs by more than 14. Content, identities, amounts, provider state and page heights differ because fixtures and real workflows replace design examples. Pixel difference is descriptive, not a pass threshold.",
+  "frames": [
+    {
+      "node_id": "463:110",
+      "name": "Planet Shoes — Beranda · Clean retail 7",
+      "section": "01",
+      "slug": "s01-01-463-110-planet-shoes-beranda-clean-retail-7",
+      "route": "/",
+      "state": "home-clean-retail",
+      "figma_size": [
+        1281,
+        5309
+      ],
+      "actual_size": [
+        1280,
+        5459
+      ],
+      "overlap_pixel_difference_pct": 40.3,
+      "first_viewport_pixel_difference_pct": 23.36,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:612",
+      "name": "01 — Home · sesuai dokumen · Desktop",
+      "section": "01",
+      "slug": "s01-02-463-612-01-home-sesuai-dokumen-desktop",
+      "route": "/",
+      "state": "home-doc-1200",
+      "figma_size": [
+        1200,
+        3550
+      ],
+      "actual_size": [
+        1200,
+        3417
+      ],
+      "overlap_pixel_difference_pct": 39.37,
+      "first_viewport_pixel_difference_pct": 53.4,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:1003",
+      "name": "02 — Profil toko · data Instagram · Desktop",
+      "section": "01",
+      "slug": "s01-03-463-1003-02-profil-toko-data-instagram-desktop",
+      "route": "/tentang",
+      "state": "about-instagram",
+      "figma_size": [
+        1200,
+        1676
+      ],
+      "actual_size": [
+        1200,
+        1740
+      ],
+      "overlap_pixel_difference_pct": 20.81,
+      "first_viewport_pixel_difference_pct": 27.43,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:1108",
+      "name": "03 — Kontak & WhatsApp resmi · Desktop",
+      "section": "01",
+      "slug": "s01-04-463-1108-03-kontak-and-whatsapp-resmi-desktop",
+      "route": "/kontak",
+      "state": "contact",
+      "figma_size": [
+        1200,
+        1282
+      ],
+      "actual_size": [
+        1200,
+        1334
+      ],
+      "overlap_pixel_difference_pct": 20.49,
+      "first_viewport_pixel_difference_pct": 23.86,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:1197",
+      "name": "04 — Produk · stok & beli sekarang · Desktop",
+      "section": "01",
+      "slug": "s01-05-463-1197-04-produk-stok-and-beli-sekarang-desktop",
+      "route": "/produk/contoh-sepatu-running-lite",
+      "state": "product-detail",
+      "figma_size": [
+        1200,
+        1725
+      ],
+      "actual_size": [
+        1200,
+        1797
+      ],
+      "overlap_pixel_difference_pct": 16.07,
+      "first_viewport_pixel_difference_pct": 17.26,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:1359",
+      "name": "05 — Keranjang · login wajib · Desktop",
+      "section": "01",
+      "slug": "s01-06-463-1359-05-keranjang-login-wajib-desktop",
+      "route": "/keranjang",
+      "state": "cart-filled",
+      "figma_size": [
+        1200,
+        1230
+      ],
+      "actual_size": [
+        1200,
+        1287
+      ],
+      "overlap_pixel_difference_pct": 15.52,
+      "first_viewport_pixel_difference_pct": 18.36,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:1459",
+      "name": "06 — Login sebelum checkout · Desktop",
+      "section": "01",
+      "slug": "s01-07-463-1459-06-login-sebelum-checkout-desktop",
+      "route": "/checkout/masuk",
+      "state": "checkout-login",
+      "figma_size": [
+        1200,
+        1396
+      ],
+      "actual_size": [
+        1200,
+        1384
+      ],
+      "overlap_pixel_difference_pct": 12.24,
+      "first_viewport_pixel_difference_pct": 8.45,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:1539",
+      "name": "07 — Checkout · pelanggan masuk · Desktop",
+      "section": "01",
+      "slug": "s01-08-463-1539-07-checkout-pelanggan-masuk-desktop",
+      "route": "/checkout",
+      "state": "checkout-signed-in",
+      "figma_size": [
+        1200,
+        1895
+      ],
+      "actual_size": [
+        1200,
+        1907
+      ],
+      "overlap_pixel_difference_pct": 13.87,
+      "first_viewport_pixel_difference_pct": 10.92,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:1702",
+      "name": "08 — Pembayaran langsung di website · Desktop",
+      "section": "01",
+      "slug": "s01-09-463-1702-08-pembayaran-langsung-di-website-deskto",
+      "route": "/pesanan/aff57de3ab0f336da80817bda07bc08ca98656df2e96676352c844850a6a5d62?metode=1",
+      "state": "payment-method",
+      "figma_size": [
+        1200,
+        1443
+      ],
+      "actual_size": [
+        1200,
+        1449
+      ],
+      "overlap_pixel_difference_pct": 12.98,
+      "first_viewport_pixel_difference_pct": 14.88,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:1820",
+      "name": "09 — Menunggu verifikasi pembayaran · Desktop",
+      "section": "01",
+      "slug": "s01-10-463-1820-09-menunggu-verifikasi-pembayaran-deskto",
+      "route": "/pesanan/aff57de3ab0f336da80817bda07bc08ca98656df2e96676352c844850a6a5d62",
+      "state": "payment-pending",
+      "figma_size": [
+        1200,
+        1589
+      ],
+      "actual_size": [
+        1200,
+        1709
+      ],
+      "overlap_pixel_difference_pct": 17.28,
+      "first_viewport_pixel_difference_pct": 14.03,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:1898",
+      "name": "10 — Pembayaran terverifikasi · Desktop",
+      "section": "01",
+      "slug": "s01-11-463-1898-10-pembayaran-terverifikasi-desktop",
+      "route": "/pesanan/20dd73aed4de304fd1748d1a844b69eb96ef6413fc4d8ad72aca4dca685d756f",
+      "state": "payment-paid",
+      "figma_size": [
+        1200,
+        1456
+      ],
+      "actual_size": [
+        1200,
+        1476
+      ],
+      "overlap_pixel_difference_pct": 7.78,
+      "first_viewport_pixel_difference_pct": 7.81,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:1978",
+      "name": "11 — Pembayaran gagal · Desktop",
+      "section": "01",
+      "slug": "s01-12-463-1978-11-pembayaran-gagal-desktop",
+      "route": "/pesanan/55e0fd69cc157484c4c065bc6ce386132b49b7ccb2245eeb45b4ef9898e37389",
+      "state": "payment-failed",
+      "figma_size": [
+        1200,
+        1276
+      ],
+      "actual_size": [
+        1200,
+        1394
+      ],
+      "overlap_pixel_difference_pct": 13.63,
+      "first_viewport_pixel_difference_pct": 14.2,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:2049",
+      "name": "12 — Pembayaran kedaluwarsa · Desktop",
+      "section": "01",
+      "slug": "s01-13-463-2049-12-pembayaran-kedaluwarsa-desktop",
+      "route": "/pesanan/30522394e4dbdb45c77834825e92608d697c8ab1613be6893ebe4cdd972835c9",
+      "state": "payment-expired",
+      "figma_size": [
+        1200,
+        1276
+      ],
+      "actual_size": [
+        1200,
+        1376
+      ],
+      "overlap_pixel_difference_pct": 12.1,
+      "first_viewport_pixel_difference_pct": 13.63,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:2121",
+      "name": "13 — Validasi · stok berubah · Desktop",
+      "section": "01",
+      "slug": "s01-14-463-2121-13-validasi-stok-berubah-desktop",
+      "route": "/keranjang",
+      "state": "cart-stock-changed",
+      "figma_size": [
+        1200,
+        1282
+      ],
+      "actual_size": [
+        1200,
+        1346
+      ],
+      "overlap_pixel_difference_pct": 20.72,
+      "first_viewport_pixel_difference_pct": 25.92,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:2214",
+      "name": "14 — Lacak pengiriman · Desktop",
+      "section": "01",
+      "slug": "s01-15-463-2214-14-lacak-pengiriman-desktop",
+      "route": "/pesanan/20dd73aed4de304fd1748d1a844b69eb96ef6413fc4d8ad72aca4dca685d756f?lacak=1",
+      "state": "order-tracking",
+      "figma_size": [
+        1200,
+        1233
+      ],
+      "actual_size": [
+        1200,
+        2282
+      ],
+      "overlap_pixel_difference_pct": 42.33,
+      "first_viewport_pixel_difference_pct": 21.22,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:2301",
+      "name": "15 — Pengaduan & kontak resmi · Desktop",
+      "section": "01",
+      "slug": "s01-16-463-2301-15-pengaduan-and-kontak-resmi-desktop",
+      "route": "/pengaduan",
+      "state": "complaint-form",
+      "figma_size": [
+        1200,
+        1582
+      ],
+      "actual_size": [
+        1200,
+        1626
+      ],
+      "overlap_pixel_difference_pct": 8.94,
+      "first_viewport_pixel_difference_pct": 8.55,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:2469",
+      "name": "01 — Katalog semua produk · Desktop",
+      "section": "02",
+      "slug": "s02-01-463-2469-01-katalog-semua-produk-desktop",
+      "route": "/katalog",
+      "state": "catalog-all",
+      "figma_size": [
+        1200,
+        1823
+      ],
+      "actual_size": [
+        1200,
+        2280
+      ],
+      "overlap_pixel_difference_pct": 37.72,
+      "first_viewport_pixel_difference_pct": 16.44,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:2794",
+      "name": "02 — Kategori Lifestyle · Desktop",
+      "section": "02",
+      "slug": "s02-02-463-2794-02-kategori-lifestyle-desktop",
+      "route": "/katalog?category=Lifestyle",
+      "state": "catalog-lifestyle",
+      "figma_size": [
+        1200,
+        1588
+      ],
+      "actual_size": [
+        1200,
+        1926
+      ],
+      "overlap_pixel_difference_pct": 25.61,
+      "first_viewport_pixel_difference_pct": 8.69,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:2992",
+      "name": "03 — Kategori Running · Desktop",
+      "section": "02",
+      "slug": "s02-03-463-2992-03-kategori-running-desktop",
+      "route": "/katalog?category=Running",
+      "state": "catalog-running",
+      "figma_size": [
+        1200,
+        1588
+      ],
+      "actual_size": [
+        1200,
+        1895
+      ],
+      "overlap_pixel_difference_pct": 26.86,
+      "first_viewport_pixel_difference_pct": 13.83,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:3227",
+      "name": "04 — Kategori Aksesoris · Desktop",
+      "section": "02",
+      "slug": "s02-04-463-3227-04-kategori-aksesoris-desktop",
+      "route": "/katalog?category=Aksesoris",
+      "state": "catalog-accessories",
+      "figma_size": [
+        1200,
+        1588
+      ],
+      "actual_size": [
+        1200,
+        1895
+      ],
+      "overlap_pixel_difference_pct": 25.37,
+      "first_viewport_pixel_difference_pct": 11.19,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:3429",
+      "name": "05 — Detail produk & ukuran · Desktop",
+      "section": "02",
+      "slug": "s02-05-463-3429-05-detail-produk-and-ukuran-desktop",
+      "route": "/produk/contoh-sepatu-running-lite",
+      "state": "product-detail-s02",
+      "figma_size": [
+        1200,
+        1704
+      ],
+      "actual_size": [
+        1200,
+        1797
+      ],
+      "overlap_pixel_difference_pct": 20.36,
+      "first_viewport_pixel_difference_pct": 22.86,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:3581",
+      "name": "06 — Keranjang berisi · Desktop",
+      "section": "02",
+      "slug": "s02-06-463-3581-06-keranjang-berisi-desktop",
+      "route": "/keranjang",
+      "state": "cart-filled-s02",
+      "figma_size": [
+        1200,
+        1206
+      ],
+      "actual_size": [
+        1200,
+        1287
+      ],
+      "overlap_pixel_difference_pct": 18.71,
+      "first_viewport_pixel_difference_pct": 22.55,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:3686",
+      "name": "07 — Checkout · pengiriman · Desktop",
+      "section": "02",
+      "slug": "s02-07-463-3686-07-checkout-pengiriman-desktop",
+      "route": "/checkout",
+      "state": "checkout-shipping",
+      "figma_size": [
+        1200,
+        2300
+      ],
+      "actual_size": [
+        1200,
+        1794
+      ],
+      "overlap_pixel_difference_pct": 37.89,
+      "first_viewport_pixel_difference_pct": 13.36,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:3842",
+      "name": "08 — Checkout · metode pembayaran · Desktop",
+      "section": "02",
+      "slug": "s02-08-463-3842-08-checkout-metode-pembayaran-desktop",
+      "route": "/pesanan/aff57de3ab0f336da80817bda07bc08ca98656df2e96676352c844850a6a5d62?metode=1",
+      "state": "payment-method-s02",
+      "figma_size": [
+        1200,
+        1426
+      ],
+      "actual_size": [
+        1200,
+        1449
+      ],
+      "overlap_pixel_difference_pct": 25.08,
+      "first_viewport_pixel_difference_pct": 20.5,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:3961",
+      "name": "09 — Menunggu pembayaran · Desktop",
+      "section": "02",
+      "slug": "s02-09-463-3961-09-menunggu-pembayaran-desktop",
+      "route": "/pesanan/aff57de3ab0f336da80817bda07bc08ca98656df2e96676352c844850a6a5d62",
+      "state": "payment-pending-s02",
+      "figma_size": [
+        1200,
+        1544
+      ],
+      "actual_size": [
+        1200,
+        1709
+      ],
+      "overlap_pixel_difference_pct": 22.06,
+      "first_viewport_pixel_difference_pct": 15.85,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:4043",
+      "name": "10 — Pembayaran berhasil · Desktop",
+      "section": "02",
+      "slug": "s02-10-463-4043-10-pembayaran-berhasil-desktop",
+      "route": "/pesanan/20dd73aed4de304fd1748d1a844b69eb96ef6413fc4d8ad72aca4dca685d756f",
+      "state": "payment-paid-s02",
+      "figma_size": [
+        1200,
+        1587
+      ],
+      "actual_size": [
+        1200,
+        1476
+      ],
+      "overlap_pixel_difference_pct": 17.42,
+      "first_viewport_pixel_difference_pct": 7.83,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:4131",
+      "name": "Tracking pesanan · Desktop",
+      "section": "02",
+      "slug": "s02-11-463-4131-tracking-pesanan-desktop",
+      "route": "/pesanan/20dd73aed4de304fd1748d1a844b69eb96ef6413fc4d8ad72aca4dca685d756f?lacak=1",
+      "state": "order-tracking-s02",
+      "figma_size": [
+        1200,
+        2576
+      ],
+      "actual_size": [
+        1200,
+        2282
+      ],
+      "overlap_pixel_difference_pct": 31.18,
+      "first_viewport_pixel_difference_pct": 16.77,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:4286",
+      "name": "11 — Masuk akun · Desktop",
+      "section": "02",
+      "slug": "s02-12-463-4286-11-masuk-akun-desktop",
+      "route": "/masuk",
+      "state": "login",
+      "figma_size": [
+        1200,
+        1273
+      ],
+      "actual_size": [
+        1200,
+        1298
+      ],
+      "overlap_pixel_difference_pct": 19.36,
+      "first_viewport_pixel_difference_pct": 24.02,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:4368",
+      "name": "12 — Daftar akun · Desktop",
+      "section": "02",
+      "slug": "s02-13-463-4368-12-daftar-akun-desktop",
+      "route": "/daftar",
+      "state": "register",
+      "figma_size": [
+        1200,
+        1358
+      ],
+      "actual_size": [
+        1200,
+        1330
+      ],
+      "overlap_pixel_difference_pct": 14.95,
+      "first_viewport_pixel_difference_pct": 17.51,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:4449",
+      "name": "13 — Lupa kata sandi · Desktop",
+      "section": "02",
+      "slug": "s02-14-463-4449-13-lupa-kata-sandi-desktop",
+      "route": "/akun/lupa-kata-sandi",
+      "state": "forgot-password",
+      "figma_size": [
+        1200,
+        1273
+      ],
+      "actual_size": [
+        1200,
+        1298
+      ],
+      "overlap_pixel_difference_pct": 25.98,
+      "first_viewport_pixel_difference_pct": 33.39,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:4520",
+      "name": "14 — Tautan reset dikirim · Desktop",
+      "section": "02",
+      "slug": "s02-15-463-4520-14-tautan-reset-dikirim-desktop",
+      "route": "/akun/lupa-kata-sandi",
+      "state": "reset-sent",
+      "figma_size": [
+        1200,
+        1206
+      ],
+      "actual_size": [
+        1200,
+        1194
+      ],
+      "overlap_pixel_difference_pct": 9.23,
+      "first_viewport_pixel_difference_pct": 10.18,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:4583",
+      "name": "17 — Detail & status pesanan · Desktop",
+      "section": "02",
+      "slug": "s02-16-463-4583-17-detail-and-status-pesanan-desktop",
+      "route": "/pesanan/20dd73aed4de304fd1748d1a844b69eb96ef6413fc4d8ad72aca4dca685d756f?detail=1",
+      "state": "order-detail",
+      "figma_size": [
+        1200,
+        1410
+      ],
+      "actual_size": [
+        1200,
+        1414
+      ],
+      "overlap_pixel_difference_pct": 9.97,
+      "first_viewport_pixel_difference_pct": 9.22,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:4689",
+      "name": "18 — Akun · alamat tersimpan · Desktop",
+      "section": "02",
+      "slug": "s02-17-463-4689-18-akun-alamat-tersimpan-desktop",
+      "route": "/akun#alamat",
+      "state": "account-addresses-1200",
+      "figma_size": [
+        1200,
+        1206
+      ],
+      "actual_size": [
+        1200,
+        2107
+      ],
+      "overlap_pixel_difference_pct": 45.31,
+      "first_viewport_pixel_difference_pct": 26.73,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:4781",
+      "name": "19 — Profil toko · Desktop",
+      "section": "02",
+      "slug": "s02-18-463-4781-19-profil-toko-desktop",
+      "route": "/tentang",
+      "state": "about-s02",
+      "figma_size": [
+        1200,
+        1515
+      ],
+      "actual_size": [
+        1200,
+        1740
+      ],
+      "overlap_pixel_difference_pct": 34.08,
+      "first_viewport_pixel_difference_pct": 31.7,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:4876",
+      "name": "20 — Brand Adidas · Desktop",
+      "section": "02",
+      "slug": "s02-19-463-4876-20-brand-adidas-desktop",
+      "route": "/brand?brand=Adidas",
+      "state": "brand-adidas",
+      "figma_size": [
+        1200,
+        1598
+      ],
+      "actual_size": [
+        1200,
+        1666
+      ],
+      "overlap_pixel_difference_pct": 12.77,
+      "first_viewport_pixel_difference_pct": 8.87,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:5094",
+      "name": "21 — Daftar event · Desktop",
+      "section": "02",
+      "slug": "s02-20-463-5094-21-daftar-event-desktop",
+      "route": "/kegiatan",
+      "state": "events",
+      "figma_size": [
+        1200,
+        1347
+      ],
+      "actual_size": [
+        1200,
+        1390
+      ],
+      "overlap_pixel_difference_pct": 17.49,
+      "first_viewport_pixel_difference_pct": 20.8,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:5186",
+      "name": "22 — Detail event · Desktop",
+      "section": "02",
+      "slug": "s02-21-463-5186-22-detail-event-desktop",
+      "route": "/kegiatan/qa-phase-two-event",
+      "state": "event-detail",
+      "figma_size": [
+        1200,
+        1307
+      ],
+      "actual_size": [
+        1200,
+        1403
+      ],
+      "overlap_pixel_difference_pct": 16.89,
+      "first_viewport_pixel_difference_pct": 17.88,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:5284",
+      "name": "23 — Form pengaduan · Desktop",
+      "section": "02",
+      "slug": "s02-22-463-5284-23-form-pengaduan-desktop",
+      "route": "/pengaduan",
+      "state": "complaint-form-s02",
+      "figma_size": [
+        1200,
+        1570
+      ],
+      "actual_size": [
+        1200,
+        1626
+      ],
+      "overlap_pixel_difference_pct": 19.06,
+      "first_viewport_pixel_difference_pct": 22.85,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:5383",
+      "name": "24 — Status pengaduan · Desktop",
+      "section": "02",
+      "slug": "s02-23-463-5383-24-status-pengaduan-desktop",
+      "route": "/pengaduan",
+      "state": "complaint-draft-status",
+      "figma_size": [
+        1200,
+        1232
+      ],
+      "actual_size": [
+        1200,
+        1241
+      ],
+      "overlap_pixel_difference_pct": 11.1,
+      "first_viewport_pixel_difference_pct": 12.28,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:5464",
+      "name": "25 — Panduan ukuran · Desktop",
+      "section": "02",
+      "slug": "s02-24-463-5464-25-panduan-ukuran-desktop",
+      "route": "/panduan-ukuran",
+      "state": "size-guide",
+      "figma_size": [
+        1200,
+        1206
+      ],
+      "actual_size": [
+        1200,
+        1289
+      ],
+      "overlap_pixel_difference_pct": 12.59,
+      "first_viewport_pixel_difference_pct": 14.11,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:5593",
+      "name": "26 — Pencarian produk · Desktop",
+      "section": "02",
+      "slug": "s02-25-463-5593-26-pencarian-produk-desktop",
+      "route": "/katalog?q=Adidas",
+      "state": "search-results",
+      "figma_size": [
+        1200,
+        1263
+      ],
+      "actual_size": [
+        1200,
+        1416
+      ],
+      "overlap_pixel_difference_pct": 17.87,
+      "first_viewport_pixel_difference_pct": 17.59,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:5678",
+      "name": "27 — Pencarian tanpa hasil · Desktop",
+      "section": "02",
+      "slug": "s02-26-463-5678-27-pencarian-tanpa-hasil-desktop",
+      "route": "/katalog?q=inexistent-qa-term-999",
+      "state": "search-empty",
+      "figma_size": [
+        1200,
+        1217
+      ],
+      "actual_size": [
+        1200,
+        1353
+      ],
+      "overlap_pixel_difference_pct": 15.72,
+      "first_viewport_pixel_difference_pct": 18.23,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:5748",
+      "name": "28 — Keranjang kosong · Desktop",
+      "section": "02",
+      "slug": "s02-27-463-5748-28-keranjang-kosong-desktop",
+      "route": "/keranjang",
+      "state": "cart-empty",
+      "figma_size": [
+        1200,
+        1206
+      ],
+      "actual_size": [
+        1200,
+        1146
+      ],
+      "overlap_pixel_difference_pct": 13.01,
+      "first_viewport_pixel_difference_pct": 14.89,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:5811",
+      "name": "Planet Shoes — Profil saya · Pengguna",
+      "section": "03",
+      "slug": "s03-01-463-5811-planet-shoes-profil-saya-pengguna",
+      "route": "/akun#profil",
+      "state": "acct-profile",
+      "figma_size": [
+        1280,
+        1517
+      ],
+      "actual_size": [
+        1280,
+        1630
+      ],
+      "overlap_pixel_difference_pct": 19.53,
+      "first_viewport_pixel_difference_pct": 13.5,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:5967",
+      "name": "Planet Shoes — Pesanan saya · Pengguna",
+      "section": "03",
+      "slug": "s03-02-463-5967-planet-shoes-pesanan-saya-pengguna",
+      "route": "/akun#pesanan",
+      "state": "acct-orders",
+      "figma_size": [
+        1280,
+        1577
+      ],
+      "actual_size": [
+        1280,
+        1354
+      ],
+      "overlap_pixel_difference_pct": 30.62,
+      "first_viewport_pixel_difference_pct": 16.03,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:6133",
+      "name": "Planet Shoes — Alamat tersimpan · Pengguna",
+      "section": "03",
+      "slug": "s03-03-463-6133-planet-shoes-alamat-tersimpan-pengguna",
+      "route": "/akun#alamat",
+      "state": "acct-addresses",
+      "figma_size": [
+        1280,
+        1771
+      ],
+      "actual_size": [
+        1280,
+        2107
+      ],
+      "overlap_pixel_difference_pct": 23.79,
+      "first_viewport_pixel_difference_pct": 12.23,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:6305",
+      "name": "Planet Shoes — Member saya · Pengguna",
+      "section": "03",
+      "slug": "s03-04-463-6305-planet-shoes-member-saya-pengguna",
+      "route": "/akun#member",
+      "state": "acct-member",
+      "figma_size": [
+        1280,
+        1751
+      ],
+      "actual_size": [
+        1280,
+        1641
+      ],
+      "overlap_pixel_difference_pct": 25.06,
+      "first_viewport_pixel_difference_pct": 22.81,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:6479",
+      "name": "Planet Shoes — Detail hadiah member · Pengguna",
+      "section": "03",
+      "slug": "s03-05-463-6479-planet-shoes-detail-hadiah-member-penggu",
+      "route": "/akun#hadiah",
+      "state": "acct-gift",
+      "figma_size": [
+        1280,
+        1799
+      ],
+      "actual_size": [
+        1280,
+        1313
+      ],
+      "overlap_pixel_difference_pct": 54.12,
+      "first_viewport_pixel_difference_pct": 33.48,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:6645",
+      "name": "Planet Shoes — Pengaduan saya · Pengguna",
+      "section": "03",
+      "slug": "s03-06-463-6645-planet-shoes-pengaduan-saya-pengguna",
+      "route": "/akun#pengaduan",
+      "state": "acct-complaints",
+      "figma_size": [
+        1280,
+        1768
+      ],
+      "actual_size": [
+        1280,
+        1598
+      ],
+      "overlap_pixel_difference_pct": 23.24,
+      "first_viewport_pixel_difference_pct": 11.91,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:6800",
+      "name": "Planet Shoes — Pengaturan akun · Pengguna",
+      "section": "03",
+      "slug": "s03-07-463-6800-planet-shoes-pengaturan-akun-pengguna",
+      "route": "/akun#pengaturan",
+      "state": "acct-settings",
+      "figma_size": [
+        1280,
+        1759
+      ],
+      "actual_size": [
+        1280,
+        1918
+      ],
+      "overlap_pixel_difference_pct": 20.28,
+      "first_viewport_pixel_difference_pct": 12.93,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:6971",
+      "name": "Planet Shoes — Keluar akun · Pengguna",
+      "section": "03",
+      "slug": "s03-08-463-6971-planet-shoes-keluar-akun-pengguna",
+      "route": "/akun#keluar",
+      "state": "acct-logout",
+      "figma_size": [
+        1280,
+        1398
+      ],
+      "actual_size": [
+        1280,
+        1507
+      ],
+      "overlap_pixel_difference_pct": 16.04,
+      "first_viewport_pixel_difference_pct": 15.08,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:7204",
+      "name": "01 — Masuk admin · Desktop",
+      "section": "05",
+      "slug": "s05-01-463-7204-01-masuk-admin-desktop",
+      "route": "/admin/login",
+      "state": "admin-login",
+      "figma_size": [
+        1200,
+        800
+      ],
+      "actual_size": [
+        1200,
+        900
+      ],
+      "overlap_pixel_difference_pct": 8.11,
+      "first_viewport_pixel_difference_pct": 8.11,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:7230",
+      "name": "02 — Dashboard operasional · Desktop",
+      "section": "05",
+      "slug": "s05-02-463-7230-02-dashboard-operasional-desktop",
+      "route": "/admin",
+      "state": "admin-dashboard",
+      "figma_size": [
+        1200,
+        1081
+      ],
+      "actual_size": [
+        1200,
+        1249
+      ],
+      "overlap_pixel_difference_pct": 11.85,
+      "first_viewport_pixel_difference_pct": 8.64,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:7429",
+      "name": "03 — Admin · produk · Desktop",
+      "section": "05",
+      "slug": "s05-03-463-7429-03-admin-produk-desktop",
+      "route": "/admin/products",
+      "state": "admin-products",
+      "figma_size": [
+        1200,
+        995
+      ],
+      "actual_size": [
+        1200,
+        1134
+      ],
+      "overlap_pixel_difference_pct": 11.48,
+      "first_viewport_pixel_difference_pct": 10.03,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:7652",
+      "name": "04 — Admin · edit produk & varian · Desktop",
+      "section": "05",
+      "slug": "s05-04-463-7652-04-admin-edit-produk-and-varian-desktop",
+      "route": "/admin/products/1/edit",
+      "state": "admin-product-edit",
+      "figma_size": [
+        1200,
+        1538
+      ],
+      "actual_size": [
+        1200,
+        1855
+      ],
+      "overlap_pixel_difference_pct": 14.84,
+      "first_viewport_pixel_difference_pct": 8.42,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:7840",
+      "name": "05 — Admin · kategori · Desktop",
+      "section": "05",
+      "slug": "s05-05-463-7840-05-admin-kategori-desktop",
+      "route": "/admin/categories",
+      "state": "admin-categories",
+      "figma_size": [
+        1200,
+        978
+      ],
+      "actual_size": [
+        1200,
+        1572
+      ],
+      "overlap_pixel_difference_pct": 9.72,
+      "first_viewport_pixel_difference_pct": 8.6,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:8001",
+      "name": "06 — Admin · brand · Desktop",
+      "section": "05",
+      "slug": "s05-06-463-8001-06-admin-brand-desktop",
+      "route": "/admin/brands",
+      "state": "admin-brands",
+      "figma_size": [
+        1200,
+        978
+      ],
+      "actual_size": [
+        1200,
+        1572
+      ],
+      "overlap_pixel_difference_pct": 7.99,
+      "first_viewport_pixel_difference_pct": 6.79,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:8168",
+      "name": "07 — Admin · detail brand · Desktop",
+      "section": "05",
+      "slug": "s05-07-463-8168-07-admin-detail-brand-desktop",
+      "route": "/admin/brands/1/edit",
+      "state": "admin-brand-edit",
+      "figma_size": [
+        1200,
+        978
+      ],
+      "actual_size": [
+        1200,
+        1001
+      ],
+      "overlap_pixel_difference_pct": 15.13,
+      "first_viewport_pixel_difference_pct": 14.55,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:8285",
+      "name": "08 — Admin · stok per ukuran · Desktop",
+      "section": "05",
+      "slug": "s05-08-463-8285-08-admin-stok-per-ukuran-desktop",
+      "route": "/admin/inventory",
+      "state": "admin-inventory",
+      "figma_size": [
+        1200,
+        978
+      ],
+      "actual_size": [
+        1200,
+        2959
+      ],
+      "overlap_pixel_difference_pct": 11.02,
+      "first_viewport_pixel_difference_pct": 9.86,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:8496",
+      "name": "09 — Admin · penyesuaian stok · Desktop",
+      "section": "05",
+      "slug": "s05-09-463-8496-09-admin-penyesuaian-stok-desktop",
+      "route": "/admin/inventory/1/adjust",
+      "state": "admin-inventory-adjust",
+      "figma_size": [
+        1200,
+        978
+      ],
+      "actual_size": [
+        1200,
+        950
+      ],
+      "overlap_pixel_difference_pct": 7.29,
+      "first_viewport_pixel_difference_pct": 6.66,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:8626",
+      "name": "10 — Admin · daftar pesanan · Desktop",
+      "section": "05",
+      "slug": "s05-10-463-8626-10-admin-daftar-pesanan-desktop",
+      "route": "/admin/orders",
+      "state": "admin-orders",
+      "figma_size": [
+        1200,
+        978
+      ],
+      "actual_size": [
+        1200,
+        995
+      ],
+      "overlap_pixel_difference_pct": 9.93,
+      "first_viewport_pixel_difference_pct": 8.89,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:8795",
+      "name": "11 — Admin · proses pesanan & resi · Desktop",
+      "section": "05",
+      "slug": "s05-11-463-8795-11-admin-proses-pesanan-and-resi-desktop",
+      "route": "/admin/orders/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "state": "admin-order-show",
+      "figma_size": [
+        1200,
+        1207
+      ],
+      "actual_size": [
+        1200,
+        1523
+      ],
+      "overlap_pixel_difference_pct": 14.42,
+      "first_viewport_pixel_difference_pct": 12.01,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:8951",
+      "name": "12 — Admin · pembayaran · Desktop",
+      "section": "05",
+      "slug": "s05-12-463-8951-12-admin-pembayaran-desktop",
+      "route": "/admin/payments",
+      "state": "admin-payments",
+      "figma_size": [
+        1200,
+        978
+      ],
+      "actual_size": [
+        1200,
+        1310
+      ],
+      "overlap_pixel_difference_pct": 10.53,
+      "first_viewport_pixel_difference_pct": 9.23,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:9130",
+      "name": "13 — Admin · pelanggan · Desktop",
+      "section": "05",
+      "slug": "s05-13-463-9130-13-admin-pelanggan-desktop",
+      "route": "/admin/customers",
+      "state": "admin-customers",
+      "figma_size": [
+        1200,
+        978
+      ],
+      "actual_size": [
+        1200,
+        900
+      ],
+      "overlap_pixel_difference_pct": 4.49,
+      "first_viewport_pixel_difference_pct": 4.49,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:9281",
+      "name": "14 — Admin · detail pelanggan · Desktop",
+      "section": "05",
+      "slug": "s05-14-463-9281-14-admin-detail-pelanggan-desktop",
+      "route": "/admin/customers/1",
+      "state": "admin-customer-show",
+      "figma_size": [
+        1200,
+        978
+      ],
+      "actual_size": [
+        1200,
+        900
+      ],
+      "overlap_pixel_difference_pct": 5.21,
+      "first_viewport_pixel_difference_pct": 5.21,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:9424",
+      "name": "15 — Admin · daftar event · Desktop",
+      "section": "05",
+      "slug": "s05-15-463-9424-15-admin-daftar-event-desktop",
+      "route": "/admin/events",
+      "state": "admin-events",
+      "figma_size": [
+        1200,
+        978
+      ],
+      "actual_size": [
+        1200,
+        900
+      ],
+      "overlap_pixel_difference_pct": 4.91,
+      "first_viewport_pixel_difference_pct": 4.91,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:9566",
+      "name": "16 — Admin · edit event · Desktop",
+      "section": "05",
+      "slug": "s05-16-463-9566-16-admin-edit-event-desktop",
+      "route": "/admin/events/editor",
+      "state": "admin-event-editor",
+      "figma_size": [
+        1200,
+        1074
+      ],
+      "actual_size": [
+        1200,
+        1136
+      ],
+      "overlap_pixel_difference_pct": 18.86,
+      "first_viewport_pixel_difference_pct": 18.08,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:9710",
+      "name": "18 — Admin · tangani tiket · Desktop",
+      "section": "05",
+      "slug": "s05-18-463-9710-18-admin-tangani-tiket-desktop",
+      "route": "/admin/complaints/editor",
+      "state": "admin-ticket-editor",
+      "figma_size": [
+        1200,
+        978
+      ],
+      "actual_size": [
+        1200,
+        900
+      ],
+      "overlap_pixel_difference_pct": 16.77,
+      "first_viewport_pixel_difference_pct": 16.77,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:9843",
+      "name": "19 — Admin · voucher · Desktop",
+      "section": "05",
+      "slug": "s05-19-463-9843-19-admin-voucher-desktop",
+      "route": "/admin/promotions",
+      "state": "admin-vouchers",
+      "figma_size": [
+        1200,
+        978
+      ],
+      "actual_size": [
+        1200,
+        900
+      ],
+      "overlap_pixel_difference_pct": 4.41,
+      "first_viewport_pixel_difference_pct": 4.41,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:9983",
+      "name": "20 — Admin · edit voucher · Desktop",
+      "section": "05",
+      "slug": "s05-20-463-9983-20-admin-edit-voucher-desktop",
+      "route": "/admin/promotions/1/edit",
+      "state": "admin-voucher-edit",
+      "figma_size": [
+        1200,
+        978
+      ],
+      "actual_size": [
+        1200,
+        1096
+      ],
+      "overlap_pixel_difference_pct": 8.81,
+      "first_viewport_pixel_difference_pct": 7.63,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:10118",
+      "name": "21 — Admin · konten website · Desktop",
+      "section": "05",
+      "slug": "s05-21-463-10118-21-admin-konten-website-desktop",
+      "route": "/admin/content",
+      "state": "admin-content",
+      "figma_size": [
+        1200,
+        1242
+      ],
+      "actual_size": [
+        1200,
+        1311
+      ],
+      "overlap_pixel_difference_pct": 18.19,
+      "first_viewport_pixel_difference_pct": 15.72,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:10269",
+      "name": "22 — Admin · laporan · Desktop",
+      "section": "05",
+      "slug": "s05-22-463-10269-22-admin-laporan-desktop",
+      "route": "/admin/reports",
+      "state": "admin-reports",
+      "figma_size": [
+        1200,
+        978
+      ],
+      "actual_size": [
+        1200,
+        1439
+      ],
+      "overlap_pixel_difference_pct": 9.98,
+      "first_viewport_pixel_difference_pct": 9.04,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:10427",
+      "name": "23 — Admin · pengaturan toko · Desktop",
+      "section": "05",
+      "slug": "s05-23-463-10427-23-admin-pengaturan-toko-desktop",
+      "route": "/admin/settings",
+      "state": "admin-settings",
+      "figma_size": [
+        1200,
+        978
+      ],
+      "actual_size": [
+        1200,
+        900
+      ],
+      "overlap_pixel_difference_pct": 8.94,
+      "first_viewport_pixel_difference_pct": 8.94,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:10575",
+      "name": "24 — Admin · konfigurasi integrasi · Desktop",
+      "section": "05",
+      "slug": "s05-24-463-10575-24-admin-konfigurasi-integrasi-desktop",
+      "route": "/admin/settings/integrations",
+      "state": "admin-integrations",
+      "figma_size": [
+        1200,
+        978
+      ],
+      "actual_size": [
+        1200,
+        1022
+      ],
+      "overlap_pixel_difference_pct": 11.56,
+      "first_viewport_pixel_difference_pct": 10.94,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:10718",
+      "name": "25 — Admin · hak akses · Desktop",
+      "section": "05",
+      "slug": "s05-25-463-10718-25-admin-hak-akses-desktop",
+      "route": "/admin/settings/roles",
+      "state": "admin-roles",
+      "figma_size": [
+        1200,
+        1043
+      ],
+      "actual_size": [
+        1200,
+        1199
+      ],
+      "overlap_pixel_difference_pct": 9.29,
+      "first_viewport_pixel_difference_pct": 7.0,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:10930",
+      "name": "26 — Admin · log aktivitas · Desktop",
+      "section": "05",
+      "slug": "s05-26-463-10930-26-admin-log-aktivitas-desktop",
+      "route": "/admin/settings/activity",
+      "state": "admin-activity",
+      "figma_size": [
+        1200,
+        978
+      ],
+      "actual_size": [
+        1200,
+        2684
+      ],
+      "overlap_pixel_difference_pct": 9.01,
+      "first_viewport_pixel_difference_pct": 7.86,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:11092",
+      "name": "27 — Admin · akses ditolak · Desktop",
+      "section": "05",
+      "slug": "s05-27-463-11092-27-admin-akses-ditolak-desktop",
+      "route": "/admin/settings/roles",
+      "state": "admin-access-denied",
+      "figma_size": [
+        1200,
+        978
+      ],
+      "actual_size": [
+        1200,
+        900
+      ],
+      "overlap_pixel_difference_pct": 4.85,
+      "first_viewport_pixel_difference_pct": 4.85,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:11192",
+      "name": "29 — Admin · member Planet Shoes",
+      "section": "05",
+      "slug": "s05-28-463-11192-29-admin-member-planet-shoes",
+      "route": "/admin/members",
+      "state": "admin-members",
+      "figma_size": [
+        1200,
+        1259
+      ],
+      "actual_size": [
+        1200,
+        975
+      ],
+      "overlap_pixel_difference_pct": 12.94,
+      "first_viewport_pixel_difference_pct": 11.47,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:11420",
+      "name": "30 — Admin · atur diskon member",
+      "section": "05",
+      "slug": "s05-29-463-11420-30-admin-atur-diskon-member",
+      "route": "/admin/members/discount",
+      "state": "admin-member-discount",
+      "figma_size": [
+        1200,
+        1347
+      ],
+      "actual_size": [
+        1200,
+        1338
+      ],
+      "overlap_pixel_difference_pct": 17.08,
+      "first_viewport_pixel_difference_pct": 14.35,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:11614",
+      "name": "31 — Admin · berikan aksesoris member",
+      "section": "05",
+      "slug": "s05-30-463-11614-31-admin-berikan-aksesoris-member",
+      "route": "/admin/members/accessories",
+      "state": "admin-member-accessories",
+      "figma_size": [
+        1200,
+        1407
+      ],
+      "actual_size": [
+        1200,
+        1292
+      ],
+      "overlap_pixel_difference_pct": 15.23,
+      "first_viewport_pixel_difference_pct": 11.85,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:11800",
+      "name": "28 — Daftar pesanan · 1024 px · Tablet",
+      "section": "05",
+      "slug": "s05-31-463-11800-28-daftar-pesanan-1024-px-tablet",
+      "route": "/admin/orders",
+      "state": "admin-orders-tablet",
+      "figma_size": [
+        1024,
+        974
+      ],
+      "actual_size": [
+        1024,
+        1090
+      ],
+      "overlap_pixel_difference_pct": 10.35,
+      "first_viewport_pixel_difference_pct": 9.47,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:11971",
+      "name": "30 — Home · Indonesia · Mobile",
+      "section": "06",
+      "slug": "s06-01-463-11971-30-home-indonesia-mobile",
+      "route": "/",
+      "state": "m-home-id",
+      "figma_size": [
+        390,
+        5408
+      ],
+      "actual_size": [
+        390,
+        5797
+      ],
+      "overlap_pixel_difference_pct": 49.39,
+      "first_viewport_pixel_difference_pct": 22.76,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:12417",
+      "name": "31 — Katalog semua produk · Mobile",
+      "section": "06",
+      "slug": "s06-02-463-12417-31-katalog-semua-produk-mobile",
+      "route": "/katalog",
+      "state": "m-catalog-all",
+      "figma_size": [
+        390,
+        2344
+      ],
+      "actual_size": [
+        390,
+        2988
+      ],
+      "overlap_pixel_difference_pct": 49.97,
+      "first_viewport_pixel_difference_pct": 31.03,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:12695",
+      "name": "32 — Detail produk & ukuran · Mobile",
+      "section": "06",
+      "slug": "s06-03-463-12695-32-detail-produk-and-ukuran-mobile",
+      "route": "/produk/contoh-sepatu-running-lite",
+      "state": "m-product-32",
+      "figma_size": [
+        390,
+        2408
+      ],
+      "actual_size": [
+        390,
+        2543
+      ],
+      "overlap_pixel_difference_pct": 26.96,
+      "first_viewport_pixel_difference_pct": 30.93,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:12840",
+      "name": "33 — Keranjang berisi · Mobile",
+      "section": "06",
+      "slug": "s06-04-463-12840-33-keranjang-berisi-mobile",
+      "route": "/keranjang",
+      "state": "m-cart-filled-33",
+      "figma_size": [
+        390,
+        1872
+      ],
+      "actual_size": [
+        390,
+        1836
+      ],
+      "overlap_pixel_difference_pct": 22.75,
+      "first_viewport_pixel_difference_pct": 14.14,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:12955",
+      "name": "35 — Checkout · metode pembayaran · Mobile",
+      "section": "06",
+      "slug": "s06-05-463-12955-35-checkout-metode-pembayaran-mobile",
+      "route": "/pesanan/aff57de3ab0f336da80817bda07bc08ca98656df2e96676352c844850a6a5d62?metode=1",
+      "state": "m-payment-method-35",
+      "figma_size": [
+        390,
+        2069
+      ],
+      "actual_size": [
+        390,
+        2027
+      ],
+      "overlap_pixel_difference_pct": 31.98,
+      "first_viewport_pixel_difference_pct": 32.95,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:13085",
+      "name": "01 — Home · sesuai dokumen · Mobile",
+      "section": "06",
+      "slug": "s06-06-463-13085-01-home-sesuai-dokumen-mobile",
+      "route": "/?tampilan=ringkas",
+      "state": "m-home-compact",
+      "figma_size": [
+        390,
+        4155
+      ],
+      "actual_size": [
+        390,
+        4006
+      ],
+      "overlap_pixel_difference_pct": 48.64,
+      "first_viewport_pixel_difference_pct": 39.51,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:13474",
+      "name": "04 — Produk · stok & beli sekarang · Mobile",
+      "section": "06",
+      "slug": "s06-07-463-13474-04-produk-stok-and-beli-sekarang-mobile",
+      "route": "/produk/contoh-sepatu-running-lite",
+      "state": "m-product-04",
+      "figma_size": [
+        390,
+        2529
+      ],
+      "actual_size": [
+        390,
+        2543
+      ],
+      "overlap_pixel_difference_pct": 20.48,
+      "first_viewport_pixel_difference_pct": 26.68,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:13619",
+      "name": "05 — Keranjang · login wajib · Mobile",
+      "section": "06",
+      "slug": "s06-08-463-13619-05-keranjang-login-wajib-mobile",
+      "route": "/keranjang",
+      "state": "m-cart-login-05",
+      "figma_size": [
+        390,
+        1975
+      ],
+      "actual_size": [
+        390,
+        1836
+      ],
+      "overlap_pixel_difference_pct": 26.16,
+      "first_viewport_pixel_difference_pct": 14.29,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:13733",
+      "name": "07 — Checkout · pelanggan masuk · Mobile",
+      "section": "06",
+      "slug": "s06-09-463-13733-07-checkout-pelanggan-masuk-mobile",
+      "route": "/checkout",
+      "state": "m-checkout-signed-in",
+      "figma_size": [
+        390,
+        3242
+      ],
+      "actual_size": [
+        390,
+        2979
+      ],
+      "overlap_pixel_difference_pct": 32.88,
+      "first_viewport_pixel_difference_pct": 26.06,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:13911",
+      "name": "09 — Menunggu verifikasi pembayaran · Mobile",
+      "section": "06",
+      "slug": "s06-10-463-13911-09-menunggu-verifikasi-pembayaran-mobile",
+      "route": "/pesanan/aff57de3ab0f336da80817bda07bc08ca98656df2e96676352c844850a6a5d62",
+      "state": "m-payment-pending",
+      "figma_size": [
+        390,
+        2015
+      ],
+      "actual_size": [
+        390,
+        1924
+      ],
+      "overlap_pixel_difference_pct": 35.46,
+      "first_viewport_pixel_difference_pct": 40.89,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:14004",
+      "name": "10 — Pembayaran terverifikasi · Mobile",
+      "section": "06",
+      "slug": "s06-11-463-14004-10-pembayaran-terverifikasi-mobile",
+      "route": "/pesanan/942cc691ed9a6652a8759b146d3ce7d2634eb6bee43b4ff536bb56faa2aa9946",
+      "state": "m-payment-verified-no-resi",
+      "figma_size": [
+        390,
+        1727
+      ],
+      "actual_size": [
+        390,
+        1819
+      ],
+      "overlap_pixel_difference_pct": 24.98,
+      "first_viewport_pixel_difference_pct": 20.42,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:14097",
+      "name": "10 — Pembayaran berhasil · Mobile",
+      "section": "06",
+      "slug": "s06-12-463-14097-10-pembayaran-berhasil-mobile",
+      "route": "/pesanan/20dd73aed4de304fd1748d1a844b69eb96ef6413fc4d8ad72aca4dca685d756f",
+      "state": "m-payment-paid",
+      "figma_size": [
+        390,
+        1948
+      ],
+      "actual_size": [
+        390,
+        1798
+      ],
+      "overlap_pixel_difference_pct": 32.44,
+      "first_viewport_pixel_difference_pct": 21.27,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:14199",
+      "name": "13 — Validasi · stok berubah · Mobile",
+      "section": "06",
+      "slug": "s06-13-463-14199-13-validasi-stok-berubah-mobile",
+      "route": "/keranjang",
+      "state": "m-cart-stock-changed",
+      "figma_size": [
+        390,
+        1968
+      ],
+      "actual_size": [
+        390,
+        2114
+      ],
+      "overlap_pixel_difference_pct": 30.82,
+      "first_viewport_pixel_difference_pct": 23.75,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:14305",
+      "name": "Tracking pesanan · Mobile",
+      "section": "06",
+      "slug": "s06-14-463-14305-tracking-pesanan-mobile",
+      "route": "/pesanan/20dd73aed4de304fd1748d1a844b69eb96ef6413fc4d8ad72aca4dca685d756f?lacak=1",
+      "state": "m-tracking",
+      "figma_size": [
+        390,
+        3975
+      ],
+      "actual_size": [
+        390,
+        3113
+      ],
+      "overlap_pixel_difference_pct": 36.7,
+      "first_viewport_pixel_difference_pct": 14.48,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:14475",
+      "name": "27 — Pencarian tanpa hasil · Mobile",
+      "section": "06",
+      "slug": "s06-15-463-14475-27-pencarian-tanpa-hasil-mobile",
+      "route": "/katalog?q=inexistent-qa-term-999",
+      "state": "m-search-empty",
+      "figma_size": [
+        390,
+        1272
+      ],
+      "actual_size": [
+        390,
+        1366
+      ],
+      "overlap_pixel_difference_pct": 21.47,
+      "first_viewport_pixel_difference_pct": 18.99,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:14558",
+      "name": "28 — Keranjang kosong · Mobile",
+      "section": "06",
+      "slug": "s06-16-463-14558-28-keranjang-kosong-mobile",
+      "route": "/keranjang",
+      "state": "m-cart-empty",
+      "figma_size": [
+        390,
+        1122
+      ],
+      "actual_size": [
+        390,
+        1202
+      ],
+      "overlap_pixel_difference_pct": 17.23,
+      "first_viewport_pixel_difference_pct": 12.02,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:14633",
+      "name": "26 — Pencarian produk · Mobile",
+      "section": "06",
+      "slug": "s06-17-463-14633-26-pencarian-produk-mobile",
+      "route": "/katalog?q=Adidas",
+      "state": "m-search-results",
+      "figma_size": [
+        390,
+        1452
+      ],
+      "actual_size": [
+        390,
+        1588
+      ],
+      "overlap_pixel_difference_pct": 23.99,
+      "first_viewport_pixel_difference_pct": 23.04,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:14731",
+      "name": "25 — Panduan ukuran · Mobile",
+      "section": "06",
+      "slug": "s06-18-463-14731-25-panduan-ukuran-mobile",
+      "route": "/panduan-ukuran",
+      "state": "m-size-guide",
+      "figma_size": [
+        390,
+        1786
+      ],
+      "actual_size": [
+        390,
+        1828
+      ],
+      "overlap_pixel_difference_pct": 18.64,
+      "first_viewport_pixel_difference_pct": 13.58,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:14874",
+      "name": "34 — Checkout · pengiriman · Mobile",
+      "section": "06",
+      "slug": "s06-19-463-14874-34-checkout-pengiriman-mobile",
+      "route": "/checkout",
+      "state": "m-checkout-guest",
+      "figma_size": [
+        390,
+        3475
+      ],
+      "actual_size": [
+        390,
+        2867
+      ],
+      "overlap_pixel_difference_pct": 41.01,
+      "first_viewport_pixel_difference_pct": 20.05,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:15075",
+      "name": "08 — Pembayaran langsung di website · Mobile",
+      "section": "06",
+      "slug": "s06-20-463-15075-08-pembayaran-langsung-di-website-mobile",
+      "route": "/pesanan/aff57de3ab0f336da80817bda07bc08ca98656df2e96676352c844850a6a5d62?metode=1",
+      "state": "m-payment-direct-08",
+      "figma_size": [
+        390,
+        2069
+      ],
+      "actual_size": [
+        390,
+        2027
+      ],
+      "overlap_pixel_difference_pct": 31.98,
+      "first_viewport_pixel_difference_pct": 32.95,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:15205",
+      "name": "Kategori Lifestyle · Mobile",
+      "section": "07",
+      "slug": "s07-01-463-15205-kategori-lifestyle-mobile",
+      "route": "/katalog?category=Lifestyle",
+      "state": "m-cat-lifestyle",
+      "figma_size": [
+        390,
+        1494
+      ],
+      "actual_size": [
+        390,
+        1486
+      ],
+      "overlap_pixel_difference_pct": 22.66,
+      "first_viewport_pixel_difference_pct": 28.15,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:15353",
+      "name": "Kategori Running · Mobile",
+      "section": "07",
+      "slug": "s07-02-463-15353-kategori-running-mobile",
+      "route": "/katalog?category=Running",
+      "state": "m-cat-running",
+      "figma_size": [
+        390,
+        1876
+      ],
+      "actual_size": [
+        390,
+        1662
+      ],
+      "overlap_pixel_difference_pct": 40.88,
+      "first_viewport_pixel_difference_pct": 29.83,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:15537",
+      "name": "Kategori Aksesoris · Mobile",
+      "section": "07",
+      "slug": "s07-03-463-15537-kategori-aksesoris-mobile",
+      "route": "/katalog?category=Aksesoris",
+      "state": "m-cat-accessories",
+      "figma_size": [
+        390,
+        1517
+      ],
+      "actual_size": [
+        390,
+        1645
+      ],
+      "overlap_pixel_difference_pct": 29.11,
+      "first_viewport_pixel_difference_pct": 29.3,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:15688",
+      "name": "Brand Adidas · Mobile",
+      "section": "07",
+      "slug": "s07-04-463-15688-brand-adidas-mobile",
+      "route": "/brand?brand=Adidas",
+      "state": "m-brand-adidas",
+      "figma_size": [
+        390,
+        2160
+      ],
+      "actual_size": [
+        390,
+        2043
+      ],
+      "overlap_pixel_difference_pct": 34.12,
+      "first_viewport_pixel_difference_pct": 25.3,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:15897",
+      "name": "Panel filter · Lifestyle",
+      "section": "07",
+      "slug": "s07-05-463-15897-panel-filter-lifestyle",
+      "route": "/katalog?category=Lifestyle",
+      "state": "m-filter-lifestyle",
+      "figma_size": [
+        390,
+        724
+      ],
+      "actual_size": [
+        390,
+        724
+      ],
+      "overlap_pixel_difference_pct": 8.75,
+      "first_viewport_pixel_difference_pct": 8.75,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:15966",
+      "name": "Panel filter · Running",
+      "section": "07",
+      "slug": "s07-06-463-15966-panel-filter-running",
+      "route": "/katalog?category=Running",
+      "state": "m-filter-running",
+      "figma_size": [
+        390,
+        724
+      ],
+      "actual_size": [
+        390,
+        724
+      ],
+      "overlap_pixel_difference_pct": 8.75,
+      "first_viewport_pixel_difference_pct": 8.75,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:16036",
+      "name": "Panel filter · Aksesoris",
+      "section": "07",
+      "slug": "s07-07-463-16036-panel-filter-aksesoris",
+      "route": "/katalog?category=Aksesoris",
+      "state": "m-filter-accessories",
+      "figma_size": [
+        390,
+        724
+      ],
+      "actual_size": [
+        390,
+        724
+      ],
+      "overlap_pixel_difference_pct": 8.85,
+      "first_viewport_pixel_difference_pct": 8.85,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:16106",
+      "name": "Panel filter · Semua produk",
+      "section": "07",
+      "slug": "s07-08-463-16106-panel-filter-semua-produk",
+      "route": "/katalog",
+      "state": "m-filter-all",
+      "figma_size": [
+        390,
+        724
+      ],
+      "actual_size": [
+        390,
+        724
+      ],
+      "overlap_pixel_difference_pct": 8.81,
+      "first_viewport_pixel_difference_pct": 8.81,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:16177",
+      "name": "36 — Masuk akun · Mobile",
+      "section": "08",
+      "slug": "s08-01-463-16177-36-masuk-akun-mobile",
+      "route": "/masuk",
+      "state": "m-login-36",
+      "figma_size": [
+        390,
+        1666
+      ],
+      "actual_size": [
+        390,
+        1674
+      ],
+      "overlap_pixel_difference_pct": 22.73,
+      "first_viewport_pixel_difference_pct": 21.98,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:16270",
+      "name": "37 — Akun · pesanan saya · Mobile",
+      "section": "08",
+      "slug": "s08-02-463-16270-37-akun-pesanan-saya-mobile",
+      "route": "/akun#pesanan",
+      "state": "m-acct-orders-37",
+      "figma_size": [
+        390,
+        2864
+      ],
+      "actual_size": [
+        390,
+        2363
+      ],
+      "overlap_pixel_difference_pct": 45.29,
+      "first_viewport_pixel_difference_pct": 16.59,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:16445",
+      "name": "38 — Profil toko · Mobile",
+      "section": "08",
+      "slug": "s08-03-463-16445-38-profil-toko-mobile",
+      "route": "/tentang?tampilan=profil",
+      "state": "m-about-collection-38",
+      "figma_size": [
+        390,
+        2224
+      ],
+      "actual_size": [
+        390,
+        2578
+      ],
+      "overlap_pixel_difference_pct": 26.86,
+      "first_viewport_pixel_difference_pct": 15.21,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:16550",
+      "name": "39 — Daftar event · Mobile",
+      "section": "08",
+      "slug": "s08-04-463-16550-39-daftar-event-mobile",
+      "route": "/kegiatan",
+      "state": "m-events-39",
+      "figma_size": [
+        390,
+        2237
+      ],
+      "actual_size": [
+        390,
+        1685
+      ],
+      "overlap_pixel_difference_pct": 55.25,
+      "first_viewport_pixel_difference_pct": 21.32,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:16658",
+      "name": "40 — Form pengaduan · Mobile",
+      "section": "08",
+      "slug": "s08-05-463-16658-40-form-pengaduan-mobile",
+      "route": "/pengaduan",
+      "state": "m-complaint-40",
+      "figma_size": [
+        390,
+        2254
+      ],
+      "actual_size": [
+        390,
+        2402
+      ],
+      "overlap_pixel_difference_pct": 20.38,
+      "first_viewport_pixel_difference_pct": 12.37,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:16770",
+      "name": "Akun — Profil saya · Mobile",
+      "section": "08",
+      "slug": "s08-06-463-16770-akun-profil-saya-mobile",
+      "route": "/akun#profil",
+      "state": "m-acct-profile",
+      "figma_size": [
+        390,
+        2669
+      ],
+      "actual_size": [
+        390,
+        2952
+      ],
+      "overlap_pixel_difference_pct": 25.95,
+      "first_viewport_pixel_difference_pct": 14.31,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:16919",
+      "name": "Akun — Alamat tersimpan · Mobile",
+      "section": "08",
+      "slug": "s08-07-463-16919-akun-alamat-tersimpan-mobile",
+      "route": "/akun#alamat",
+      "state": "m-acct-addresses",
+      "figma_size": [
+        390,
+        2906
+      ],
+      "actual_size": [
+        390,
+        3575
+      ],
+      "overlap_pixel_difference_pct": 28.11,
+      "first_viewport_pixel_difference_pct": 15.66,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:17086",
+      "name": "Akun — Member saya · Mobile",
+      "section": "08",
+      "slug": "s08-08-463-17086-akun-member-saya-mobile",
+      "route": "/akun#member",
+      "state": "m-acct-member",
+      "figma_size": [
+        390,
+        3071
+      ],
+      "actual_size": [
+        390,
+        2941
+      ],
+      "overlap_pixel_difference_pct": 32.15,
+      "first_viewport_pixel_difference_pct": 20.48,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:17255",
+      "name": "Akun — Detail hadiah member · Mobile",
+      "section": "08",
+      "slug": "s08-09-463-17255-akun-detail-hadiah-member-mobile",
+      "route": "/akun#hadiah",
+      "state": "m-acct-gift",
+      "figma_size": [
+        390,
+        2881
+      ],
+      "actual_size": [
+        390,
+        2431
+      ],
+      "overlap_pixel_difference_pct": 45.92,
+      "first_viewport_pixel_difference_pct": 17.6,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:17416",
+      "name": "Akun — Pengaduan saya · Mobile",
+      "section": "08",
+      "slug": "s08-10-463-17416-akun-pengaduan-saya-mobile",
+      "route": "/akun#pengaduan",
+      "state": "m-acct-complaints",
+      "figma_size": [
+        390,
+        2744
+      ],
+      "actual_size": [
+        390,
+        2699
+      ],
+      "overlap_pixel_difference_pct": 26.33,
+      "first_viewport_pixel_difference_pct": 17.09,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:17566",
+      "name": "Akun — Pengaturan akun · Mobile",
+      "section": "08",
+      "slug": "s08-11-463-17566-akun-pengaturan-akun-mobile",
+      "route": "/akun#pengaturan",
+      "state": "m-acct-settings",
+      "figma_size": [
+        390,
+        2712
+      ],
+      "actual_size": [
+        390,
+        3087
+      ],
+      "overlap_pixel_difference_pct": 29.65,
+      "first_viewport_pixel_difference_pct": 16.25,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:17732",
+      "name": "Akun — Keluar akun · Mobile",
+      "section": "08",
+      "slug": "s08-12-463-17732-akun-keluar-akun-mobile",
+      "route": "/akun#keluar",
+      "state": "m-acct-logout",
+      "figma_size": [
+        390,
+        2204
+      ],
+      "actual_size": [
+        390,
+        2489
+      ],
+      "overlap_pixel_difference_pct": 23.3,
+      "first_viewport_pixel_difference_pct": 18.14,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:17855",
+      "name": "12 — Daftar akun · Mobile",
+      "section": "08",
+      "slug": "s08-13-463-17855-12-daftar-akun-mobile",
+      "route": "/daftar",
+      "state": "m-register",
+      "figma_size": [
+        390,
+        1942
+      ],
+      "actual_size": [
+        390,
+        1923
+      ],
+      "overlap_pixel_difference_pct": 27.87,
+      "first_viewport_pixel_difference_pct": 25.41,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:17949",
+      "name": "13 — Lupa kata sandi · Mobile",
+      "section": "08",
+      "slug": "s08-14-463-17949-13-lupa-kata-sandi-mobile",
+      "route": "/akun/lupa-kata-sandi",
+      "state": "m-forgot",
+      "figma_size": [
+        390,
+        1646
+      ],
+      "actual_size": [
+        390,
+        1604
+      ],
+      "overlap_pixel_difference_pct": 38.51,
+      "first_viewport_pixel_difference_pct": 45.22,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:18034",
+      "name": "14 — Tautan reset dikirim · Mobile",
+      "section": "08",
+      "slug": "s08-15-463-18034-14-tautan-reset-dikirim-mobile",
+      "route": "/akun/lupa-kata-sandi",
+      "state": "m-reset-sent",
+      "figma_size": [
+        390,
+        1216
+      ],
+      "actual_size": [
+        390,
+        1309
+      ],
+      "overlap_pixel_difference_pct": 24.85,
+      "first_viewport_pixel_difference_pct": 23.6,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:18110",
+      "name": "17 — Detail & status pesanan · Mobile",
+      "section": "08",
+      "slug": "s08-16-463-18110-17-detail-and-status-pesanan-mobile",
+      "route": "/pesanan/20dd73aed4de304fd1748d1a844b69eb96ef6413fc4d8ad72aca4dca685d756f?detail=1",
+      "state": "m-order-detail",
+      "figma_size": [
+        390,
+        2328
+      ],
+      "actual_size": [
+        390,
+        2183
+      ],
+      "overlap_pixel_difference_pct": 28.5,
+      "first_viewport_pixel_difference_pct": 15.33,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:18229",
+      "name": "18 — Akun · alamat tersimpan · Mobile",
+      "section": "08",
+      "slug": "s08-17-463-18229-18-akun-alamat-tersimpan-mobile",
+      "route": "/akun?tampilan=ringkas#alamat",
+      "state": "m-acct-addresses-compact",
+      "figma_size": [
+        390,
+        1796
+      ],
+      "actual_size": [
+        390,
+        2073
+      ],
+      "overlap_pixel_difference_pct": 23.61,
+      "first_viewport_pixel_difference_pct": 12.54,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:18335",
+      "name": "22 — Detail event · Mobile",
+      "section": "08",
+      "slug": "s08-18-463-18335-22-detail-event-mobile",
+      "route": "/kegiatan/qa-phase-two-event",
+      "state": "m-event-detail",
+      "figma_size": [
+        390,
+        2142
+      ],
+      "actual_size": [
+        390,
+        2162
+      ],
+      "overlap_pixel_difference_pct": 30.39,
+      "first_viewport_pixel_difference_pct": 20.57,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:18446",
+      "name": "24 — Status pengaduan · Mobile",
+      "section": "08",
+      "slug": "s08-19-463-18446-24-status-pengaduan-mobile",
+      "route": "/pengaduan",
+      "state": "m-complaint-status",
+      "figma_size": [
+        390,
+        1805
+      ],
+      "actual_size": [
+        390,
+        1853
+      ],
+      "overlap_pixel_difference_pct": 24.24,
+      "first_viewport_pixel_difference_pct": 25.13,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:18540",
+      "name": "15 — Pengaduan & kontak resmi · Mobile",
+      "section": "08",
+      "slug": "s08-20-463-18540-15-pengaduan-and-kontak-resmi-mobile",
+      "route": "/pengaduan?tampilan=kontak",
+      "state": "m-complaint-contact",
+      "figma_size": [
+        390,
+        2392
+      ],
+      "actual_size": [
+        390,
+        2497
+      ],
+      "overlap_pixel_difference_pct": 18.96,
+      "first_viewport_pixel_difference_pct": 13.17,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:18651",
+      "name": "16 — Profil toko · data Instagram · Mobile",
+      "section": "09",
+      "slug": "s09-01-463-18651-16-profil-toko-data-instagram-mobile",
+      "route": "/tentang",
+      "state": "m-about-instagram",
+      "figma_size": [
+        390,
+        2399
+      ],
+      "actual_size": [
+        390,
+        2448
+      ],
+      "overlap_pixel_difference_pct": 23.29,
+      "first_viewport_pixel_difference_pct": 27.81,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:18763",
+      "name": "17 — Kontak & WhatsApp resmi · Mobile",
+      "section": "09",
+      "slug": "s09-02-463-18763-17-kontak-and-whatsapp-resmi-mobile",
+      "route": "/kontak",
+      "state": "m-contact",
+      "figma_size": [
+        390,
+        1791
+      ],
+      "actual_size": [
+        390,
+        1868
+      ],
+      "overlap_pixel_difference_pct": 30.64,
+      "first_viewport_pixel_difference_pct": 24.8,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:18856",
+      "name": "18 — Login sebelum checkout · Mobile",
+      "section": "09",
+      "slug": "s09-03-463-18856-18-login-sebelum-checkout-mobile",
+      "route": "/checkout/masuk",
+      "state": "m-checkout-login",
+      "figma_size": [
+        390,
+        1658
+      ],
+      "actual_size": [
+        390,
+        1621
+      ],
+      "overlap_pixel_difference_pct": 26.91,
+      "first_viewport_pixel_difference_pct": 26.62,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:18949",
+      "name": "19 — Pembayaran gagal · Mobile",
+      "section": "09",
+      "slug": "s09-04-463-18949-19-pembayaran-gagal-mobile",
+      "route": "/pesanan/55e0fd69cc157484c4c065bc6ce386132b49b7ccb2245eeb45b4ef9898e37389",
+      "state": "m-payment-failed",
+      "figma_size": [
+        390,
+        1643
+      ],
+      "actual_size": [
+        390,
+        1587
+      ],
+      "overlap_pixel_difference_pct": 26.6,
+      "first_viewport_pixel_difference_pct": 24.42,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:19033",
+      "name": "20 — Pembayaran kedaluwarsa · Mobile",
+      "section": "09",
+      "slug": "s09-05-463-19033-20-pembayaran-kedaluwarsa-mobile",
+      "route": "/pesanan/30522394e4dbdb45c77834825e92608d697c8ab1613be6893ebe4cdd972835c9",
+      "state": "m-payment-expired",
+      "figma_size": [
+        390,
+        1600
+      ],
+      "actual_size": [
+        390,
+        1575
+      ],
+      "overlap_pixel_difference_pct": 24.0,
+      "first_viewport_pixel_difference_pct": 26.45,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:19118",
+      "name": "21 — Lacak pengiriman · Mobile",
+      "section": "09",
+      "slug": "s09-06-463-19118-21-lacak-pengiriman-mobile",
+      "route": "/pesanan/20dd73aed4de304fd1748d1a844b69eb96ef6413fc4d8ad72aca4dca685d756f?lacak=1",
+      "state": "m-tracking-09",
+      "figma_size": [
+        390,
+        1786
+      ],
+      "actual_size": [
+        390,
+        3113
+      ],
+      "overlap_pixel_difference_pct": 49.31,
+      "first_viewport_pixel_difference_pct": 17.75,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:19219",
+      "name": "ID · Menu samping",
+      "section": "10",
+      "slug": "s10-01-463-19219-id-menu-samping",
+      "route": "/",
+      "state": "m-menu-id",
+      "figma_size": [
+        390,
+        844
+      ],
+      "actual_size": [
+        390,
+        844
+      ],
+      "overlap_pixel_difference_pct": 23.34,
+      "first_viewport_pixel_difference_pct": 23.34,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:19259",
+      "name": "ID · Menu samping — Kategori",
+      "section": "10",
+      "slug": "s10-02-463-19259-id-menu-samping-kategori",
+      "route": "/",
+      "state": "m-menu-id-cat",
+      "figma_size": [
+        390,
+        844
+      ],
+      "actual_size": [
+        390,
+        844
+      ],
+      "overlap_pixel_difference_pct": 25.95,
+      "first_viewport_pixel_difference_pct": 25.95,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:19308",
+      "name": "ID · Menu samping — Cabang",
+      "section": "10",
+      "slug": "s10-03-463-19308-id-menu-samping-cabang",
+      "route": "/",
+      "state": "m-menu-id-branch",
+      "figma_size": [
+        390,
+        844
+      ],
+      "actual_size": [
+        390,
+        844
+      ],
+      "overlap_pixel_difference_pct": 25.4,
+      "first_viewport_pixel_difference_pct": 25.4,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:19353",
+      "name": "EN · Menu samping",
+      "section": "10",
+      "slug": "s10-04-463-19353-en-menu-samping",
+      "route": "/",
+      "state": "m-menu-en",
+      "figma_size": [
+        390,
+        844
+      ],
+      "actual_size": [
+        390,
+        844
+      ],
+      "overlap_pixel_difference_pct": 23.19,
+      "first_viewport_pixel_difference_pct": 23.19,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:19393",
+      "name": "EN · Menu samping — Categories",
+      "section": "10",
+      "slug": "s10-05-463-19393-en-menu-samping-categories",
+      "route": "/",
+      "state": "m-menu-en-cat",
+      "figma_size": [
+        390,
+        844
+      ],
+      "actual_size": [
+        390,
+        844
+      ],
+      "overlap_pixel_difference_pct": 25.8,
+      "first_viewport_pixel_difference_pct": 25.8,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:19442",
+      "name": "EN · Menu samping — Branches",
+      "section": "10",
+      "slug": "s10-06-463-19442-en-menu-samping-branches",
+      "route": "/",
+      "state": "m-menu-en-branch",
+      "figma_size": [
+        390,
+        844
+      ],
+      "actual_size": [
+        390,
+        844
+      ],
+      "overlap_pixel_difference_pct": 25.34,
+      "first_viewport_pixel_difference_pct": 25.34,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:19489",
+      "name": "36 — Masuk akun · Mobile",
+      "section": "11",
+      "slug": "s11-01-463-19489-36-masuk-akun-mobile",
+      "route": "/masuk?tampilan=ringkas",
+      "state": "m-compact-login",
+      "figma_size": [
+        390,
+        1713
+      ],
+      "actual_size": [
+        390,
+        1777
+      ],
+      "overlap_pixel_difference_pct": 26.13,
+      "first_viewport_pixel_difference_pct": 18.42,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:19576",
+      "name": "37 — Akun · pesanan saya · Mobile",
+      "section": "11",
+      "slug": "s11-02-463-19576-37-akun-pesanan-saya-mobile",
+      "route": "/akun?tampilan=ringkas#pesanan",
+      "state": "m-compact-orders",
+      "figma_size": [
+        390,
+        1646
+      ],
+      "actual_size": [
+        390,
+        1588
+      ],
+      "overlap_pixel_difference_pct": 29.05,
+      "first_viewport_pixel_difference_pct": 26.47,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:19677",
+      "name": "38 — Profil toko · Mobile",
+      "section": "11",
+      "slug": "s11-03-463-19677-38-profil-toko-mobile",
+      "route": "/tentang?tampilan=ringkas",
+      "state": "m-compact-about",
+      "figma_size": [
+        390,
+        2271
+      ],
+      "actual_size": [
+        390,
+        2599
+      ],
+      "overlap_pixel_difference_pct": 27.5,
+      "first_viewport_pixel_difference_pct": 18.14,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:19777",
+      "name": "39 — Daftar event · Mobile",
+      "section": "11",
+      "slug": "s11-04-463-19777-39-daftar-event-mobile",
+      "route": "/kegiatan?tampilan=ringkas",
+      "state": "m-compact-events",
+      "figma_size": [
+        390,
+        2284
+      ],
+      "actual_size": [
+        390,
+        1788
+      ],
+      "overlap_pixel_difference_pct": 53.19,
+      "first_viewport_pixel_difference_pct": 22.19,
+      "overflow_px": 0,
+      "broken_images": []
+    },
+    {
+      "node_id": "463:19877",
+      "name": "40 — Form pengaduan · Mobile",
+      "section": "11",
+      "slug": "s11-05-463-19877-40-form-pengaduan-mobile",
+      "route": "/pengaduan?tampilan=ringkas",
+      "state": "m-compact-complaint",
+      "figma_size": [
+        390,
+        2308
+      ],
+      "actual_size": [
+        390,
+        2410
+      ],
+      "overlap_pixel_difference_pct": 18.5,
+      "first_viewport_pixel_difference_pct": 12.44,
+      "overflow_px": 0,
+      "broken_images": []
+    }
+  ]
+}
