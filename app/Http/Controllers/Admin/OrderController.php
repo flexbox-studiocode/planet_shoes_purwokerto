@@ -6,6 +6,7 @@ use App\Enums\OrderStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Shipment;
+use App\Support\Csv;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -45,7 +46,7 @@ class OrderController extends Controller
             $output = fopen('php://output', 'w');
             fputcsv($output, ['Nomor pesanan', 'Tanggal', 'Total', 'Pembayaran', 'Status']);
             foreach ($query->cursor() as $order) {
-                fputcsv($output, [$order->order_number, $order->placed_at->toDateTimeString(), $order->grand_total, $order->payment_status->value, $order->order_status->value]);
+                fputcsv($output, Csv::safeRow([$order->order_number, $order->placed_at->toDateTimeString(), $order->grand_total, $order->payment_status->value, $order->order_status->value]));
             }
             fclose($output);
         }, 'pesanan.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
