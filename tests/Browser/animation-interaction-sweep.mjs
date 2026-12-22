@@ -36,6 +36,7 @@ const report = {
   routeAudits: [],
   deadLinks: [],
   hitboxIssues: [],
+  overflowIssues: [],
 };
 
 function record(group, name, passed, detail = '') {
@@ -158,15 +159,20 @@ async function auditHitboxesAndLinks(page, route, scope) {
         });
       }
     }
+    const overflowPx = Math.max(0, document.documentElement.scrollWidth - window.innerWidth);
     window.scrollTo({ top: 0, behavior: 'instant' });
-    return { scanned: candidates.length, issues, deadLinks };
+    return { scanned: candidates.length, issues, deadLinks, overflowPx };
   }, { route, scope });
 
-  report.routeAudits.push({ scope, route, scanned: res.scanned, deadLinks: res.deadLinks.length, hitboxIssues: res.issues.length });
+  report.routeAudits.push({ scope, route, scanned: res.scanned, deadLinks: res.deadLinks.length, hitboxIssues: res.issues.length, overflowPx: res.overflowPx });
   report.deadLinks.push(...res.deadLinks);
   report.hitboxIssues.push(...res.issues);
+  if (res.overflowPx > 0) {
+    report.overflowIssues.push({ scope, route, overflowPx: res.overflowPx });
+  }
   record(scope, `${route} dead links`, res.deadLinks.length === 0, res.deadLinks.map(d => `${d.text}(${d.href})`).join(', '));
   record(scope, `${route} hitbox occlusion`, res.issues.length === 0, res.issues.slice(0, 5).map(i => `${i.tag}[${i.text}] blocked by ${i.hitTag}.${i.hitClass}`).join(' | '));
+  record(scope, `${route} zero horizontal overflow`, res.overflowPx === 0, `overflowPx=${res.overflowPx}`);
 }
 
 async function checkScrollReveal(page, route) {
@@ -277,6 +283,34 @@ try {
   const page = await sfCtx.newPage();
   attachErrorListeners(page, 'storefront-desktop');
 
+  // Cookie consent banner & preference dialog check (desktop 1280px) before general sweeps
+  await go(page, '/');
+  const cookieBannerDesk = page.locator('#cookie-banner');
+  const bannerVisibleDesk = await cookieBannerDesk.isVisible().catch(() => false);
+  let cookieDeskOk = false;
+  let cookieDeskDetail = '';
+  if (bannerVisibleDesk) {
+    const rejectBtn = cookieBannerDesk.locator('[data-cookie-choice="reject"]');
+    await rejectBtn.click();
+    await cookieBannerDesk.waitFor({ state: 'hidden' });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForLoadState('load', { timeout: 10000 }).catch(() => {});
+    const stayedHidden = await cookieBannerDesk.isHidden().catch(() => false);
+    await page.locator('.footer-policies [data-cookie-settings]').click();
+    const dlg = page.locator('#cookie-dialog[open]');
+    await dlg.waitFor({ state: 'visible' });
+    await dlg.locator('#cookie-analytics').check();
+    await dlg.locator('[data-cookie-choice="custom"]').click();
+    await dlg.waitFor({ state: 'hidden' });
+    await page.locator('.footer-policies [data-cookie-settings]').click();
+    await dlg.waitFor({ state: 'visible' });
+    await page.keyboard.press('Escape');
+    await dlg.waitFor({ state: 'hidden' });
+    cookieDeskOk = stayedHidden;
+    cookieDeskDetail = `bannerVisible=${bannerVisibleDesk} stayedHidden=${stayedHidden}`;
+  }
+  record('interaction', 'desktop cookie consent banner & dialog', cookieDeskOk, cookieDeskDetail || `bannerVisible=${bannerVisibleDesk}`);
+
   // Scroll-reveal checks across key public pages
   for (const route of ['/', '/katalog', '/brand', '/cabang', '/tentang']) {
     await checkScrollReveal(page, route);
@@ -366,6 +400,40 @@ try {
     await page.waitForTimeout(150);
   }
   record('interaction', 'homepage category filter pills', filterCount > 1 && filterSwitched, `count=${filterCount} switched=${filterSwitched}`);
+
+  // Category & brand scrollbars (PR #40)
+  await go(page, '/');
+  const catRail = page.locator('#category-grid');
+  const catBar = page.locator('#category-scrollbar');
+  let catScrollOk = false;
+  if (await catBar.isVisible().catch(() => false)) {
+    await catBar.scrollIntoViewIfNeeded();
+    const bounds = await catBar.boundingBox();
+    if (bounds) {
+      await catBar.click({ position: { x: bounds.width - 4, y: bounds.height / 2 } });
+      await page.waitForFunction(() => document.querySelector('#category-grid').scrollLeft > 0, null, { timeout: 3000 }).catch(() => {});
+      const afterClick = await catRail.evaluate(el => el.scrollLeft);
+      await catBar.press('Home');
+      await page.waitForFunction(() => document.querySelector('#category-grid').scrollLeft < 2, null, { timeout: 3000 }).catch(() => {});
+      const afterHome = await catRail.evaluate(el => el.scrollLeft);
+      catScrollOk = afterClick > 0 && afterHome < 2;
+      await catBar.evaluate(el => el.blur());
+    }
+  }
+  record('interaction', 'desktop category rail scrollbar click & Home', catScrollOk, `visible=${await catBar.isVisible().catch(() => false)}`);
+
+  // Product quick-view photo dialog (PR #40)
+  const quickViewBtn = page.locator('#product-grid .product-open').first();
+  if (await quickViewBtn.isVisible().catch(() => false)) {
+    await quickViewBtn.scrollIntoViewIfNeeded();
+    await quickViewBtn.click();
+    const photoDlg = page.locator('#photo-dialog[open]');
+    const photoOpen = await photoDlg.isVisible().catch(() => false);
+    await page.keyboard.press('Escape');
+    await photoDlg.waitFor({ state: 'hidden' }).catch(() => {});
+    const photoClosed = (await page.locator('#photo-dialog[open]').count()) === 0;
+    record('interaction', 'homepage quick-view photo dialog open & Escape', photoOpen && photoClosed, `open=${photoOpen} closed=${photoClosed}`);
+  }
 
   // Hitbox sweep on homepage
   await auditHitboxesAndLinks(page, '/', 'storefront-desktop');
@@ -508,8 +576,30 @@ try {
     await page.waitForTimeout(200);
   }
 
-  // Visit Checkout with item in cart & verify controls + hitbox (do NOT submit real order)
+  // Visit Checkout with item in cart & verify voucher preview, policy checkbox & hitbox (do NOT submit real order)
   await go(page, '/checkout');
+  const promoInput = page.locator('#promotion-code');
+  const promoBtn = page.locator('#apply-promotion');
+  if (await promoInput.isVisible().catch(() => false) && await promoBtn.isVisible().catch(() => false)) {
+    await promoInput.fill('CONTOH10');
+    await promoBtn.click();
+    await page.waitForFunction(() => (document.querySelector('#promotion-message')?.textContent || '').includes('diterapkan'), null, { timeout: 5000 }).catch(() => {});
+    const appliedText = (await page.locator('#checkout-voucher-total').textContent().catch(() => '')).trim();
+    await promoInput.fill('INVALID');
+    const resetText = (await page.locator('#checkout-voucher-total').textContent().catch(() => '')).trim();
+    page._ignoreConsoleError = true;
+    await promoBtn.click();
+    await page.waitForFunction(() => (document.querySelector('#promotion-message')?.textContent || '').includes('tidak ditemukan'), null, { timeout: 5000 }).catch(() => {});
+    page._ignoreConsoleError = false;
+    record('interaction', 'checkout voucher preview & invalidation', appliedText !== '−Rp 0' && resetText === '−Rp 0', `applied="${appliedText}" reset="${resetText}"`);
+  }
+  const checkoutTerms = page.locator('#checkout-form input[name="terms"]');
+  if (await checkoutTerms.isVisible().catch(() => false)) {
+    await checkoutTerms.check();
+    const checked = await checkoutTerms.isChecked();
+    await checkoutTerms.uncheck();
+    record('interaction', 'checkout policy acceptance checkbox toggleable', checked && !(await checkoutTerms.isChecked()), `checked=${checked}`);
+  }
   await auditHitboxesAndLinks(page, '/checkout', 'storefront-desktop');
 
   // Now remove cart item to verify Hapus button + empty state CTA
@@ -537,9 +627,24 @@ try {
   }
   await auditHitboxesAndLinks(page, '/pesanan/{paid}?lacak=1', 'storefront-desktop');
 
-  // Static & service pages
-  for (const r of ['/kategori', '/cabang', '/tentang', '/kontak', '/pengaduan', '/kegiatan', '/panduan-ukuran']) {
+  // Static, service & additional storefront pages (audit /checkout/masuk after /masuk login so url.intended doesn't hijack customer login redirect)
+  for (const r of ['/kategori', '/cabang', '/tentang', '/kontak', '/pengaduan', '/kegiatan', '/kegiatan/sunday-5k-run', '/kegiatan/qa-audit-event', '/panduan-ukuran', '/akun/lupa-kata-sandi']) {
     await go(page, r);
+    await auditHitboxesAndLinks(page, r, 'storefront-desktop');
+  }
+
+  // Order status variants (pending & detail)
+  await go(page, `/pesanan/${fixtureToken('pending')}`);
+  await auditHitboxesAndLinks(page, '/pesanan/{pending}', 'storefront-desktop');
+  await go(page, `/pesanan/${fixtureToken('paid')}?detail=1`);
+  await auditHitboxesAndLinks(page, '/pesanan/{paid}?detail=1', 'storefront-desktop');
+
+  // All 6 public policy pages (PR #41)
+  for (const r of ['/kebijakan-privasi', '/syarat-dan-ketentuan', '/kebijakan-retur', '/kebijakan-pengiriman', '/kebijakan-cookie', '/kebijakan-garansi']) {
+    await go(page, r);
+    const activeCount = await page.locator('.policy-navigation [aria-current="page"]').count();
+    const footerPolicyLinks = await page.locator('.footer-policies a').count();
+    record('interaction', `${r} active nav & 6 footer policy links`, activeCount === 1 && footerPolicyLinks === 6, `active=${activeCount} footerLinks=${footerPolicyLinks}`);
     await auditHitboxesAndLinks(page, r, 'storefront-desktop');
   }
 
@@ -594,6 +699,33 @@ try {
   record('interaction', 'account #alamat lazy region init', provCount >= 1, `provinceOptions=${provCount}`);
   await auditHitboxesAndLinks(page, '/akun#alamat', 'storefront-desktop');
 
+  // Account settings cookie preferences trigger (PR #41)
+  await page.locator('.account-hub-nav [data-account-nav="pengaturan"]').click();
+  await page.waitForTimeout(150);
+  const acctCookieBtn = page.locator('[data-account-panel="pengaturan"] [data-cookie-settings]').first();
+  if (await acctCookieBtn.isVisible().catch(() => false)) {
+    await acctCookieBtn.click();
+    const acctCookieOpen = await page.locator('#cookie-dialog[open]').isVisible().catch(() => false);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(100);
+    const acctCookieClosed = (await page.locator('#cookie-dialog[open]').count()) === 0;
+    record('interaction', 'account settings cookie preferences dialog', acctCookieOpen && acctCookieClosed, `open=${acctCookieOpen} closed=${acctCookieClosed}`);
+  }
+
+  // Audit /checkout/masuk in its own guest context so url.intended doesn't affect customer login flow above.
+  const checkoutLoginCtx = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'no-preference' });
+  const clPage = await checkoutLoginCtx.newPage();
+  attachErrorListeners(clPage, 'storefront-desktop');
+  await go(clPage, '/');
+  const clCookie = clPage.locator('#cookie-banner [data-cookie-choice="reject"]');
+  if (await clCookie.isVisible().catch(() => false)) {
+    await clCookie.click();
+    await clPage.locator('#cookie-banner').waitFor({ state: 'hidden' });
+  }
+  await go(clPage, '/checkout/masuk');
+  await auditHitboxesAndLinks(clPage, '/checkout/masuk', 'storefront-desktop');
+  await checkoutLoginCtx.close();
+
   await sfCtx.close();
 
   // =========================================================================
@@ -603,7 +735,29 @@ try {
   const mPage = await mobCtx.newPage();
   attachErrorListeners(mPage, 'storefront-mobile');
 
+  // Mobile cookie consent banner check & dismissal before mobile hitbox sweeps
+  await go(mPage, '/');
+  const cookieBannerMob = mPage.locator('#cookie-banner');
+  const mobBannerVisible = await cookieBannerMob.isVisible().catch(() => false);
+  let mobCookieOk = false;
+  if (mobBannerVisible) {
+    await cookieBannerMob.locator('[data-cookie-choice="reject"]').click();
+    await cookieBannerMob.waitFor({ state: 'hidden' });
+    mobCookieOk = await cookieBannerMob.isHidden().catch(() => false);
+  }
+  record('interaction', 'mobile cookie consent banner visible & dismissible', mobBannerVisible && mobCookieOk, `visible=${mobBannerVisible} hidden=${mobCookieOk}`);
+
   await checkHeroCarousel(mPage, 'mobile-390');
+  // Mobile hero branch CTA opens mobile menu with branch group expanded (PR #40)
+  const heroMobCta = mPage.locator('.hero-mobile-cta');
+  if (await heroMobCta.isVisible().catch(() => false)) {
+    await heroMobCta.click();
+    await mPage.waitForTimeout(200);
+    const branchOpenMob = await mPage.locator('#mobile-nav-dialog[open] [data-mobile-menu-branch-label]').evaluate(el => Boolean(el.closest('details')?.open)).catch(() => false);
+    await mPage.keyboard.press('Escape');
+    await mPage.waitForTimeout(150);
+    record('interaction', 'mobile hero branch CTA opens branch drawer', branchOpenMob, `branchOpen=${branchOpenMob}`);
+  }
   await auditHitboxesAndLinks(mPage, '/', 'storefront-mobile');
 
   // Mobile navigation drawer open, submenu expand, language toggle, close
@@ -652,9 +806,11 @@ try {
   }
   await auditHitboxesAndLinks(mPage, '/katalog', 'storefront-mobile');
 
-  // Mobile product detail hitbox
+  // Mobile product detail & policy page hitbox
   await go(mPage, `/produk/${productSlug}`);
   await auditHitboxesAndLinks(mPage, `/produk/${productSlug}`, 'storefront-mobile');
+  await go(mPage, '/kebijakan-privasi');
+  await auditHitboxesAndLinks(mPage, '/kebijakan-privasi', 'storefront-mobile');
 
   await mobCtx.close();
 
@@ -705,17 +861,21 @@ try {
     '/admin/products/1/edit',
     '/admin/categories',
     '/admin/brands',
+    '/admin/brands/1/edit',
     '/admin/inventory',
     '/admin/inventory/1/adjust',
     '/admin/orders',
     `/admin/orders/${adminOrderToken}`,
     '/admin/payments',
     '/admin/customers',
+    '/admin/customers/1',
     '/admin/events',
     '/admin/events/editor',
     '/admin/complaints',
+    '/admin/complaints/editor',
     '/admin/promotions',
     '/admin/promotions/create',
+    '/admin/promotions/1/edit',
     '/admin/content',
     '/admin/reports',
     '/admin/settings',
@@ -803,6 +963,20 @@ try {
     estIn === String(currentStock + 5) && estOut === 'Stok tidak mencukupi',
     `cur=${currentStock} in=${estIn} out=${estOut}`);
 
+  // /admin/members filter & #id search (PR #40)
+  await go(aPage, '/admin/members');
+  const memberForm = aPage.locator('main form.admin-filters');
+  const memberStatus = memberForm.locator('select[name="status"]');
+  const memberSearch = memberForm.locator('input[name="q"]');
+  if (await memberStatus.isVisible().catch(() => false) && await memberSearch.isVisible().catch(() => false)) {
+    await memberStatus.selectOption('all');
+    await memberSearch.fill('#1');
+    await memberForm.getByRole('button', { name: 'Cari' }).click();
+    await aPage.waitForURL(url => url.pathname === '/admin/members' && url.searchParams.get('status') === 'all');
+    const bodyText = await aPage.locator('main').textContent().catch(() => '');
+    record('admin', 'members filter & #id search', bodyText.includes('#1') || bodyText.includes('Pelanggan QA'), `url=${aPage.url()}`);
+  }
+
   // /admin/orders filter submit
   await go(aPage, '/admin/orders');
   await aPage.locator('.admin-orders-filters input[name="q"]').fill('QA-SWEEP');
@@ -861,14 +1035,17 @@ try {
     pageErrors: report.pageErrors.length,
     deadLinks: report.deadLinks.length,
     hitboxIssues: report.hitboxIssues.length,
+    overflowIssues: report.overflowIssues.length,
   }, null, 2));
   if (report.findings.length) console.log('FINDINGS:', JSON.stringify(report.findings, null, 2));
   if (report.consoleErrors.length) console.log('CONSOLE_ERRORS:', JSON.stringify(report.consoleErrors, null, 2));
   if (report.pageErrors.length) console.log('PAGE_ERRORS:', JSON.stringify(report.pageErrors, null, 2));
+  if (report.overflowIssues.length) console.log('OVERFLOW_ISSUES:', JSON.stringify(report.overflowIssues, null, 2));
 
   if (process.env.SWEEP_ASSERT === '1') {
     assert.equal(report.pageErrors.length, 0, `Page errors: ${JSON.stringify(report.pageErrors)}`);
     assert.equal(report.consoleErrors.length, 0, `Console errors: ${JSON.stringify(report.consoleErrors)}`);
+    assert.equal(report.overflowIssues.length, 0, `Overflow issues: ${JSON.stringify(report.overflowIssues)}`);
     assert.equal(report.findings.length, 0, `Findings: ${JSON.stringify(report.findings)}`);
   }
 } finally {
