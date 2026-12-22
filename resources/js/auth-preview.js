@@ -17,7 +17,7 @@ const messages = {
   invalid: 'Kode tidak valid. Periksa kode dan coba lagi.',
   incomplete: 'Masukkan 6 digit kode verifikasi.',
   cooldown: 'Tunggu sebelum meminta kode baru.',
-  storage: 'Sesi simulasi tidak tersedia. Aktifkan penyimpanan browser dan coba lagi.',
+  storage: 'Sesi tidak tersedia. Aktifkan penyimpanan browser dan coba lagi.',
 };
 
 function readState() {
@@ -201,7 +201,7 @@ export function initAuthPreview() {
   }
 
   if (mode === 'login' && state?.stage === 'reset-complete') {
-    showMessage(status, 'Simulasi perubahan kata sandi berhasil. Silakan coba masuk.');
+    showMessage(status, 'Demo reset kata sandi berhasil. Silakan coba masuk.');
     clearState();
   }
 
@@ -216,7 +216,7 @@ export function initAuthPreview() {
       return;
     }
     if (mode === 'login') {
-      showMessage(status, 'Simulasi masuk berhasil. Tidak ada sesi akun asli yang dibuat.');
+      showMessage(status, 'Demo masuk berhasil. Tidak ada sesi akun asli yang dibuat.');
       form.elements.password.value = '';
       return;
     }

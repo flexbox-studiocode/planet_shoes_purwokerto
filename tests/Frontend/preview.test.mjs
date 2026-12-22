@@ -42,7 +42,8 @@ test('auth preview screens are non-indexable and require the explicit demo scrip
     const response = await request(page);
     assert.equal(response.headers['x-robots-tag'], 'noindex, nofollow');
     assert.match(response.body, /data-auth-demo=/);
-    assert.match(response.body, /Simulasi frontend|Simulasi email masuk/);
+    assert.doesNotMatch(response.body, /simulasi/i);
+    assert.match(response.body, /Email tidak dikirim/);
     assert.equal((await request(page, 'POST')).status, 405);
   }
   assert.match((await request('/akun/verifikasi-email')).body, /autocomplete="one-time-code"/);

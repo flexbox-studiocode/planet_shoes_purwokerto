@@ -9,7 +9,7 @@
     <div class="account-form-shell">
       <p class="account-demo-step">Langkah 3 dari 3</p>
       <h1 id="account-title">Buat kata sandi baru</h1>
-      <p class="account-intro">Kode telah diverifikasi untuk <span data-demo-email translate="no">—</span>. Buat kata sandi baru untuk melanjutkan simulasi.</p>
+      <p class="account-intro">Kode telah diverifikasi untuk <span data-demo-email translate="no">—</span>. Buat kata sandi baru untuk melanjutkan.</p>
       @include('authpreview.notice')
       <form class="account-form" data-demo-form data-account-form="reset" method="post" action="/akun/reset-kata-sandi">
         <div class="account-field">

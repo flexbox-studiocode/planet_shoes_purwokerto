@@ -1,8 +1,8 @@
 <div class="account-demo-notice account-demo-inbox">
-  <span class="account-demo-label">Simulasi email masuk</span>
+  <span class="account-demo-label">Kode OTP</span>
   <p>Tujuan <span data-demo-email translate="no">—</span></p>
   <output data-demo-code class="account-demo-code" aria-label="Kode demo" translate="no">——————</output>
-  <p>Email tidak benar-benar dikirim. Gunakan kode demo di atas.</p>
+  <p>Gunakan kode demo di atas. Email tidak dikirim.</p>
 </div>
 <form class="account-form" data-demo-form method="post" action="#">
   <div class="account-field">
@@ -22,4 +22,4 @@
   <span data-demo-countdown class="account-field-hint" translate="no">01:00</span>
 </div>
 <p class="account-status" data-demo-status role="status" hidden></p>
-<noscript><p class="account-status account-errors">Aktifkan JavaScript untuk menjalankan simulasi ini.</p></noscript>
+<noscript><p class="account-status account-errors">Aktifkan JavaScript untuk melanjutkan.</p></noscript>
