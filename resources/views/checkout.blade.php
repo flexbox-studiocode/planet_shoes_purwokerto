@@ -387,6 +387,25 @@
 
   updateTotal();
 
+  // Ask the browser for the destination coordinates. Instant Planet Shoes and
+  // instant couriers (Grab/GoSend) need lat/lng; without them the backend can
+  // only quote postal-code couriers (JNE, J&T). Denying permission is fine —
+  // we simply skip coordinates and the rates still load.
+  function requestCoordinates() {
+    return new Promise(resolve => {
+      if (!('geolocation' in navigator)) return resolve(null);
+      const timer = setTimeout(() => resolve(null), 8000);
+      navigator.geolocation.getCurrentPosition(
+        position => {
+          clearTimeout(timer);
+          resolve({ latitude: position.coords.latitude, longitude: position.coords.longitude });
+        },
+        () => { clearTimeout(timer); resolve(null); },
+        { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 },
+      );
+    });
+  }
+
   button.addEventListener('click', async () => {
     const fields = ['province', 'city', 'district', 'village'];
     for (const field of fields) if (!form.elements[field].reportValidity()) return;
@@ -396,6 +415,11 @@
     const addressSnapshot = JSON.stringify(fields.concat('postal_code').map(name => form.elements[name].value));
     rates.replaceChildren(); updateTotal();
     try {
+      const coordinates = await requestCoordinates();
+      if (coordinates) {
+        payload.latitude = coordinates.latitude;
+        payload.longitude = coordinates.longitude;
+      }
       const response = await fetch(@json(route('checkout.shipping-rates')), {
         method: 'POST',
         credentials: 'same-origin',
