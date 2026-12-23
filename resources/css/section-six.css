@@ -386,9 +386,13 @@
   .editorial-page .breadcrumbs { margin-bottom: 24px; }
   .editorial-page .editorial-heading h1 { font-size: 28px; line-height: 1.2; }
   .editorial-page .editorial-heading > p { font-size: 13px; line-height: 1.65; }
-  .brands-page .brand-feature { background: #111; color: #fff; padding: 20px; border-radius: 10px; gap: 10px; text-align: left; grid-template-columns: 1fr; }
-  .brands-page .brand-feature-mark { justify-content: start; min-height: 56px; }
-  .brands-page .brand-feature p { color: #e2e2e2; font-size: 13px; }
+  .brands-page .brand-feature { background: #111; border-color: #242424; color: #fff; padding: 20px; border-radius: 12px; gap: 16px; text-align: left; grid-template-columns: 1fr; }
+  .brands-page .brand-feature::before { background: #ffea00; box-shadow: 0 18px 0 #ffffff22; }
+  .brands-page .brand-feature::after { display: none; }
+  .brands-page .brand-feature-mark { justify-content: center; min-height: 82px; padding: 14px 18px; background: #fff; color: #171717; border-color: #ffffff1f; border-radius: 10px; }
+  .brands-page .brand-feature-mark .brand-tile { height: 64px; }
+  .brands-page .brand-feature-eyebrow { color: #ffea00; }
+  .brands-page .brand-feature p:not(.eyebrow) { color: #e2e2e2; font-size: 13px; }
   .brands-page .brand-feature h2 { color: #fff; font-size: 22px; }
   .brands-page .brand-controls-bar { flex-direction: column; align-items: stretch; gap: 12px; margin: 20px 0 16px; }
   .brands-page .brand-controls-bar .brand-products-toolbar { margin-left: 0; }

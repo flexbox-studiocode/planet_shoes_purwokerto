@@ -26,3 +26,56 @@ export const additionalBrandLogos = {
 
 // Retailer originals are wide banners; show only the left logo region.
 export const croppedBrandLogos = ["Gumi","Ardiles","Avo","FAT","Asics","Fixch","Jonas","Hundred","VEGETO","Lycan","Unerd","Tecra","Nineten","Mizuno","Li-Ning","Karge"];
+
+// Curated athletic typographic wordmarks for brands without official logo image files.
+export const brandWordmarkStyles = Object.freeze({
+  'ACME': { variant: 'stamp' },
+  'Air Pro': { variant: 'monogram', mark: 'AP' },
+  'ASIS': { variant: 'track' },
+  'Ayres': { variant: 'slash' },
+  'Desle': { variant: 'stamp' },
+  'Diego': { variant: 'slash' },
+  'FOX': { variant: 'stamp' },
+  'Gavrill': { variant: 'track' },
+  'GG': { variant: 'monogram', mark: 'GG' },
+  'PGS': { variant: 'monogram', mark: 'PG' },
+  'Pinto': { variant: 'slash' },
+  'PS': { variant: 'monogram', mark: 'PS' },
+  'PS Apparel': { variant: 'monogram', mark: 'PS' },
+  'Recoir': { variant: 'track' },
+  'Reush': { variant: 'slash' },
+  'SAIFEINU': { variant: 'track' },
+  'Speed': { variant: 'slash' },
+  'TKB': { variant: 'monogram', mark: 'TK' },
+  'Volt Alva': { variant: 'monogram', mark: 'VA' },
+  'Vpan': { variant: 'stamp' },
+  'WHITAKER': { variant: 'track' },
+});
+
+function deriveMonogram(name) {
+  const words = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase();
+  return String(name || '').replace(/[^a-z0-9]/gi, '').slice(0, 2).toUpperCase() || 'PS';
+}
+
+export function createBrandWordmark(name) {
+  const spec = brandWordmarkStyles[name] || { variant: 'stamp' };
+  const wrapper = document.createElement('span');
+  wrapper.className = 'brand-name brand-wordmark';
+  wrapper.dataset.wordmarkStyle = spec.variant;
+
+  if (spec.variant === 'monogram') {
+    const badge = document.createElement('span');
+    badge.className = 'brand-wordmark-badge';
+    badge.setAttribute('aria-hidden', 'true');
+    badge.textContent = spec.mark || deriveMonogram(name);
+    wrapper.append(badge);
+  }
+
+  const text = document.createElement('span');
+  text.className = 'brand-wordmark-text';
+  text.textContent = name;
+  wrapper.append(text);
+
+  return wrapper;
+}

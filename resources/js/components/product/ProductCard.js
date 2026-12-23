@@ -1,11 +1,17 @@
+import { createProductPlaceholder } from './ProductPlaceholder.js';
+
 const CART_ICON_SVG = '<svg class="button-icon" viewBox="0 0 15 14.5" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 2.5H14.5L13 9H4M13 11H4.5L2 0.5H0.5"/><circle cx="12" cy="13" r="1"/><circle cx="5.5" cy="13" r="1"/></svg>';
 
 function defaultCreateImage(product) {
+  if (!product?.imageUrl) return createProductPlaceholder('card');
   const img = document.createElement('img');
   img.alt = product.name;
   img.loading = 'lazy';
   img.decoding = 'async';
-  if (product.imageUrl) img.src = product.imageUrl;
+  img.src = product.imageUrl;
+  img.addEventListener('error', () => {
+    img.replaceWith(createProductPlaceholder('card'));
+  }, { once: true });
   if (img.complete && img.naturalWidth) img.classList.add('is-loaded');
   else img.addEventListener('load', () => { if (img.naturalWidth) img.classList.add('is-loaded'); }, { once: true });
   return img;

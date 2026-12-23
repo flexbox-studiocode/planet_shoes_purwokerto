@@ -1,5 +1,5 @@
 import { brandNames } from './taxonomy.js';
-import { additionalBrandLogos, croppedBrandLogos } from './brand-logos.js';
+import { additionalBrandLogos, croppedBrandLogos, createBrandWordmark } from './brand-logos.js';
 import { filterProducts } from './catalog.js';
 import { renderProductGrid } from './components/product/ProductGrid.js';
 
@@ -24,7 +24,7 @@ export function initBrands({ image, brands, catalog = [], createProductImage, fo
         window.className = 'brand-logo-window'; window.append(logo); tile.append(window);
       } else tile.append(logo);
     } else {
-      const label = document.createElement('span'); label.className = 'brand-name'; label.textContent = name; tile.append(label);
+      tile.append(createBrandWordmark(name));
     }
     return tile;
   }
@@ -32,7 +32,7 @@ export function initBrands({ image, brands, catalog = [], createProductImage, fo
   if (selected !== 'Adidas') {
     const file = brands.find(([name]) => name === selected)?.[1];
     document.getElementById('brand-feature-mark').replaceChildren(artwork(selected, file));
-    document.getElementById('brand-feature-description').textContent = 'Jelajahi koleksi berdasarkan brand.';
+    document.getElementById('brand-feature-description').textContent = `Koleksi sepatu, apparel, dan perlengkapan olahraga pilihan dari ${selected} yang tersedia di Planet Shoes Purwokerto & Purbalingga.`;
   }
   const collection = document.getElementById('brand-feature-link');
   collection.href = collectionLink('');

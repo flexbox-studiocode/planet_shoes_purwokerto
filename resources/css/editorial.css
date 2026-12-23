@@ -42,13 +42,22 @@
 .event-help p{font-size:13px;line-height:21.45px;color:#686868}
 .event-back{display:inline-block;margin-top:28px}
 /* Brand hero follows Figma 498:3794; catalog imagery awaits the database. */
-.brand-feature{display:grid;grid-template-columns:47% 53%;align-items:center;gap:0;padding:35px;background:#e9e9e6;min-height:237px}
+.brand-feature{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:44% 56%;align-items:center;gap:36px;padding:36px 40px;border:1px solid #e2e2db;border-radius:14px;background:linear-gradient(125deg,#f4f4ef 0%,#ecece6 62%,#e5e5dc 100%);min-height:244px}
+.brand-feature::before,.brand-feature::after{content:'';position:absolute;z-index:-1;pointer-events:none}
+.brand-feature::before{right:-56px;top:-22px;width:190px;height:14px;background:#171717;transform:rotate(142deg);box-shadow:0 26px 0 #ffea00}
+.brand-feature::after{left:-48px;bottom:-30px;width:150px;height:10px;background:#17171714;transform:rotate(142deg)}
 .brand-feature .button{border-color:#ffea00;background:#fff000}
 .adidas-wordmark{font-size:75px;line-height:1;font-weight:700;letter-spacing:-5px;color:#111}
-.brand-feature-mark{padding-right:30px;min-width:0}
-.brand-feature-mark .brand-tile{height:150px;max-width:280px}
-.brand-feature h2{font-size:28px;line-height:32.5px;letter-spacing:-1px;margin-bottom:16px}
-.brand-feature p{font-size:14px;line-height:23.1px;color:#686868;margin-bottom:20px}
+.brand-feature-mark{display:grid;place-items:center;min-height:164px;padding:24px;border:1px solid #e0e0d8;border-radius:12px;background:#fff;box-shadow:0 8px 24px #0000000a;min-width:0}
+.brand-feature-mark .brand-tile{width:100%;height:116px;max-width:280px}
+.brand-feature-mark .brand-wordmark[data-wordmark-style="stamp"]{font-size:clamp(24px,2.4vw,32px);padding:12px 20px;border-width:2px}
+.brand-feature-mark .brand-wordmark[data-wordmark-style="slash"]{font-size:clamp(26px,2.8vw,36px);padding:8px 14px 14px}
+.brand-feature-mark .brand-wordmark-badge{width:54px;height:54px;border-radius:12px;font-size:20px;box-shadow:inset 0 4px 0 #ffea00}
+.brand-feature-mark .brand-wordmark[data-wordmark-style="monogram"] .brand-wordmark-text{font-size:14px;letter-spacing:.14em}
+.brand-feature-mark .brand-wordmark[data-wordmark-style="track"]{font-size:clamp(22px,2.2vw,28px);padding:10px 14px;border-block-width:2px}
+.brand-feature-eyebrow{color:#5e5e55;letter-spacing:1.6px;margin-bottom:8px}
+.brand-feature h2{font-size:clamp(28px,2.6vw,34px);line-height:1.15;letter-spacing:-1px;margin-bottom:12px}
+.brand-feature p:not(.eyebrow){font-size:14px;line-height:23.1px;color:#55554f;margin-bottom:20px;max-width:460px}
 .brand-collection-links{display:flex;gap:10px;margin-block:30px;overflow-x:auto}
 .brand-collection-links a{display:inline-flex;align-items:center;min-height:44px;padding:10px 20px;border:1px solid #ddd;border-radius:10px;font-size:14px;white-space:nowrap}
 .brand-collection-links a:first-child{background:#111;color:#fff;border-color:#111}
@@ -118,11 +127,13 @@
  .event-detail-copy h1{font-size:28px;line-height:34px}
  .event-help{margin-top:24px}
  .event-help>section{padding:22px}
- .brand-feature{grid-template-columns:1fr;gap:24px;padding:26px}
+ .brand-feature{grid-template-columns:1fr;gap:20px;padding:24px}
+ .brand-feature::before{right:-74px;top:-16px;width:160px;height:10px;box-shadow:0 20px 0 #ffea00}
  .adidas-wordmark{font-size:62px}
- .brand-feature-mark{padding:0}
- .brand-feature h2{font-size:24px;margin-bottom:12px}
- .brand-feature p{font-size:13px;line-height:22px}
+ .brand-feature-mark{min-height:112px;padding:18px}
+ .brand-feature-mark .brand-tile{height:84px}
+ .brand-feature h2{font-size:24px;margin-bottom:10px}
+ .brand-feature p:not(.eyebrow){font-size:13px;line-height:22px}
  .brand-directory-heading{align-items:flex-start;flex-direction:column;gap:12px}
  .brand-directory-heading input{width:100%}
  .brand-directory-heading label{width:100%}

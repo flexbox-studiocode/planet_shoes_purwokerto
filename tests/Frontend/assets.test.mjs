@@ -37,8 +37,8 @@ test('every illustrated category card asset has both PNG and WebP exports', asyn
   const primaryBlock = storefront.match(/const categories = \[([\s\S]*?)\];/)?.[1] || '';
   const extraBlock = storefront.match(/const extraCategoryArtwork = \{([\s\S]*?)\};/)?.[1] || '';
   const pngFiles = [...`${primaryBlock}\n${extraBlock}`.matchAll(/[a-f0-9]{16}\.png/g)].map(match => match[0]);
-  assert.equal(pngFiles.length, 21);
-  assert.equal(new Set(pngFiles).size, 21);
+  assert.equal(pngFiles.length, 23);
+  assert.equal(new Set(pngFiles).size, 23);
   for (const png of pngFiles) {
     const webp = png.replace(/\.png$/, '.webp');
     const [pngStat, webpStat] = await Promise.all([

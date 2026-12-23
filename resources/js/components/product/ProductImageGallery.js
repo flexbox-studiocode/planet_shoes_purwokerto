@@ -25,12 +25,15 @@ export function createProductImageGallery(product, options = {}) {
     gallery.append(saleBadge);
   }
 
-  const mainImg = typeof createImage === 'function' ? createImage(product, 'detail') : null;
-  if (mainImg) {
-    mainImg.classList.add('detail-main-image');
-    mainImg.loading = 'eager';
-    mainImg.fetchPriority = 'high';
-    gallery.append(mainImg);
+  const hasPhoto = Boolean(product.imageUrl || product.image || product.storefrontImage?.src);
+  const mainEl = typeof createImage === 'function' ? createImage(product, 'detail') : null;
+  if (mainEl) {
+    if (mainEl.tagName === 'IMG') {
+      mainEl.classList.add('detail-main-image');
+      mainEl.loading = 'eager';
+      mainEl.fetchPriority = 'high';
+    }
+    gallery.append(mainEl);
   }
 
   const thumbs = document.createElement('div');
@@ -44,25 +47,27 @@ export function createProductImageGallery(product, options = {}) {
   frontBtn.setAttribute('aria-pressed', 'true');
   frontBtn.setAttribute('aria-label', 'Tampilan utama ' + product.name);
   const frontThumb = typeof createImage === 'function' ? createImage({ ...product, name: '' }, 'thumbnail') : null;
-  if (frontThumb) thumbs.append(frontBtn), frontBtn.append(frontThumb);
-  else thumbs.append(frontBtn);
+  if (frontThumb) frontBtn.append(frontThumb);
+  thumbs.append(frontBtn);
 
-  const zoomBtn = document.createElement('button');
-  zoomBtn.type = 'button';
-  zoomBtn.dataset.galleryView = 'zoom';
-  zoomBtn.setAttribute('aria-label', 'Perbesar foto ' + product.name);
-  const zoomThumb = typeof createImage === 'function' ? createImage({ ...product, name: '' }, 'thumbnail') : null;
-  if (zoomThumb) zoomBtn.append(zoomThumb);
-  thumbs.append(zoomBtn);
+  if (hasPhoto) {
+    const zoomBtn = document.createElement('button');
+    zoomBtn.type = 'button';
+    zoomBtn.dataset.galleryView = 'zoom';
+    zoomBtn.setAttribute('aria-label', 'Perbesar foto ' + product.name);
+    const zoomThumb = typeof createImage === 'function' ? createImage({ ...product, name: '' }, 'thumbnail') : null;
+    if (zoomThumb) zoomBtn.append(zoomThumb);
+    thumbs.append(zoomBtn);
 
-  frontBtn.addEventListener('click', () => {
-    frontBtn.setAttribute('aria-pressed', 'true');
-    zoomBtn.setAttribute('aria-pressed', 'false');
-  });
+    frontBtn.addEventListener('click', () => {
+      frontBtn.setAttribute('aria-pressed', 'true');
+      zoomBtn.setAttribute('aria-pressed', 'false');
+    });
 
-  zoomBtn.addEventListener('click', () => {
-    onZoom?.(product, zoomBtn);
-  });
+    zoomBtn.addEventListener('click', () => {
+      onZoom?.(product, zoomBtn);
+    });
+  }
 
   const caption = document.createElement('p');
   caption.className = 'muted gallery-caption';
