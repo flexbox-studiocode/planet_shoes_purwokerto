@@ -109,8 +109,8 @@
  .navigation .menu-category-links a,.brand-menu-list button,.navigation .mega-all{transition:background-color var(--motion-micro) var(--ease-standard),color var(--motion-micro) var(--ease-standard),border-color var(--motion-micro) var(--ease-standard),box-shadow var(--motion-micro) var(--ease-standard)}
  .button:active:not(:disabled){filter:brightness(.88)}
  .site-header .header-actions .header-icon{transition:transform var(--motion-micro) var(--ease-standard)}
- .brand-list{scroll-behavior:smooth}
- .brand-list.is-dragging{scroll-behavior:auto}
+ .brand-list,.category-rail,.filters,.brand-collection-links,.detail-description>.detail-tabs,.account-filter-pills{scroll-behavior:smooth}
+ .brand-list.is-dragging,.category-rail.is-dragging,.has-rail-scrollbar.is-scrubbing{scroll-behavior:auto}
 }
 @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
  .category-grid a:hover .category-image>img{transform:scale(1.045)}

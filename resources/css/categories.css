@@ -1,11 +1,13 @@
 /* The category artwork and glass labels use the existing local Figma exports. */
 .category-carousel{min-width:0}
-.category-carousel .category-rail,[data-page="home"] .category-carousel .category-rail{display:grid;grid-template-rows:auto;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:calc((100% - 84px)/5);gap:21px;margin-top:18px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:#9b9b96 #f2f2ef;padding:4px 0 22px;cursor:grab;touch-action:pan-x pan-y}
+.category-carousel .category-rail,[data-page="home"] .category-carousel .category-rail{display:grid;grid-template-rows:auto;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:calc((100% - 84px)/5);gap:21px;margin-top:18px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#9b9b96 #f2f2ef;padding:4px 0 22px;cursor:grab;touch-action:pan-x pan-y}
 .category-rail::-webkit-scrollbar{height:6px}
 .category-rail::-webkit-scrollbar-track{background:#f2f2ef;border-radius:8px}
 .category-rail::-webkit-scrollbar-thumb{background:#9b9b96;border-radius:8px}
-.category-rail>a{min-width:0;scroll-snap-align:start}
-.category-rail.is-dragging{cursor:grabbing;scroll-snap-type:none;user-select:none}
+.category-rail>a{min-width:0}
+.category-rail.is-dragging{cursor:grabbing;scroll-behavior:auto;scroll-snap-type:none;user-select:none}
+.category-rail.is-dragging a{pointer-events:none}
+.has-rail-scrollbar.is-scrubbing{scroll-behavior:auto;scroll-snap-type:none}
 .categories-page .category-image{aspect-ratio:1}
 .categories-page .category-rail:empty{min-height:calc((min(100vw - 48px,1200px) - 84px)/5 + 72px)}
 .category-directory{margin:48px 0 32px}
@@ -32,7 +34,8 @@
 }
 @media(max-width:650px){
  .categories-page .category-rail:empty{min-height:calc(44vw + 68px)}
- .category-carousel .category-rail,[data-page="home"] .category-carousel .category-rail{grid-auto-columns:44%;gap:12px}
+ .category-carousel .category-rail,[data-page="home"] .category-carousel .category-rail{grid-auto-columns:44%;gap:12px;scroll-snap-type:x proximity}
+ .category-rail>a{scroll-snap-align:start}
  .navigation .category-dropdown>.nav-category-link{flex:1;padding-block:10px}
  .navigation .category-dropdown>.nav-category-toggle{min-width:44px;min-height:44px;justify-content:center}
  .category-directory-groups{grid-template-columns:1fr;gap:24px}
