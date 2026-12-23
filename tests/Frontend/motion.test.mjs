@@ -158,3 +158,30 @@ test('header search drawer uses slide-down animations, backdrop exclusion, and r
   assert.match(storefrontJs, /is-closing/);
   assert.match(storefrontJs, /data-search-backdrop/);
 });
+
+test('mobile navigation drawer removes chevrons and keeps clean grouped structure with reduced-motion fallback', async () => {
+  const [mobileBlade, sectionSixCss] = await Promise.all([
+    readFile(path.join(root, 'resources/views/partials/mobilemenu.blade.php'), 'utf8'),
+    readFile(path.join(cssDir, 'section-six.css'), 'utf8'),
+  ]);
+
+  for (const chevronAsset of ['c51f4750746c4cb2.svg', '8b4fcf6a98a24fb4.svg', '5122571c53ed3799.svg']) {
+    assert.ok(!mobileBlade.includes(chevronAsset), `Unexpected chevron asset ${chevronAsset} in mobilemenu.blade.php`);
+  }
+  assert.doesNotMatch(mobileBlade, /<details\b/);
+  for (const token of [
+    'mobile-nav-cta',
+    'mobile-nav-chips',
+    'mobile-nav-branches',
+    'section-six-menu-footer',
+    'data-branch-link="purwokerto"',
+    'data-branch-link="purbalingga"',
+    'data-mobile-language="id"',
+    'data-mobile-language="en"',
+  ]) {
+    assert.ok(mobileBlade.includes(token), `Missing ${token} in mobilemenu.blade.php`);
+  }
+
+  assert.match(sectionSixCss, /@keyframes mobile-drawer-enter/);
+  assert.match(sectionSixCss, /\.section-six-menu-drawer\[open\]\s*\{\s*animation:\s*none;\s*\}/);
+});

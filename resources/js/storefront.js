@@ -301,6 +301,14 @@ function syncActiveNav() {
   document.querySelector('[data-nav-toggle="nav-categories"]')?.classList.toggle('is-active', currentPath === '/katalog' && !currentParams.get('brand'));
   document.querySelector('[data-nav-toggle="nav-brands"]')?.classList.toggle('is-active', currentPath === '/katalog' && Boolean(currentParams.get('brand')));
   document.querySelector('[data-nav-toggle="nav-branches"]')?.classList.toggle('is-active', currentPath === '/cabang');
+  for (const link of document.querySelectorAll('#mobile-nav-dialog [data-mobile-nav-link]')) {
+    const target = link.dataset.mobileNavLink;
+    const isActive = target === '/brand'
+      ? currentPath === '/brand' || (currentPath === '/katalog' && Boolean(currentParams.get('brand')))
+      : currentPath === target;
+    if (isActive) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
 }
 
 const searchToggle = byId('open-search');
@@ -400,11 +408,13 @@ document.addEventListener('click', event => {
   if (sizeGuideTrigger) openDialog(byId('size-dialog'), sizeGuideTrigger);
   const branchHero = event.target.closest('.hero-mobile-cta');
   if (branchHero && mobileMenu && matchMedia('(max-width: 760px)').matches) {
-    const branchGroup = mobileMenu.querySelector('[data-mobile-menu-branch-label]')?.closest('details');
-    if (branchGroup) {
+    const branchLabel = mobileMenu.querySelector('[data-mobile-menu-branch-label]');
+    if (branchLabel) {
       event.preventDefault();
-      branchGroup.open = true;
+      const branchGroup = branchLabel.closest('details');
+      if (branchGroup) branchGroup.open = true;
       openDialog(mobileMenu, branchHero);
+      branchLabel.closest('.mobile-nav-branch-block')?.scrollIntoView({ block: 'nearest' });
     }
   }
   if (navigation && narrow.matches && navigation.open && !navigation.contains(event.target)) navigation.open = false;
@@ -1337,7 +1347,10 @@ function syncMobileLanguage(language) {
   const branchLabel = document.querySelector('[data-mobile-menu-branch-label]');
   if (branchLabel) branchLabel.textContent = language === 'en' ? 'Branches' : 'Cabang';
   const allProducts = document.querySelector('[data-mobile-menu-all-products]');
-  if (allProducts) allProducts.textContent = language === 'en' ? 'All Products' : 'Semua Produk';
+  if (allProducts) {
+    const allProductsLabel = allProducts.querySelector('span') || allProducts;
+    allProductsLabel.textContent = language === 'en' ? 'View All Products' : 'Lihat Semua Produk';
+  }
   for (const button of document.querySelectorAll('[data-mobile-language]')) {
     button.setAttribute('aria-pressed', String(button.dataset.mobileLanguage === language));
   }
