@@ -20,6 +20,15 @@
 .collection-backdrop{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.45}
 .collection-shoe{position:relative;width:92%;height:78%;object-fit:contain;filter:drop-shadow(0 18px 10px #0006)}
 .brand-name{display:block;padding:14px 8px;text-align:center;font-size:24px;line-height:1.2;font-weight:700;overflow-wrap:anywhere;letter-spacing:-.5px}
+.brand-wordmark{display:inline-flex;align-items:center;justify-content:center;gap:8px;max-width:90%;padding:8px 12px;color:#171717;text-align:center;line-height:1}
+.brand-wordmark-text{display:block;min-width:0;overflow-wrap:normal;word-break:keep-all}
+.brand-wordmark[data-wordmark-style="stamp"]{padding:9px 14px;border:1.5px solid #242422;border-radius:6px;background:#fafaf7;font-family:Montserrat,Poppins,Arial,sans-serif;font-size:clamp(14px,1.5vw,19px);font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+.brand-wordmark[data-wordmark-style="slash"]{position:relative;padding:6px 10px 11px;font-family:Montserrat,Poppins,Arial,sans-serif;font-size:clamp(16px,1.75vw,22px);font-weight:900;font-style:italic;letter-spacing:-.03em;text-transform:uppercase}
+.brand-wordmark[data-wordmark-style="slash"]::after{content:'';position:absolute;left:10px;right:10px;bottom:4px;height:3px;border-radius:2px;background:linear-gradient(90deg,#171717 0 70%,#ffea00 70% 100%);transform:skewX(-20deg)}
+.brand-wordmark[data-wordmark-style="monogram"]{flex-direction:column;gap:7px;padding:6px 8px}
+.brand-wordmark-badge{display:grid;place-items:center;width:36px;height:36px;border-radius:9px;background:#171717;color:#fff;font-family:Montserrat,Poppins,Arial,sans-serif;font-size:13px;font-weight:900;letter-spacing:.04em;box-shadow:inset 0 3px 0 #ffea00}
+.brand-wordmark[data-wordmark-style="monogram"] .brand-wordmark-text{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#2b2b28}
+.brand-wordmark[data-wordmark-style="track"]{padding:7px 10px;border-block:1.5px solid #262624;font-family:Poppins,Arial,sans-serif;font-size:clamp(13px,1.35vw,17px);font-weight:800;letter-spacing:.14em;text-transform:uppercase}
 .brand-tile .brand-logo{position:static;inset:auto;width:auto;height:auto;max-width:82%;max-height:78%;object-fit:contain;filter:grayscale(1)}
 .brand-eagle .brand-logo,.brand-mikasa .brand-logo,.brand-piero .brand-logo{filter:brightness(0)}
 .brand-logo-window{position:relative;display:block;width:82%;aspect-ratio:1.12;max-height:100%;overflow:hidden}
@@ -174,7 +183,15 @@
  .collection-copy .button{min-height:30px;padding:6px 10px;margin-top:6px}
  .collection-shoe{height:90%;width:86%}
  [data-page="home"] .brand-tile{flex-basis:70px}
- [data-page="home"] .brand-tile .brand-name{font-size:13px;padding:4px;letter-spacing:-.25px}
+ [data-page="home"] .brand-tile .brand-name{font-size:11px;padding:4px;letter-spacing:-.15px}
+ [data-page="home"] .brand-tile .brand-wordmark{gap:3px;max-width:96%;padding:3px 4px}
+ [data-page="home"] .brand-tile .brand-wordmark[data-wordmark-style="stamp"]{padding:4px 5px;border-width:1px;border-radius:4px;font-size:8.5px;letter-spacing:.04em}
+ [data-page="home"] .brand-tile .brand-wordmark[data-wordmark-style="slash"]{padding:2px 4px 6px;font-size:10px}
+ [data-page="home"] .brand-tile .brand-wordmark[data-wordmark-style="slash"]::after{left:4px;right:4px;bottom:2px;height:2px}
+ [data-page="home"] .brand-tile .brand-wordmark[data-wordmark-style="monogram"]{flex-direction:column;gap:2px}
+ [data-page="home"] .brand-tile .brand-wordmark-badge{width:22px;height:22px;border-radius:5px;font-size:9px;box-shadow:inset 0 2px 0 #ffea00}
+ [data-page="home"] .brand-tile .brand-wordmark[data-wordmark-style="monogram"] .brand-wordmark-text{font-size:7px;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60px}
+ [data-page="home"] .brand-tile .brand-wordmark[data-wordmark-style="track"]{padding:3px 4px;border-block-width:1px;font-size:8px;letter-spacing:.06em}
  [data-page="home"] .social-wall{aspect-ratio:390/170}
  .social-panel{width:65%;min-height:58%;padding:10px 12px;gap:4px;border-radius:4px}
  .social-panel>p{font-size:clamp(11px,3vw,18px);letter-spacing:-.3px}

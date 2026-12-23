@@ -24,7 +24,7 @@
               $oldPriceCents = (int) round(((float) ($line['variant']->compare_at_price ?: $line['variant']->price)) * 100);
             @endphp
             <article class="cart-item" data-cart-key="{{ $line['item']->id }}">
-              <a class="cart-item-image" href="{{ $productHref }}" aria-label="{{ $line['product_name'] }}">@if($thumb)<img class="is-loaded" src="{{ $thumb }}" alt="{{ $line['product_name'] }}" loading="lazy" decoding="async">@endif</a>
+              <a class="cart-item-image" href="{{ $productHref }}" aria-label="{{ $line['product_name'] }}">@if($thumb)<img class="is-loaded" src="{{ $thumb }}" alt="{{ $line['product_name'] }}" loading="lazy" decoding="async">@else @include('partials.product-placeholder', ['compact' => true])@endif</a>
               <div class="cart-item-info">
                 <h2><a href="{{ $productHref }}">{{ $line['product_name'] }}</a></h2>
                 <p class="muted">{{ $variantMeta }}</p>

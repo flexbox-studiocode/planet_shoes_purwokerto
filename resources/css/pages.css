@@ -451,3 +451,19 @@ body{min-width:280px}
  .service-badge{padding:10px}
  .courier-head{gap:6px}
 }
+
+/* On-brand placeholder for missing or broken product photography. */
+.product-placeholder{position:absolute;inset:0;z-index:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:16px;text-align:center;color:#171717;background:repeating-linear-gradient(135deg,#f5f5f0 0 18px,#efefea 18px 36px)}
+.product-placeholder-badge{display:grid;place-items:center;width:58px;height:58px;border:1px solid #dfdfd6;border-radius:50%;background:#fff;box-shadow:0 6px 18px #0000000d}
+.product-placeholder-brand{font-size:10px;font-weight:800;letter-spacing:.18em;color:#55554d;text-transform:uppercase}
+.product-placeholder-label{max-width:190px;font-size:11px;line-height:1.4;font-weight:500;color:#686860}
+.detail-gallery .product-placeholder.is-detail,.detail-gallery>.product-placeholder{gap:12px;padding:28px}
+.detail-gallery .product-placeholder-badge{width:84px;height:84px;box-shadow:0 12px 28px #00000012}
+.detail-gallery .product-placeholder-brand{font-size:12px;letter-spacing:.22em}
+.detail-gallery .product-placeholder-label{max-width:260px;font-size:13px}
+.product-placeholder.is-compact{position:static;width:100%;height:100%;gap:0;padding:4px;background:linear-gradient(145deg,#f4f4ef 0%,#e9e9e2 100%)}
+.product-placeholder.is-compact .product-placeholder-badge{width:34px;height:34px;box-shadow:none;border-color:#ddddd4}
+.detail-thumbnails .initial-thumbnail{display:grid;place-items:center;overflow:hidden}
+.detail-thumbnails button .product-placeholder.is-compact{border-radius:4px}
+.sold-out .product-media>.product-placeholder,.detail-gallery.is-sold-out>.product-placeholder{filter:grayscale(1);opacity:.55}
+#photo-preview .product-placeholder{position:static;min-height:260px;width:100%}

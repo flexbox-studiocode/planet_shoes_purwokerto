@@ -11,6 +11,7 @@ import {
   cleanupLegacyPreviewStorage,
 } from './catalog.js';
 import { renderProductGrid } from './components/product/ProductGrid.js';
+import { createProductPlaceholder } from './components/product/ProductPlaceholder.js';
 
 const byId = id => document.getElementById(id);
 const manifestEl = byId('asset-manifest');
@@ -463,10 +464,16 @@ function createProductImage(product, kind = 'card') {
       img.srcset = photo.srcset;
     }
     img.src = (kind === 'thumbnail' ? photo?.thumbnail : kind === 'zoom' ? photo?.original : photo?.src) || product.imageUrl;
+    img.addEventListener('error', () => {
+      img.replaceWith(createProductPlaceholder(kind));
+    }, { once: true });
     markLoadedOnReady(img);
     return img;
   }
-  return image(product?.image || '', product?.name || '');
+  if (product?.image && preferredAsset(product.image)) {
+    return image(product.image, product?.name || '');
+  }
+  return createProductPlaceholder(kind);
 }
 
 function previewProductPhoto(product, trigger) {
@@ -557,11 +564,13 @@ const extraCategoryArtwork = {
   'T-Shirt': ['87191355c9eb2799.png', 'T-SHIRT'],
   Jaket: ['2e76fea07027cc32.png', 'JACKET'],
   Celana: ['9774a3dbfa048bd9.png', 'PANTS'],
+  'Kaos Kaki': ['f858cb4836a129c1.png', 'SOCKS'],
+  Tas: ['97932a27e61111fe.png', 'BAGS'],
   Bola: ['70c406f6d1347ef0.png', 'BALLS'],
 };
 
 if (byId('brand-list') || byId('brand-directory')) {
-  import('./brand-logos.js').then(({ additionalBrandLogos, croppedBrandLogos }) => {
+  import('./brand-logos.js').then(({ additionalBrandLogos, croppedBrandLogos, createBrandWordmark }) => {
     const brands = buildBrandsList(additionalBrandLogos);
     const brandList = byId('brand-list');
     if (brandList) {
@@ -580,10 +589,7 @@ if (byId('brand-list') || byId('brand-directory')) {
             link.append(logoWindow);
           } else link.append(logo);
         } else {
-          const name = document.createElement('span');
-          name.className = 'brand-name';
-          name.textContent = brand;
-          link.append(name);
+          link.append(createBrandWordmark(brand));
         }
         fragment.append(link);
       }
