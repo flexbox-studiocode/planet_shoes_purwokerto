@@ -918,6 +918,9 @@ export const english = {
   'KOLEKSI BRAND': 'BRAND COLLECTION',
   'Foto produk segera hadir': 'Product photo coming soon',
   'Jelajahi katalog': 'Browse catalog',
+  'CEK UKURAN': 'SIZE CHECK',
+  'KONSULTASI FIT': 'FIT CONSULTATION',
+  'EVENT RESMI': 'OFFICIAL EVENT',
 };
 
 let normalized;

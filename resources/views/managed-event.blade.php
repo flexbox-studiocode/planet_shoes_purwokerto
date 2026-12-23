@@ -7,7 +7,12 @@
     @if($event->banner_path)
       <figure class="section-two-event-image"><img class="is-loaded" src="{{ \Illuminate\Support\Facades\Storage::url($event->banner_path) }}" alt="{{ $event->title_id }}" data-english-alt="{{ $event->title_en ?: $event->title_id }}"></figure>
     @else
-      <div class="event-visual"><p class="event-kicker">PLANET SHOES / COMMUNITY</p><h2 class="event-poster-title" data-english-text="{{ $event->title_en ?: $event->title_id }}">{{ $event->title_id }}</h2></div>
+      <div class="event-visual event-visual-fallback">
+        <div class="event-texture" aria-hidden="true"><img data-asset="b7915770d5f246e6.png" alt="" loading="lazy" decoding="async"></div>
+        <p class="event-kicker">PLANET SHOES / COMMUNITY</p>
+        <h2 class="event-poster-title" data-english-text="{{ $event->title_en ?: $event->title_id }}">{{ $event->title_id }}</h2>
+        <div class="event-poster-footer"><span>PLANET SHOES COMMUNITY</span><span>EVENT RESMI</span></div>
+      </div>
     @endif
     <section class="event-detail-copy" aria-labelledby="event-title">
       <span class="event-status">{{ $event->starts_at ? 'Jadwal event' : 'Segera hadir' }}</span>
