@@ -70,9 +70,6 @@
     background: #fff; color: #111; border: 1px solid #ddd; min-width: 92px; max-width: 105px; padding: 10px;
     min-height: 44px; font-size: 12px; line-height: 1.35; white-space: normal;
   }
-  [data-page="about"] .site-footer .footer-contact { display: block; }
-  .phase-four-collection-profile .site-footer .footer-contact { display: none; }
-  .phase-four-collection-profile .site-footer .footer-description { display: block; }
 
   /* Orders remain in the same account page with working search and status filters. */
   .phase-four-compact-orders .account-hub-sidebar,

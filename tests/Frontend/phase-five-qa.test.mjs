@@ -98,7 +98,8 @@ test('brand controls sit in a shared toolbar row and mobile account nav uses #f7
 test('148-frame pixel audit fixes: commerce footer accent, search discount pill, stock warning pill, sort select', async () => {
   const s1 = await read('resources/css/section-one.css');
   const s2 = await read('resources/css/section-two.css');
-  assert.match(s1, /\.customer-section-one:is\(\[data-page="cart"\], \[data-page="checkout"\], \[data-page="order-status"\]\) \.site-footer \.footer-accent\s*\{\s*display:\s*none;\s*\}/);
+  assert.doesNotMatch(s1, /\.site-footer\s+\.footer-accent\s*\{\s*display:\s*none;\s*\}/);
+  assert.doesNotMatch(s2, /\.footer-accent\s*\{\s*display:\s*none;\s*\}/);
   assert.match(s1, /\.section-one-stock-warning\s*\{[^}]*background:\s*#fff0ed;[^}]*border-radius:\s*4px;/);
   assert.match(s1, /\.section-one-status \.status-deadline-note\s*\{[^}]*background:\s*#fff9db;[^}]*border-radius:\s*6px;/);
   assert.match(s2, /\.catalog-page\.is-search-results \.product-card \.discount\s*\{[^}]*background:\s*#171717;[^}]*transform:\s*none;/);

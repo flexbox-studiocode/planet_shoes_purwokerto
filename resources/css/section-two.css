@@ -1,8 +1,4 @@
 /* Desktop storefront catalog, search, account forms and collection references. */
-.customer-section-two .site-footer .footer-contact,
-.customer-section-two .site-footer .footer-accent { display: none; }
-.customer-section-two .site-footer .footer-description,
-.customer-section-two .site-footer .footer-summary { display: block; }
 .section-two-page { padding-top: 38px; padding-bottom: 64px; }
 .section-two-page .breadcrumbs { margin-bottom: 28px; }
 .section-two-page .page-heading { margin-bottom: 24px; }
