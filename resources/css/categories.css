@@ -12,13 +12,15 @@
 .categories-page .category-rail:empty{min-height:calc((min(100vw - 48px,1200px) - 84px)/5 + 72px)}
 .category-directory{margin:48px 0 32px}
 .category-directory>h2{font-size:24px;margin-bottom:24px}
-.category-directory-groups{display:grid;grid-template-columns:2fr 1fr 1fr;gap:28px}
-.category-directory-group{border-top:1px solid var(--line);padding-top:20px}
-.category-directory-group h3{font-size:18px;margin-bottom:14px}
-.category-directory-group .menu-category-links{display:grid;gap:6px}
+.category-directory-groups{display:grid;grid-template-columns:2fr 1fr 1fr;gap:20px}
+.category-directory-group{padding:22px;border:1px solid #e6e6de;border-radius:14px;background:#fafaf7}
+.category-directory-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}
+.category-directory-group h3{font-size:17px;margin:0}
+.category-directory-count{padding:3px 9px;border-radius:999px;background:#171717;color:#ffea00;font-size:10px;font-weight:700;letter-spacing:.03em;white-space:nowrap}
+.category-directory-group .menu-category-links{display:grid;gap:8px}
 .category-directory-group:first-child .menu-category-links{grid-template-columns:1fr 1fr}
-.category-directory-group a{padding:9px 0;color:var(--muted);font-size:14px}
-.category-directory-group a:hover{text-decoration:underline;color:var(--ink)}
+.category-directory-group a{display:flex;align-items:center;padding:10px 12px;border:1px solid #e4e4dc;border-radius:10px;background:#fff;color:var(--ink);font-size:13px;font-weight:500;line-height:1.35}
+.category-directory-group a:hover,.category-directory-group a:focus-visible{border-color:var(--ink);background:#fffbd2;text-decoration:none;color:var(--ink)}
 .category-dropdown>.nav-category-link{display:inline-flex}
 .navigation .nav-category-link[aria-current="page"]{font-weight:700;color:#171717;text-decoration:none}
 .nav-category-link[aria-current="page"]>.nav-label::after{transform:scaleX(1)}
@@ -76,5 +78,5 @@
  [data-page="home"] .category-directory-link{display:block;width:max-content;margin:20px auto 0}
 }
 @media(prefers-reduced-motion:no-preference){
- .category-directory-group a{transition:color var(--motion-micro) var(--ease-standard)}
+ .category-directory-group a{transition:color var(--motion-micro) var(--ease-standard),background-color var(--motion-micro) var(--ease-standard),border-color var(--motion-micro) var(--ease-standard)}
 }

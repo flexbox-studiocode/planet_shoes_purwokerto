@@ -1225,12 +1225,27 @@ function renderManagedEvents() {
       poster.append(cover);
     } else {
       const artwork = document.createElement('div');
-      artwork.className = 'event-visual';
+      artwork.className = 'event-visual event-visual-fallback';
+      const texture = document.createElement('div');
+      texture.className = 'event-texture';
+      texture.setAttribute('aria-hidden', 'true');
+      const textureImg = image('b7915770d5f246e6.png');
+      texture.append(textureImg);
+      const kicker = document.createElement('p');
+      kicker.className = 'event-kicker';
+      kicker.textContent = 'PLANET SHOES / COMMUNITY';
       const title = document.createElement('p');
       title.className = 'event-poster-title';
       title.textContent = event.title_id;
       title.dataset.englishText = event.title_en || event.title_id;
-      artwork.append(title);
+      const footer = document.createElement('div');
+      footer.className = 'event-poster-footer';
+      const footerLeft = document.createElement('span');
+      footerLeft.textContent = 'PLANET SHOES COMMUNITY';
+      const footerRight = document.createElement('span');
+      footerRight.textContent = 'EVENT RESMI';
+      footer.append(footerLeft, footerRight);
+      artwork.append(texture, kicker, title, footer);
       poster.append(artwork);
     }
 
