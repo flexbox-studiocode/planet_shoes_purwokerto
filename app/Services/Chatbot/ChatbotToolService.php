@@ -10,6 +10,7 @@ use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\Promotion;
 use App\Services\Payment\PaymentService;
 use App\Support\Money;
 
@@ -26,7 +27,7 @@ use App\Support\Money;
 class ChatbotToolService
 {
     /** @return array<string, mixed> */
-    public function searchProducts(?string $query = null, ?string $categorySlug = null, ?int $limit = 5): array
+    public function searchProducts(?string $query = null, ?string $categorySlug = null, ?int $limit = 5, ?string $brand = null): array
     {
         $limit = max(1, min($limit ?? 5, 10));
 
@@ -36,9 +37,18 @@ class ChatbotToolService
             ->when($query, fn ($q) => $q->where(function ($q) use ($query) {
                 $like = '%'.addcslashes($query, '%_\\').'%';
                 $q->where('name', 'like', $like)
-                    ->orWhereHas('variants', fn ($v) => $v->where('sku', 'like', $like));
+                    ->orWhereHas('variants', fn ($v) => $v->where('sku', 'like', $like))
+                    ->orWhereHas('brand', fn ($b) => $b->where('name', 'like', $like)->orWhere('slug', 'like', $like))
+                    ->orWhereHas('category', fn ($c) => $c->where('name', 'like', $like)->orWhere('slug', 'like', $like));
             }))
-            ->when($categorySlug, fn ($q) => $q->whereHas('category', fn ($c) => $c->where('slug', $categorySlug)))
+            ->when($brand, fn ($q) => $q->whereHas('brand', function ($b) use ($brand) {
+                $like = '%'.addcslashes($brand, '%_\\').'%';
+                $b->where('name', 'like', $like)->orWhere('slug', 'like', $like);
+            }))
+            ->when($categorySlug, fn ($q) => $q->whereHas('category', function ($c) use ($categorySlug) {
+                $like = '%'.addcslashes($categorySlug, '%_\\').'%';
+                $c->where('slug', $categorySlug)->orWhere('name', 'like', $like);
+            }))
             ->take($limit)
             ->get();
 
@@ -48,14 +58,22 @@ class ChatbotToolService
 
         return [
             'status' => 'ok',
-            'products' => $products->map(fn (Product $p) => [
-                'id' => $p->id,
-                'name' => $p->name,
-                'slug' => $p->slug,
-                'price_from' => $this->priceFrom($p),
-                'category' => $p->category?->name,
-                'brand' => $p->brand?->name,
-            ])->all(),
+            'products' => $products->map(function (Product $p) {
+                $totalStock = $p->variants
+                    ->filter(fn (ProductVariant $v) => $v->is_active !== false)
+                    ->sum(fn (ProductVariant $v) => max(0, (int) ($v->inventory?->quantity_on_hand ?? 0)));
+
+                return [
+                    'id' => $p->id,
+                    'name' => $p->name,
+                    'slug' => $p->slug,
+                    'url' => '/produk/'.$p->slug,
+                    'price_from' => $this->priceFrom($p),
+                    'in_stock' => $totalStock > 0,
+                    'category' => $p->category?->name,
+                    'brand' => $p->brand?->name,
+                ];
+            })->all(),
         ];
     }
 
@@ -181,14 +199,47 @@ class ChatbotToolService
     /** @return array<string, mixed> */
     public function getBranchInformation(): array
     {
-        $branches = Branch::query()->get()->map(fn (Branch $b) => [
-            'name' => $b->name,
-            'address' => $b->address ?? null,
-            'phone' => $b->phone ?? null,
-            'opening_hours' => $b->opening_hours ?? null,
-        ])->all();
+        $branches = Branch::query()
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->get()
+            ->map(fn (Branch $b) => [
+                'name' => $b->name,
+                'address' => $b->address ?? null,
+                'phone' => $b->phone ?? null,
+                'whatsapp' => $b->whatsapp ?? null,
+                'opening_hours' => $b->opening_hours ?? null,
+            ])->all();
 
         return ['status' => 'ok', 'branches' => $branches];
+    }
+
+    /** @return array<string, mixed> */
+    public function getActivePromotions(): array
+    {
+        $promotions = Promotion::query()
+            ->active()
+            ->orderBy('id')
+            ->get()
+            ->filter(fn (Promotion $p) => ! $p->isExhausted())
+            ->values();
+
+        if ($promotions->isEmpty()) {
+            return ['status' => 'not_found', 'promotions' => []];
+        }
+
+        return [
+            'status' => 'ok',
+            'promotions' => $promotions->map(fn (Promotion $p) => [
+                'code' => $p->code,
+                'name' => $p->name,
+                'discount' => $p->type === 'percent'
+                    ? rtrim(rtrim(number_format((float) $p->value, 2, '.', ''), '0'), '.').'%'
+                    : Money::rupiahFromAmount($p->value),
+                'minimum_purchase' => Money::rupiahFromAmount($p->minimum_purchase),
+                'ends_at' => $p->ends_at?->toDateString(),
+            ])->all(),
+        ];
     }
 
     /** @return array<string, mixed> */
@@ -253,13 +304,14 @@ class ChatbotToolService
     public function registry(Customer $customer): array
     {
         return [
-            'search_products' => fn (array $args) => $this->searchProducts($args['query'] ?? null, $args['category'] ?? null, $args['limit'] ?? null),
+            'search_products' => fn (array $args) => $this->searchProducts($args['query'] ?? null, $args['category'] ?? null, $args['limit'] ?? null, $args['brand'] ?? null),
             'get_product_detail' => fn (array $args) => $this->getProductDetail($args['product_id'] ?? ''),
             'check_product_stock' => fn (array $args) => $this->checkProductStock($args['product_id'] ?? '', $args['size'] ?? null, $args['color'] ?? null),
             'get_product_variants' => fn (array $args) => $this->getProductVariants($args['product_id'] ?? ''),
             'get_categories' => fn (array $args) => $this->getCategories(),
             'get_brands' => fn (array $args) => $this->getBrands(),
             'get_branch_information' => fn (array $args) => $this->getBranchInformation(),
+            'get_active_promotions' => fn (array $args) => $this->getActivePromotions(),
             'get_shipping_information' => fn (array $args) => $this->getShippingInformation(),
             'get_payment_information' => fn (array $args) => $this->getPaymentInformation(),
             'get_customer_order_status' => fn (array $args) => $this->getCustomerOrderStatus($customer, $args['order_number'] ?? null),
