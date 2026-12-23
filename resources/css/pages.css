@@ -162,12 +162,12 @@ dialog.info-dialog::backdrop{background:#1111119e;backdrop-filter:blur(2px)}
 .branch-card{display:flex;flex-direction:column;padding:0;overflow:hidden;background:#fffbd8;border:1px solid #e3db8f;border-radius:16px}
 .branch-card:nth-child(2){background:#171717;color:white;border-color:#262624}
 .branch-card-media{position:relative;isolation:isolate;display:grid;place-items:center;height:204px;overflow:hidden;background:#1e1e1b}
-.branch-card-media>img:first-child{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+.branch-card-media>img:first-child{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 16%;z-index:0}
 .branch-card-media::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#0000001a 0%,#00000073 100%);z-index:1;pointer-events:none}
 .branch-card-media-dark{background:linear-gradient(135deg,#1d1d1a 0%,#111 100%)}
 .branch-card-media-dark .branch-media-backdrop{opacity:.38}
 .branch-card-media-dark .branch-media-logo{position:relative;z-index:2;width:min(180px,54%);height:auto;object-fit:contain;filter:drop-shadow(0 8px 18px #0000007a)}
-.branch-number{position:absolute;left:18px;top:16px;z-index:2;padding:5px 11px;border-radius:999px;background:#171717e0;color:#ffea00;font-size:10px;letter-spacing:1.4px;font-weight:700}
+.branch-number{position:absolute;left:16px;bottom:14px;z-index:2;padding:5px 11px;border-radius:999px;background:#171717eb;color:#ffea00;font-size:10px;letter-spacing:1.4px;font-weight:700}
 .branch-card:nth-child(2) .branch-number{background:#ffea00;color:#171717}
 .branch-card-body{display:flex;flex-direction:column;flex:1;padding:28px 32px 30px}
 .branch-card h2{font-size:clamp(26px,3vw,38px);line-height:1.15;margin:0 0 14px}
@@ -211,7 +211,7 @@ dialog.info-dialog::backdrop{background:#1111119e;backdrop-filter:blur(2px)}
   .cart-summary{padding:22px}
   .branch-cards{grid-template-columns:1fr}
   .branch-card{padding:0}
-  .branch-card-media{height:172px}
+  .branch-card-media{height:192px}
   .branch-card-body{padding:22px 22px 24px}
 }
 @media(max-width:650px){

@@ -26,21 +26,23 @@
     <aside class="section-one-panel size-guide-aside">
       <h2>Cara mengukur kaki</h2>
       <figure class="size-measure-diagram" aria-hidden="true">
-        <svg viewBox="0 0 320 132" width="320" height="132" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <rect x="18" y="14" width="6" height="82" rx="3" fill="#171717"/>
-          <rect x="24" y="88" width="276" height="8" rx="4" fill="#e6e6de"/>
-          <path d="M40 88c-3-16 0-34 8-48 5-9 13-11 22-7 8 4 14 14 18 26 4 12 12 20 26 20h102c22 0 38-6 44-16 5-8-1-16-12-18-16-3-30 2-46 5-14 2-24-4-32-12" stroke="#171717" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M40 88h220c14 0 22-8 22-18 0-12-12-20-26-22-12-2-22 1-30 4" stroke="#171717" stroke-width="2.4" stroke-linecap="round" fill="#ffea0026"/>
-          <line x1="24" y1="98" x2="24" y2="114" stroke="#171717" stroke-width="1.6" stroke-dasharray="3 3"/>
-          <line x1="282" y1="74" x2="282" y2="114" stroke="#171717" stroke-width="1.6" stroke-dasharray="3 3"/>
-          <rect x="24" y="106" width="258" height="6" rx="3" fill="#ffea00"/>
-          <path d="M24 109h258" stroke="#171717" stroke-width="1.4"/>
-          <circle cx="24" cy="109" r="3" fill="#171717"/>
-          <circle cx="282" cy="109" r="3" fill="#171717"/>
-          <text x="34" y="26" font-family="Poppins, Arial, sans-serif" font-size="10" font-weight="600" fill="#55554d">Tumit</text>
-          <text x="234" y="34" font-family="Poppins, Arial, sans-serif" font-size="10" font-weight="600" fill="#55554d">Ujung jari</text>
-          <rect x="132" y="114" width="42" height="16" rx="8" fill="#171717"/>
-          <text x="153" y="125" text-anchor="middle" font-family="Poppins, Arial, sans-serif" font-size="9.5" font-weight="700" fill="#ffea00">cm</text>
+        <svg viewBox="0 0 320 144" width="320" height="144" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="28" y="14" width="6" height="86" rx="2" fill="#171717"/>
+          <rect x="34" y="94" width="262" height="6" rx="2" fill="#dfdfd6"/>
+          <path d="M52 24v40c0 11 1 20 8 25 6 4 14 5 26 5h146c15 0 24-4 24-11 0-8-10-13-24-16-24-5-56-13-84-27-15-8-26-14-34-16H52Z" fill="#ffea0038" stroke="#171717" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M40 94h216" stroke="#171717" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M52 30h60" stroke="#171717" stroke-width="1.6" stroke-dasharray="3 3" opacity=".5"/>
+          <line x1="34" y1="100" x2="34" y2="119" stroke="#171717" stroke-width="1.6" stroke-dasharray="3 3"/>
+          <line x1="256" y1="84" x2="256" y2="119" stroke="#171717" stroke-width="1.6" stroke-dasharray="3 3"/>
+          <rect x="34" y="112" width="222" height="7" rx="3.5" fill="#ffea00"/>
+          <line x1="34" y1="115.5" x2="256" y2="115.5" stroke="#171717" stroke-width="1.5"/>
+          <circle cx="34" cy="115.5" r="3" fill="#171717"/>
+          <circle cx="256" cy="115.5" r="3" fill="#171717"/>
+          <text x="12" y="60" font-family="Poppins, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#55554d" transform="rotate(-90 12 60)" text-anchor="middle">Tumit</text>
+          <text x="256" y="56" font-family="Poppins, Arial, sans-serif" font-size="10" font-weight="600" fill="#55554d" text-anchor="middle">Ujung jari</text>
+          <line x1="256" y1="62" x2="256" y2="78" stroke="#171717" stroke-width="1.4" stroke-linecap="round"/>
+          <rect x="122" y="124" width="46" height="17" rx="8.5" fill="#171717"/>
+          <text x="145" y="136" text-anchor="middle" font-family="Poppins, Arial, sans-serif" font-size="9.5" font-weight="700" fill="#ffea00">cm</text>
         </svg>
       </figure>
       <ol class="size-steps-list"><li>Letakkan kertas di lantai yang rata.</li><li>Berdiri di atas kertas dan tandai tumit serta ujung jari terpanjang.</li><li>Ukur jaraknya dengan penggaris.</li><li>Ukur kedua kaki dan gunakan ukuran yang lebih panjang.</li></ol>
