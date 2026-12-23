@@ -15,11 +15,13 @@ test('header marks #open-account with aria-current="page" only on the customer p
   assert.doesNotMatch(header, /id="open-account"[^>]*aria-label="Akun Saya" aria-current="page">/);
 });
 
-test('section-one.css scales desktop header above 1101px and keeps hero copy clear of prev arrow', async () => {
+test('section-one.css unifies desktop header sizing above 1101px and keeps hero copy clear of prev arrow', async () => {
   const css = await read('resources/css/section-one.css');
-  assert.match(css, /@media \(min-width: 1101px\)[\s\S]*?\.customer-section-one \.header-inner\s*\{[^}]*clamp\(/);
-  assert.match(css, /\.customer-section-one \.navigation nav > a,[\s\S]*?font-size:\s*clamp\(14px,\s*1\.28vw,\s*16px\)/);
-  assert.match(css, /\.customer-section-one \.header-actions\s*\{\s*gap:\s*clamp\(/);
+  assert.match(css, /@media \(min-width: 1101px\)[\s\S]*?\.site-header > \.header-inner\s*\{[^}]*width:\s*min\(calc\(100% - 2 \* var\(--gutter\)\), 1184px\);[^}]*min-height:\s*80px;[^}]*clamp\(/);
+  assert.match(css, /\.site-header \.navigation nav\s*\{\s*gap:\s*clamp\(18px, 2\.2vw, 28px\);/);
+  assert.match(css, /\.site-header \.navigation nav > a,[\s\S]*?font-size:\s*14px;[^}]*line-height:\s*20px;/);
+  assert.match(css, /\.site-header \.header-actions\s*\{\s*gap:\s*clamp\(/);
+  assert.doesNotMatch(css, /\.customer-section-one \.navigation nav/);
   assert.match(css, /\[data-page="home"\] \.collection-copy\s*\{[^}]*padding:\s*68px 40px 68px 76px/);
 });
 
