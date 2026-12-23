@@ -277,4 +277,82 @@ class ChatbotServiceTest extends TestCase
             ->assertSee('data-chatbot-widget', false)
             ->assertSee(route('chatbot.status'), false);
     }
+
+    public function test_message_endpoint_returns_product_cards_from_tool_results(): void
+    {
+        $this->setting('openai', 'sk-cards');
+
+        $category = Category::create(['name' => 'Running', 'slug' => 'running', 'is_active' => true]);
+        $product = Product::create([
+            'category_id' => $category->id,
+            'name' => 'Sepatu Lari Cepat',
+            'slug' => 'sepatu-lari-cepat',
+            'status' => \App\Enums\ProductStatus::Active,
+        ]);
+        $variant = ProductVariant::create([
+            'product_id' => $product->id,
+            'sku' => 'SL-CEPAT-42',
+            'size' => '42',
+            'color' => 'Hitam',
+            'price' => '500000.00',
+            'is_active' => true,
+        ]);
+        Inventory::create(['product_variant_id' => $variant->id, 'quantity_on_hand' => 3]);
+
+        Http::fake([
+            'api.openai.com/v1/chat/completions' => Http::sequence()
+                ->push($this->openAiAnswer('{"tool":"search_products","args":{"query":"Lari"}}'))
+                ->push($this->openAiAnswer('{"answer":"Ada sepatu lari yang cocok untuk Anda."}')),
+        ]);
+
+        $response = $this->postJson(route('chatbot.message'), ['message' => 'Cari sepatu lari'])
+            ->assertOk()
+            ->assertJsonPath('text', 'Ada sepatu lari yang cocok untuk Anda.');
+
+        $products = $response->json('products');
+        $this->assertNotEmpty($products);
+        $this->assertSame('Sepatu Lari Cepat', $products[0]['name']);
+        $this->assertTrue($products[0]['in_stock']);
+        $this->assertStringContainsString('/produk/sepatu-lari-cepat', $products[0]['url']);
+        $this->assertSame('Rp500.000', $products[0]['price']);
+    }
+
+    public function test_models_endpoint_returns_provider_model_list_without_exposing_key(): void
+    {
+        $admin = \App\Models\User::create(['name' => 'Admin', 'email' => 'admin-models@qa.test', 'password' => 'password', 'role' => \App\Models\User::ROLE_ADMIN, 'is_active' => true]);
+        $this->setting('openai', 'sk-models-secret');
+
+        Http::fake([
+            'api.openai.com/v1/models' => Http::response([
+                'data' => [['id' => 'gpt-4o-mini'], ['id' => 'gpt-4.1']],
+            ], 200),
+        ]);
+
+        $this->actingAs($admin)
+            ->postJson(route('admin.ai.settings.models'), ['provider' => 'openai'])
+            ->assertOk()
+            ->assertJson(['models' => ['gpt-4o-mini', 'gpt-4.1']])
+            ->assertDontSee('sk-models-secret');
+
+        // Requires a stored key before asking the provider.
+        $this->actingAs($admin)
+            ->postJson(route('admin.ai.settings.models'), ['provider' => 'gemini'])
+            ->assertStatus(422);
+    }
+
+    public function test_test_connection_endpoint_supports_json_response(): void
+    {
+        $admin = \App\Models\User::create(['name' => 'Admin', 'email' => 'admin-testjson@qa.test', 'password' => 'password', 'role' => \App\Models\User::ROLE_ADMIN, 'is_active' => true]);
+        $this->setting('openai', 'sk-test-json');
+
+        Http::fake([
+            'api.openai.com/v1/models' => Http::response(['data' => []], 200),
+        ]);
+
+        $this->actingAs($admin)
+            ->postJson(route('admin.ai.settings.test'), ['provider' => 'openai'])
+            ->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonStructure(['ok', 'message', 'checked_at']);
+    }
 }

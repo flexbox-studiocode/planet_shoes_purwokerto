@@ -75,13 +75,17 @@ class ChatbotController extends Controller
         $conversation->messages()->create([
             'role' => ChatbotMessage::ROLE_ASSISTANT,
             'content' => $reply['text'],
-            'metadata' => ['provider' => $reply['provider']],
+            'metadata' => array_filter([
+                'provider' => $reply['provider'],
+                'products' => $reply['products'] ?? [],
+            ], fn ($value) => $value !== null && $value !== []),
         ]);
         $conversation->increment('message_count');
 
         return response()->json([
             'text' => $reply['text'],
             'provider' => $reply['provider'],
+            'products' => $reply['products'] ?? [],
             'conversation_id' => $conversation->id,
         ]);
     }

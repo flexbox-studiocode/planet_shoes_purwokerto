@@ -7,12 +7,14 @@ use App\Models\ChatbotKnowledgeEntry;
 use App\Models\ChatbotMessage;
 use App\Models\ChatbotSetting;
 use App\Models\Customer;
+use App\Models\Product;
 use App\Services\Chatbot\Providers\ChatbotProviderInterface;
 use App\Services\Chatbot\Providers\ClaudeProvider;
 use App\Services\Chatbot\Providers\DeepSeekProvider;
 use App\Services\Chatbot\Providers\GeminiProvider;
 use App\Services\Chatbot\Providers\OpenAiCompatibleProvider;
 use App\Services\Chatbot\Providers\OpenAiProvider;
+use App\Support\Money;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -97,7 +99,7 @@ class ChatbotService
     /**
      * Jalankan satu giliran chat. Mengembalikan jawaban final + provider yang dipakai.
      *
-     * @return array{text: string, provider: ?string}
+     * @return array{text: string, provider: ?string, products: list<array<string, mixed>>}
      */
     public function reply(ChatbotConversation $conversation, ?Customer $customer, string $userMessage): array
     {
@@ -105,7 +107,7 @@ class ChatbotService
         $chain = $this->providerChain($setting);
 
         if ($chain === []) {
-            return ['text' => $this->fallbackMessage($setting), 'provider' => null];
+            return ['text' => $this->fallbackMessage($setting), 'provider' => null, 'products' => []];
         }
 
         $widgetConfig = ChatbotSetting::widgetConfig();
@@ -125,6 +127,7 @@ class ChatbotService
             }
 
             try {
+                $productRefs = [];
                 $text = $this->runLoop(
                     $provider,
                     $candidate['api_key'],
@@ -135,6 +138,7 @@ class ChatbotService
                     $candidate['endpoint'],
                     $widgetConfig['system_prompt'],
                     $candidate['config'] ?? [],
+                    $productRefs,
                 );
 
                 $updates = ['provider' => $provider->name()];
@@ -143,7 +147,11 @@ class ChatbotService
                 }
                 $conversation->update($updates);
 
-                return ['text' => $text, 'provider' => $provider->name()];
+                return [
+                    'text' => $text,
+                    'provider' => $provider->name(),
+                    'products' => $this->productCards($productRefs),
+                ];
             } catch (\Throwable $exception) {
                 // Failover: catat tanpa membocorkan API key.
                 Log::warning('Chatbot provider gagal, mencoba failover', [
@@ -153,7 +161,54 @@ class ChatbotService
             }
         }
 
-        return ['text' => $this->fallbackMessage($setting), 'provider' => null];
+        return ['text' => $this->fallbackMessage($setting), 'provider' => null, 'products' => []];
+    }
+
+    /**
+     * Bangun data kartu produk dari referensi id yang dikembalikan tool.
+     *
+     * @param  list<int|string>  $productIds
+     * @return list<array<string, mixed>>
+     */
+    private function productCards(array $productIds): array
+    {
+        $ids = array_values(array_unique($productIds));
+        if ($ids === []) {
+            return [];
+        }
+
+        $products = Product::query()
+            ->public()
+            ->with(['variants.inventory', 'brand', 'images'])
+            ->whereIn('id', $ids)
+            ->get()
+            ->keyBy('id');
+
+        return collect($ids)
+            ->map(function ($id) use ($products) {
+                $product = $products->get($id);
+                if (! $product) {
+                    return null;
+                }
+
+                $activeVariants = $product->variants->filter(fn ($v) => $v->is_active !== false);
+                $prices = $activeVariants->pluck('price')->filter(fn ($price) => $price !== null);
+                $stock = $activeVariants->sum(fn ($v) => max(0, (int) ($v->inventory?->quantity_on_hand ?? 0)));
+
+                return [
+                    'id' => $product->id,
+                    'name' => $product->name,
+                    'brand' => $product->brand?->name,
+                    'url' => route('product', $product->slug),
+                    'price' => $prices->isNotEmpty() ? Money::rupiahFromAmount($prices->min()) : null,
+                    'image' => $product->storefront_thumbnail,
+                    'in_stock' => $stock > 0,
+                    'stock_label' => $stock > 0 ? 'Tersedia' : 'Stok habis',
+                ];
+            })
+            ->filter()
+            ->values()
+            ->all();
     }
 
     /**
@@ -184,6 +239,7 @@ class ChatbotService
         ?string $endpoint = null,
         string $customSystemPrompt = '',
         array $config = [],
+        &$productRefs = []
     ): string {
         $registry = $customer
             ? $this->tools->registry($customer)
@@ -219,6 +275,18 @@ class ChatbotService
                 }
 
                 $result = $registry[$toolName]($args);
+
+                // Kumpulkan referensi produk dari hasil tool
+                if (isset($result['products'])) {
+                    foreach ($result['products'] as $p) {
+                        if (isset($p['id']) && ! in_array($p['id'], $productRefs)) {
+                            $productRefs[] = $p['id'];
+                        }
+                    }
+                }
+                if (isset($result['id']) && ! in_array($result['id'], $productRefs)) {
+                    $productRefs[] = $result['id'];
+                }
 
                 $messages[] = ['role' => 'assistant', 'content' => $raw];
                 $messages[] = ['role' => 'user', 'content' => 'HASIL TOOL '.$toolName.': '.json_encode($result, JSON_UNESCAPED_UNICODE)."\nJika data tidak ditemukan, jawab persis: \"".self::NOT_FOUND_ANSWER.'"'];
