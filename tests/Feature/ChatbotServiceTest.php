@@ -2,14 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ProductStatus;
+use App\Models\Category;
 use App\Models\ChatbotConversation;
 use App\Models\ChatbotSetting;
-use App\Models\Category;
-use App\Models\Customer;
 use App\Models\Inventory;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\User;
 use App\Services\Chatbot\ChatbotService;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -70,7 +72,7 @@ class ChatbotServiceTest extends TestCase
         $this->setting('openai');
 
         $category = Category::firstOrCreate(['slug' => 'running'], ['name' => 'Running', 'is_active' => true]);
-        $product = Product::create(['category_id' => $category->id, 'name' => 'Sepatu Lari Hebat', 'slug' => 'sepatu-lari-hebat', 'status' => \App\Enums\ProductStatus::Active]);
+        $product = Product::create(['category_id' => $category->id, 'name' => 'Sepatu Lari Hebat', 'slug' => 'sepatu-lari-hebat', 'status' => ProductStatus::Active]);
         $variant = ProductVariant::create(['product_id' => $product->id, 'sku' => 'SLH-42', 'size' => '42', 'color' => 'Hitam', 'price' => '500000.00', 'is_active' => true]);
         Inventory::create(['product_variant_id' => $variant->id, 'quantity_on_hand' => 3]);
 
@@ -94,6 +96,7 @@ class ChatbotServiceTest extends TestCase
         Http::assertSentCount(2);
         Http::assertSent(function ($request) {
             $messages = json_encode($request['messages']);
+
             return str_contains($messages, 'HASIL TOOL search_products')
                 && str_contains($messages, 'Sepatu Lari Hebat');
         });
@@ -181,6 +184,7 @@ class ChatbotServiceTest extends TestCase
         $captured = null;
         Http::fake(['api.openai.com/*' => function ($request) use (&$captured) {
             $captured = $request['messages'];
+
             return Http::response($this->openAiAnswer('{"answer":"ok"}'));
         }]);
 
@@ -198,6 +202,7 @@ class ChatbotServiceTest extends TestCase
         $captured = null;
         Http::fake(['api.openai.com/*' => function ($request) use (&$captured) {
             $captured = json_encode($request['messages']);
+
             return Http::response($this->openAiAnswer('{"answer":"Silakan login untuk melihat pesanan."}'));
         }]);
 
@@ -220,7 +225,7 @@ class ChatbotServiceTest extends TestCase
 
     public function test_admin_settings_page_never_exposes_api_key(): void
     {
-        $admin = \App\Models\User::create(['name' => 'Admin', 'email' => 'admin-chat@qa.test', 'password' => 'password', 'role' => \App\Models\User::ROLE_ADMIN, 'is_active' => true]);
+        $admin = User::create(['name' => 'Admin', 'email' => 'admin-chat@qa.test', 'password' => 'password', 'role' => User::ROLE_ADMIN, 'is_active' => true]);
         $this->setting('openai', 'sk-super-secret-value');
 
         $this->actingAs($admin)->get(route('admin.settings.chatbot'))
@@ -231,7 +236,7 @@ class ChatbotServiceTest extends TestCase
 
     public function test_admin_can_save_and_delete_encrypted_api_key(): void
     {
-        $admin = \App\Models\User::create(['name' => 'Admin', 'email' => 'admin-chat2@qa.test', 'password' => 'password', 'role' => \App\Models\User::ROLE_ADMIN, 'is_active' => true]);
+        $admin = User::create(['name' => 'Admin', 'email' => 'admin-chat2@qa.test', 'password' => 'password', 'role' => User::ROLE_ADMIN, 'is_active' => true]);
 
         $this->actingAs($admin)->post(route('admin.settings.chatbot.update'), [
             'provider' => 'openai', 'api_key' => 'sk-encrypted-test', 'is_enabled' => '1',
@@ -242,7 +247,7 @@ class ChatbotServiceTest extends TestCase
         $this->assertSame('sk-encrypted-test', $setting->encrypted_api_key);
 
         // Raw database value must not be plaintext.
-        $raw = \Illuminate\Support\Facades\DB::table('chatbot_settings')->where('id', $setting->id)->value('encrypted_api_key');
+        $raw = DB::table('chatbot_settings')->where('id', $setting->id)->value('encrypted_api_key');
         $this->assertNotSame('sk-encrypted-test', $raw);
 
         $this->actingAs($admin)->post(route('admin.settings.chatbot.delete'), ['provider' => 'openai'])->assertRedirect();
@@ -252,7 +257,7 @@ class ChatbotServiceTest extends TestCase
 
     public function test_admin_test_connection_uses_provider_adapter(): void
     {
-        $admin = \App\Models\User::create(['name' => 'Admin', 'email' => 'admin-chat3@qa.test', 'password' => 'password', 'role' => \App\Models\User::ROLE_ADMIN, 'is_active' => true]);
+        $admin = User::create(['name' => 'Admin', 'email' => 'admin-chat3@qa.test', 'password' => 'password', 'role' => User::ROLE_ADMIN, 'is_active' => true]);
         $this->setting('openai', 'sk-valid');
 
         Http::fake([
@@ -287,7 +292,7 @@ class ChatbotServiceTest extends TestCase
             'category_id' => $category->id,
             'name' => 'Sepatu Lari Cepat',
             'slug' => 'sepatu-lari-cepat',
-            'status' => \App\Enums\ProductStatus::Active,
+            'status' => ProductStatus::Active,
         ]);
         $variant = ProductVariant::create([
             'product_id' => $product->id,
@@ -319,7 +324,7 @@ class ChatbotServiceTest extends TestCase
 
     public function test_models_endpoint_returns_provider_model_list_without_exposing_key(): void
     {
-        $admin = \App\Models\User::create(['name' => 'Admin', 'email' => 'admin-models@qa.test', 'password' => 'password', 'role' => \App\Models\User::ROLE_ADMIN, 'is_active' => true]);
+        $admin = User::create(['name' => 'Admin', 'email' => 'admin-models@qa.test', 'password' => 'password', 'role' => User::ROLE_ADMIN, 'is_active' => true]);
         $this->setting('openai', 'sk-models-secret');
 
         Http::fake([
@@ -342,7 +347,7 @@ class ChatbotServiceTest extends TestCase
 
     public function test_test_connection_endpoint_supports_json_response(): void
     {
-        $admin = \App\Models\User::create(['name' => 'Admin', 'email' => 'admin-testjson@qa.test', 'password' => 'password', 'role' => \App\Models\User::ROLE_ADMIN, 'is_active' => true]);
+        $admin = User::create(['name' => 'Admin', 'email' => 'admin-testjson@qa.test', 'password' => 'password', 'role' => User::ROLE_ADMIN, 'is_active' => true]);
         $this->setting('openai', 'sk-test-json');
 
         Http::fake([
