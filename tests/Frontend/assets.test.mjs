@@ -31,3 +31,21 @@ test('storefront uses the Vite entrypoints and no longer shows a catalog notice'
   const home = await readFile(path.join(root, 'resources/views/home.blade.php'), 'utf8');
   assert.doesNotMatch(home, /Info katalog|partials\.notice/);
 });
+
+test('every illustrated category card asset has both PNG and WebP exports', async () => {
+  const storefront = await readFile(path.join(root, 'resources/js/storefront.js'), 'utf8');
+  const primaryBlock = storefront.match(/const categories = \[([\s\S]*?)\];/)?.[1] || '';
+  const extraBlock = storefront.match(/const extraCategoryArtwork = \{([\s\S]*?)\};/)?.[1] || '';
+  const pngFiles = [...`${primaryBlock}\n${extraBlock}`.matchAll(/[a-f0-9]{16}\.png/g)].map(match => match[0]);
+  assert.equal(pngFiles.length, 21);
+  assert.equal(new Set(pngFiles).size, 21);
+  for (const png of pngFiles) {
+    const webp = png.replace(/\.png$/, '.webp');
+    const [pngStat, webpStat] = await Promise.all([
+      stat(path.join(root, 'public/assets', png)),
+      stat(path.join(root, 'public/assets', webp)),
+    ]);
+    assert.ok(pngStat.isFile() && pngStat.size > 0, png);
+    assert.ok(webpStat.isFile() && webpStat.size > 0, webp);
+  }
+});
