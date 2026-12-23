@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Notifications\CustomerResetPassword;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -56,9 +55,25 @@ class Customer extends Authenticatable
         ];
     }
 
+    /**
+     * Reset password dikirim lewat BrevoMailService (satu pintu semua email
+     * transaksional) memakai token dari broker password Laravel.
+     */
     public function sendPasswordResetNotification($token): void
     {
-        $this->notify(new CustomerResetPassword($token));
+        app(\App\Services\Mail\BrevoMailService::class)->queue(
+            'reset-password',
+            [
+                'name' => $this->name,
+                'url' => route('customer.password.reset', [
+                    'token' => $token,
+                    'email' => $this->getEmailForPasswordReset(),
+                ]),
+            ],
+            $this->getEmailForPasswordReset(),
+            'Reset Kata Sandi Akun Planet Shoes',
+            $this->name,
+        );
     }
 
     public function orders()

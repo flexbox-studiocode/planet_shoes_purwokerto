@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
-  <title>{{ $title ?: 'Planet Shoes' }}</title>
+  @php $title = $title ?? 'Planet Shoes'; @endphp
+  <title>{{ $title }}</title>
   <style>
     body {margin:0;padding:0;background:#fafafa;font-family:Arial,sans-serif;color:#111;}
     .wrapper {max-width:600px;margin:0 auto;padding:20px;}
