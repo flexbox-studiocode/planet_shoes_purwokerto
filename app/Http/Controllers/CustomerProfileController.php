@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Rules\StrongPassword;
 use App\Services\Account\CustomerAccountDeletionService;
 use App\Services\AssetManifest;
 use App\Services\SeoManager;
@@ -11,7 +12,6 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Validation\Rules\Password as PasswordRule;
 use Illuminate\Validation\ValidationException;
 
 class CustomerProfileController extends Controller
@@ -108,7 +108,7 @@ class CustomerProfileController extends Controller
         $customer = $request->user('customer');
         $data = $request->validate([
             'current_password' => ['required', 'current_password:customer'],
-            'password' => ['required', 'confirmed', PasswordRule::defaults()],
+            'password' => ['required', 'confirmed', 'string', new StrongPassword()],
         ]);
         $customer->update(['password' => Hash::make($data['password'])]);
         $request->session()->regenerate();

@@ -92,6 +92,10 @@
             <input id="account-new-password" name="password" type="password" placeholder="Minimal 8 karakter" autocomplete="new-password" minlength="8" required>
             <button type="button" class="account-pw-toggle" data-pw-toggle="account-new-password" aria-pressed="false" aria-label="Tampilkan kata sandi baru">Lihat</button>
           </div>
+          <div class="password-policy" data-password-policy="account-new-password">
+            <div class="policy-strength"><span class="policy-strength-bar" data-policy-bar></span></div>
+            <ul class="policy-checklist" data-policy-checks aria-label="Persyaratan kata sandi"></ul>
+          </div>
         </div>
 
         <div class="account-input-group">
@@ -104,7 +108,7 @@
       </div>
     </div>
 
-    <p class="account-helper-text">Gunakan kombinasi huruf besar, huruf kecil, dan angka.</p>
+    <p class="account-helper-text">Gunakan minimal 8 karakter dengan huruf besar, huruf kecil, angka, dan simbol. Kata sandi yang berbeda dari akun lain lebih aman.</p>
 
     <div class="account-action-bar account-action-bar-end">
       <div class="account-action-buttons">

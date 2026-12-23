@@ -2017,3 +2017,68 @@ html.has-modal-open {
     text-align: left;
   }
 }
+
+/* Password policy checklist + strength indicator */
+.password-policy {
+  margin-top: 8px;
+}
+
+.policy-strength {
+  height: 6px;
+  border-radius: 999px;
+  background: #eee;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+
+.policy-strength-bar {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: #b3261e;
+  transition: width 0.2s ease, background-color 0.2s ease;
+}
+
+.policy-strength-bar.level-1,
+.policy-strength-bar.level-2 { width: 33%; background: #b3261e; }
+.policy-strength-bar.level-3,
+.policy-strength-bar.level-4 { width: 66%; background: #d99a00; }
+.policy-strength-bar.level-5,
+.policy-strength-bar.level-6 { width: 100%; background: #1d7a3a; }
+
+.policy-checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 12px;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.policy-checklist li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #8a8a8a;
+}
+
+.policy-checklist li svg {
+  opacity: 0.25;
+  flex: 0 0 auto;
+}
+
+.policy-checklist li.is-ok {
+  color: #1d7a3a;
+}
+
+.policy-checklist li.is-ok svg {
+  opacity: 1;
+}
+
+@media (max-width: 480px) {
+  .policy-checklist {
+    grid-template-columns: 1fr;
+  }
+}

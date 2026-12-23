@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Customer;
+use App\Rules\StrongPassword;
 use App\Services\AssetManifest;
 use App\Services\SeoManager;
 use Illuminate\Auth\Events\PasswordReset;
@@ -13,7 +14,6 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rules\Password as PasswordRule;
 use Illuminate\Validation\ValidationException;
 
 class CustomerAuthController extends Controller
@@ -63,7 +63,7 @@ class CustomerAuthController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:254', 'unique:customers,email'],
-            'password' => ['required', 'confirmed', PasswordRule::defaults()],
+            'password' => ['required', 'confirmed', 'string', new StrongPassword()],
             'terms' => ['required', 'accepted'],
         ], [
             'email.required' => 'Alamat email wajib diisi.',
@@ -142,7 +142,7 @@ class CustomerAuthController extends Controller
     {
         $data = $request->validate([
             'token' => ['required'], 'email' => ['required', 'email'],
-            'password' => ['required', 'confirmed', PasswordRule::defaults()],
+            'password' => ['required', 'confirmed', 'string', new StrongPassword()],
         ]);
         $status = Password::broker('customers')->reset($data, function ($customer, $password) {
             $customer->forceFill(['password' => $password, 'remember_token' => Str::random(60)])->save();
