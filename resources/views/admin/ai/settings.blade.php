@@ -154,6 +154,23 @@
               Endpoint HTTPS
               <input type="url" name="endpoint" value="{{ $endpointValue }}" placeholder="{{ \App\Models\ChatbotSetting::defaultEndpoint($provider) }}">
             </label>
+
+            <label>
+              Temperature
+              <input type="number" name="temperature" step="0.1" min="0" max="2" value="{{ old('temperature', $setting?->temperature ?? '') }}" placeholder="0.2">
+            </label>
+            <label>
+              Max Tokens
+              <input type="number" name="max_tokens" min="1" max="8192" value="{{ old('max_tokens', $setting?->max_tokens ?? '') }}" placeholder="600">
+            </label>
+            <label>
+              Timeout (detik)
+              <input type="number" name="timeout_seconds" min="5" max="120" value="{{ old('timeout_seconds', $setting?->timeout_seconds ?? '') }}" placeholder="30">
+            </label>
+            <label>
+              Pesan fallback
+              <textarea name="fallback_message" rows="2" placeholder="Saat ini informasi tersebut belum tersedia dalam sistem Planet Shoes. Silakan hubungi customer service.">{{ old('fallback_message', $setting?->fallback_message ?? '') }}</textarea>
+            </label>
           </div>
           <label>
             API key baru (kosongkan jika tidak ingin mengganti)
@@ -171,6 +188,32 @@
     </article>
   @endforeach
 </div>
+
+<form method="post" action="{{ route('admin.ai.settings.simpan_aktifkan') }}" data-admin-confirm
+      data-confirm-title="Simpan dan aktifkan provider AI?"
+      data-confirm-message="Sistem akan menguji koneksi provider aktif sebelum mengaktifkan layanan. Jika koneksi gagal, provider tidak akan diaktifkan."
+      data-confirm-label="Ya, Simpan dan Aktifkan">
+  @csrf
+  <button type="submit" class="button primary admin-ai-simpan-aktifkan">Simpan dan Aktifkan</button>
+</form>
+
+<aside class="admin-ai-preview" aria-label="Pratinjau widget chatbot">
+  <h2>Pratinjau pop-up chatbot</h2>
+  <p class="admin-description">Tampilan widget di pojok kanan bawah storefront dengan konfigurasi saat ini.</p>
+  <div class="admin-ai-preview-widget">
+    <div class="admin-ai-preview-head">
+      <strong>{{ $widgetConfig['display_name'] }}</strong>
+      <span>{{ $widgetConfig['is_active'] ? 'Online' : 'Sedang nonaktif' }}</span>
+    </div>
+    <p class="admin-ai-preview-welcome">{{ $widgetConfig['welcome_message'] }}</p>
+    <ul class="admin-ai-preview-prompts">
+      @foreach($widgetConfig['quick_prompts'] as $prompt)
+        <li>{{ $prompt }}</li>
+      @endforeach
+    </ul>
+    <div class="admin-ai-preview-label">{{ $widgetConfig['popup_label'] }}</div>
+  </div>
+</aside>
 
 <div class="admin-ai-security-banner" role="note">
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>

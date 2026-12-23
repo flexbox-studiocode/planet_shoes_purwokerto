@@ -60,7 +60,7 @@ class ChatbotService
      * Susun urutan provider yang akan dicoba: provider aktif dulu, lalu
      * sisanya (failover) yang punya kunci API tersimpan.
      *
-     * @return list<array{provider: string, api_key: string, model: ?string, endpoint: ?string}>
+     * @return list<array{provider: string, api_key: string, model: ?string, endpoint: ?string, config: array{temperature: ?float, max_tokens: ?int, timeout_seconds: ?int}}>
      */
     public function providerChain(?ChatbotSetting $preferred = null): array
     {
@@ -85,6 +85,11 @@ class ChatbotService
                 'api_key' => (string) $settings[$name]->encrypted_api_key,
                 'model' => filled($settings[$name]->model) ? (string) $settings[$name]->model : null,
                 'endpoint' => filled($settings[$name]->endpoint) ? (string) $settings[$name]->endpoint : null,
+                'config' => array_filter([
+                    'temperature' => $settings[$name]->temperature !== null ? (float) $settings[$name]->temperature : null,
+                    'max_tokens' => $settings[$name]->max_tokens !== null ? (int) $settings[$name]->max_tokens : null,
+                    'timeout_seconds' => $settings[$name]->timeout_seconds !== null ? (int) $settings[$name]->timeout_seconds : null,
+                ], fn ($value) => $value !== null),
             ])
             ->all();
     }
@@ -100,7 +105,7 @@ class ChatbotService
         $chain = $this->providerChain($setting);
 
         if ($chain === []) {
-            return ['text' => self::UNAVAILABLE_ANSWER, 'provider' => null];
+            return ['text' => $this->fallbackMessage($setting), 'provider' => null];
         }
 
         $widgetConfig = ChatbotSetting::widgetConfig();
@@ -129,6 +134,7 @@ class ChatbotService
                     $candidate['model'],
                     $candidate['endpoint'],
                     $widgetConfig['system_prompt'],
+                    $candidate['config'] ?? [],
                 );
 
                 $updates = ['provider' => $provider->name()];
@@ -147,7 +153,25 @@ class ChatbotService
             }
         }
 
-        return ['text' => self::UNAVAILABLE_ANSWER, 'provider' => null];
+        return ['text' => $this->fallbackMessage($setting), 'provider' => null];
+    }
+
+    /**
+     * Pesan cadangan yang dapat diatur admin ketika seluruh provider gagal
+     * atau layanan AI sedang tidak tersedia.
+     */
+    private function fallbackMessage(?ChatbotSetting $setting): string
+    {
+        $configured = $setting?->fallback_message;
+
+        if (blank($configured)) {
+            $configured = ChatbotSetting::query()
+                ->whereNotNull('fallback_message')
+                ->where('fallback_message', '!=', '')
+                ->value('fallback_message');
+        }
+
+        return filled($configured) ? trim((string) $configured) : self::UNAVAILABLE_ANSWER;
     }
 
     private function runLoop(
@@ -159,6 +183,7 @@ class ChatbotService
         ?string $model = null,
         ?string $endpoint = null,
         string $customSystemPrompt = '',
+        array $config = [],
     ): string {
         $registry = $customer
             ? $this->tools->registry($customer)
@@ -171,7 +196,7 @@ class ChatbotService
         $messages = $this->baseMessages($conversation, $userMessage, $toolDefinitions, $customSystemPrompt);
 
         for ($i = 0; $i < self::MAX_TOOL_ITERATIONS; $i++) {
-            $raw = trim($provider->complete($apiKey, $messages, $toolDefinitions, $model, $endpoint));
+            $raw = trim($provider->complete($apiKey, $messages, $toolDefinitions, $model, $endpoint, $config));
 
             $parsed = $this->parseJson($raw);
 

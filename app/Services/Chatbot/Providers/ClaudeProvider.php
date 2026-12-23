@@ -12,7 +12,7 @@ class ClaudeProvider implements ChatbotProviderInterface
         return 'claude';
     }
 
-    public function complete(string $apiKey, array $messages, array $tools, ?string $model = null, ?string $endpoint = null): string
+    public function complete(string $apiKey, array $messages, array $tools, ?string $model = null, ?string $endpoint = null, array $config = []): string
     {
         $resolvedModel = filled($model) ? (string) $model : ChatbotSetting::defaultModel($this->name());
         $system = collect($messages)->where('role', 'system')->pluck('content')->implode("\n\n");
@@ -29,10 +29,11 @@ class ClaudeProvider implements ChatbotProviderInterface
             ])
             ->acceptJson()
             ->asJson()
-            ->timeout(30)
+            ->timeout($config['timeout_seconds'] ?? 30)
             ->post('/messages', array_filter([
                 'model' => $resolvedModel,
-                'max_tokens' => 600,
+                'max_tokens' => $config['max_tokens'] ?? 600,
+                'temperature' => $config['temperature'] ?? 0.2,
                 'system' => $system !== '' ? $system : null,
                 'messages' => $contents,
             ]));
@@ -66,6 +67,42 @@ class ClaudeProvider implements ChatbotProviderInterface
         } catch (\Throwable) {
             return false;
         }
+    }
+
+    public function listModels(string $apiKey, ?string $endpoint = null): array
+    {
+        try {
+            $response = Http::baseUrl($this->baseUrl($endpoint))
+                ->withHeaders([
+                    'x-api-key' => $apiKey,
+                    'anthropic-version' => '2023-06-01',
+                ])
+                ->acceptJson()
+                ->timeout(15)
+                ->get('/models');
+        } catch (\Throwable) {
+            throw new \RuntimeException('Anthropic Claude tidak dapat dihubungi.');
+        }
+
+        if ($response->status() === 401 || $response->status() === 403) {
+            throw new \RuntimeException('Kunci API Anthropic Claude ditolak oleh provider.');
+        }
+
+        if (! $response->successful()) {
+            throw new \RuntimeException('Provider Anthropic Claude gagal memuat daftar model (HTTP '.$response->status().').');
+        }
+
+        $models = collect((array) data_get($response->json(), 'data', []))
+            ->map(fn ($m) => is_array($m) ? ($m['id'] ?? null) : null)
+            ->filter(fn ($m) => is_string($m) && $m !== '')
+            ->values()
+            ->all();
+
+        if ($models === []) {
+            throw new \RuntimeException('Provider Anthropic Claude tidak mengembalikan model yang dapat dipakai.');
+        }
+
+        return $models;
     }
 
     private function baseUrl(?string $endpoint): string
