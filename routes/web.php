@@ -61,7 +61,16 @@ Route::prefix('akun')->name('customer.')->group(function () {
         Route::get('/reset-kata-sandi/{token}', [CustomerAuthController::class, 'showReset'])->name('password.reset');
         Route::post('/reset-kata-sandi', [CustomerAuthController::class, 'reset'])->middleware('throttle:10,1')->name('password.update');
     });
+    // OTP email verification: reachable while logged in but unverified.
     Route::middleware(['auth:customer', 'customer.active'])->group(function () {
+        Route::get('/verifikasi', [CustomerAuthController::class, 'showVerification'])->name('verify.show');
+        Route::post('/verifikasi', [CustomerAuthController::class, 'verifyEmail'])->middleware('throttle:10,1')->name('verify.submit');
+        Route::post('/verifikasi/ulang', [CustomerAuthController::class, 'resendVerification'])->middleware('throttle:5,1')->name('verify.resend');
+        Route::post('/verifikasi/ganti-email', [CustomerAuthController::class, 'changeVerificationEmail'])->middleware('throttle:5,1')->name('verify.email');
+    });
+
+    // Protected account features require a verified email.
+    Route::middleware(['auth:customer', 'customer.active', 'customer.verified'])->group(function () {
         Route::get('/', [CustomerProfileController::class, 'show'])->name('profile');
         Route::put('/profil', [CustomerProfileController::class, 'update'])->name('profile.update');
         Route::put('/kata-sandi', [CustomerProfileController::class, 'updatePassword'])->name('password.change');

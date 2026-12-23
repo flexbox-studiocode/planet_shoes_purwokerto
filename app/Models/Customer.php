@@ -23,6 +23,7 @@ class Customer extends Authenticatable
         'phone',
         'password',
         'is_active',
+        'email_verified_at',
         'policy_version',
         'policy_accepted_at',
         'membership_status',

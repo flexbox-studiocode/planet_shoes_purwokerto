@@ -17,6 +17,7 @@ class CustomerEmailVerification extends Model
         'expires_at',
         'attempts',
         'consumed_at',
+        'last_sent_at',
     ];
 
     protected function casts(): array
@@ -24,6 +25,7 @@ class CustomerEmailVerification extends Model
         return [
             'expires_at' => 'datetime',
             'consumed_at' => 'datetime',
+            'last_sent_at' => 'datetime',
         ];
     }
 

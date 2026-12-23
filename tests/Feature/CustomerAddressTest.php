@@ -46,6 +46,7 @@ class CustomerAddressTest extends TestCase
             'phone' => '08123456789',
             'password' => 'Password123!',
             'is_active' => true,
+            'email_verified_at' => now(),
         ]);
     }
 

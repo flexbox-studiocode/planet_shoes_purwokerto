@@ -260,6 +260,7 @@ class CheckoutFlowTest extends TestCase
             'email' => 'member@example.test',
             'password' => 'Password123!',
             'is_active' => true,
+            'email_verified_at' => now(),
         ]);
 
         $cart = Cart::create(['token' => 'cart-token', 'expires_at' => now()->addDay()]);
@@ -327,8 +328,8 @@ class CheckoutFlowTest extends TestCase
 
     public function test_customer_cannot_open_another_customers_order(): void
     {
-        $owner = Customer::create(['name' => 'Owner', 'email' => 'owner@example.test', 'password' => 'Password123!', 'is_active' => true]);
-        $intruder = Customer::create(['name' => 'Intruder', 'email' => 'intruder@example.test', 'password' => 'Password123!', 'is_active' => true]);
+        $owner = Customer::create(['name' => 'Owner', 'email' => 'owner@example.test', 'password' => 'Password123!', 'is_active' => true, 'email_verified_at' => now()]);
+        $intruder = Customer::create(['name' => 'Intruder', 'email' => 'intruder@example.test', 'password' => 'Password123!', 'is_active' => true, 'email_verified_at' => now()]);
 
         $order = Order::create([
             'customer_id' => $owner->id,

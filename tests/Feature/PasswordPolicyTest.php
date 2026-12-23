@@ -71,7 +71,7 @@ class PasswordPolicyTest extends TestCase
         $this->post(route('customer.register.submit'), [
             'name' => 'Pendaftar', 'email' => 'strong@example.test',
             'password' => 'PlanetShoes@2026', 'password_confirmation' => 'PlanetShoes@2026', 'terms' => '1',
-        ])->assertRedirect(route('customer.profile'));
+        ])->assertRedirect(route('customer.verify.show'));
 
         $customer = Customer::firstOrFail();
         $this->assertTrue(Hash::check('PlanetShoes@2026', $customer->password));

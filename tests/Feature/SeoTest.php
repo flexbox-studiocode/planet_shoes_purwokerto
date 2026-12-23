@@ -185,6 +185,7 @@ class SeoTest extends TestCase
             'email' => 'seo-customer@example.test',
             'password' => 'secret-password',
             'is_active' => true,
+            'email_verified_at' => now(),
         ]);
 
         $routes = [

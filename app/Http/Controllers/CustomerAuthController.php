@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Customer;
 use App\Rules\StrongPassword;
 use App\Services\AssetManifest;
+use App\Services\Auth\CustomerEmailVerificationService;
 use App\Services\SeoManager;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
@@ -80,10 +81,16 @@ class CustomerAuthController extends Controller
             'policy_accepted_at' => now(),
         ]);
 
+        app(CustomerEmailVerificationService::class)->issue($customer);
+
+        // Log the customer in (session-bound) but keep protected features
+        // blocked behind EnsureVerifiedCustomer until the OTP is confirmed.
         Auth::guard('customer')->login($customer);
         $request->session()->regenerate();
 
-        return redirect()->intended(route('customer.profile'))->with('success', 'Akun berhasil dibuat.');
+        return redirect()
+            ->route('customer.verify.show')
+            ->with('status', 'Kode verifikasi 6 digit sudah dikirim ke email Anda. Berlaku 10 menit.');
     }
 
     public function login(Request $request): RedirectResponse
@@ -110,6 +117,16 @@ class CustomerAuthController extends Controller
         RateLimiter::clear($key);
         $request->session()->regenerate();
 
+        $customer = $request->user('customer');
+
+        // Login for an unverified account only reaches the verification page;
+        // every protected feature stays behind the customer.verified middleware.
+        if (! $customer->hasVerifiedEmail()) {
+            return redirect()
+                ->route('customer.verify.show')
+                ->withErrors(['email' => 'Email Anda belum diverifikasi. Silakan selesaikan verifikasi terlebih dahulu.']);
+        }
+
         return redirect()->intended(route('customer.profile'))->with('success', 'Berhasil login.');
     }
 
@@ -120,6 +137,73 @@ class CustomerAuthController extends Controller
         $request->session()->regenerateToken();
 
         return redirect()->route('home')->with('logout_success', true);
+    }
+
+    public function showVerification(SeoManager $seo): Response|RedirectResponse
+    {
+        $customer = request()->user('customer');
+
+        if ($customer->hasVerifiedEmail()) {
+            return redirect()->route('customer.profile');
+        }
+
+        return response()->view('customer.verify-email', array_merge($this->viewData($seo, 'verify-email'), [
+            'customer' => $customer,
+            'resendSeconds' => app(CustomerEmailVerificationService::class)->secondsUntilResend($customer),
+        ]))->header('X-Robots-Tag', 'noindex, nofollow');
+    }
+
+    public function verifyEmail(Request $request, CustomerEmailVerificationService $verification): RedirectResponse
+    {
+        $data = $request->validate([
+            'code' => ['required', 'digits:6'],
+        ], [
+            'code.required' => 'Kode verifikasi wajib diisi.',
+            'code.digits' => 'Kode verifikasi harus 6 digit angka.',
+        ]);
+
+        $verification->verify($request->user('customer'), $data['code']);
+
+        return redirect()
+            ->route('customer.profile')
+            ->with('success', 'Email berhasil diverifikasi. Selamat datang di Planet Shoes!');
+    }
+
+    public function resendVerification(Request $request, CustomerEmailVerificationService $verification): RedirectResponse
+    {
+        $verification->resend($request->user('customer'));
+
+        return back()->with('status', 'Kode verifikasi baru sudah dikirim ke email Anda. Berlaku 10 menit.');
+    }
+
+    public function changeVerificationEmail(Request $request, CustomerEmailVerificationService $verification): RedirectResponse
+    {
+        if ($request->has('email')) {
+            $request->merge(['email' => mb_strtolower(trim((string) $request->input('email')))]);
+        }
+
+        $customer = $request->user('customer');
+
+        $data = $request->validate([
+            'email' => ['required', 'email', 'max:254', 'unique:customers,email'],
+        ], [
+            'email.required' => 'Alamat email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'email.unique' => 'Email sudah terdaftar. Gunakan email lain.',
+        ]);
+
+        if ($data['email'] === mb_strtolower((string) $customer->email)) {
+            throw ValidationException::withMessages([
+                'email' => 'Email baru harus berbeda dari email saat ini.',
+            ]);
+        }
+
+        $customer->forceFill(['email' => $data['email']])->save();
+        $verification->issue($customer);
+
+        return redirect()
+            ->route('customer.verify.show')
+            ->with('status', 'Kode verifikasi sudah dikirim ke email baru Anda. Berlaku 10 menit.');
     }
 
     public function sendResetLink(Request $request): RedirectResponse
