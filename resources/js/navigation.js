@@ -245,16 +245,57 @@ export function initBrandRail(rail) {
   rail.setAttribute('aria-label', 'Daftar brand. Geser atau gunakan tombol panah untuk melihat brand lainnya.');
   let drag;
   let dragged = false;
+  let lastX = 0;
+  let lastTime = 0;
+  let vx = 0;
+  let inertiaFrame = 0;
+  const stopInertia = () => {
+    if (inertiaFrame) {
+      cancelAnimationFrame(inertiaFrame);
+      inertiaFrame = 0;
+    }
+    rail.classList.remove('is-scrubbing');
+  };
+  const startInertia = initialVx => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || Math.abs(initialVx) <= 0.18) return;
+    stopInertia();
+    let velocity = initialVx * 16;
+    let prev = performance.now();
+    rail.classList.add('is-scrubbing');
+    const step = now => {
+      const dt = Math.min(48, Math.max(8, now - prev));
+      prev = now;
+      const before = rail.scrollLeft;
+      rail.scrollLeft = before - velocity * (dt / 16);
+      const moved = rail.scrollLeft !== before;
+      velocity *= Math.pow(0.92, dt / 16);
+      if (!moved || Math.abs(velocity) < 0.35) {
+        inertiaFrame = 0;
+        rail.classList.remove('is-scrubbing');
+        return;
+      }
+      inertiaFrame = requestAnimationFrame(step);
+    };
+    inertiaFrame = requestAnimationFrame(step);
+  };
   const release = () => {
+    const wasDragged = dragged;
+    const releaseVx = vx;
     drag = undefined;
+    vx = 0;
     rail.classList.remove('is-dragging');
     removeEventListener('pointerup', release);
+    if (wasDragged) startInertia(releaseVx);
   };
   rail.addEventListener('pointerdown', event => {
     if (event.pointerType !== 'mouse' || event.button !== 0) return;
+    stopInertia();
     const bounds = rail.getBoundingClientRect();
     if (event.clientY >= bounds.top + rail.clientHeight) return;
     drag = { id: event.pointerId, x: event.clientX, scroll: rail.scrollLeft };
+    lastX = event.clientX;
+    lastTime = performance.now();
+    vx = 0;
     dragged = false;
     addEventListener('pointerup', release);
   });
@@ -262,6 +303,12 @@ export function initBrandRail(rail) {
     if (!drag || event.pointerId !== drag.id) return;
     const distance = event.clientX - drag.x;
     if (!dragged && Math.abs(distance) < 5) return;
+    const now = performance.now();
+    const dt = Math.max(1, now - lastTime);
+    const instantVx = (event.clientX - lastX) / dt;
+    vx = vx * 0.45 + instantVx * 0.55;
+    lastX = event.clientX;
+    lastTime = now;
     dragged = true;
     rail.setPointerCapture(event.pointerId);
     rail.classList.add('is-dragging');
@@ -270,6 +317,7 @@ export function initBrandRail(rail) {
   rail.addEventListener('pointerup', release);
   rail.addEventListener('pointercancel', release);
   rail.addEventListener('lostpointercapture', release);
+  rail.addEventListener('wheel', stopInertia, { passive: true });
   rail.addEventListener('dragstart', event => event.preventDefault());
   rail.addEventListener('click', event => {
     if (!dragged) return;
@@ -280,29 +328,98 @@ export function initBrandRail(rail) {
   rail.addEventListener('keydown', event => {
     if (event.ctrlKey || event.metaKey || event.altKey || event.target !== rail || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
     event.preventDefault();
+    stopInertia();
     const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
     if (event.key === 'Home' || event.key === 'End') rail.scrollTo({ left: event.key === 'Home' ? 0 : rail.scrollWidth, behavior });
     else rail.scrollBy({ left: event.key === 'ArrowRight' ? 220 : -220, behavior });
   });
+  addEventListener('pagehide', stopInertia);
 }
 
 export function initRailScrollbar(rail, scrollbar) {
   if (!rail || !scrollbar) return;
   rail.classList.add('has-rail-scrollbar');
+  let pointerDown = false;
+  let scrubbing = false;
+  let startX = 0;
+  let scrubFrame = 0;
+  let scrubTarget = 0;
   const scrollLimit = () => Math.max(0, rail.scrollWidth - rail.clientWidth);
+  const stopScrub = () => {
+    if (scrubFrame) {
+      cancelAnimationFrame(scrubFrame);
+      scrubFrame = 0;
+    }
+    if (!scrubbing) rail.classList.remove('is-scrubbing');
+  };
+  const animateScrub = () => {
+    const diff = scrubTarget - rail.scrollLeft;
+    if (Math.abs(diff) < 0.6) {
+      rail.scrollLeft = scrubTarget;
+      scrubFrame = 0;
+      if (!scrubbing) rail.classList.remove('is-scrubbing');
+      return;
+    }
+    rail.scrollLeft += diff * 0.28;
+    scrubFrame = requestAnimationFrame(animateScrub);
+  };
   function sync() {
     const limit = scrollLimit();
     scrollbar.hidden = limit < 2;
-    scrollbar.value = limit ? String(Math.round(rail.scrollLeft / limit * 1000)) : '0';
+    if (!pointerDown) scrollbar.value = limit ? String(Math.round(rail.scrollLeft / limit * 1000)) : '0';
     if (!scrollbar.hidden) {
       const thumb = Math.max(14, scrollbar.clientWidth * rail.clientWidth / rail.scrollWidth);
       scrollbar.style.setProperty('--rail-thumb', thumb + 'px');
     }
   }
-  scrollbar.addEventListener('input', () => {
-    rail.scrollTo({ left: Number(scrollbar.value) / 1000 * scrollLimit(), behavior: 'instant' });
+  const endPointer = () => {
+    pointerDown = false;
+    scrubbing = false;
+    if (!scrubFrame) rail.classList.remove('is-scrubbing');
+    removeEventListener('pointerup', endPointer);
+    removeEventListener('pointercancel', endPointer);
+  };
+  scrollbar.addEventListener('pointerdown', event => {
+    pointerDown = true;
+    scrubbing = false;
+    startX = event.clientX;
+    addEventListener('pointerup', endPointer);
+    addEventListener('pointercancel', endPointer);
   });
+  scrollbar.addEventListener('pointermove', event => {
+    if (!pointerDown || scrubbing || Math.abs(event.clientX - startX) < 4) return;
+    scrubbing = true;
+    rail.classList.add('is-scrubbing');
+  });
+  scrollbar.addEventListener('input', () => {
+    const target = Number(scrollbar.value) / 1000 * scrollLimit();
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) {
+      stopScrub();
+      rail.classList.remove('is-scrubbing');
+      rail.scrollTo({ left: target, behavior: 'instant' });
+      return;
+    }
+    if (scrubbing) {
+      scrubTarget = target;
+      rail.classList.add('is-scrubbing');
+      if (!scrubFrame) scrubFrame = requestAnimationFrame(animateScrub);
+      return;
+    }
+    stopScrub();
+    rail.classList.remove('is-scrubbing');
+    rail.scrollTo({ left: target, behavior: 'smooth' });
+  });
+  rail.addEventListener('wheel', () => { stopScrub(); rail.classList.remove('is-scrubbing'); }, { passive: true });
+  rail.addEventListener('pointerdown', () => { stopScrub(); rail.classList.remove('is-scrubbing'); });
+  rail.addEventListener('keydown', () => { stopScrub(); rail.classList.remove('is-scrubbing'); });
   rail.addEventListener('scroll', sync, { passive: true });
+  addEventListener('pagehide', () => {
+    pointerDown = false;
+    scrubbing = false;
+    stopScrub();
+    rail.classList.remove('is-scrubbing');
+  });
   const observer = new ResizeObserver(sync);
   observer.observe(rail);
   sync();

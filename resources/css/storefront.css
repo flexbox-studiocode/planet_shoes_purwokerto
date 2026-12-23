@@ -238,4 +238,4 @@ dialog:not([open]),dialog:not([open])::backdrop{pointer-events:none}
   .assistant-panel input,.search-form input{transition:border-color var(--motion-micro) var(--ease-standard),background-color var(--motion-micro) var(--ease-standard)}
   .assistant-panel button{transition:filter var(--motion-micro) var(--ease-standard),transform var(--motion-fast) var(--ease-standard)}
 }
-@media(prefers-reduced-motion:reduce){:root,.brand-list{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+@media(prefers-reduced-motion:reduce){:root,.brand-list{scroll-behavior:auto}.category-rail,.filters,.brand-collection-links,.detail-description>.detail-tabs,.account-filter-pills{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
