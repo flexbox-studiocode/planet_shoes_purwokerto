@@ -1855,3 +1855,165 @@ button.account-switch {
     transition: none;
   }
 }
+
+/* Zona Berbahaya — destructive account actions */
+.account-danger-zone {
+  border: 1px solid #f3c6c4;
+  background: #fffafa;
+}
+
+.account-danger-zone h2 {
+  color: #b3261e;
+}
+
+.account-btn-danger {
+  background: #b3261e;
+  color: #fff;
+  border-color: #b3261e;
+}
+
+.account-btn-danger:hover {
+  background: #8f1e17;
+  border-color: #8f1e17;
+}
+
+.account-btn-danger:focus-visible {
+  outline: 2px solid #8f1e17;
+  outline-offset: 2px;
+}
+
+.account-btn-danger[disabled],
+.account-btn-danger[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.account-btn-danger svg {
+  flex: 0 0 auto;
+}
+
+/* Modal konfirmasi hapus akun */
+.account-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.account-modal[hidden] {
+  display: none;
+}
+
+.account-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(17, 17, 17, 0.6);
+}
+
+.account-modal-panel {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+  padding: 24px;
+}
+
+.account-modal-header h3 {
+  margin: 0 0 8px;
+  font-size: 18px;
+  line-height: 26px;
+  color: #171717;
+}
+
+.account-modal-header p {
+  margin: 0 0 16px;
+  font-size: 13px;
+  line-height: 20px;
+  color: #646464;
+}
+
+.account-delete-summary {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 12px;
+  background: #f7f7f7;
+  border-radius: 8px;
+}
+
+.account-delete-summary > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.account-delete-summary dt {
+  color: #646464;
+  font-weight: 500;
+}
+
+.account-delete-summary dd {
+  margin: 0;
+  font-weight: 600;
+  color: #171717;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+.account-delete-countdown {
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: #b3261e;
+}
+
+.account-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+html.has-modal-open {
+  overflow: hidden;
+}
+
+@media (max-width: 560px) {
+  .account-modal {
+    padding: 0;
+    align-items: flex-end;
+  }
+
+  .account-modal-panel {
+    max-width: none;
+    border-radius: 16px 16px 0 0;
+    padding: 20px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+    max-height: 92dvh;
+  }
+
+  .account-modal-footer {
+    flex-direction: column-reverse;
+  }
+
+  .account-modal-footer .account-btn {
+    width: 100%;
+  }
+
+  .account-delete-summary > div {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .account-delete-summary dd {
+    text-align: left;
+  }
+}

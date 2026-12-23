@@ -1,0 +1,92 @@
+<?php
+
+namespace App\Services\Mail;
+
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+
+/**
+ * Central gateway for every transactional email (Brevo POST /v3/smtp/email).
+ *
+ * All application features send through send()/queue() so retry, timeout,
+ * logging and the disabled-mode fallback live in exactly one place. The API
+ * key is never logged; failures are recorded without credentials or message
+ * bodies.
+ */
+class BrevoMailService
+{
+    public function enabled(): bool
+    {
+        return (bool) config('services.brevo.enabled') && filled(config('services.brevo.api_key'));
+    }
+
+    /**
+     * @return bool true when the message was handed to a provider/transport.
+     */
+    public function send(string $toEmail, string $subject, string $html, ?string $toName = null): bool
+    {
+        // Fallback: local/testing environments without Brevo credentials keep
+        // working through the configured Laravel mailer (log/array).
+        if (! $this->enabled()) {
+            Mail::html($html, function ($message) use ($toEmail, $toName, $subject) {
+                $message->to($toEmail, $toName)->subject($subject);
+            });
+
+            return true;
+        }
+
+        try {
+            $response = Http::baseUrl(rtrim((string) config('services.brevo.api_url'), '/'))
+                ->withHeaders(['api-key' => (string) config('services.brevo.api_key')])
+                ->acceptJson()
+                ->asJson()
+                ->timeout((int) config('services.brevo.timeout'))
+                ->retry(max(1, (int) config('services.brevo.retries')), 250, throw: false)
+                ->post('/smtp/email', [
+                    'sender' => [
+                        'name' => (string) config('services.brevo.sender_name'),
+                        'email' => (string) config('services.brevo.sender_email'),
+                    ],
+                    'to' => [[
+                        'name' => $toName ?: $toEmail,
+                        'email' => $toEmail,
+                    ]],
+                    'subject' => $subject,
+                    'htmlContent' => $html,
+                ]);
+        } catch (\Throwable $exception) {
+            // Timeouts and connection errors land here.
+            Log::error('Brevo: gagal mengirim email', [
+                'subject' => $subject,
+                'reason' => 'connection',
+                'error' => class_basename($exception),
+            ]);
+
+            return false;
+        }
+
+        if ($response->successful()) {
+            return true;
+        }
+
+        // 401/403 → bad key; 429 → quota/rate limit. Log only safe facts.
+        Log::error('Brevo: pengiriman email ditolak', [
+            'subject' => $subject,
+            'status' => $response->status(),
+            'reason' => $response->status() === 429 ? 'rate_limit' : 'api_error',
+        ]);
+
+        return false;
+    }
+
+    /**
+     * Queue a rendered template through the shared job. Callers stay inside
+     * their own transaction; the job runs after commit, so a broken email
+     * provider can never roll back the business transaction.
+     */
+    public function queue(string $template, array $data, string $toEmail, string $subject, ?string $toName = null): void
+    {
+        \App\Jobs\SendTransactionalEmail::dispatch($template, $data, $toEmail, $subject, $toName);
+    }
+}

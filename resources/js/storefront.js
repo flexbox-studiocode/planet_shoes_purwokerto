@@ -1306,6 +1306,7 @@ if (document.querySelector('[data-account-form]')) {
   import('./account.js').then(({ initAccountForms }) => initAccountForms());
 }
 if (document.querySelector('[data-account-hub]')) {
+  import('./account-delete.js').then(({ initAccountDeletion }) => initAccountDeletion());
   import('./account-hub.js').then(({ initAccountHub }) => initAccountHub());
 }
 

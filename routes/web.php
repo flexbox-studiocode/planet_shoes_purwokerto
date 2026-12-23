@@ -66,6 +66,10 @@ Route::prefix('akun')->name('customer.')->group(function () {
         Route::put('/profil', [CustomerProfileController::class, 'update'])->name('profile.update');
         Route::put('/kata-sandi', [CustomerProfileController::class, 'updatePassword'])->name('password.change');
         Route::post('/keluar', [CustomerAuthController::class, 'logout'])->name('logout');
+        Route::post('/hapus/konfirmasi', [CustomerProfileController::class, 'confirmDeletion'])
+            ->middleware('throttle:20,1')->name('account.destroy.confirm');
+        Route::delete('/hapus', [CustomerProfileController::class, 'destroy'])
+            ->middleware('throttle:10,1')->name('account.destroy');
 
         Route::get('/alamat', [CustomerAddressController::class, 'index'])->name('addresses.index');
         Route::post('/alamat', [CustomerAddressController::class, 'store'])->name('addresses.store');
