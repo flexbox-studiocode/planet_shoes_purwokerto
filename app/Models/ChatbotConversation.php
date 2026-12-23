@@ -11,7 +11,7 @@ class ChatbotConversation extends Model
     /** Hard cap on the history window sent to the AI provider. */
     public const MAX_CONTEXT_MESSAGES = 20;
 
-    protected $fillable = ['customer_id', 'session_id', 'last_activity_at', 'message_count'];
+    protected $fillable = ['customer_id', 'session_id', 'title', 'provider', 'last_activity_at', 'message_count'];
 
     protected function casts(): array
     {
@@ -34,5 +34,10 @@ class ChatbotConversation extends Model
     public function recentMessages(): HasMany
     {
         return $this->messages()->latest('id')->limit(self::MAX_CONTEXT_MESSAGES);
+    }
+
+    public function visitorDisplayName(): string
+    {
+        return $this->customer?->name ?: 'Pengunjung Tamu';
     }
 }
