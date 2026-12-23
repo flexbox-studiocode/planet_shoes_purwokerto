@@ -31,7 +31,7 @@
           </span>
           <div>
             <strong>{{ $launcher['name'] }}</strong>
-            <span data-chatbot-status-text>{{ $aiActive ? 'Online 24 jam · Data resmi toko' : 'Sedang nonaktif' }}</span>
+            <span data-chatbot-status-text>{{ $aiActive ? 'Tersedia · Data resmi toko' : 'Sedang nonaktif' }}</span>
           </div>
         </div>
         <div class="chatbot-panel-controls">

@@ -63,7 +63,7 @@ export function initChatbot() {
   const syncAvailability = (enabled) => {
     aiEnabled = Boolean(enabled);
     if (dot) dot.classList.toggle('is-online', aiEnabled);
-    if (statusText) statusText.textContent = aiEnabled ? 'Online 24 jam · Data resmi toko' : 'Sedang nonaktif';
+    if (statusText) statusText.textContent = aiEnabled ? 'Tersedia · Data resmi toko' : 'Sedang nonaktif';
     if (offlineNotice) offlineNotice.hidden = aiEnabled;
     if (input) {
       input.disabled = !aiEnabled;
