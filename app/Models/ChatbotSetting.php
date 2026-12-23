@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Singleton configuration for the AI chatbot (one row per provider).
@@ -11,12 +12,26 @@ use Illuminate\Database\Eloquent\Model;
  */
 class ChatbotSetting extends Model
 {
-    public const PROVIDERS = ['openai', 'gemini', 'claude', 'deepseek'];
+    public const PROVIDERS = ['gemini', 'openai', 'claude', 'deepseek', 'openai_compatible'];
 
     protected $fillable = [
         'provider',
+        'display_name',
+        'description',
+        'model',
+        'endpoint',
         'encrypted_api_key',
         'is_enabled',
+        'is_verified',
+        'last_checked_at',
+        'last_check_error',
+        'system_prompt',
+        'welcome_message',
+        'popup_enabled',
+        'popup_label',
+        'popup_greeting',
+        'quick_prompts',
+        'updated_by',
     ];
 
     protected $hidden = ['encrypted_api_key'];
@@ -26,6 +41,156 @@ class ChatbotSetting extends Model
         return [
             'encrypted_api_key' => 'encrypted',
             'is_enabled' => 'boolean',
+            'is_verified' => 'boolean',
+            'popup_enabled' => 'boolean',
+            'quick_prompts' => 'array',
+            'last_checked_at' => 'datetime',
+        ];
+    }
+
+    public function updatedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'updated_by');
+    }
+
+    public function hasApiKey(): bool
+    {
+        return filled($this->encrypted_api_key);
+    }
+
+    public static function defaultModel(string $provider): string
+    {
+        return match ($provider) {
+            'gemini' => (string) config('services.chatbot.gemini_model', 'gemini-2.5-flash-lite'),
+            'openai' => (string) config('services.chatbot.openai_model', 'gpt-4o-mini'),
+            'claude' => (string) config('services.chatbot.claude_model', 'claude-3-5-haiku-latest'),
+            'deepseek' => (string) config('services.chatbot.deepseek_model', 'deepseek-chat'),
+            'openai_compatible' => 'gpt-4o-mini',
+            default => 'gpt-4o-mini',
+        };
+    }
+
+    public static function defaultEndpoint(string $provider): string
+    {
+        return match ($provider) {
+            'gemini' => 'https://generativelanguage.googleapis.com/v1beta/models',
+            'openai' => 'https://api.openai.com/v1',
+            'claude' => 'https://api.anthropic.com/v1',
+            'deepseek' => 'https://api.deepseek.com/v1',
+            'openai_compatible' => 'https://openrouter.ai/api/v1',
+            default => 'https://api.openai.com/v1',
+        };
+    }
+
+    public static function providerLabel(string $provider): string
+    {
+        return match ($provider) {
+            'gemini' => 'Google Gemini',
+            'openai' => 'OpenAI',
+            'claude' => 'Anthropic Claude',
+            'deepseek' => 'DeepSeek',
+            'openai_compatible' => 'OpenAI Compatible',
+            default => ucfirst($provider),
+        };
+    }
+
+    public static function providerDescription(string $provider): string
+    {
+        return match ($provider) {
+            'gemini' => 'Asisten AI Google Gemini untuk menjawab pertanyaan produk, ukuran, cabang, dan pesanan Planet Shoes.',
+            'openai' => 'Integrasi resmi OpenAI GPT untuk percakapan belanja cepat dengan tool katalog terstruktur.',
+            'claude' => 'Model Anthropic Claude yang natural dan akurat untuk rekomendasi produk serta panduan pelanggan.',
+            'deepseek' => 'Model DeepSeek hemat biaya sebagai layanan utama atau cadangan failover otomatis.',
+            'openai_compatible' => 'Endpoint OpenAI-compatible kustom (OpenRouter, Groq, Together, dll.) dengan validasi HTTPS aman.',
+            default => 'Layanan provider AI untuk Planet Shoes.',
+        };
+    }
+
+    public function statusLabel(): string
+    {
+        if (! $this->hasApiKey()) {
+            return 'Belum dikonfigurasi';
+        }
+
+        if (! $this->is_enabled) {
+            return 'Nonaktif';
+        }
+
+        return $this->is_verified ? 'Aktif · terverifikasi' : 'Aktif · belum terverifikasi';
+    }
+
+    public function statusTone(): string
+    {
+        if (! $this->hasApiKey() || ! $this->is_enabled) {
+            return 'muted';
+        }
+
+        return $this->is_verified ? 'green' : 'yellow';
+    }
+
+    /** @return list<string> */
+    public static function defaultQuickPrompts(): array
+    {
+        return [
+            'Rekomendasi sepatu lari untuk pemula',
+            'Bagaimana cara memilih ukuran sepatu yang pas?',
+            'Di mana lokasi & jam buka cabang Purwokerto dan Purbalingga?',
+            'Apakah ada promo atau produk unggulan saat ini?',
+        ];
+    }
+
+    /**
+     * Resolve shared assistant persona & floating launcher configuration.
+     * Prefers an active row with widget customization, then any row with
+     * widget customization, then sensible Planet Shoes defaults.
+     *
+     * @return array{
+     *     display_name: string,
+     *     welcome_message: string,
+     *     system_prompt: string,
+     *     popup_enabled: bool,
+     *     popup_label: string,
+     *     popup_greeting: string,
+     *     quick_prompts: list<string>,
+     *     active_provider: ?string,
+     *     active_model: ?string,
+     *     is_active: bool
+     * }
+     */
+    public static function widgetConfig(): array
+    {
+        $rows = static::query()->orderByDesc('is_enabled')->orderBy('id')->get();
+        $active = $rows->first(fn (self $row) => $row->is_enabled && $row->hasApiKey());
+        $source = $rows->first(fn (self $row) => filled($row->welcome_message) || filled($row->popup_label) || filled($row->system_prompt) || filled($row->popup_greeting) || $row->quick_prompts !== null)
+            ?? $active
+            ?? $rows->first();
+
+        $quickPrompts = collect($source?->quick_prompts ?? [])
+            ->map(fn ($item) => trim((string) $item))
+            ->filter()
+            ->values()
+            ->take(6)
+            ->all();
+
+        if ($quickPrompts === []) {
+            $quickPrompts = self::defaultQuickPrompts();
+        }
+
+        return [
+            'display_name' => filled($source?->display_name) ? (string) $source->display_name : 'Planet AI',
+            'welcome_message' => filled($source?->welcome_message)
+                ? (string) $source->welcome_message
+                : 'Halo! Saya Planet AI, asisten belanja Planet Shoes. Tanyakan rekomendasi sepatu, ukuran, stok, cabang, atau status pesanan Anda.',
+            'system_prompt' => (string) ($source?->system_prompt ?? ''),
+            'popup_enabled' => $source !== null ? (bool) $source->popup_enabled : true,
+            'popup_label' => filled($source?->popup_label) ? (string) $source->popup_label : 'Tanya Planet AI',
+            'popup_greeting' => $source !== null && $source->popup_greeting !== null
+                ? (string) $source->popup_greeting
+                : 'Butuh rekomendasi sepatu? Tanya Planet AI!',
+            'quick_prompts' => $quickPrompts,
+            'active_provider' => $active?->provider,
+            'active_model' => $active ? ($active->model ?: self::defaultModel($active->provider)) : null,
+            'is_active' => $active !== null,
         ];
     }
 }

@@ -196,6 +196,17 @@
       "indexable": false,
       "sitemap": false
     },
+    "ai.chat": {
+      "path": "/asisten-ai",
+      "title": "Planet AI — Asisten Belanja Planet Shoes",
+      "description": "Tanya Planet AI seputar rekomendasi sepatu, ukuran, stok katalog, promo, dan informasi cabang Planet Shoes Purwokerto & Purbalingga.",
+      "robots": "index, follow, max-image-preview:large",
+      "ogType": "website",
+      "indexable": true,
+      "sitemap": true,
+      "changefreq": "weekly",
+      "priority": "0.6"
+    },
     "sizeguide": {
       "path": "/panduan-ukuran",
       "title": "Panduan Ukuran Sepatu — Planet Shoes",

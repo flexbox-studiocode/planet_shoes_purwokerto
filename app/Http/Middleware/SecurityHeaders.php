@@ -35,7 +35,9 @@ class SecurityHeaders
             'checkout',
             'checkout/*',
             'masuk',
-            'daftar'
+            'daftar',
+            'chatbot/message',
+            'chatbot/reset'
         );
 
         if ($isSensitive) {

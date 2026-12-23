@@ -2,6 +2,7 @@
 
 namespace App\Services\Chatbot\Providers;
 
+use App\Models\ChatbotSetting;
 use Illuminate\Support\Facades\Http;
 
 class ClaudeProvider implements ChatbotProviderInterface
@@ -11,8 +12,9 @@ class ClaudeProvider implements ChatbotProviderInterface
         return 'claude';
     }
 
-    public function complete(string $apiKey, array $messages, array $tools): string
+    public function complete(string $apiKey, array $messages, array $tools, ?string $model = null, ?string $endpoint = null): string
     {
+        $resolvedModel = filled($model) ? (string) $model : ChatbotSetting::defaultModel($this->name());
         $system = collect($messages)->where('role', 'system')->pluck('content')->implode("\n\n");
         $contents = collect($messages)
             ->where('role', '!=', 'system')
@@ -20,7 +22,7 @@ class ClaudeProvider implements ChatbotProviderInterface
             ->values()
             ->all();
 
-        $response = Http::baseUrl('https://api.anthropic.com/v1')
+        $response = Http::baseUrl($this->baseUrl($endpoint))
             ->withHeaders([
                 'x-api-key' => $apiKey,
                 'anthropic-version' => '2023-06-01',
@@ -29,7 +31,7 @@ class ClaudeProvider implements ChatbotProviderInterface
             ->asJson()
             ->timeout(30)
             ->post('/messages', array_filter([
-                'model' => config('services.chatbot.claude_model', 'claude-3-5-haiku-latest'),
+                'model' => $resolvedModel,
                 'max_tokens' => 600,
                 'system' => $system !== '' ? $system : null,
                 'messages' => $contents,
@@ -42,10 +44,12 @@ class ClaudeProvider implements ChatbotProviderInterface
         return (string) data_get($response->json(), 'content.0.text', '');
     }
 
-    public function testConnection(string $apiKey): bool
+    public function testConnection(string $apiKey, ?string $model = null, ?string $endpoint = null): bool
     {
+        $resolvedModel = filled($model) ? (string) $model : ChatbotSetting::defaultModel($this->name());
+
         try {
-            return Http::baseUrl('https://api.anthropic.com/v1')
+            return Http::baseUrl($this->baseUrl($endpoint))
                 ->withHeaders([
                     'x-api-key' => $apiKey,
                     'anthropic-version' => '2023-06-01',
@@ -54,7 +58,7 @@ class ClaudeProvider implements ChatbotProviderInterface
                 ->asJson()
                 ->timeout(15)
                 ->post('/messages', [
-                    'model' => config('services.chatbot.claude_model', 'claude-3-5-haiku-latest'),
+                    'model' => $resolvedModel,
                     'max_tokens' => 1,
                     'messages' => [['role' => 'user', 'content' => 'ping']],
                 ])
@@ -62,5 +66,14 @@ class ClaudeProvider implements ChatbotProviderInterface
         } catch (\Throwable) {
             return false;
         }
+    }
+
+    private function baseUrl(?string $endpoint): string
+    {
+        $url = rtrim(filled($endpoint) ? (string) $endpoint : 'https://api.anthropic.com/v1', '/');
+
+        return str_ends_with($url, '/messages')
+            ? substr($url, 0, -strlen('/messages'))
+            : $url;
     }
 }
