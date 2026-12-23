@@ -49,6 +49,7 @@ class SecurityAuditTest extends TestCase
             'email' => $email,
             'password' => 'password123',
             'is_active' => $active,
+            'email_verified_at' => now(),
         ]);
     }
 

@@ -1304,9 +1304,21 @@ if (document.querySelector('[data-hero-carousel]')) {
 }
 if (document.querySelector('[data-account-form]')) {
   import('./account.js').then(({ initAccountForms }) => initAccountForms());
+  import('./password-policy.js').then(({ initPasswordPolicy }) => initPasswordPolicy());
+}
+if (document.querySelector('[data-password-policy]') && !document.querySelector('[data-account-hub]')) {
+  import('./password-policy.js').then(({ initPasswordPolicy }) => initPasswordPolicy());
+}
+if (document.querySelector('[data-chatbot-widget]')) {
+  import('./chatbot.js').then(({ initChatbot }) => initChatbot());
+}
+if (document.querySelector('[data-verify-resend]')) {
+  import('./verify-otp.js').then(({ initVerifyResend }) => initVerifyResend());
 }
 if (document.querySelector('[data-account-hub]')) {
+  import('./account-delete.js').then(({ initAccountDeletion }) => initAccountDeletion());
   import('./account-hub.js').then(({ initAccountHub }) => initAccountHub());
+  import('./password-policy.js').then(({ initPasswordPolicy }) => initPasswordPolicy());
 }
 
 if (!window.__logoutToastInit) {

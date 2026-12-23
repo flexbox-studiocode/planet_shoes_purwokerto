@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureActiveCustomer;
 use App\Http\Middleware\EnsureAdmin;
+use App\Http\Middleware\EnsureVerifiedCustomer;
 use App\Http\Middleware\PreventUnintendedIndexing;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
@@ -24,6 +25,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'admin' => EnsureAdmin::class,
             'customer.active' => EnsureActiveCustomer::class,
+            'customer.verified' => EnsureVerifiedCustomer::class,
         ]);
 
         $middleware->redirectGuestsTo(fn () => route('customer.login'));

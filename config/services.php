@@ -35,4 +35,22 @@ return [
         ],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Brevo Transactional Email
+    |--------------------------------------------------------------------------
+    | Central provider for every transactional email. When disabled the
+    | messages fall back to the configured Laravel mailer (log/array in dev)
+    | so local development and tests never depend on the live API.
+    */
+    'brevo' => [
+        'enabled' => (bool) env('BREVO_ENABLED', false),
+        'api_key' => env('BREVO_API_KEY', ''),
+        'sender_email' => env('BREVO_SENDER_EMAIL', 'no-reply@planetshoes.id'),
+        'sender_name' => env('BREVO_SENDER_NAME', 'Planet Shoes'),
+        'api_url' => env('BREVO_API_URL', 'https://api.brevo.com/v3'),
+        'timeout' => (int) env('BREVO_TIMEOUT', 15),
+        'retries' => (int) env('BREVO_RETRIES', 2),
+    ],
+
 ];

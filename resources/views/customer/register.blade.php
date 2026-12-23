@@ -43,7 +43,11 @@
             <input id="account-password" name="password" type="password" autocomplete="new-password" required minlength="8" aria-describedby="password-hint">
             <button type="button" data-password-toggle="account-password" aria-controls="account-password" aria-pressed="false" aria-label="Tampilkan kata sandi">Lihat</button>
           </div>
-          <p class="account-field-hint" id="password-hint">Minimal 8 karakter, sertakan huruf dan angka.</p>
+          <div class="password-policy" data-password-policy="account-password">
+            <div class="policy-strength"><span class="policy-strength-bar" data-policy-bar></span></div>
+            <ul class="policy-checklist" data-policy-checks aria-label="Persyaratan kata sandi"></ul>
+          </div>
+          <p class="account-field-hint" id="password-hint">Minimal 8 karakter dengan huruf besar, huruf kecil, angka, dan simbol.</p>
           @error('password')<p class="account-field-error">{{ $message }}</p>@enderror
         </div>
         <div class="account-field">

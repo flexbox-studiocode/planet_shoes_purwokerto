@@ -30,9 +30,14 @@
         <div class="account-field">
           <label for="reset-password">Kata sandi</label>
           <div class="account-password">
-            <input id="reset-password" name="password" type="password" required autocomplete="new-password">
+            <input id="reset-password" name="password" type="password" required minlength="8" autocomplete="new-password" aria-describedby="reset-password-hint">
             <button type="button" data-password-toggle="reset-password" aria-controls="reset-password" aria-pressed="false" aria-label="Tampilkan kata sandi">Lihat</button>
           </div>
+          <div class="password-policy" data-password-policy="reset-password">
+            <div class="policy-strength"><span class="policy-strength-bar" data-policy-bar></span></div>
+            <ul class="policy-checklist" data-policy-checks aria-label="Persyaratan kata sandi"></ul>
+          </div>
+          <p class="account-field-hint" id="reset-password-hint">Minimal 8 karakter dengan huruf besar, huruf kecil, angka, dan simbol.</p>
         </div>
         <div class="account-field">
           <label for="reset-confirm">Ulangi kata sandi</label>

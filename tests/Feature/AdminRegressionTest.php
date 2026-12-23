@@ -165,7 +165,7 @@ class AdminRegressionTest extends TestCase
 
     public function test_customer_session_cannot_authorize_admin_routes(): void
     {
-        $customer = Customer::create(['name' => 'QA customer', 'email' => 'customer-guard@qa.test', 'password' => 'password', 'is_active' => true]);
+        $customer = Customer::create(['name' => 'QA customer', 'email' => 'customer-guard@qa.test', 'password' => 'password', 'is_active' => true, 'email_verified_at' => now()]);
         $this->actingAs($customer, 'customer');
         $this->get(route('admin.dashboard'))->assertRedirect(route('admin.login'));
         $this->post(route('admin.categories.store'), ['name' => 'Forbidden category'])->assertRedirect(route('admin.login'));
