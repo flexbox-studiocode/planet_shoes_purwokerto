@@ -92,14 +92,48 @@
 .section-one-banner p { font-size: 14px; line-height: 1.5; color: #404040; }
 .section-one-banner .button { flex: none; min-height: 48px; }
 .section-one-location {
-  display: block;
-  padding: 15px 18px;
-  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border-radius: 10px;
   background: #111;
   color: #fff;
   font-size: 13px;
+  font-weight: 500;
 }
-.section-one-location:hover { text-decoration: underline; }
+.section-one-location-label { display: inline-flex; align-items: center; gap: 10px; }
+.section-one-location-label svg { flex: none; color: var(--yellow); }
+.section-one-location:hover { text-decoration: underline; text-underline-offset: 4px; }
+.contact-channel-card { background: #fff; border-radius: 14px; padding: 28px; }
+.contact-channel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.contact-channel-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid #e2e2da;
+  border-radius: 12px;
+  background: #f5f5ef;
+  color: var(--ink);
+  flex: none;
+}
+.contact-channel-icon-wa { background: #171717; border-color: #171717; color: var(--yellow); }
+.contact-channel-tag {
+  padding: 4px 10px;
+  border: 1px solid #e6e6de;
+  border-radius: 999px;
+  background: #fafaf7;
+  color: #4f4f48;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .contact-channel-card { transition: border-color var(--motion-micro) var(--ease-standard), box-shadow var(--motion-micro) var(--ease-standard), transform var(--motion-micro) var(--ease-standard); }
+  .contact-channel-card:hover { border-color: #cfcfc6; box-shadow: 0 10px 26px #0000000d; transform: translateY(-2px); }
+}
 .customer-section-one .about-profile-media {
   min-height: 300px;
   border-radius: 10px;

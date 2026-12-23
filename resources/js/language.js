@@ -921,6 +921,8 @@ export const english = {
   'CEK UKURAN': 'SIZE CHECK',
   'KONSULTASI FIT': 'FIT CONSULTATION',
   'EVENT RESMI': 'OFFICIAL EVENT',
+  'Respon cepat': 'Fast response',
+  'Update koleksi': 'Collection updates',
 };
 
 let normalized;
