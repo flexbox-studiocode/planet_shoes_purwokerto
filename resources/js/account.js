@@ -20,7 +20,7 @@ export function initAccountForms() {
     });
   }
   const validateConfirmation = () => confirm?.setCustomValidity(confirm.value && confirm.value !== password.value ? translate('Konfirmasi kata sandi belum cocok.', document.documentElement.lang) : '');
-  password.addEventListener('input', validateConfirmation);
+  password?.addEventListener('input', validateConfirmation);
   confirm?.addEventListener('input', validateConfirmation);
   document.addEventListener('storefront:language-changed', validateConfirmation);
   // Re-check on submit so autofilled passwords are validated; only block invalid submits.
