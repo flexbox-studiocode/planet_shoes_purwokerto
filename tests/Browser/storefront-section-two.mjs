@@ -30,7 +30,7 @@ async function go(route) {
   await page.waitForLoadState('networkidle');
   const branch = page.locator('#branch-dialog[open]');
   if (await branch.isVisible()) {
-    await branch.locator('[data-branch-dismiss]').first().click();
+    await branch.locator('[data-branch-select="purwokerto"]').first().click();
   }
   await page.locator('main').waitFor();
 }

@@ -21,7 +21,7 @@ async function go(page, route) {
   assert.equal(response.status(), 200, route);
   await page.waitForLoadState('networkidle');
   const branch = page.locator('#branch-dialog');
-  if (await branch.isVisible()) await branch.locator('[data-branch-dismiss]').first().click();
+  if (await branch.isVisible()) await branch.locator('[data-branch-select="purwokerto"]').first().click();
 }
 async function addCart(page) {
   await go(page, '/produk/' + product);

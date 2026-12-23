@@ -39,7 +39,7 @@ function addKeyboardCheck(name, passed, detail = '') {
 async function dismissInitialDialogs(page) {
   const branch = page.locator('#branch-dialog[open]');
   if (await branch.isVisible().catch(() => false)) {
-    await branch.locator('[data-branch-dismiss]').first().click();
+    await branch.locator('[data-branch-select="purwokerto"]').first().click();
     await branch.waitFor({ state: 'hidden' }).catch(() => {});
   }
   const cookie = page.locator('#cookie-banner [data-cookie-choice="reject"]');
@@ -314,13 +314,16 @@ try {
 
   // Keyboard & dialog checks first on fresh load
   await go(page, '/', true);
-  // Check #branch-dialog Escape + scroll lock cleanup
+  // Check required branch selection, then scroll lock cleanup
   const branchDlg = page.locator('#branch-dialog[open]');
   if (await branchDlg.isVisible().catch(() => false)) {
     await page.keyboard.press('Escape');
+    const remainsOpen = await branchDlg.isVisible();
+    await branchDlg.locator('[data-branch-select="purwokerto"]').focus();
+    await page.keyboard.press('Enter');
     await branchDlg.waitFor({ state: 'hidden' }).catch(() => {});
     const branchClean = await page.evaluate(() => !document.querySelector('#branch-dialog[open]') && !document.documentElement.classList.contains('has-modal-open'));
-    addKeyboardCheck('#branch-dialog closes on Escape & clears modal lock', branchClean, `clean=${branchClean}`);
+    addKeyboardCheck('#branch-dialog requires a keyboard selection and clears modal lock', remainsOpen && branchClean, `escapeBlocked=${remainsOpen} clean=${branchClean}`);
   }
 
   // Check #cookie-banner & #cookie-dialog focus restore & scroll lock cleanup

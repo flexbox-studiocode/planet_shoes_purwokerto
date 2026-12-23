@@ -241,10 +241,10 @@ async function waitStable(page, scrollLazy = false) {
   await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
 }
 
-async function dismissBranch(page) {
+async function selectDefaultBranch(page) {
   const dlg = page.locator('#branch-dialog[open]');
   if (await dlg.isVisible().catch(() => false)) {
-    await dlg.locator('[data-branch-dismiss]').first().click();
+    await dlg.locator('[data-branch-select="purwokerto"]').first().click();
     await dlg.waitFor({ state: 'hidden' }).catch(() => {});
   }
 }
@@ -255,7 +255,7 @@ async function go(page, route, expectedStatus = 200, scrollLazy = false) {
     errors.push(`${route} returned HTTP ${resp.status()} (expected ${expectedStatus})`);
   }
   await waitStable(page, false);
-  await dismissBranch(page);
+  await selectDefaultBranch(page);
   await waitStable(page, scrollLazy);
 }
 

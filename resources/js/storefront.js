@@ -435,11 +435,11 @@ document.addEventListener('keydown', event => {
 });
 
 for (const dialog of document.querySelectorAll('dialog')) {
-  dialog.addEventListener('click', event => {
-    const rect = dialog.getBoundingClientRect();
-    if (event.target === dialog && (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom)) dialog.close();
-  });
   if (dialog.id !== 'branch-dialog') {
+    dialog.addEventListener('click', event => {
+      const rect = dialog.getBoundingClientRect();
+      if (event.target === dialog && (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom)) dialog.close();
+    });
     dialog.addEventListener('close', () => {
       syncModalScrollLock();
       const target = dialog._returnFocus;

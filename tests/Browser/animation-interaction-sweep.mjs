@@ -61,15 +61,15 @@ function attachErrorListeners(page, scope) {
   });
 }
 
-async function dismissBranch(page, waitBriefly = false) {
+async function selectDefaultBranch(page, waitBriefly = false) {
   const branch = page.locator('#branch-dialog[open]');
   if (waitBriefly) {
     await branch.waitFor({ state: 'visible', timeout: 1200 }).catch(() => {});
   }
   if (await branch.isVisible().catch(() => false)) {
-    const closeBtn = branch.locator('[data-branch-dismiss]').first();
-    if (await closeBtn.isVisible().catch(() => false)) {
-      await closeBtn.click();
+    const choice = branch.locator('[data-branch-select="purwokerto"]').first();
+    if (await choice.isVisible().catch(() => false)) {
+      await choice.click();
       await branch.waitFor({ state: 'hidden' });
     }
   }
@@ -81,8 +81,8 @@ async function go(page, route, expectedStatus = 200) {
     record('navigation', `${route} status`, response.status() === expectedStatus, `expected ${expectedStatus}, got ${response.status()}`);
   }
   await page.waitForLoadState('load', { timeout: 10000 }).catch(() => {});
-  await dismissBranch(page, !page._branchDismissedOnce && !route.startsWith('/admin'));
-  page._branchDismissedOnce = true;
+  await selectDefaultBranch(page, !page._branchSelectedOnce && !route.startsWith('/admin'));
+  page._branchSelectedOnce = true;
   await page.evaluate(() => document.fonts?.ready).catch(() => {});
   await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
 }
