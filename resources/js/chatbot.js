@@ -50,6 +50,7 @@ export function initChatbot() {
   const storageKey = 'planet_ai_greeting_dismissed';
 
   let aiEnabled = Boolean(dot?.classList.contains('is-online'));
+  let busy = false;
 
   try {
     if (bubble && sessionStorage.getItem(storageKey) === '1') {
@@ -121,15 +122,20 @@ export function initChatbot() {
     return el;
   };
 
+  const setBusy = (state) => {
+    busy = state;
+    if (sendBtn) sendBtn.disabled = state || !aiEnabled;
+    if (input) input.disabled = state || !aiEnabled;
+    quickBtns.forEach(btn => { btn.disabled = state || !aiEnabled; });
+  };
+
   const sendMessage = async (rawMessage) => {
     const message = (rawMessage || '').trim();
-    if (!message || !aiEnabled || sendBtn?.disabled) return;
+    if (!message || !aiEnabled || busy) return;
 
     appendMessage(message, 'user');
     if (input) input.value = '';
-    if (sendBtn) sendBtn.disabled = true;
-    if (input) input.disabled = true;
-    quickBtns.forEach(btn => { btn.disabled = true; });
+    setBusy(true);
 
     const typing = document.createElement('div');
     typing.className = 'chatbot-bubble chatbot-bubble-bot chatbot-typing';
@@ -162,20 +168,21 @@ export function initChatbot() {
       typing.remove();
       appendMessage('Maaf, koneksi terputus. Coba lagi.', 'bot', { isError: true });
     } finally {
-      if (aiEnabled) {
-        if (sendBtn) sendBtn.disabled = false;
-        if (input) {
-          input.disabled = false;
-          input.focus({ preventScroll: true });
-        }
-        quickBtns.forEach(btn => { btn.disabled = false; });
-      }
+      setBusy(false);
+      if (aiEnabled) input?.focus({ preventScroll: true });
     }
   };
 
   form?.addEventListener('submit', (event) => {
     event.preventDefault();
     sendMessage(input?.value || '');
+  });
+
+  input?.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      sendMessage(input.value || '');
+    }
   });
 
   quickBtns.forEach(btn => {

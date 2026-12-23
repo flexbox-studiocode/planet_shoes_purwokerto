@@ -41,9 +41,9 @@ class AppServiceProvider extends ServiceProvider
                 'enabled' => true,
                 'ai_active' => false,
                 'name' => 'Planet AI',
-                'label' => 'Tanya Planet AI',
-                'greeting' => 'Butuh rekomendasi sepatu? Tanya Planet AI!',
-                'welcome_message' => 'Halo! Saya Planet AI, asisten belanja Planet Shoes. Tanyakan rekomendasi sepatu, ukuran, stok, cabang, promo, atau status pesanan Anda.',
+                'label' => 'Butuh bantuan?',
+                'greeting' => 'Butuh bantuan? Tanya Planet AI!',
+                'welcome_message' => 'Halo! Selamat datang di Planet Shoes.\n\nAda yang bisa saya bantu? Saya siap membantu mencari produk, mengecek ukuran dan stok, serta memberikan informasi layanan Planet Shoes.',
                 'quick_prompts' => array_slice(ChatbotSetting::defaultQuickPrompts(), 0, 3),
                 'url' => route('ai.chat'),
             ];

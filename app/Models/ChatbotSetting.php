@@ -132,10 +132,12 @@ class ChatbotSetting extends Model
     public static function defaultQuickPrompts(): array
     {
         return [
-            'Rekomendasi sepatu lari untuk pemula',
-            'Bagaimana cara memilih ukuran sepatu yang pas?',
-            'Di mana lokasi & jam buka cabang Purwokerto dan Purbalingga?',
-            'Apakah ada promo atau produk unggulan saat ini?',
+            'Cari produk',
+            'Cek stok',
+            'Rekomendasi sepatu',
+            'Informasi ukuran',
+            'Pengiriman',
+            'Status pesanan',
         ];
     }
 
@@ -180,13 +182,13 @@ class ChatbotSetting extends Model
             'display_name' => filled($source?->display_name) ? (string) $source->display_name : 'Planet AI',
             'welcome_message' => filled($source?->welcome_message)
                 ? (string) $source->welcome_message
-                : 'Halo! Saya Planet AI, asisten belanja Planet Shoes. Tanyakan rekomendasi sepatu, ukuran, stok, cabang, atau status pesanan Anda.',
+                : "Halo! Selamat datang di Planet Shoes.\n\nAda yang bisa saya bantu? Saya siap membantu mencari produk, mengecek ukuran dan stok, serta memberikan informasi layanan Planet Shoes.",
             'system_prompt' => (string) ($source?->system_prompt ?? ''),
             'popup_enabled' => $source !== null ? (bool) $source->popup_enabled : true,
-            'popup_label' => filled($source?->popup_label) ? (string) $source->popup_label : 'Tanya Planet AI',
+            'popup_label' => filled($source?->popup_label) ? (string) $source->popup_label : 'Butuh bantuan?',
             'popup_greeting' => $source !== null && $source->popup_greeting !== null
                 ? (string) $source->popup_greeting
-                : 'Butuh rekomendasi sepatu? Tanya Planet AI!',
+                : 'Butuh bantuan? Tanya Planet AI!',
             'quick_prompts' => $quickPrompts,
             'active_provider' => $active?->provider,
             'active_model' => $active ? ($active->model ?: self::defaultModel($active->provider)) : null,

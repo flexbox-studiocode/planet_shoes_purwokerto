@@ -4,9 +4,9 @@
     'enabled' => true,
     'ai_active' => false,
     'name' => 'Planet AI',
-    'label' => 'Tanya Planet AI',
-    'greeting' => 'Butuh rekomendasi sepatu? Tanya Planet AI!',
-    'welcome_message' => 'Halo! Saya Planet AI, asisten belanja Planet Shoes. Tanyakan rekomendasi sepatu, ukuran, stok, cabang, promo, atau status pesanan Anda.',
+    'label' => 'Butuh bantuan?',
+    'greeting' => 'Butuh bantuan? Tanya Planet AI!',
+    'welcome_message' => "Halo! Selamat datang di Planet Shoes.\n\nAda yang bisa saya bantu? Saya siap membantu mencari produk, mengecek ukuran dan stok, serta memberikan informasi layanan Planet Shoes.",
     'quick_prompts' => array_slice(\App\Models\ChatbotSetting::defaultQuickPrompts(), 0, 3),
     'url' => route('ai.chat'),
   ];
@@ -84,7 +84,7 @@
           <button type="button" class="chatbot-launcher-dismiss" data-chatbot-dismiss aria-label="Tutup sapaan chatbot">&times;</button>
         </div>
       @endif
-      <button type="button" class="chatbot-fab" data-chatbot-toggle aria-label="{{ $launcher['label'] }}" aria-expanded="false" aria-controls="chatbot-panel" title="{{ $launcher['label'] }}">
+      <button type="button" class="chatbot-fab" data-chatbot-toggle aria-label="Butuh bantuan?" aria-expanded="false" aria-controls="chatbot-panel" title="Butuh bantuan?">
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="3" y="8" width="18" height="12" rx="4"/>
           <path d="M12 8V4"/>
@@ -95,7 +95,7 @@
           <path d="M21 14h1"/>
         </svg>
         <span class="chatbot-fab-dot {{ $aiActive ? 'is-online' : '' }}" data-chatbot-dot aria-hidden="true"></span>
-        <span class="sr-only">{{ $launcher['label'] }}</span>
+        <span class="sr-only">Butuh bantuan?</span>
       </button>
     </div>
   </div>
