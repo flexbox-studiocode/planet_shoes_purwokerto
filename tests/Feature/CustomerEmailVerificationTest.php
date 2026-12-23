@@ -246,7 +246,11 @@ class CustomerEmailVerificationTest extends TestCase
             ->assertSee(route('customer.verify.submit'), false)
             ->assertSee(route('customer.verify.resend'), false)
             ->assertSee(route('customer.verify.email'), false)
-            ->assertSee($customer->email);
+            ->assertSee($customer->email)
+            // Six OTP boxes + hidden backend contract field.
+            ->assertSee('data-otp-inputs', false)
+            ->assertSee('class="otp-digit"', false)
+            ->assertSee('name="code"', false);
     }
 
     public function test_verified_customer_is_redirected_away_from_verify_page(): void

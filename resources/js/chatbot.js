@@ -50,6 +50,7 @@ export function initChatbot() {
   const storageKey = 'planet_ai_greeting_dismissed';
 
   let aiEnabled = Boolean(dot?.classList.contains('is-online'));
+  let busy = false;
 
   try {
     if (bubble && sessionStorage.getItem(storageKey) === '1') {
@@ -62,7 +63,7 @@ export function initChatbot() {
   const syncAvailability = (enabled) => {
     aiEnabled = Boolean(enabled);
     if (dot) dot.classList.toggle('is-online', aiEnabled);
-    if (statusText) statusText.textContent = aiEnabled ? 'Online 24 jam · Data resmi toko' : 'Sedang nonaktif';
+    if (statusText) statusText.textContent = aiEnabled ? 'Tersedia · Data resmi toko' : 'Sedang nonaktif';
     if (offlineNotice) offlineNotice.hidden = aiEnabled;
     if (input) {
       input.disabled = !aiEnabled;
@@ -107,7 +108,7 @@ export function initChatbot() {
     }
   });
 
-  const appendMessage = (text, who, { isError = false } = {}) => {
+  const appendMessage = (text, who, { isError = false, products = [] } = {}) => {
     if (!messagesEl) return null;
     const el = document.createElement('div');
     el.className = `chatbot-bubble chatbot-bubble-${who}${isError ? ' is-error' : ''}`;
@@ -117,19 +118,77 @@ export function initChatbot() {
       el.textContent = text;
     }
     messagesEl.append(el);
+
+    if (who === 'bot' && Array.isArray(products) && products.length > 0) {
+      messagesEl.append(buildProductCards(products));
+    }
+
     messagesEl.scrollTop = messagesEl.scrollHeight;
     return el;
   };
 
+  const buildProductCards = (products) => {
+    const list = document.createElement('div');
+    list.className = 'chatbot-product-cards';
+    list.setAttribute('aria-label', 'Rekomendasi produk');
+
+    products.forEach(product => {
+      const card = document.createElement('a');
+      card.className = 'chatbot-product-card';
+      card.href = product.url || '#';
+
+      if (product.image) {
+        const img = document.createElement('img');
+        img.className = 'chatbot-product-thumb';
+        img.src = product.image;
+        img.alt = '';
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        img.width = 48;
+        img.height = 48;
+        card.append(img);
+      }
+
+      const body = document.createElement('span');
+      body.className = 'chatbot-product-body';
+
+      const name = document.createElement('span');
+      name.className = 'chatbot-product-name';
+      name.textContent = product.name || 'Produk';
+      body.append(name);
+
+      const meta = document.createElement('span');
+      meta.className = 'chatbot-product-meta';
+      const parts = [product.brand, product.price].filter(Boolean);
+      meta.textContent = parts.join(' · ');
+      body.append(meta);
+
+      const stock = document.createElement('span');
+      stock.className = `chatbot-product-stock${product.in_stock ? ' is-in' : ' is-out'}`;
+      stock.textContent = product.stock_label || (product.in_stock ? 'Tersedia' : 'Stok habis');
+      body.append(stock);
+
+      card.append(body);
+      list.append(card);
+    });
+
+    return list;
+  };
+
+  const setBusy = (state) => {
+    busy = state;
+    if (sendBtn) sendBtn.disabled = state || !aiEnabled;
+    if (input) input.disabled = state || !aiEnabled;
+    quickBtns.forEach(btn => { btn.disabled = state || !aiEnabled; });
+  };
+
   const sendMessage = async (rawMessage) => {
     const message = (rawMessage || '').trim();
-    if (!message || !aiEnabled || sendBtn?.disabled) return;
+    if (!message || !aiEnabled || busy) return;
 
     appendMessage(message, 'user');
     if (input) input.value = '';
-    if (sendBtn) sendBtn.disabled = true;
-    if (input) input.disabled = true;
-    quickBtns.forEach(btn => { btn.disabled = true; });
+    setBusy(true);
 
     const typing = document.createElement('div');
     typing.className = 'chatbot-bubble chatbot-bubble-bot chatbot-typing';
@@ -156,26 +215,27 @@ export function initChatbot() {
       if (!response.ok) {
         appendMessage(data.errors?.message?.[0] || data.message || 'Maaf, terjadi kendala. Coba lagi.', 'bot', { isError: true });
       } else {
-        appendMessage(data.text || 'Maaf, belum ada balasan dari asisten AI.', 'bot');
+        appendMessage(data.text || 'Maaf, belum ada balasan dari asisten AI.', 'bot', { products: data.products || [] });
       }
     } catch {
       typing.remove();
       appendMessage('Maaf, koneksi terputus. Coba lagi.', 'bot', { isError: true });
     } finally {
-      if (aiEnabled) {
-        if (sendBtn) sendBtn.disabled = false;
-        if (input) {
-          input.disabled = false;
-          input.focus({ preventScroll: true });
-        }
-        quickBtns.forEach(btn => { btn.disabled = false; });
-      }
+      setBusy(false);
+      if (aiEnabled) input?.focus({ preventScroll: true });
     }
   };
 
   form?.addEventListener('submit', (event) => {
     event.preventDefault();
     sendMessage(input?.value || '');
+  });
+
+  input?.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      sendMessage(input.value || '');
+    }
   });
 
   quickBtns.forEach(btn => {

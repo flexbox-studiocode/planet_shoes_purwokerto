@@ -20,16 +20,32 @@ export function initAccountForms() {
     });
   }
   const validateConfirmation = () => confirm?.setCustomValidity(confirm.value && confirm.value !== password.value ? translate('Konfirmasi kata sandi belum cocok.', document.documentElement.lang) : '');
-  password.addEventListener('input', validateConfirmation);
+  password?.addEventListener('input', validateConfirmation);
   confirm?.addEventListener('input', validateConfirmation);
   document.addEventListener('storefront:language-changed', validateConfirmation);
   // Re-check on submit so autofilled passwords are validated; only block invalid submits.
+  let submitting = false;
   form.addEventListener('submit', event => {
     validateConfirmation();
     if (!form.checkValidity()) {
       event.preventDefault();
       form.reportValidity();
+      return;
     }
+    if (submitting) {
+      event.preventDefault();
+      return;
+    }
+    submitting = true;
+    const submitBtn = form.querySelector('button[type="submit"]');
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.classList.add('is-loading');
+      submitBtn.setAttribute('aria-busy', 'true');
+      if (!submitBtn.dataset.label) submitBtn.dataset.label = submitBtn.textContent;
+      submitBtn.textContent = 'Memproses…';
+    }
+    form.setAttribute('aria-busy', 'true');
   });
   document.querySelector('[data-account-help]')?.addEventListener('click', event => {
     const dialog = document.getElementById('account-help-dialog');

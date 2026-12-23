@@ -40,6 +40,11 @@ p.account-switch a{text-decoration:underline;text-underline-offset:3px}
 .header-logout{display:inline-flex;margin:0}
 .header-logout .icon-button{display:inline-flex;align-items:center;justify-content:center}
 .account-field-error{font-size:11px;line-height:18px;color:#b3261e}
+.otp-inputs{display:flex;gap:8px;justify-content:space-between}
+.otp-digit{flex:1 1 0;width:100%;min-width:0;height:56px;padding:0;text-align:center;font-size:22px;font-weight:600;line-height:1;border:1px solid #c7c7c7;border-radius:10px;background:#fff;color:#111}
+.otp-digit:focus{outline:2px solid #776900;outline-offset:1px;border-color:#171717}
+.otp-digit.is-filled{border-color:#171717;background:#fdfdf7}
+.otp-digit[aria-invalid="true"]{border-color:#b3261e}
 .account-errors ul{margin:6px 0 0;padding-left:18px}
 .account-status+.account-form{margin-top:18px}
 .account-errors{border-left-color:#b3261e;background:#fdecea;color:#7a1417}
@@ -73,6 +78,8 @@ p.account-switch a{text-decoration:underline;text-underline-offset:3px}
  .account-intro{font-size:13px;line-height:21px;margin-top:10px}
  .account-form{margin-top:28px;gap:18px}
  .account-field input{font-size:16px}
+ .otp-inputs{gap:6px}
+ .otp-digit{height:50px;font-size:20px;border-radius:8px}
  .account-options{gap:8px}
  .account-check,.account-options .text-button{font-size:11px}
  .account-consent{line-height:20px}

@@ -7,12 +7,14 @@ use App\Models\ChatbotKnowledgeEntry;
 use App\Models\ChatbotMessage;
 use App\Models\ChatbotSetting;
 use App\Models\Customer;
+use App\Models\Product;
 use App\Services\Chatbot\Providers\ChatbotProviderInterface;
 use App\Services\Chatbot\Providers\ClaudeProvider;
 use App\Services\Chatbot\Providers\DeepSeekProvider;
 use App\Services\Chatbot\Providers\GeminiProvider;
 use App\Services\Chatbot\Providers\OpenAiCompatibleProvider;
 use App\Services\Chatbot\Providers\OpenAiProvider;
+use App\Support\Money;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -60,7 +62,7 @@ class ChatbotService
      * Susun urutan provider yang akan dicoba: provider aktif dulu, lalu
      * sisanya (failover) yang punya kunci API tersimpan.
      *
-     * @return list<array{provider: string, api_key: string, model: ?string, endpoint: ?string}>
+     * @return list<array{provider: string, api_key: string, model: ?string, endpoint: ?string, config: array{temperature: ?float, max_tokens: ?int, timeout_seconds: ?int}}>
      */
     public function providerChain(?ChatbotSetting $preferred = null): array
     {
@@ -85,6 +87,11 @@ class ChatbotService
                 'api_key' => (string) $settings[$name]->encrypted_api_key,
                 'model' => filled($settings[$name]->model) ? (string) $settings[$name]->model : null,
                 'endpoint' => filled($settings[$name]->endpoint) ? (string) $settings[$name]->endpoint : null,
+                'config' => array_filter([
+                    'temperature' => $settings[$name]->temperature !== null ? (float) $settings[$name]->temperature : null,
+                    'max_tokens' => $settings[$name]->max_tokens !== null ? (int) $settings[$name]->max_tokens : null,
+                    'timeout_seconds' => $settings[$name]->timeout_seconds !== null ? (int) $settings[$name]->timeout_seconds : null,
+                ], fn ($value) => $value !== null),
             ])
             ->all();
     }
@@ -92,7 +99,7 @@ class ChatbotService
     /**
      * Jalankan satu giliran chat. Mengembalikan jawaban final + provider yang dipakai.
      *
-     * @return array{text: string, provider: ?string}
+     * @return array{text: string, provider: ?string, products: list<array<string, mixed>>}
      */
     public function reply(ChatbotConversation $conversation, ?Customer $customer, string $userMessage): array
     {
@@ -100,7 +107,7 @@ class ChatbotService
         $chain = $this->providerChain($setting);
 
         if ($chain === []) {
-            return ['text' => self::UNAVAILABLE_ANSWER, 'provider' => null];
+            return ['text' => $this->fallbackMessage($setting), 'provider' => null, 'products' => []];
         }
 
         $widgetConfig = ChatbotSetting::widgetConfig();
@@ -120,6 +127,7 @@ class ChatbotService
             }
 
             try {
+                $productRefs = [];
                 $text = $this->runLoop(
                     $provider,
                     $candidate['api_key'],
@@ -129,6 +137,8 @@ class ChatbotService
                     $candidate['model'],
                     $candidate['endpoint'],
                     $widgetConfig['system_prompt'],
+                    $candidate['config'] ?? [],
+                    $productRefs,
                 );
 
                 $updates = ['provider' => $provider->name()];
@@ -137,7 +147,11 @@ class ChatbotService
                 }
                 $conversation->update($updates);
 
-                return ['text' => $text, 'provider' => $provider->name()];
+                return [
+                    'text' => $text,
+                    'provider' => $provider->name(),
+                    'products' => $this->productCards($productRefs),
+                ];
             } catch (\Throwable $exception) {
                 // Failover: catat tanpa membocorkan API key.
                 Log::warning('Chatbot provider gagal, mencoba failover', [
@@ -147,7 +161,72 @@ class ChatbotService
             }
         }
 
-        return ['text' => self::UNAVAILABLE_ANSWER, 'provider' => null];
+        return ['text' => $this->fallbackMessage($setting), 'provider' => null, 'products' => []];
+    }
+
+    /**
+     * Bangun data kartu produk dari referensi id yang dikembalikan tool.
+     *
+     * @param  list<int|string>  $productIds
+     * @return list<array<string, mixed>>
+     */
+    private function productCards(array $productIds): array
+    {
+        $ids = array_values(array_unique($productIds));
+        if ($ids === []) {
+            return [];
+        }
+
+        $products = Product::query()
+            ->public()
+            ->with(['variants.inventory', 'brand', 'images'])
+            ->whereIn('id', $ids)
+            ->get()
+            ->keyBy('id');
+
+        return collect($ids)
+            ->map(function ($id) use ($products) {
+                $product = $products->get($id);
+                if (! $product) {
+                    return null;
+                }
+
+                $activeVariants = $product->variants->filter(fn ($v) => $v->is_active !== false);
+                $prices = $activeVariants->pluck('price')->filter(fn ($price) => $price !== null);
+                $stock = $activeVariants->sum(fn ($v) => max(0, (int) ($v->inventory?->quantity_on_hand ?? 0)));
+
+                return [
+                    'id' => $product->id,
+                    'name' => $product->name,
+                    'brand' => $product->brand?->name,
+                    'url' => route('product', $product->slug),
+                    'price' => $prices->isNotEmpty() ? Money::rupiahFromAmount($prices->min()) : null,
+                    'image' => $product->storefront_thumbnail,
+                    'in_stock' => $stock > 0,
+                    'stock_label' => $stock > 0 ? 'Tersedia' : 'Stok habis',
+                ];
+            })
+            ->filter()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Pesan cadangan yang dapat diatur admin ketika seluruh provider gagal
+     * atau layanan AI sedang tidak tersedia.
+     */
+    private function fallbackMessage(?ChatbotSetting $setting): string
+    {
+        $configured = $setting?->fallback_message;
+
+        if (blank($configured)) {
+            $configured = ChatbotSetting::query()
+                ->whereNotNull('fallback_message')
+                ->where('fallback_message', '!=', '')
+                ->value('fallback_message');
+        }
+
+        return filled($configured) ? trim((string) $configured) : self::UNAVAILABLE_ANSWER;
     }
 
     private function runLoop(
@@ -159,6 +238,8 @@ class ChatbotService
         ?string $model = null,
         ?string $endpoint = null,
         string $customSystemPrompt = '',
+        array $config = [],
+        &$productRefs = []
     ): string {
         $registry = $customer
             ? $this->tools->registry($customer)
@@ -171,7 +252,7 @@ class ChatbotService
         $messages = $this->baseMessages($conversation, $userMessage, $toolDefinitions, $customSystemPrompt);
 
         for ($i = 0; $i < self::MAX_TOOL_ITERATIONS; $i++) {
-            $raw = trim($provider->complete($apiKey, $messages, $toolDefinitions, $model, $endpoint));
+            $raw = trim($provider->complete($apiKey, $messages, $toolDefinitions, $model, $endpoint, $config));
 
             $parsed = $this->parseJson($raw);
 
@@ -194,6 +275,18 @@ class ChatbotService
                 }
 
                 $result = $registry[$toolName]($args);
+
+                // Kumpulkan referensi produk dari hasil tool
+                if (isset($result['products'])) {
+                    foreach ($result['products'] as $p) {
+                        if (isset($p['id']) && ! in_array($p['id'], $productRefs)) {
+                            $productRefs[] = $p['id'];
+                        }
+                    }
+                }
+                if (isset($result['id']) && ! in_array($result['id'], $productRefs)) {
+                    $productRefs[] = $result['id'];
+                }
 
                 $messages[] = ['role' => 'assistant', 'content' => $raw];
                 $messages[] = ['role' => 'user', 'content' => 'HASIL TOOL '.$toolName.': '.json_encode($result, JSON_UNESCAPED_UNICODE)."\nJika data tidak ditemukan, jawab persis: \"".self::NOT_FOUND_ANSWER.'"'];

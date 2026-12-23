@@ -145,6 +145,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('settings/widget', [\App\Http\Controllers\Admin\ChatbotSettingsController::class, 'updateWidget'])->name('settings.widget');
             Route::post('settings/toggle', [\App\Http\Controllers\Admin\ChatbotSettingsController::class, 'toggle'])->name('settings.toggle');
             Route::post('settings/test', [\App\Http\Controllers\Admin\ChatbotSettingsController::class, 'testConnection'])->name('settings.test');
+            Route::post('settings/models', [\App\Http\Controllers\Admin\ChatbotSettingsController::class, 'models'])->name('settings.models');
+            Route::post('settings/simpan-aktifkan', [\App\Http\Controllers\Admin\ChatbotSettingsController::class, 'simpanAktifkan'])->name('settings.simpan_aktifkan');
             Route::post('settings/delete', [\App\Http\Controllers\Admin\ChatbotSettingsController::class, 'destroyKey'])->name('settings.delete');
 
             Route::get('knowledge', [\App\Http\Controllers\Admin\AiKnowledgeController::class, 'index'])->name('knowledge.index');

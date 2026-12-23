@@ -59,7 +59,7 @@ function initAiChatPage() {
     input.style.height = `${Math.min(input.scrollHeight, 140)}px`;
   };
 
-  const appendMessage = (text, who, { isError = false } = {}) => {
+  const appendMessage = (text, who, { isError = false, products = [] } = {}) => {
     const article = document.createElement('article');
     article.className = `ai-chat-msg ${who === 'user' ? 'is-user' : 'is-bot'}${isError ? ' is-error' : ''}`;
 
@@ -76,6 +76,52 @@ function initAiChatPage() {
     }
 
     article.append(author, bubble);
+
+    if (who === 'bot' && Array.isArray(products) && products.length > 0) {
+      const list = document.createElement('div');
+      list.className = 'chatbot-product-cards';
+      list.setAttribute('aria-label', 'Rekomendasi produk');
+      products.forEach(product => {
+        const card = document.createElement('a');
+        card.className = 'chatbot-product-card';
+        card.href = product.url || '#';
+
+        if (product.image) {
+          const img = document.createElement('img');
+          img.className = 'chatbot-product-thumb';
+          img.src = product.image;
+          img.alt = '';
+          img.loading = 'lazy';
+          img.decoding = 'async';
+          img.width = 48;
+          img.height = 48;
+          card.append(img);
+        }
+
+        const body = document.createElement('span');
+        body.className = 'chatbot-product-body';
+
+        const name = document.createElement('span');
+        name.className = 'chatbot-product-name';
+        name.textContent = product.name || 'Produk';
+        body.append(name);
+
+        const meta = document.createElement('span');
+        meta.className = 'chatbot-product-meta';
+        meta.textContent = [product.brand, product.price].filter(Boolean).join(' · ');
+        body.append(meta);
+
+        const stock = document.createElement('span');
+        stock.className = `chatbot-product-stock${product.in_stock ? ' is-in' : ' is-out'}`;
+        stock.textContent = product.stock_label || (product.in_stock ? 'Tersedia' : 'Stok habis');
+        body.append(stock);
+
+        card.append(body);
+        list.append(card);
+      });
+      article.append(list);
+    }
+
     messagesEl.append(article);
     scrollBottom();
     return article;
@@ -140,7 +186,7 @@ function initAiChatPage() {
         const errorText = data.errors?.message?.[0] || data.message || 'Maaf, terjadi kendala saat memproses pertanyaan Anda.';
         appendMessage(errorText, 'bot', { isError: true });
       } else {
-        appendMessage(data.text || 'Maaf, belum ada balasan dari asisten AI.', 'bot');
+        appendMessage(data.text || 'Maaf, belum ada balasan dari asisten AI.', 'bot', { products: data.products || [] });
       }
     } catch {
       typingEl.remove();

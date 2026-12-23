@@ -16,8 +16,8 @@
   gap: 10px;
 }
 .chatbot-panel {
-  width: min(370px, calc(100vw - 28px));
-  height: min(510px, calc(100dvh - 120px));
+  width: min(400px, calc(100vw - 48px));
+  height: min(600px, calc(100dvh - 120px));
   background: #fff;
   border: 1px solid #171717;
   border-radius: 16px;
@@ -137,6 +137,65 @@
 }
 .chatbot-typing span:nth-child(2) { animation-delay: 0.15s; }
 .chatbot-typing span:nth-child(3) { animation-delay: 0.3s; }
+.chatbot-product-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-self: flex-start;
+  max-width: 92%;
+}
+.chatbot-product-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: #fff;
+  border: 1px solid #e2e2dd;
+  border-radius: 10px;
+  text-decoration: none;
+  color: inherit;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.chatbot-product-card:hover {
+  border-color: #171717;
+  box-shadow: 0 4px 12px rgba(17, 17, 17, 0.12);
+}
+.chatbot-product-card:focus-visible {
+  outline: 2px solid #171717;
+  outline-offset: 2px;
+}
+.chatbot-product-thumb {
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 6px;
+  background: #f0f0ea;
+}
+.chatbot-product-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.chatbot-product-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: #171717;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chatbot-product-meta {
+  font-size: 11px;
+  color: #6a6a63;
+}
+.chatbot-product-stock {
+  font-size: 10px;
+  font-weight: 600;
+}
+.chatbot-product-stock.is-in { color: #1e8e3e; }
+.chatbot-product-stock.is-out { color: #b3261e; }
 .chatbot-panel-prompts {
   display: flex;
   flex-wrap: wrap;
@@ -277,12 +336,12 @@
 
 @media (max-width: 760px) {
   .chatbot-widget {
-    right: 14px;
-    bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+    right: 16px;
+    bottom: calc(80px + env(safe-area-inset-bottom, 0px));
   }
   .chatbot-panel {
-    width: calc(100vw - 28px);
-    height: min(460px, calc(100dvh - 170px));
+    width: calc(100vw - 32px);
+    height: min(620px, calc(100dvh - 140px));
   }
   .chatbot-launcher-bubble {
     display: none;

@@ -1,0 +1,136 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('../../', import.meta.url));
+const read = file => readFile(path.join(root, file), 'utf8');
+
+test('storefront chatbot popup keeps fixed bottom-right placement, compact panel and safe-area offsets', async () => {
+  const css = await read('resources/css/ai-chatbot.css');
+  assert.match(css, /\.chatbot-widget\s*\{[^}]*position:\s*fixed/);
+  assert.match(css, /\.chatbot-widget\s*\{[^}]*right:\s*24px/);
+  assert.match(css, /\.chatbot-widget\s*\{[^}]*bottom:\s*calc\(24px \+ env\(safe-area-inset-bottom/);
+  assert.match(css, /\.chatbot-panel\s*\{[^}]*width:\s*min\(400px/);
+  assert.match(css, /\.chatbot-panel\s*\{[^}]*height:\s*min\(600px/);
+  // Mobile: near fullscreen with 16px horizontal offset.
+  assert.match(css, /@media \(max-width: 760px\)[\s\S]*?\.chatbot-widget\s*\{[^}]*right:\s*16px/);
+  assert.match(css, /@media \(max-width: 760px\)[\s\S]*?\.chatbot-panel\s*\{[^}]*height:\s*min\(620px/);
+});
+
+test('storefront popup renders welcome message and six quick prompts from admin configuration', async () => {
+  const [blade, model] = await Promise.all([
+    read('resources/views/partials/chatbot.blade.php'),
+    read('app/Models/ChatbotSetting.php'),
+  ]);
+  assert.match(blade, /welcome_message/);
+  assert.match(blade, /quick_prompts/);
+  assert.match(blade, /data-chatbot-widget/);
+  // No intro form: the chat form exists but no signup/capture fields.
+  assert.doesNotMatch(blade, /type="email"/);
+  assert.doesNotMatch(blade, /type="tel"/);
+  assert.doesNotMatch(blade, /name="phone"/);
+  assert.match(model, /defaultQuickPrompts/);
+  for (const prompt of ['Cari produk', 'Cek stok', 'Rekomendasi sepatu', 'Informasi ukuran', 'Pengiriman', 'Status pesanan']) {
+    assert.match(model, new RegExp(prompt));
+  }
+});
+
+test('chatbot JS sends AJAX with CSRF, guards against duplicate sends and never stores history in localStorage', async () => {
+  const js = await read('resources/js/chatbot.js');
+  assert.match(js, /fetch\(/);
+  assert.match(js, /X-CSRF-TOKEN/);
+  assert.match(js, /sessionStorage/);
+  assert.doesNotMatch(js, /localStorage/);
+  assert.match(js, /let busy = false/);
+  assert.match(js, /if \(!message \|\| !aiEnabled \|\| busy\) return/);
+});
+
+test('chatbot widget never claims 24/7 availability', async () => {
+  const [blade, js] = await Promise.all([
+    read('resources/views/partials/chatbot.blade.php'),
+    read('resources/js/chatbot.js'),
+  ]);
+  assert.doesNotMatch(blade, /Online 24 jam/i);
+  assert.doesNotMatch(js, /Online 24 jam/i);
+});
+
+test('admin chatbot settings mask the API key and never echo it back', async () => {
+  const blade = await read('resources/views/admin/ai/settings.blade.php');
+  assert.doesNotMatch(blade, /encrypted_api_key/);
+  assert.match(blade, /name="api_key"/);
+  assert.match(blade, /type="password"/);
+  assert.match(blade, /sudah tersimpan di server/);
+  // Generation config fields inside the existing config accordion.
+  for (const field of ['temperature', 'max_tokens', 'timeout_seconds', 'fallback_message']) {
+    assert.match(blade, new RegExp(`name="${field}"`));
+  }
+  // Global "Simpan dan Aktifkan" action + preview panel.
+  assert.match(blade, /Simpan dan Aktifkan/);
+  assert.match(blade, /admin-ai-preview/);
+  assert.match(blade, /admin\.ai\.settings\.simpan_aktifkan/);
+});
+
+test('admin settings controller validates provider connection before enabling and clears cache', async () => {
+  const controller = await read('app/Http/Controllers/Admin/ChatbotSettingsController.php');
+  assert.match(controller, /function simpanAktifkan/);
+  assert.match(controller, /runVerification/);
+  assert.match(controller, /forgetLauncherCache/);
+  assert.match(controller, /function models/);
+  assert.match(controller, /listModels/);
+  // Model list endpoint uses the stored key server-side.
+  assert.match(controller, /'models' => \$models/);
+  assert.doesNotMatch(controller, /'api_key'\s*=>\s*\$setting/);
+});
+
+test('customer registration page has password policy checklist, toggles, inline errors and loading submit', async () => {
+  const [blade, js, css] = await Promise.all([
+    read('resources/views/customer/register.blade.php'),
+    read('resources/js/account.js'),
+    read('resources/css/account.css'),
+  ]);
+  assert.match(blade, /data-account-form="register"/);
+  assert.match(blade, /account-password/);
+  assert.match(blade, /data-password-toggle="account-password"/);
+  assert.match(blade, /data-password-toggle="account-confirm"/);
+  assert.match(blade, /account-field-error/);
+  assert.match(blade, /policy-checklist|policy-strength/);
+  assert.match(js, /is-loading/);
+  assert.match(js, /disabled\s*=\s*true/);
+  assert.match(css, /\.account-submit/);
+});
+
+test('email OTP verification renders six boxes with a hidden code field for the backend contract', async () => {
+  const [blade, js] = await Promise.all([
+    read('resources/views/customer/verify-email.blade.php'),
+    read('resources/js/verify-otp.js'),
+  ]);
+  assert.match(blade, /data-otp-inputs/);
+  assert.match(blade, /class="otp-digit"/);
+  assert.match(blade, /name="code"/);
+  assert.match(blade, /inputmode="numeric"/);
+  assert.match(blade, /autocomplete="\{\{ \$i === 0 \? 'one-time-code' : 'off' \}\}"/);
+  assert.match(js, /export function initOtpInputs/);
+  assert.match(js, /export function initVerifyResend/);
+  assert.match(js, /Backspace/);
+  assert.match(js, /paste/);
+  // digits-only sanitisation.
+  assert.match(js, /replace\(\/\\D\/g/);
+});
+
+test('OTP and registration CSS is responsive at 390px and respects reduced motion', async () => {
+  const css = await read('resources/css/account.css');
+  assert.match(css, /\.otp-inputs/);
+  assert.match(css, /\.otp-digit/);
+  assert.match(css, /@media\(max-width:650px\)[\s\S]*?\.otp-digit\s*\{[^}]*height:\s*50px/);
+  assert.match(css, /prefers-reduced-motion/);
+});
+
+test('chatbot widget is lazily initialised and makes no AI request on page load', async () => {
+  const storefront = await read('resources/js/storefront.js');
+  assert.match(storefront, /import\('\.\/chatbot\.js'\)/);
+  const js = await read('resources/js/chatbot.js');
+  // No status poll before the panel is opened; only on explicit open click.
+  assert.doesNotMatch(js, /setInterval\([^)]*status/i);
+});

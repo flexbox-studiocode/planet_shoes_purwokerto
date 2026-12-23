@@ -9,6 +9,7 @@ use App\Models\ChatbotMessage;
 use App\Models\ChatbotSetting;
 use App\Services\Chatbot\ChatbotEndpointValidator;
 use App\Services\Chatbot\ChatbotService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -60,6 +61,10 @@ class ChatbotSettingsController extends Controller
             'description' => ['nullable', 'string', 'max:300'],
             'is_enabled' => ['nullable', 'boolean'],
             'verify_on_save' => ['nullable', 'boolean'],
+            'temperature' => ['nullable', 'numeric', 'between:0,2'],
+            'max_tokens' => ['nullable', 'integer', 'min:1', 'max:8192'],
+            'timeout_seconds' => ['nullable', 'integer', 'min:5', 'max:120'],
+            'fallback_message' => ['nullable', 'string', 'max:500'],
         ]);
 
         $endpoint = isset($data['endpoint']) ? trim($data['endpoint']) : '';
@@ -99,6 +104,20 @@ class ChatbotSettingsController extends Controller
             $setting->is_verified = false;
             $setting->last_check_error = null;
         }
+
+        if (array_key_exists('temperature', $data) && $data['temperature'] !== null) {
+            $setting->temperature = (float) $data['temperature'];
+        }
+        if (array_key_exists('max_tokens', $data) && $data['max_tokens'] !== null) {
+            $setting->max_tokens = (int) $data['max_tokens'];
+        }
+        if (array_key_exists('timeout_seconds', $data) && $data['timeout_seconds'] !== null) {
+            $setting->timeout_seconds = (int) $data['timeout_seconds'];
+        }
+        if (array_key_exists('fallback_message', $data) && $data['fallback_message'] !== null) {
+            $setting->fallback_message = trim($data['fallback_message']) ?: null;
+        }
+
         $setting->updated_by = $request->user()?->id;
         $setting->save();
 
@@ -188,7 +207,7 @@ class ChatbotSettingsController extends Controller
         return back()->with('success', ChatbotSetting::providerLabel($setting->provider).' berhasil '.($setting->is_enabled ? 'diaktifkan.' : 'dinonaktifkan.'));
     }
 
-    public function testConnection(Request $request, ChatbotService $chatbot): RedirectResponse
+    public function testConnection(Request $request, ChatbotService $chatbot): RedirectResponse|JsonResponse
     {
         $data = $request->validate([
             'provider' => ['required', 'in:'.implode(',', ChatbotSetting::PROVIDERS)],
@@ -197,16 +216,76 @@ class ChatbotSettingsController extends Controller
         $setting = ChatbotSetting::query()->where('provider', $data['provider'])->first();
 
         if (! $setting || blank($setting->encrypted_api_key)) {
+            if ($request->expectsJson()) {
+                return response()->json(['ok' => false, 'message' => 'Simpan kunci API terlebih dahulu.', 'checked_at' => null], 422);
+            }
+
             return back()->withErrors(['api_key' => 'Simpan kunci API terlebih dahulu.']);
         }
 
         $ok = $this->runVerification($setting, $chatbot);
+        $checkedAt = $setting->fresh()?->last_checked_at?->toIso8601String();
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => $ok,
+                'message' => $ok
+                    ? 'Koneksi '.ChatbotSetting::providerLabel($data['provider']).' berhasil.'
+                    : 'Koneksi gagal. Periksa kunci API, model, dan endpoint.',
+                'checked_at' => $checkedAt,
+            ], $ok ? 200 : 422);
+        }
 
         if (! $ok) {
             return back()->withErrors(['api_key' => 'Koneksi gagal. Periksa kunci API provider '.$data['provider'].'.']);
         }
 
         return back()->with('success', 'Koneksi '.$data['provider'].' berhasil.');
+    }
+
+    /**
+     * Ambil daftar model dari endpoint resmi provider memakai kunci yang sudah
+     * tersimpan di server. API key tidak pernah dikirim ke browser.
+     */
+    public function models(Request $request, ChatbotService $chatbot): JsonResponse
+    {
+        $data = $request->validate([
+            'provider' => ['required', 'in:'.implode(',', ChatbotSetting::PROVIDERS)],
+            'endpoint' => ['nullable', 'string', 'max:300'],
+        ]);
+
+        $setting = ChatbotSetting::query()->where('provider', $data['provider'])->first();
+
+        if (! $setting || blank($setting->encrypted_api_key)) {
+            return response()->json(['models' => [], 'message' => 'Simpan kunci API terlebih dahulu untuk memuat daftar model.'], 422);
+        }
+
+        $provider = $chatbot->providers()[$data['provider']] ?? null;
+        if (! $provider) {
+            return response()->json(['models' => [], 'message' => 'Provider tidak dikenal.'], 422);
+        }
+
+        $endpoint = filled($data['endpoint'] ?? null)
+            ? (string) $data['endpoint']
+            : (filled($setting->endpoint) ? (string) $setting->endpoint : null);
+
+        if ($endpoint !== null) {
+            $error = app(ChatbotEndpointValidator::class)->validate($endpoint);
+            if ($error !== null) {
+                return response()->json(['models' => [], 'message' => $error], 422);
+            }
+        }
+
+        try {
+            $models = $provider->listModels((string) $setting->encrypted_api_key, $endpoint);
+
+            return response()->json(['models' => $models]);
+        } catch (\Throwable $exception) {
+            return response()->json([
+                'models' => [],
+                'message' => $exception instanceof \RuntimeException ? $exception->getMessage() : 'Gagal memuat daftar model dari provider.',
+            ], 422);
+        }
     }
 
     public function destroyKey(Request $request): RedirectResponse
@@ -252,6 +331,44 @@ class ChatbotSettingsController extends Controller
         $this->forgetLauncherCache();
 
         return $ok;
+    }
+
+    public function simpanAktifkan(Request $request, ChatbotService $chatbot): RedirectResponse
+    {
+        $settings = ChatbotSetting::query()
+            ->whereNotNull('encrypted_api_key')
+            ->where('encrypted_api_key', '!=', '')
+            ->get()
+            ->keyBy('provider');
+
+        $first = null;
+        foreach ($settings as $setting) {
+            if ($setting->is_enabled && $setting->hasApiKey()) {
+                $first = $setting;
+                break;
+            }
+        }
+
+        if (! $first) {
+            return back()->withErrors(['api_key' => 'Tidak ada provider AI yang dikonfigurasi dengan kunci API.']);
+        }
+
+        $ok = $this->runVerification($first, $chatbot);
+
+        if (! $ok) {
+            return back()->withErrors(['api_key' => 'Koneksi provider '.$first->provider.' gagal. Periksa kunci API, model, dan endpoint.']);
+        }
+
+        $first->is_enabled = true;
+        $first->is_verified = true;
+        $first->last_checked_at = now();
+        $first->last_check_error = null;
+        $first->updated_by = $request->user()?->id;
+        $first->save();
+
+        $this->forgetLauncherCache();
+
+        return back()->with('success', 'Provider '.$first->provider.' berhasil diaktifkan dan disimpan.');
     }
 
     private function forgetLauncherCache(): void
