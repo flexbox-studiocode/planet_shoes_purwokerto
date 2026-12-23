@@ -923,6 +923,8 @@ export const english = {
   'EVENT RESMI': 'OFFICIAL EVENT',
   'Respon cepat': 'Fast response',
   'Update koleksi': 'Collection updates',
+  'Tumit': 'Heel',
+  'Ujung jari': 'Longest toe',
 };
 
 let normalized;
