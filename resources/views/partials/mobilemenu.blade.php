@@ -4,22 +4,73 @@
     <form method="dialog"><button class="section-six-drawer-close" type="submit" aria-label="Tutup menu"><img class="is-loaded" src="/assets/998d1a66aa00687a.svg" alt="" width="20" height="20"></button></form>
   </div>
   <nav class="section-six-menu-content" aria-label="Navigasi mobile">
-    <h2 id="mobile-nav-title">JELAJAHI</h2>
-    <a href="/" class="section-six-menu-row">Beranda<img class="is-loaded" src="/assets/c51f4750746c4cb2.svg" alt="" width="20" height="20"></a>
-    <details class="section-six-menu-group">
-      <summary class="section-six-menu-row">Kategori<span class="section-six-menu-chevron"><img class="is-loaded section-six-chevron-down" src="/assets/8b4fcf6a98a24fb4.svg" alt="" width="20" height="20"><img class="is-loaded section-six-chevron-up" src="/assets/5122571c53ed3799.svg" alt="" width="20" height="20"></span></summary>
-      <div class="section-six-menu-links"><a href="/katalog" translate="no" data-mobile-menu-all-products>Semua Produk</a><a href="/katalog?category=Lifestyle">Lifestyle</a><a href="/katalog?category=Running">Running</a><a href="/katalog?category=Aksesoris">Aksesoris</a><a href="/kategori">Semua kategori</a></div>
-    </details>
-    <a href="/brand" class="section-six-menu-row">Brand<img class="is-loaded" src="/assets/c51f4750746c4cb2.svg" alt="" width="20" height="20"></a>
-    <a href="/kegiatan" class="section-six-menu-row">Kegiatan<img class="is-loaded" src="/assets/c51f4750746c4cb2.svg" alt="" width="20" height="20"></a>
-    <a href="/tentang" class="section-six-menu-row">Tentang Kami<img class="is-loaded" src="/assets/c51f4750746c4cb2.svg" alt="" width="20" height="20"></a>
-    <details class="section-six-menu-group">
-      <summary class="section-six-menu-row"><span data-mobile-menu-branch-label translate="no">Cabang</span><span class="section-six-menu-chevron"><img class="is-loaded section-six-chevron-down" src="/assets/8b4fcf6a98a24fb4.svg" alt="" width="20" height="20"><img class="is-loaded section-six-chevron-up" src="/assets/5122571c53ed3799.svg" alt="" width="20" height="20"></span></summary>
-      <div class="section-six-menu-links"><a href="/cabang#purwokerto" data-branch-link="purwokerto">Banyumas</a><a href="/cabang#purbalingga" data-branch-link="purbalingga">Purbalingga</a><button type="button" data-branch-open>Ganti cabang pilihan</button></div>
-    </details>
-    <div class="section-six-menu-language"><p>BAHASA</p><div translate="no" role="group" aria-label="Bahasa"><button type="button" data-mobile-language="id" aria-pressed="true">ID</button><button type="button" data-mobile-language="en" aria-pressed="false">EN</button></div></div>
+    <a href="/katalog" class="mobile-nav-cta" translate="no" data-mobile-menu-all-products>
+      <svg class="mobile-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l-1 12H7L6 8Z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg>
+      <span>Lihat Semua Produk</span>
+    </a>
+
+    <div class="mobile-nav-section">
+      <h2 id="mobile-nav-title" class="mobile-nav-eyebrow">Mulai Belanja</h2>
+      <a href="/" class="mobile-nav-row" data-mobile-nav-link="/">
+        <svg class="mobile-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/></svg>
+        <span>Beranda</span>
+      </a>
+      <div class="mobile-nav-row mobile-nav-row-static">
+        <svg class="mobile-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>
+        <span>Kategori</span>
+      </div>
+      <div class="mobile-nav-chips" aria-label="Kategori populer">
+        <a href="/katalog?category=Running" class="mobile-nav-chip">Running</a>
+        <a href="/katalog?category=Futsal" class="mobile-nav-chip">Futsal</a>
+        <a href="/katalog?category=Sepak%20Bola" class="mobile-nav-chip">Bola</a>
+        <a href="/katalog?category=Lifestyle" class="mobile-nav-chip">Lifestyle</a>
+        <a href="/katalog?category=Sandal" class="mobile-nav-chip">Sandal</a>
+        <a href="/kategori" class="mobile-nav-chip is-more"><span>Semua 23</span><span aria-hidden="true">&rarr;</span></a>
+      </div>
+      <a href="/brand" class="mobile-nav-row" data-mobile-nav-link="/brand">
+        <svg class="mobile-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12.5 12 21l-8.5-8.5V4h8.5l8.5 8.5Z"/><circle cx="7.5" cy="8" r="1.2"/></svg>
+        <span>Brand</span>
+        <span class="mobile-nav-badge">49 brand</span>
+      </a>
+    </div>
+
+    <div class="mobile-nav-section">
+      <p class="mobile-nav-eyebrow">Tentang &amp; Lokasi</p>
+      <a href="/kegiatan" class="mobile-nav-row" data-mobile-nav-link="/kegiatan">
+        <svg class="mobile-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M8 3.5v3M16 3.5v3M3.5 10h17"/></svg>
+        <span>Kegiatan</span>
+      </a>
+      <a href="/tentang" class="mobile-nav-row" data-mobile-nav-link="/tentang">
+        <svg class="mobile-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/></svg>
+        <span>Tentang Kami</span>
+      </a>
+      <div class="mobile-nav-branch-block">
+        <div class="mobile-nav-row mobile-nav-row-static">
+          <svg class="mobile-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+          <span data-mobile-menu-branch-label translate="no">Cabang</span>
+          <button type="button" class="mobile-nav-branch-change" data-branch-open>Ganti</button>
+        </div>
+        <div class="mobile-nav-branches">
+          <a href="/cabang#purwokerto" class="mobile-nav-branch-pill" data-branch-link="purwokerto"><span>Purwokerto</span><span class="branch-nav-badge" hidden>Aktif</span></a>
+          <a href="/cabang#purbalingga" class="mobile-nav-branch-pill" data-branch-link="purbalingga"><span>Purbalingga</span><span class="branch-nav-badge" hidden>Aktif</span></a>
+        </div>
+      </div>
+    </div>
+
     <a class="section-six-layout-link text-link" href="/?tampilan=ringkas" hidden>Tampilan ringkas</a>
     <a class="section-six-layout-link text-link phase-four-secondary-layout" href="/tentang?tampilan=profil" hidden>Profil koleksi</a>
-    <a class="section-six-layout-link text-link phase-four-contact-layout" href="/pengaduan?tampilan=kontak" hidden>Pengaduan & kontak resmi</a>
+    <a class="section-six-layout-link text-link phase-four-contact-layout" href="/pengaduan?tampilan=kontak" hidden>Pengaduan &amp; kontak resmi</a>
   </nav>
+  <div class="section-six-menu-footer">
+    <div class="section-six-menu-language">
+      <div translate="no" role="group" aria-label="Bahasa">
+        <button type="button" data-mobile-language="id" aria-pressed="true">ID</button>
+        <button type="button" data-mobile-language="en" aria-pressed="false">EN</button>
+      </div>
+    </div>
+    <a class="mobile-nav-wa" href="https://wa.me/628981103354" target="_blank" rel="noopener noreferrer">
+      <svg class="mobile-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.8 7L4 20.5l1.5-4.7A8 8 0 1 1 21 12Z"/></svg>
+      <span>Bantuan WA</span>
+    </a>
+  </div>
 </dialog>
