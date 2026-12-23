@@ -505,6 +505,20 @@ const categories = [
   ['Sarung Tangan Kiper', 'Sarung Tangan', '112e49fe07da392d.png', 'GOALKEEPER'],
 ];
 
+const extraCategoryArtwork = {
+  'Trail Run': ['9316bf398f255733.png', 'TRAIL RUN'],
+  Tennis: ['5c90f548f66cd544.png', 'TENNIS'],
+  Spike: ['8369ec242a000a10.png', 'SPIKE'],
+  Padel: ['5a77f2fc26d26303.png', 'PADEL'],
+  'Mini Soccer': ['a7db50e53d7bed99.png', 'MINISOCCER'],
+  Hyrox: ['eb9c98707d255394.png', 'HYROX'],
+  Badminton: ['6721bf05d93ef52a.png', 'BADMINTON'],
+  'T-Shirt': ['87191355c9eb2799.png', 'T-SHIRT'],
+  Jaket: ['2e76fea07027cc32.png', 'JACKET'],
+  Celana: ['9774a3dbfa048bd9.png', 'PANTS'],
+  Bola: ['70c406f6d1347ef0.png', 'BALLS'],
+};
+
 if (byId('brand-list') || byId('brand-directory')) {
   import('./brand-logos.js').then(({ additionalBrandLogos, croppedBrandLogos }) => {
     const brands = buildBrandsList(additionalBrandLogos);
@@ -554,39 +568,41 @@ if (byId('category-grid')) {
   });
   const grid = byId('category-grid');
   const fragment = document.createDocumentFragment();
-  for (const [label, category, file, title] of categories) {
+  function appendCategoryTile(label, category, file, title, extra = false) {
     const link = document.createElement('a');
+    if (extra) link.className = 'category-extra';
     link.href = '/katalog?category=' + encodeURIComponent(category);
     const tile = document.createElement('div');
-    tile.className = 'category-image';
-    tile.append(image(file));
-    const panel = document.createElement('span');
-    panel.className = 'category-glass';
-    panel.append(image('9c9ab18ddae9b115.svg'));
-    const text = document.createElement('strong');
-    text.textContent = title;
-    panel.append(text);
-    tile.append(panel);
+    if (file) {
+      tile.className = 'category-image';
+      tile.append(image(file));
+      const panel = document.createElement('span');
+      panel.className = 'category-glass';
+      panel.append(image('9c9ab18ddae9b115.svg'));
+      const text = document.createElement('strong');
+      text.textContent = title;
+      panel.append(text);
+      tile.append(panel);
+      categoryResize.observe(tile);
+    } else {
+      tile.className = 'category-image category-image-text';
+      tile.textContent = label;
+    }
     const caption = document.createElement('span');
     caption.textContent = label;
     link.append(tile, caption);
     fragment.append(link);
-    categoryResize.observe(tile);
   }
+  for (const [label, category, file, title] of categories) {
+    appendCategoryTile(label, category, file, title, false);
+  }
+  const illustrated = new Set(categories.map(([, value]) => value));
+  const remaining = navigationCategories.filter(item => !illustrated.has(item.value));
   if (document.body.dataset.page === 'home') {
     // Preserve the ten illustrated Figma tiles, then expose the remaining categories.
-    const illustrated = new Set(categories.map(([, value]) => value));
-    for (const category of navigationCategories.filter(item => !illustrated.has(item.value))) {
-      const link = document.createElement('a');
-      link.className = 'category-extra';
-      link.href = '/katalog?category=' + encodeURIComponent(category.value);
-      const tile = document.createElement('div');
-      tile.className = 'category-image category-image-text';
-      tile.textContent = category.label;
-      const caption = document.createElement('span');
-      caption.textContent = category.label;
-      link.append(tile, caption);
-      fragment.append(link);
+    for (const category of remaining) {
+      const [file, title] = extraCategoryArtwork[category.value] || [];
+      appendCategoryTile(category.label, category.value, file, title, true);
     }
     [...fragment.children].forEach((link, index) => {
       const column = index < 10 ? index % 5 + 1 : 6 + Math.floor((index - 10) / 2);
@@ -594,6 +610,11 @@ if (byId('category-grid')) {
       link.style.setProperty('--category-column', column);
       link.style.setProperty('--category-row', row);
     });
+  } else {
+    for (const category of remaining.filter(item => extraCategoryArtwork[item.value])) {
+      const [file, title] = extraCategoryArtwork[category.value];
+      appendCategoryTile(category.label, category.value, file, title, false);
+    }
   }
   grid.replaceChildren(fragment);
 }
