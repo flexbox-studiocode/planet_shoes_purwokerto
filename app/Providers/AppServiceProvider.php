@@ -43,6 +43,8 @@ class AppServiceProvider extends ServiceProvider
                 'name' => 'Planet AI',
                 'label' => 'Tanya Planet AI',
                 'greeting' => 'Butuh rekomendasi sepatu? Tanya Planet AI!',
+                'welcome_message' => 'Halo! Saya Planet AI, asisten belanja Planet Shoes. Tanyakan rekomendasi sepatu, ukuran, stok, cabang, promo, atau status pesanan Anda.',
+                'quick_prompts' => array_slice(ChatbotSetting::defaultQuickPrompts(), 0, 3),
                 'url' => route('ai.chat'),
             ];
 
@@ -57,6 +59,8 @@ class AppServiceProvider extends ServiceProvider
                             'name' => $config['display_name'],
                             'label' => $config['popup_label'],
                             'greeting' => $config['popup_greeting'],
+                            'welcome_message' => $config['welcome_message'],
+                            'quick_prompts' => array_slice($config['quick_prompts'], 0, 3),
                             'url' => route('ai.chat'),
                         ];
                     });
