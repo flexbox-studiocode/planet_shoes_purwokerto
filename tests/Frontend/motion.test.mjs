@@ -125,3 +125,36 @@ test('category rail and horizontal storefront strips use consistent smooth scrol
   assert.match(navJs, /addEventListener\('pagehide'/);
   assert.match(navJs, /prefers-reduced-motion:\s*reduce/);
 });
+
+test('header search drawer uses slide-down animations, backdrop exclusion, and reduced-motion fallbacks', async () => {
+  const [headerBlade, navCss, storefrontJs] = await Promise.all([
+    readFile(path.join(root, 'resources/views/partials/header.blade.php'), 'utf8'),
+    readFile(path.join(cssDir, 'navigation.css'), 'utf8'),
+    readFile(path.join(jsDir, 'storefront.js'), 'utf8'),
+  ]);
+
+  for (const cls of [
+    'header-search-backdrop',
+    'header-search-panel',
+    'header-search-tags',
+    'header-search-brands',
+    'header-search-cards',
+  ]) {
+    assert.ok(headerBlade.includes(cls), `Missing ${cls} in header.blade.php`);
+  }
+
+  for (const token of [
+    'search-drawer-enter',
+    'search-drawer-exit',
+    'search-backdrop-enter',
+    'search-backdrop-exit',
+    '.header-search.is-closing{pointer-events:none}',
+    '#header-search .header-search-backdrop,#header-search .header-search-panel,#header-search .header-search-body{animation:none}',
+  ]) {
+    assert.ok(navCss.includes(token), `Missing ${token} in navigation.css`);
+  }
+
+  assert.match(storefrontJs, /--search-top/);
+  assert.match(storefrontJs, /is-closing/);
+  assert.match(storefrontJs, /data-search-backdrop/);
+});

@@ -305,14 +305,15 @@ function syncActiveNav() {
 
 const searchToggle = byId('open-search');
 const searchPanel = byId('header-search');
+const siteHeader = document.querySelector('.site-header');
+const searchPanelBody = searchPanel?.querySelector('.header-search-panel');
+const searchBackdrop = searchPanel?.querySelector('[data-search-backdrop]');
 let searchRaf = 0;
+let searchCloseTimer = 0;
 function positionSearch() {
-  if (!searchPanel || !searchToggle || searchPanel.hidden) return;
-  const anchor = searchToggle.getBoundingClientRect();
-  const left = Math.max(12, Math.min(anchor.right - searchPanel.offsetWidth, window.innerWidth - searchPanel.offsetWidth - 12));
-  const top = Math.max(12, Math.min(anchor.bottom + 8, window.innerHeight - searchPanel.offsetHeight - 12));
-  searchPanel.style.left = left + 'px';
-  searchPanel.style.top = top + 'px';
+  if (!searchPanel || searchPanel.hidden) return;
+  const bottom = siteHeader ? siteHeader.getBoundingClientRect().bottom : (searchToggle ? searchToggle.getBoundingClientRect().bottom : 80);
+  searchPanel.style.setProperty('--search-top', Math.max(0, Math.round(bottom)) + 'px');
 }
 function schedulePositionSearch() {
   if (searchRaf || !searchPanel || searchPanel.hidden) return;
@@ -321,27 +322,57 @@ function schedulePositionSearch() {
     positionSearch();
   });
 }
-function closeSearch(restoreFocus = false) {
+function openSearch() {
   if (!searchPanel || !searchToggle) return;
-  searchPanel.hidden = true;
+  clearTimeout(searchCloseTimer);
+  searchCloseTimer = 0;
+  searchPanel.classList.remove('is-closing');
+  document.dispatchEvent(new CustomEvent('navigation:close-panels'));
+  searchPanel.hidden = false;
+  positionSearch();
+  searchToggle.setAttribute('aria-expanded', 'true');
+  window.addEventListener('resize', schedulePositionSearch, { passive: true });
+  window.addEventListener('scroll', schedulePositionSearch, { passive: true });
+  byId('query')?.focus({ preventScroll: true });
+}
+function closeSearch(restoreFocus = false, immediate = false) {
+  if (!searchPanel || !searchToggle) return;
   searchToggle.setAttribute('aria-expanded', 'false');
   window.removeEventListener('resize', schedulePositionSearch);
   window.removeEventListener('scroll', schedulePositionSearch);
   if (restoreFocus) searchToggle.focus({ preventScroll: true });
+  if (searchPanel.hidden) {
+    clearTimeout(searchCloseTimer);
+    searchCloseTimer = 0;
+    searchPanel.classList.remove('is-closing');
+    return;
+  }
+  const instant = immediate || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  clearTimeout(searchCloseTimer);
+  searchCloseTimer = 0;
+  if (instant) {
+    searchPanel.classList.remove('is-closing');
+    searchPanel.hidden = true;
+    return;
+  }
+  searchPanel.classList.add('is-closing');
+  searchCloseTimer = setTimeout(() => {
+    searchCloseTimer = 0;
+    searchPanel.hidden = true;
+    searchPanel.classList.remove('is-closing');
+  }, 180);
 }
 if (searchToggle && searchPanel) {
   searchToggle.addEventListener('click', () => {
-    if (!searchPanel.hidden) { closeSearch(); return; }
-    document.dispatchEvent(new CustomEvent('navigation:close-panels'));
-    searchPanel.hidden = false;
-    positionSearch();
-    searchToggle.setAttribute('aria-expanded', 'true');
-    window.addEventListener('resize', schedulePositionSearch, { passive: true });
-    window.addEventListener('scroll', schedulePositionSearch, { passive: true });
-    byId('query')?.focus({ preventScroll: true });
+    if (!searchPanel.hidden && !searchPanel.classList.contains('is-closing')) { closeSearch(); return; }
+    openSearch();
+  });
+  searchBackdrop?.addEventListener('click', () => closeSearch());
+  searchPanel.addEventListener('click', event => {
+    if (event.target.closest('a[href]')) closeSearch(false, true);
   });
   document.addEventListener('navigation:panel-opened', () => {
-    if (!searchPanel.hidden) closeSearch();
+    if (!searchPanel.hidden) closeSearch(false, true);
   });
   byId('close-search')?.addEventListener('click', () => closeSearch(true));
   byId('search-form')?.addEventListener('submit', event => {
@@ -377,7 +408,7 @@ document.addEventListener('click', event => {
     }
   }
   if (navigation && narrow.matches && navigation.open && !navigation.contains(event.target)) navigation.open = false;
-  if (searchPanel && searchToggle && !searchPanel.hidden && !searchPanel.contains(event.target) && !searchToggle.contains(event.target)) closeSearch();
+  if (searchPanel && searchToggle && !searchPanel.hidden && !searchPanel.classList.contains('is-closing') && !(searchPanelBody ? searchPanelBody.contains(event.target) : searchPanel.contains(event.target)) && !searchToggle.contains(event.target)) closeSearch();
 });
 document.addEventListener('keydown', event => {
   if (event.key !== 'Escape') return;
@@ -1227,11 +1258,11 @@ window.addEventListener('popstate', syncActiveNav);
 window.addEventListener('pageshow', () => {
   syncNavigation();
   syncActiveNav();
-  if (searchPanel && !searchPanel.hidden) closeSearch();
+  if (searchPanel && !searchPanel.hidden) closeSearch(false, true);
   syncModalScrollLock();
 });
 window.addEventListener('pagehide', () => {
-  if (searchPanel && !searchPanel.hidden) closeSearch();
+  if (searchPanel && !searchPanel.hidden) closeSearch(false, true);
   syncModalScrollLock();
 });
 document.addEventListener('navigation:updated', syncActiveNav);
@@ -1274,7 +1305,7 @@ function closeHeaderOverlays() {
     const panel = byId(button.getAttribute('aria-controls'));
     if (panel) panel.hidden = true;
   }
-  if (searchPanel && !searchPanel.hidden) closeSearch();
+  if (searchPanel && !searchPanel.hidden) closeSearch(false, true);
   if (navigation && narrow.matches && navigation.open) navigation.open = false;
 }
 

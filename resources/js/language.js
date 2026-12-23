@@ -246,6 +246,8 @@ export const english = {
   'Katalog': 'Catalog', 'Keranjang': 'Bag', 'Akun': 'Account', 'Pemulihan kata sandi': 'Password recovery', 'Tutup informasi': 'Close information',
   'Pemulihan kata sandi belum diaktifkan. Saat ini halaman masuk dan daftar merupakan pratinjau tampilan akun.': 'Password recovery is not available yet. Sign-in and registration are currently interface previews.',
   'Tutup pencarian': 'Close search', 'Nama, kategori, atau brand': 'Name, category or brand', 'Cari': 'Search', 'Memilih ukuran sepatu': 'Finding your shoe size',
+  'Pencarian produk': 'Product search', 'Cari sepatu, brand (Specs, Ortuseight), atau kategori...': 'Search shoes, brands (Specs, Ortuseight), or categories...',
+  'Pencarian Populer': 'Popular Searches', 'Brand Favorit': 'Popular Brands', 'Kategori Cepat': 'Quick Categories',
   'Tutup panduan ukuran': 'Close size guide', 'Letakkan kaki di atas kertas dengan tumit menyentuh dinding.': 'Place your foot on a sheet of paper with your heel against a wall.',
   'Tandai ujung jari terpanjang, lalu ukur jaraknya dari tumit.': 'Mark the tip of your longest toe, then measure the distance from your heel.',
   'Bandingkan dengan tabel ukuran resmi merek dan model yang ingin dibeli.': 'Compare the measurement with the official size chart for your chosen brand and model.',
