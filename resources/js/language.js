@@ -917,10 +917,7 @@ export const english = {
   'Purbalingga · Jawa Tengah': 'Purbalingga · Central Java',
   'KOLEKSI BRAND': 'BRAND COLLECTION',
   'Foto produk segera hadir': 'Product photo coming soon',
-  'Cari sepatu atau brand...': 'Search shoes or brands...',
   'Jelajahi katalog': 'Browse catalog',
-  'HALAMAN TIDAK TERSEDIA': 'PAGE UNAVAILABLE',
-  'KEMBALI KE KATALOG': 'BACK TO CATALOG',
 };
 
 let normalized;
