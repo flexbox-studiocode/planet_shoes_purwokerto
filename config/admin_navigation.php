@@ -29,6 +29,14 @@ return [
         ],
     ],
     [
+        'label' => 'Menu AI',
+        'items' => [
+            ['label' => 'Pengaturan AI', 'route' => 'admin.ai.settings.index', 'ability' => 'manage-ai', 'icon' => 'bb6026095dad04ff.svg', 'matches' => ['admin.ai.settings.*']],
+            ['label' => 'Knowledge Management', 'route' => 'admin.ai.knowledge.index', 'ability' => 'manage-ai', 'icon' => 'b46a0bb4bf73217a.svg', 'matches' => ['admin.ai.knowledge.*']],
+            ['label' => 'Data Pengguna AI', 'route' => 'admin.ai.conversations.index', 'ability' => 'manage-ai', 'icon' => 'a869eae8eaaafff6.svg', 'matches' => ['admin.ai.conversations.*']],
+        ],
+    ],
+    [
         'label' => 'Pengelolaan',
         'items' => [
             ['label' => 'Laporan', 'route' => 'admin.reports.index', 'ability' => 'view-order-reports', 'icon' => '3950f02efc49b0ce.svg', 'matches' => ['admin.reports.*']],
