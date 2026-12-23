@@ -375,16 +375,18 @@
   background: #9e9e98;
 }
 .ai-chat-status.is-online .ai-chat-status-dot { background: #34c759; }
-.ai-chat-reset-btn {
+.ai-chat-header .button.ai-chat-reset-btn {
   min-height: 36px;
   padding: 6px 12px;
   font-size: 12px;
-  background: transparent;
+  background: #272724;
   color: #fff;
-  border-color: #4f4f49;
+  border-color: #6b6b63;
 }
-.ai-chat-reset-btn:hover:not(:disabled) {
-  background: #292926;
+.ai-chat-header .button.ai-chat-reset-btn:hover:not(:disabled) {
+  background: #353530;
+  border-color: #ffea00;
+  color: #ffea00;
   filter: none;
 }
 .ai-chat-messages {

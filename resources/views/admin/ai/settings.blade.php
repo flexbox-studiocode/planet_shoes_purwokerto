@@ -6,7 +6,7 @@
     <h1>Pengaturan AI — Chatbot AI</h1>
     <p class="admin-description">Kelola provider AI, kunci API terenkripsi, verifikasi koneksi, dan tampilan pop-up chatbot storefront Planet Shoes.</p>
   </div>
-  <div class="admin-title-actions">
+  <div class="admin-title-actions admin-ai-title-actions">
     <a class="button" href="{{ route('admin.ai.knowledge.index') }}">Knowledge Management</a>
     <a class="button" href="{{ route('admin.ai.conversations.index') }}">Data Pengguna AI</a>
     <a class="button primary" href="{{ route('ai.chat') }}" target="_blank" rel="noopener">Buka /asisten-ai</a>
