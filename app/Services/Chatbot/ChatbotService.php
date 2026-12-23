@@ -1,0 +1,258 @@
+<?php
+
+namespace App\Services\Chatbot;
+
+use App\Models\ChatbotConversation;
+use App\Models\ChatbotMessage;
+use App\Models\ChatbotSetting;
+use App\Models\Customer;
+use App\Services\Chatbot\Providers\ChatbotProviderInterface;
+use App\Services\Chatbot\Providers\ClaudeProvider;
+use App\Services\Chatbot\Providers\DeepSeekProvider;
+use App\Services\Chatbot\Providers\GeminiProvider;
+use App\Services\Chatbot\Providers\OpenAiProvider;
+use Illuminate\Support\Facades\Log;
+
+/**
+ * Orchestrator chatbot: prompt-based JSON tool-calling loop yang seragam untuk
+ * keempat provider (OpenAI, Gemini, Claude, DeepSeek).
+ *
+ * Alur satu giliran:
+ *  1. Susun konteks (system prompt + riwayat terbatas).
+ *  2. Minta model menjawab JSON {"tool": "...", "args": {...}} atau {"answer": "..."}.
+ *  3. Bila tool dipanggil, jalankan ChatbotToolService, kirim hasilnya balik.
+ *  4. Ulangi sampai model memberi {"answer": "..."} (maks 4 iterasi).
+ *  5. Jika provider aktif gagal (timeout/401/429), lanjut ke provider lain
+ *     yang punya kunci tersimpan (failover).
+ */
+class ChatbotService
+{
+    public const MAX_TOOL_ITERATIONS = 4;
+
+    private const OFF_TOPIC_ANSWER = 'Maaf, saya hanya dapat membantu mengenai produk, layanan, dan informasi Planet Shoes.';
+
+    private const NOT_FOUND_ANSWER = 'Saya belum menemukan produk tersebut di katalog Planet Shoes.';
+
+    private const UNAVAILABLE_ANSWER = 'Saat ini informasi tersebut belum tersedia dalam sistem Planet Shoes. Silakan hubungi customer service.';
+
+    public function __construct(private readonly ChatbotToolService $tools) {}
+
+    /** @return array<string, ChatbotProviderInterface> */
+    public function providers(): array
+    {
+        return [
+            'openai' => app(OpenAiProvider::class),
+            'gemini' => app(GeminiProvider::class),
+            'claude' => app(ClaudeProvider::class),
+            'deepseek' => app(DeepSeekProvider::class),
+        ];
+    }
+
+    /**
+     * Susun urutan provider yang akan dicoba: provider aktif dulu, lalu
+     * sisanya (failover) yang punya kunci API tersimpan.
+     *
+     * @return list<array{provider: string, api_key: string}>
+     */
+    public function providerChain(?ChatbotSetting $preferred = null): array
+    {
+        $settings = ChatbotSetting::query()
+            ->whereNotNull('encrypted_api_key')
+            ->where('encrypted_api_key', '!=', '')
+            ->get()
+            ->keyBy('provider');
+
+        $active = $preferred?->provider ?? $settings->keys()->first();
+
+        $ordered = collect([$active])
+            ->filter()
+            ->merge($settings->keys())
+            ->unique()
+            ->values();
+
+        return $ordered
+            ->filter(fn ($name) => $settings->has($name))
+            ->map(fn ($name) => [
+                'provider' => $name,
+                'api_key' => (string) $settings[$name]->encrypted_api_key,
+            ])
+            ->all();
+    }
+
+    /**
+     * Jalankan satu giliran chat. Mengembalikan jawaban final + provider yang dipakai.
+     *
+     * @return array{text: string, provider: ?string}
+     */
+    public function reply(ChatbotConversation $conversation, ?Customer $customer, string $userMessage): array
+    {
+        $setting = ChatbotSetting::query()->where('is_enabled', true)->first();
+        $chain = $this->providerChain($setting);
+
+        if ($chain === []) {
+            return ['text' => self::UNAVAILABLE_ANSWER, 'provider' => null];
+        }
+
+        foreach ($chain as $candidate) {
+            $provider = $this->providers()[$candidate['provider']] ?? null;
+            if (! $provider) {
+                continue;
+            }
+
+            try {
+                $text = $this->runLoop($provider, $candidate['api_key'], $conversation, $customer, $userMessage);
+
+                return ['text' => $text, 'provider' => $provider->name()];
+            } catch (\Throwable $exception) {
+                // Failover: catat tanpa membocorkan API key.
+                Log::warning('Chatbot provider gagal, mencoba failover', [
+                    'provider' => $provider->name(),
+                    'error' => class_basename($exception),
+                ]);
+            }
+        }
+
+        return ['text' => self::UNAVAILABLE_ANSWER, 'provider' => null];
+    }
+
+    private function runLoop(
+        ChatbotProviderInterface $provider,
+        string $apiKey,
+        ChatbotConversation $conversation,
+        ?Customer $customer,
+        string $userMessage,
+    ): string {
+        $registry = $customer
+            ? $this->tools->registry($customer)
+            : array_diff_key($this->tools->registry($this->syntheticCustomer()), [
+                'get_customer_order_status' => true,
+            ]);
+
+        $toolDefinitions = array_keys($registry);
+
+        $messages = $this->baseMessages($conversation, $userMessage, $toolDefinitions);
+
+        for ($i = 0; $i < self::MAX_TOOL_ITERATIONS; $i++) {
+            $raw = trim($provider->complete($apiKey, $messages, $toolDefinitions));
+
+            $parsed = $this->parseJson($raw);
+
+            // Model mengembalikan jawaban final.
+            if (isset($parsed['answer']) && is_string($parsed['answer'])) {
+                return $this->sanitizeAnswer($parsed['answer']);
+            }
+
+            // Model memanggil tool.
+            if (isset($parsed['tool']) && is_string($parsed['tool'])) {
+                $toolName = $parsed['tool'];
+                $args = is_array($parsed['args'] ?? null) ? $parsed['args'] : [];
+
+                if (! isset($registry[$toolName])) {
+                    // Tool tidak dikenal → tolak, minta model memilih yang ada.
+                    $messages[] = ['role' => 'assistant', 'content' => $raw];
+                    $messages[] = ['role' => 'user', 'content' => 'Tool "'.$toolName.'" tidak tersedia. Pilih dari: '.implode(', ', $toolDefinitions).'.'];
+
+                    continue;
+                }
+
+                $result = $registry[$toolName]($args);
+
+                $messages[] = ['role' => 'assistant', 'content' => $raw];
+                $messages[] = ['role' => 'user', 'content' => 'HASIL TOOL '.$toolName.': '.json_encode($result, JSON_UNESCAPED_UNICODE)."\nJika data tidak ditemukan, jawab persis: \"".self::NOT_FOUND_ANSWER.'"'];
+                $messages[] = ['role' => 'system', 'content' => 'Balas hanya JSON: {"answer": "..."}'];
+
+                continue;
+            }
+
+            // Respons tidak bisa diparse: anggap jawaban teks biasa.
+            if ($raw !== '') {
+                return $this->sanitizeAnswer($raw);
+            }
+        }
+
+        return self::UNAVAILABLE_ANSWER;
+    }
+
+    private function baseMessages(ChatbotConversation $conversation, string $userMessage, array $toolDefinitions): array
+    {
+        $system = $this->systemPrompt($toolDefinitions);
+
+        $history = $conversation->messages()
+            ->latest('id')
+            ->limit(ChatbotConversation::MAX_CONTEXT_MESSAGES)
+            ->get()
+            ->reverse()
+            ->map(fn (ChatbotMessage $m) => [
+                'role' => $m->role === ChatbotMessage::ROLE_ASSISTANT ? 'assistant' : 'user',
+                'content' => $m->content,
+            ])
+            ->values()
+            ->all();
+
+        // Pesan terakhir user yang sedang dijawab (belum tersimpan saat dipanggil
+        // untuk turn ini adalah user message yang baru saja disimpan controller).
+        return array_merge(
+            [['role' => 'system', 'content' => $system]],
+            $history,
+            [['role' => 'user', 'content' => $userMessage]],
+        );
+    }
+
+    private function systemPrompt(array $toolDefinitions): string
+    {
+        $tools = implode(', ', $toolDefinitions);
+
+        return <<<PROMPT
+Anda adalah asisten pelayanan Planet Shoes Purwokerto & Purbalingga.
+Aturan WAJIB:
+1. Jawab HANYA berdasarkan data yang diberikan oleh tool (database Planet Shoes).
+2. JANGAN PERNAH mengarang nama produk, harga, stok, nomor order, atau data pelanggan.
+3. Jika data tidak ditemukan, jawab persis: "Saya belum menemukan produk tersebut di katalog Planet Shoes."
+4. Jika informasi di luar katalog/toko, jawab persis: "Maaf, saya hanya dapat membantu mengenai produk, layanan, dan informasi Planet Shoes."
+5. Jika informasi tidak tersedia dalam sistem, jawab persis: "Saat ini informasi tersebut belum tersedia dalam sistem Planet Shoes. Silakan hubungi customer service."
+6. Jawab dalam Bahasa Indonesia, singkat dan ramah.
+7. Satu-satunya format respons: JSON. Untuk memakai tool: {"tool": "<nama>", "args": {...}}. Untuk menjawab: {"answer": "..."}.
+Tool yang tersedia: {$tools}.
+PROMPT;
+    }
+
+    /** @return array<string, mixed> */
+    private function parseJson(string $raw): array
+    {
+        $candidate = trim($raw);
+
+        // Buang code fence markdown bila ada.
+        if (preg_match('/```(?:json)?\s*(.*?)\s*```/s', $candidate, $m)) {
+            $candidate = trim($m[1]);
+        }
+
+        // Ambil objek JSON pertama.
+        if (! str_starts_with($candidate, '{')) {
+            $start = strpos($candidate, '{');
+            $end = strrpos($candidate, '}');
+            if ($start !== false && $end !== false && $end > $start) {
+                $candidate = substr($candidate, $start, $end - $start + 1);
+            }
+        }
+
+        $decoded = json_decode($candidate, true);
+
+        return is_array($decoded) ? $decoded : [];
+    }
+
+    private function sanitizeAnswer(string $answer): string
+    {
+        $answer = trim($answer);
+
+        return $answer !== '' ? $answer : self::UNAVAILABLE_ANSWER;
+    }
+
+    /**
+     * Customer kosong untuk sesi tamu (hanya tool non-order yang terpakai).
+     * Tidak pernah dipakai untuk membaca order siapa pun.
+     */
+    private function syntheticCustomer(): Customer
+    {
+        return new Customer(['name' => 'Tamu']);
+    }
+}

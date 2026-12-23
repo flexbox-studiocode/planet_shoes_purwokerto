@@ -115,5 +115,11 @@ Route::post('/pesanan/{order:access_token}/bukti-transfer', [OrderStatusControll
 Route::post('/webhooks/payment/{provider}', PaymentWebhookController::class)->withoutMiddleware([VerifyCsrfToken::class])->name('webhooks.payment');
 Route::post('/webhooks/shipping/biteship', ShippingWebhookController::class)->withoutMiddleware([VerifyCsrfToken::class])->name('webhooks.shipping.biteship');
 
+// Chatbot AI (floating widget). Status publik; pesan dibatasi rate limit.
+Route::prefix('chatbot')->name('chatbot.')->group(function () {
+    Route::get('/status', [\App\Http\Controllers\Api\ChatbotController::class, 'status'])->middleware('throttle:60,1')->name('status');
+    Route::post('/message', [\App\Http\Controllers\Api\ChatbotController::class, 'message'])->middleware('throttle:20,1')->name('message');
+});
+
 Route::get('/robots.txt', [SeoController::class, 'robots'])->withoutMiddleware('web')->name('seo.robots');
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->withoutMiddleware('web')->name('seo.sitemap');

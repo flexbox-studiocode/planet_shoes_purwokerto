@@ -1309,6 +1309,9 @@ if (document.querySelector('[data-account-form]')) {
 if (document.querySelector('[data-password-policy]') && !document.querySelector('[data-account-hub]')) {
   import('./password-policy.js').then(({ initPasswordPolicy }) => initPasswordPolicy());
 }
+if (document.querySelector('[data-chatbot-widget]')) {
+  import('./chatbot.js').then(({ initChatbot }) => initChatbot());
+}
 if (document.querySelector('[data-verify-resend]')) {
   import('./verify-otp.js').then(({ initVerifyResend }) => initVerifyResend());
 }

@@ -134,6 +134,10 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('settings', [OperationsController::class, 'settings'])->name('settings.index');
             Route::get('settings/integrations', [OperationsController::class, 'integrations'])->name('settings.integrations');
             Route::get('settings/roles', [OperationsController::class, 'roles'])->name('settings.roles');
+            Route::get('settings/chatbot', [\App\Http\Controllers\Admin\ChatbotSettingsController::class, 'index'])->name('settings.chatbot');
+            Route::post('settings/chatbot', [\App\Http\Controllers\Admin\ChatbotSettingsController::class, 'update'])->name('settings.chatbot.update');
+            Route::post('settings/chatbot/test', [\App\Http\Controllers\Admin\ChatbotSettingsController::class, 'testConnection'])->name('settings.chatbot.test');
+            Route::post('settings/chatbot/delete', [\App\Http\Controllers\Admin\ChatbotSettingsController::class, 'destroyKey'])->name('settings.chatbot.delete');
         });
         Route::resource('branches', BranchController::class)->except(['show'])->middleware('admin:manage-branches');
         Route::get('settings/activity', [OperationsController::class, 'activity'])->middleware('admin:view-order-logs')->name('settings.activity');
