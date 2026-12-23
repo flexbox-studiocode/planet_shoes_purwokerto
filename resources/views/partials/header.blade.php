@@ -57,12 +57,74 @@
     <a href="/tentang?tampilan=ringkas">Tentang Kami</a>
   </nav>
   <div id="header-search" class="header-search" hidden>
-    <form id="search-form" class="header-search-form" role="search" action="/katalog" method="get">
-      <label class="sr-only" for="query">Nama, kategori, atau brand</label>
-      <input id="query" name="q" type="search" placeholder="Cari produk" required>
-      <button type="submit" class="button">Cari</button>
-      <button id="close-search" class="icon-button" type="button" aria-label="Tutup pencarian">&times;</button>
-    </form>
+    <div class="header-search-backdrop" data-search-backdrop aria-hidden="true"></div>
+    <div class="header-search-panel" role="region" aria-label="Pencarian produk">
+      <div class="wrap header-search-inner">
+        <div class="header-search-top">
+          <form id="search-form" class="header-search-form" role="search" action="/katalog" method="get">
+            <span class="header-search-icon" aria-hidden="true">@include('partials.iconsearch')</span>
+            <label class="sr-only" for="query">Nama, kategori, atau brand</label>
+            <input id="query" name="q" type="search" placeholder="Cari sepatu, brand (Specs, Ortuseight), atau kategori..." autocomplete="off" required>
+            <button type="submit" class="button header-search-submit">Cari</button>
+          </form>
+          <button id="close-search" class="header-search-close" type="button" aria-label="Tutup pencarian">
+            <span class="header-search-close-label">Tutup</span>
+            <kbd class="header-search-kbd" aria-hidden="true">ESC</kbd>
+            <span class="header-search-close-x" aria-hidden="true">&times;</span>
+          </button>
+        </div>
+        <div class="header-search-body">
+          <div class="header-search-suggestions">
+            <div class="header-search-group">
+              <p class="header-search-eyebrow">Pencarian Populer</p>
+              <div class="header-search-tags">
+                <a href="/katalog?category=Running" class="header-search-tag">Sepatu Running</a>
+                <a href="/katalog?category=Futsal" class="header-search-tag">Sepatu Futsal</a>
+                <a href="/katalog?brand=Ortuseight" class="header-search-tag">Ortuseight</a>
+                <a href="/katalog?brand=Specs" class="header-search-tag">Specs</a>
+                <a href="/katalog?brand=Mills" class="header-search-tag">Mills</a>
+                <a href="/katalog?brand=Nineten" class="header-search-tag">Nineten</a>
+                <a href="/katalog?category=Sepak%20Bola" class="header-search-tag">Sepatu Bola</a>
+                <a href="/katalog?category=Jersey" class="header-search-tag">Jersey</a>
+                <a href="/katalog?category=Sandal" class="header-search-tag">Sandal</a>
+              </div>
+            </div>
+            <div class="header-search-group">
+              <p class="header-search-eyebrow">Brand Favorit</p>
+              <div class="header-search-brands">
+                <a href="/katalog?brand=Specs">Specs</a>
+                <a href="/katalog?brand=Ortuseight">Ortuseight</a>
+                <a href="/katalog?brand=Mills">Mills</a>
+                <a href="/katalog?brand=Nineten">Nineten</a>
+                <a href="/katalog?brand=Eagle">Eagle</a>
+                <a href="/katalog?brand=Mizuno">Mizuno</a>
+              </div>
+            </div>
+          </div>
+          <div class="header-search-categories">
+            <p class="header-search-eyebrow">Kategori Cepat</p>
+            <div class="header-search-cards">
+              <a href="/katalog?category=Running" class="header-search-card">
+                <span class="header-search-card-media"><img class="is-loaded" src="/assets/d29a61c785f8acb7.webp" data-asset="d29a61c785f8acb7.png" alt="" width="160" height="160" loading="lazy" decoding="async"></span>
+                <span class="header-search-card-title">Sepatu Running</span>
+              </a>
+              <a href="/katalog?category=Futsal" class="header-search-card">
+                <span class="header-search-card-media"><img class="is-loaded" src="/assets/c5e751cc96e980dd.webp" data-asset="c5e751cc96e980dd.png" alt="" width="160" height="160" loading="lazy" decoding="async"></span>
+                <span class="header-search-card-title">Sepatu Futsal</span>
+              </a>
+              <a href="/katalog?category=Sepak%20Bola" class="header-search-card">
+                <span class="header-search-card-media"><img class="is-loaded" src="/assets/533897aa1596aabd.webp" data-asset="533897aa1596aabd.png" alt="" width="160" height="160" loading="lazy" decoding="async"></span>
+                <span class="header-search-card-title">Sepatu Bola</span>
+              </a>
+              <a href="/katalog?category=Lifestyle" class="header-search-card">
+                <span class="header-search-card-media"><img class="is-loaded" src="/assets/75d8fe35848a11ce.webp" data-asset="75d8fe35848a11ce.png" alt="" width="160" height="160" loading="lazy" decoding="async"></span>
+                <span class="header-search-card-title">Sepatu Lifestyle</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
   @include('partials.mobilemenu')
 </header>
