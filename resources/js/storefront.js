@@ -1315,6 +1315,9 @@ if (document.querySelector('[data-chatbot-widget]')) {
 if (document.querySelector('[data-verify-resend]')) {
   import('./verify-otp.js').then(({ initVerifyResend }) => initVerifyResend());
 }
+if (document.querySelector('[data-otp-inputs]')) {
+  import('./verify-otp.js').then(({ initOtpInputs }) => initOtpInputs());
+}
 if (document.querySelector('[data-account-hub]')) {
   import('./account-delete.js').then(({ initAccountDeletion }) => initAccountDeletion());
   import('./account-hub.js').then(({ initAccountHub }) => initAccountHub());

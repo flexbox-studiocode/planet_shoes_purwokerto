@@ -28,10 +28,18 @@
       <form class="account-form" method="post" action="{{ route('customer.verify.submit') }}" data-account-form="verify" data-otp-form>
         @csrf
         <div class="account-field">
-          <label for="verify-code">Kode verifikasi</label>
-          <input id="verify-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code"
-                 pattern="[0-9]{6}" maxlength="6" minlength="6" required
-                 placeholder="••••••" aria-describedby="verify-code-hint">
+          <label for="verify-code-0" class="sr-only">Kode verifikasi 6 digit</label>
+          <input id="verify-code" name="code" type="hidden" value="{{ old('code') }}">
+          @php $oldCode = (string) old('code', ''); @endphp
+          <div class="otp-inputs" data-otp-inputs role="group" aria-label="Kode verifikasi 6 digit" aria-describedby="verify-code-hint">
+            @for ($i = 0; $i < 6; $i++)
+              <input class="otp-digit" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1"
+                     autocomplete="{{ $i === 0 ? 'one-time-code' : 'off' }}"
+                     aria-label="Digit {{ $i + 1 }} dari 6"
+                     @if($i === 0) id="verify-code-0" @endif
+                     value="{{ mb_substr($oldCode, $i, 1) }}">
+            @endfor
+          </div>
           <p class="account-field-hint" id="verify-code-hint">Masukkan 6 digit angka dari email Anda.</p>
           @error('code')<p class="account-field-error">{{ $message }}</p>@enderror
         </div>
