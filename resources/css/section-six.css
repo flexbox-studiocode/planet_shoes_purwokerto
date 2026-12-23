@@ -45,9 +45,7 @@
 
   /* The mobile footer places Support directly beneath the first link group. */
   .site-footer { background: #111; padding-top: 26px; }
-  .site-footer .footer-accent { display: none; }
   .site-footer > .wrap { width: calc(100% - 40px); }
-  .customer-section-one .site-footer .footer-grid,
   .site-footer .footer-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); grid-template-rows: auto auto auto; gap: 22px 17px; padding-block: 0 22px; align-items: start; }
   .site-footer .footer-grid > div:first-child { grid-column: 1/-1; grid-row: 1; padding: 0; }
   .site-footer .footer-grid > div:nth-child(2) { grid-column: 1; grid-row: 2; padding: 0; }
@@ -59,10 +57,7 @@
   .site-footer .footer-grid .logo { width: 166px; aspect-ratio: 166 / 61; margin: 0; }
   .site-footer .footer-grid .logo img { top: -92%; height: 284%; }
   .site-footer .footer-grid > div:first-child > p { margin-top: 10px; font-size: 14px; line-height: 24px; }
-  .site-footer .footer-grid .footer-summary { display: block; margin-top: 8px; font-size: 12px; line-height: 20px; }
   .site-footer .copyright { display: flex; flex-direction: column; align-items: start; gap: 8px; padding-block: 16px 24px; font-size: 12px; }
-  [data-page="cart"][data-customer-authenticated="false"] .site-footer .footer-description { display: block; }
-  [data-page="cart"][data-customer-authenticated="false"] .site-footer .footer-contact { display: none; }
 
   /* Mobile content geometry and individual states. */
   .section-one-page, .section-two-page { padding-top: 24px; padding-bottom: 34px; }
@@ -256,7 +251,6 @@
   [data-page="home"].section-six-compact-home .section-one-banner { display: flex; margin-block: 20px 8px; min-height: 138px; }
   [data-page="home"].section-six-compact-home .section-one-running-banner > div { max-width: 65%; position: relative; z-index: 1; }
   [data-page="home"].section-six-compact-home .section-one-running-banner img { left: 77%; top: 57%; width: 156px; }
-  body[data-page="home"].customer-section-one.section-six-compact-home .site-footer .store-map { display: none !important; }
 }
 @media (max-width: 359px) {
   .site-header .header-inner { width: calc(100% - 24px); gap: 4px; }
