@@ -3,8 +3,12 @@
 namespace App\Providers;
 
 use App\Enums\OrderStatus;
+use App\Http\Controllers\Admin\ChatbotSettingsController;
+use App\Models\ChatbotSetting;
 use App\Models\Order;
 use App\Services\SeoManager;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -30,6 +34,38 @@ class AppServiceProvider extends ServiceProvider
                     OrderStatus::PendingPayment, OrderStatus::Processing, OrderStatus::ReadyToShip,
                 ])->count()
                 : null);
+        });
+
+        View::composer('partials.footer', function ($view): void {
+            $launcher = [
+                'enabled' => true,
+                'ai_active' => false,
+                'name' => 'Planet AI',
+                'label' => 'Tanya Planet AI',
+                'greeting' => 'Butuh rekomendasi sepatu? Tanya Planet AI!',
+                'url' => route('ai.chat'),
+            ];
+
+            try {
+                if (Schema::hasTable('chatbot_settings')) {
+                    $launcher = Cache::remember(ChatbotSettingsController::LAUNCHER_CACHE_KEY, 300, function (): array {
+                        $config = ChatbotSetting::widgetConfig();
+
+                        return [
+                            'enabled' => $config['popup_enabled'],
+                            'ai_active' => $config['is_active'],
+                            'name' => $config['display_name'],
+                            'label' => $config['popup_label'],
+                            'greeting' => $config['popup_greeting'],
+                            'url' => route('ai.chat'),
+                        ];
+                    });
+                }
+            } catch (\Throwable) {
+                // Keep safe defaults when migrations have not run yet.
+            }
+
+            $view->with('chatbotLauncher', $launcher);
         });
     }
 }

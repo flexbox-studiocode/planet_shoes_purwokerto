@@ -1,31 +1,35 @@
-{{-- Floating grounded AI chatbot widget. Dimuat di semua halaman storefront. --}}
-<div class="chatbot-widget" data-chatbot-widget hidden
-     data-status-url="{{ route('chatbot.status') }}"
-     data-message-url="{{ route('chatbot.message') }}">
-  <button type="button" class="chatbot-fab" data-chatbot-toggle aria-label="Tanya asisten Planet Shoes" aria-expanded="false" aria-controls="chatbot-panel">
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-    <span class="sr-only">Asisten Planet Shoes</span>
-  </button>
-
-  <section class="chatbot-panel" id="chatbot-panel" role="dialog" aria-label="Asisten Planet Shoes" aria-modal="false" hidden>
-    <header class="chatbot-header">
-      <div><strong>Asisten Planet Shoes</strong><span>Produk, stok, pesanan</span></div>
-      <button type="button" class="chatbot-close" data-chatbot-toggle aria-label="Tutup chat">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
-      </button>
-    </header>
-
-    <div class="chatbot-messages" data-chatbot-messages aria-live="polite">
-      <div class="chatbot-bubble chatbot-bubble-bot">Halo! Saya asisten Planet Shoes. Tanyakan produk, ukuran, stok, atau status pesanan Anda.</div>
-    </div>
-
-    <form class="chatbot-form" data-chatbot-form>
-      <label for="chatbot-input" class="sr-only">Tulis pertanyaan</label>
-      <input id="chatbot-input" name="message" type="text" maxlength="2000" autocomplete="off"
-             placeholder="Tulis pertanyaan…" required data-chatbot-input>
-      <button type="submit" class="chatbot-send" aria-label="Kirim" data-chatbot-send>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg>
-      </button>
-    </form>
-  </section>
-</div>
+{{-- Floating AI chatbot launcher. Klik langsung mengarah ke halaman /asisten-ai. --}}
+@php
+  $launcher = $chatbotLauncher ?? [
+    'enabled' => true,
+    'ai_active' => false,
+    'name' => 'Planet AI',
+    'label' => 'Tanya Planet AI',
+    'greeting' => 'Butuh rekomendasi sepatu? Tanya Planet AI!',
+    'url' => route('ai.chat'),
+  ];
+@endphp
+@if(!request()->routeIs('ai.chat') && ($launcher['enabled'] ?? false))
+  <div class="chatbot-widget" data-chatbot-widget
+       data-status-url="{{ route('chatbot.status') }}">
+    @if(!empty($launcher['greeting']))
+      <div class="chatbot-launcher-bubble" data-chatbot-bubble>
+        <a href="{{ $launcher['url'] }}" class="chatbot-launcher-link">{{ $launcher['greeting'] }}</a>
+        <button type="button" class="chatbot-launcher-dismiss" data-chatbot-dismiss aria-label="Tutup sapaan chatbot">&times;</button>
+      </div>
+    @endif
+    <a class="chatbot-fab" href="{{ $launcher['url'] }}" aria-label="{{ $launcher['label'] }}" title="{{ $launcher['label'] }}">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="8" width="18" height="12" rx="4"/>
+        <path d="M12 8V4"/>
+        <circle cx="12" cy="3" r="1"/>
+        <path d="M9 14h.01"/>
+        <path d="M15 14h.01"/>
+        <path d="M2 14h1"/>
+        <path d="M21 14h1"/>
+      </svg>
+      <span class="chatbot-fab-dot {{ !empty($launcher['ai_active']) ? 'is-online' : '' }}" data-chatbot-dot aria-hidden="true"></span>
+      <span class="sr-only">{{ $launcher['label'] }}</span>
+    </a>
+  </div>
+@endif

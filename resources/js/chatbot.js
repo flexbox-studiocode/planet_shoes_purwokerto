@@ -1,76 +1,46 @@
-// Floating grounded AI chatbot widget. Status endpoint decides visibility.
+// Floating AI chatbot launcher. Clicking redirects directly to /asisten-ai.
 export function initChatbot() {
   const widget = document.querySelector('[data-chatbot-widget]');
   if (!widget) return;
 
-  const toggleButtons = widget.querySelectorAll('[data-chatbot-toggle]');
-  const panel = widget.querySelector('#chatbot-panel');
-  const messagesEl = widget.querySelector('[data-chatbot-messages]');
-  const form = widget.querySelector('[data-chatbot-form]');
-  const input = widget.querySelector('[data-chatbot-input]');
-  const sendBtn = widget.querySelector('[data-chatbot-send]');
-  const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-  const endpoint = widget.dataset.messageUrl || '/chatbot/message';
+  const bubble = widget.querySelector('[data-chatbot-bubble]');
+  const dismissBtn = widget.querySelector('[data-chatbot-dismiss]');
+  const dot = widget.querySelector('[data-chatbot-dot]');
+  const storageKey = 'planet_ai_greeting_dismissed';
 
-  const setOpen = (open) => {
-    if (panel) panel.hidden = !open;
-    widget.classList.toggle('is-open', open);
-    toggleButtons.forEach(b => b.setAttribute('aria-expanded', String(open)));
-    if (open) input?.focus({ preventScroll: true });
-  };
+  try {
+    if (bubble && sessionStorage.getItem(storageKey) === '1') {
+      bubble.hidden = true;
+    }
+  } catch {
+    // Ignore restricted storage contexts.
+  }
 
-  toggleButtons.forEach(btn => btn.addEventListener('click', () => setOpen(panel.hidden)));
-
-  const append = (text, who) => {
-    if (!messagesEl) return;
-    const el = document.createElement('div');
-    el.className = `chatbot-bubble chatbot-bubble-${who}`;
-    el.textContent = text;
-    messagesEl.append(el);
-    messagesEl.scrollTop = messagesEl.scrollHeight;
-  };
-
-  form?.addEventListener('submit', async (event) => {
+  dismissBtn?.addEventListener('click', (event) => {
     event.preventDefault();
-    const message = (input.value || '').trim();
-    if (!message || sendBtn?.disabled) return;
-
-    append(message, 'user');
-    input.value = '';
-    if (sendBtn) sendBtn.disabled = true;
-
+    event.stopPropagation();
+    if (bubble) bubble.hidden = true;
     try {
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-          'X-CSRF-TOKEN': csrf,
-          'X-Requested-With': 'XMLHttpRequest',
-        },
-        body: JSON.stringify({ message }),
-      });
-      const data = await response.json().catch(() => ({}));
-      append(data.text || 'Maaf, terjadi kendala. Coba lagi.', 'bot');
+      sessionStorage.setItem(storageKey, '1');
     } catch {
-      append('Maaf, koneksi terputus. Coba lagi.', 'bot');
-    } finally {
-      if (sendBtn) sendBtn.disabled = false;
-      input?.focus({ preventScroll: true });
+      // Ignore restricted storage contexts.
     }
   });
 
-  // Show the widget only when the chatbot is enabled in admin settings.
-  fetch(widget.dataset.statusUrl || '/chatbot/status', {
+  // Sync live online status dot & popup visibility with admin settings.
+  const statusUrl = widget.dataset.statusUrl || '/chatbot/status';
+  fetch(statusUrl, {
     credentials: 'same-origin',
-    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
   })
-    .then(r => r.ok ? r.json() : null)
+    .then(r => (r.ok ? r.json() : null))
     .then(data => {
-      if (data?.enabled) {
-        widget.hidden = false;
+      if (!data) return;
+      if (data.popup_enabled === false) {
+        widget.hidden = true;
+        return;
       }
+      if (dot) dot.classList.toggle('is-online', Boolean(data.enabled));
     })
     .catch(() => {});
 }

@@ -115,10 +115,12 @@ Route::post('/pesanan/{order:access_token}/bukti-transfer', [OrderStatusControll
 Route::post('/webhooks/payment/{provider}', PaymentWebhookController::class)->withoutMiddleware([VerifyCsrfToken::class])->name('webhooks.payment');
 Route::post('/webhooks/shipping/biteship', ShippingWebhookController::class)->withoutMiddleware([VerifyCsrfToken::class])->name('webhooks.shipping.biteship');
 
-// Chatbot AI (floating widget). Status publik; pesan dibatasi rate limit.
+// Halaman penuh Chatbot AI & API publik terbatas rate limit.
+Route::get('/asisten-ai', [\App\Http\Controllers\Storefront\AiChatController::class, 'show'])->name('ai.chat');
 Route::prefix('chatbot')->name('chatbot.')->group(function () {
     Route::get('/status', [\App\Http\Controllers\Api\ChatbotController::class, 'status'])->middleware('throttle:60,1')->name('status');
     Route::post('/message', [\App\Http\Controllers\Api\ChatbotController::class, 'message'])->middleware('throttle:20,1')->name('message');
+    Route::post('/reset', [\App\Http\Controllers\Api\ChatbotController::class, 'reset'])->middleware('throttle:15,1')->name('reset');
 });
 
 Route::get('/robots.txt', [SeoController::class, 'robots'])->withoutMiddleware('web')->name('seo.robots');
