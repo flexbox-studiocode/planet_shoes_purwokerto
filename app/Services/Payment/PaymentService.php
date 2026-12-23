@@ -9,6 +9,7 @@ use App\Models\Payment;
 use App\Models\PaymentNotification;
 use App\Models\User;
 use App\Services\Inventory\InventoryService;
+use App\Services\Mail\OrderEmailNotifier;
 use App\Services\Shipping\BiteshipShipmentService;
 use App\Support\Money;
 use Illuminate\Http\Request;
@@ -19,7 +20,10 @@ use Throwable;
 
 class PaymentService
 {
-    public function __construct(private readonly InventoryService $inventory) {}
+    public function __construct(
+        private readonly InventoryService $inventory,
+        private readonly OrderEmailNotifier $emails,
+    ) {}
 
     /**
      * @return array<string, string> method key => label
@@ -163,7 +167,11 @@ class PaymentService
             $this->markOrderPaid($payment->order, $admin, 'Pembayaran transfer manual disetujui admin.');
         });
 
-        $this->createShipmentAfterPayment($payment->order->fresh());
+        $order = $payment->order->fresh();
+        $this->createShipmentAfterPayment($order);
+
+        // Email setelah transaksi sukses; kegagalan email tidak membatalkan pembayaran.
+        $this->emails->paymentSuccess($order, 'Transfer Manual');
     }
 
     public function rejectManual(Payment $payment, User $admin, string $reason): void
@@ -178,6 +186,10 @@ class PaymentService
             'approved_at' => now(),
             'rejection_reason' => $reason,
         ]);
+
+        if ($payment->order) {
+            $this->emails->paymentFailed($payment->order->fresh(), $reason ?: 'Pembayaran ditolak admin.');
+        }
     }
 
     /**
@@ -240,8 +252,9 @@ class PaymentService
         }
 
         $becamePaid = false;
+        $failedStatus = null;
 
-        DB::transaction(function () use ($payment, $event, $provider, &$becamePaid) {
+        DB::transaction(function () use ($payment, $event, $provider, &$becamePaid, &$failedStatus) {
             $payment = Payment::query()->lockForUpdate()->find($payment->id);
 
             $notification = $this->recordNotification($payment, $event, 'received');
@@ -296,6 +309,24 @@ class PaymentService
             if ($status === PaymentStatus::Paid) {
                 $this->markOrderPaid($payment->order, null, 'Pembayaran terverifikasi via webhook '.$provider.'.');
                 $becamePaid = true;
+            } elseif (in_array($status, [PaymentStatus::Failed, PaymentStatus::Expired], true)) {
+                $order = $payment->order;
+                if ($order) {
+                    $failedStatus = $status;
+                    $before = $order->order_status;
+                    $order->update([
+                        'payment_status' => $status,
+                        'order_status' => $status === PaymentStatus::Expired
+                            ? OrderStatus::Cancelled
+                            : $before,
+                    ]);
+                    $order->histories()->create([
+                        'from_status' => $before?->value,
+                        'to_status' => $order->order_status?->value,
+                        'note' => 'Pembayaran '.($status === PaymentStatus::Expired ? 'kedaluwarsa' : 'gagal').' via webhook '.$provider.'.',
+                        'changed_by' => null,
+                    ]);
+                }
             }
 
             $notification->update(['processing_status' => 'processed', 'processed_at' => now()]);
@@ -305,7 +336,16 @@ class PaymentService
         // Biteship call cannot hold row locks. Failures here never roll back
         // the payment, which is already recorded as Paid.
         if (! empty($becamePaid)) {
-            $this->createShipmentAfterPayment($payment->order->fresh());
+            $order = $payment->order->fresh();
+            $this->createShipmentAfterPayment($order);
+            $this->emails->paymentSuccess($order);
+        }
+
+        if ($failedStatus !== null && $payment->order) {
+            $this->emails->paymentFailed(
+                $payment->order->fresh(),
+                $failedStatus === PaymentStatus::Expired ? 'Pembayaran kedaluwarsa.' : 'Pembayaran gagal.',
+            );
         }
     }
 

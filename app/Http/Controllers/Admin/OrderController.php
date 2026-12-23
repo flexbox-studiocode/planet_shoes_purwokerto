@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\OrderStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Services\Mail\OrderEmailNotifier;
 use App\Models\Shipment;
 use App\Support\Csv;
 use Illuminate\Http\RedirectResponse;
@@ -87,6 +88,8 @@ class OrderController extends Controller
             return back()->withErrors(['status' => $error]);
         }
 
+        app(OrderEmailNotifier::class)->statusChanged($order->fresh(), $next, $data['note'] ?? null);
+
         return back()->with('success', 'Status pesanan diperbarui.');
     }
 
@@ -124,6 +127,13 @@ class OrderController extends Controller
         if (! $saved) {
             return back()->withErrors(['tracking_number' => 'Resi hanya dapat disimpan pada pesanan lunas yang siap dikirim atau telah dikirim.']);
         }
+
+        $shipment = $order->fresh()->shipment;
+        app(OrderEmailNotifier::class)->shipped(
+            $order->fresh(),
+            $data['provider'] ?? null,
+            $shipment?->tracking_number,
+        );
 
         return back()->with('success', 'Data pengiriman disimpan.');
     }
