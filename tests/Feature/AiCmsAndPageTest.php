@@ -231,6 +231,9 @@ class AiCmsAndPageTest extends TestCase
             $this->get($path)
                 ->assertOk()
                 ->assertSee('data-chatbot-widget', false)
+                ->assertSee('id="chatbot-panel"', false)
+                ->assertSee('data-chatbot-form', false)
+                ->assertSee('data-chatbot-toggle', false)
                 ->assertSee('href="'.route('ai.chat').'"', false);
         }
 
