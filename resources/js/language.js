@@ -925,6 +925,7 @@ export const english = {
   'Update koleksi': 'Collection updates',
   'Tumit': 'Heel',
   'Ujung jari': 'Longest toe',
+  'BANTUAN AKUN': 'ACCOUNT HELP',
 };
 
 let normalized;
@@ -943,6 +944,7 @@ export function translate(text, language = 'id') {
     if ((match = source.match(/^(\d+) dari (\d+) merek$/))) result = `${match[1]} of ${match[2]} brands`;
     else if ((match = source.match(/^Koleksi sepatu, apparel, dan perlengkapan olahraga pilihan dari (.+) yang tersedia di Planet Shoes Purwokerto & Purbalingga\.$/))) result = `Curated footwear, apparel, and sports gear from ${match[1]} available at Planet Shoes Purwokerto & Purbalingga.`;
     else if ((match = source.match(/^(\d+) merek$/))) result = `${match[1]} brands`;
+    else if ((match = source.match(/^(\d+) kategori$/))) result = `${match[1]} ${match[1] === '1' ? 'category' : 'categories'}`;
     else if ((match = source.match(/^(\d+) dari (\d+)(?:: (.+))?$/))) result = `${match[1]} of ${match[2]}${match[3] ? ': ' + translate(match[3], 'en') : ''}`;
     else if ((match = source.match(/^Buka keranjang, (\d+) produk$/))) result = `Open bag, ${match[1]} ${match[1] === '1' ? 'product' : 'products'}`;
     else if ((match = source.match(/^Warnai foto koleksi (\d+)$/))) result = `Reveal colours in collection photo ${match[1]}`;

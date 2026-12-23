@@ -61,7 +61,7 @@ export function renderCategoryDirectoryHtml() {
     const links = group.categories
       .map(cat => `<a href="/katalog?category=${encodeURIComponent(cat.value)}">${escapeHtml(cat.label)}</a>`)
       .join('');
-    return `<section class="category-directory-group"><h3>${escapeHtml(group.name)}</h3><div class="menu-category-links">${links}</div></section>`;
+    return `<section class="category-directory-group"><div class="category-directory-head"><h3>${escapeHtml(group.name)}</h3><span class="category-directory-count">${group.categories.length} kategori</span></div><div class="menu-category-links">${links}</div></section>`;
   }).join('');
 }
 

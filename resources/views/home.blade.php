@@ -53,7 +53,7 @@
       </div>
       <div id="active-filter" class="active-filter" hidden><span id="filter-text"></span><button id="clear-filter" type="button">Hapus filter</button></div>
       <div id="product-grid" class="product-grid">@include('partials.catalog-initial')</div>
-      <div id="product-empty" class="empty" hidden><span class="catalog-placeholder-icon" aria-hidden="true">&#9633;</span><h2>Katalog sedang disiapkan</h2><p>Foto, harga, varian, dan ketersediaan produk akan tampil setelah katalog terhubung ke database.</p><button type="button" class="button" id="reset-products">Lihat semua produk</button></div>
+      <div id="product-empty" class="empty" hidden><span class="catalog-placeholder-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l1 13H5L6 7Z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg></span><h2>Katalog sedang disiapkan</h2><p>Foto, harga, varian, dan ketersediaan produk akan tampil setelah katalog terhubung ke database.</p><button type="button" class="button" id="reset-products">Lihat semua produk</button></div>
     </section>
     <section class="wrap section-one-banner section-one-running-banner home-revised">
       <div><h2>Cari sepatu untuk lari</h2><p>Bandingkan pilihan sepatu running.</p></div><img data-asset="52c3c0ba26f8b62e.png" alt="" loading="lazy"><a class="button dark" href="/katalog?category=Running">Lihat running</a>
