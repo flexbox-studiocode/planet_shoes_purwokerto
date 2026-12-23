@@ -23,7 +23,7 @@
 .navigation .category-dropdown{display:flex;align-items:center;gap:2px}
 .catalog-sidebar #catalog-categories{max-height:330px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-right:8px}
 .category-rail:focus-visible{outline-offset:5px}
-.category-dropdown>.nav-category-toggle{padding-inline:6px;min-width:28px}
+.category-dropdown>.nav-category-toggle{padding-inline:4px;min-width:20px;justify-content:center}
 @media(max-width:940px){
  .categories-page .category-rail:empty{min-height:calc((100vw - 48px - 42px)/3 + 72px)}
  .category-carousel .category-rail,[data-page="home"] .category-carousel .category-rail{grid-auto-columns:calc((100% - 42px)/3)}

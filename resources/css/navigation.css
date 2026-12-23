@@ -4,10 +4,10 @@
 :root{scroll-padding-top:92px}
 @media(max-width:650px){:root{scroll-padding-top:88px}}
 @media(prefers-reduced-motion:reduce){.site-header{transition:none}}
-.header-inner{min-height:82px}
-.header-inner>.logo{width:146px}
-.navigation nav{gap:clamp(18px,2.2vw,32px)}
-.navigation nav>a,.navigation .nav-page-link,.nav-trigger{font-size:15px;line-height:22px;font-weight:500;color:#555}
+.header-inner{min-height:80px}
+.header-inner>.logo{width:144px}
+.navigation nav{gap:clamp(18px,2.2vw,28px)}
+.navigation nav>a,.navigation .nav-page-link,.nav-trigger{font-size:14px;line-height:20px;font-weight:500;color:#555}
 .navigation nav>a[aria-current="page"],.navigation .nav-page-link[aria-current="page"],.nav-trigger.is-active{font-weight:700;color:#171717;text-decoration:none}
 .navigation nav>a:hover,.navigation .nav-page-link:hover{text-decoration:none;color:#171717}
 .nav-label{position:relative;display:inline-block}

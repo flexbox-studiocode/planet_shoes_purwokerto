@@ -85,7 +85,7 @@
 .about-faq-item p{font-size:13px;line-height:21.45px;color:#686868;margin:0}
 .navigation .has-page-link{display:flex;align-items:center;gap:2px}
 .navigation .has-page-link>.nav-page-link{display:inline-flex;white-space:nowrap}
-.navigation .has-page-link>.nav-trigger{min-width:28px;padding-inline:6px}
+.navigation .has-page-link>.nav-trigger{min-width:20px;padding-inline:4px;justify-content:center}
 .navigation .nav-page-link[aria-current="page"]{font-weight:700;text-decoration:none;color:#171717}
 .nav-page-link[aria-current="page"]>.nav-label::after{transform:scaleX(1)}
 @media(max-width:940px){
