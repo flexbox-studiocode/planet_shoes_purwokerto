@@ -19,7 +19,7 @@ async function go(page, route) {
   const response = await page.goto(base + route, { waitUntil: 'networkidle' });
   assert.equal(response.status(), 200, route);
   const dialog = page.locator('#branch-dialog[open]');
-  if (await dialog.isVisible()) await dialog.locator('[data-branch-dismiss]').first().click();
+  if (await dialog.isVisible()) await dialog.locator('[data-branch-select="purwokerto"]').first().click();
   await page.evaluate(() => document.fonts.ready);
 }
 

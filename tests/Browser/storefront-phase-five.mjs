@@ -43,10 +43,10 @@ async function saveReport() {
   await writeFile(path.join(output, `phase5-${engineName}.json`), JSON.stringify(report, null, 2));
 }
 
-async function dismissBranch(page) {
+async function selectDefaultBranch(page) {
   const branch = page.locator('#branch-dialog[open]');
   if (await branch.isVisible().catch(() => false)) {
-    await branch.locator('[data-branch-dismiss]').first().click();
+    await branch.locator('[data-branch-select="purwokerto"]').first().click();
     await branch.waitFor({ state: 'hidden' });
   }
 }
@@ -55,7 +55,7 @@ async function go(page, route, expectedStatus = 200) {
   const response = await page.goto(base + route, { waitUntil: 'domcontentloaded' });
   if (response) assert.equal(response.status(), expectedStatus, `${route} returned ${response.status()}`);
   await page.waitForLoadState('networkidle');
-  await dismissBranch(page);
+  await selectDefaultBranch(page);
   await page.evaluate(() => document.fonts.ready);
   await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
 }
@@ -411,7 +411,7 @@ try {
   await cPage.getByRole('button', { name: 'Masuk' }).click();
   await cPage.waitForURL('**/akun**');
   await cPage.waitForLoadState('networkidle');
-  await dismissBranch(cPage);
+  await selectDefaultBranch(cPage);
 
   // Verify #open-account aria-current on /akun vs /
   const onAccountAria = await cPage.locator('#open-account').getAttribute('aria-current');

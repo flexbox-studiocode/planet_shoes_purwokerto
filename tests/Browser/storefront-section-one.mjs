@@ -19,7 +19,7 @@ async function go(page, route) {
   const response = await page.goto(base + route, { waitUntil: 'domcontentloaded' });
   assert.equal(response.status(), 200, route);
   const branch = page.locator('#branch-dialog');
-  if (await branch.isVisible()) await branch.locator('[data-branch-dismiss]').first().click();
+  if (await branch.isVisible()) await branch.locator('[data-branch-select="purwokerto"]').first().click();
   await page.evaluate(() => document.fonts.ready);
   await page.locator('main').waitFor();
   await page.waitForLoadState('networkidle');
@@ -79,7 +79,7 @@ for (const [engine, launcher] of Object.entries(engines)) {
   assert.equal(homeResponse.status(), 200);
   const firstVisit = page.locator('#branch-dialog[open]');
   await firstVisit.waitFor({ timeout: 15000 });
-  await firstVisit.locator('[data-branch-dismiss]').first().click();
+  await firstVisit.locator('[data-branch-select="purwokerto"]').first().click();
   await firstVisit.waitFor({ state: 'hidden' });
   await page.waitForLoadState('networkidle');
   await page.locator('#product-grid .product-card').first().waitFor();

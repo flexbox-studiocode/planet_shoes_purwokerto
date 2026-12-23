@@ -1,5 +1,4 @@
 export const BRANCH_STORAGE_KEY = 'planet_shoes_preferred_branch';
-export const BRANCH_DISMISS_SESSION_KEY = 'planet_shoes_branch_modal_dismissed';
 
 export const BRANCHES = Object.freeze({
   purwokerto: Object.freeze({
@@ -23,14 +22,6 @@ export const VALID_BRANCH_IDS = Object.freeze(Object.keys(BRANCHES));
 function getDefaultLocalStorage() {
   try {
     return typeof window !== 'undefined' ? window.localStorage : typeof localStorage !== 'undefined' ? localStorage : null;
-  } catch {
-    return null;
-  }
-}
-
-function getDefaultSessionStorage() {
-  try {
-    return typeof window !== 'undefined' ? window.sessionStorage : typeof sessionStorage !== 'undefined' ? sessionStorage : null;
   } catch {
     return null;
   }
@@ -73,37 +64,8 @@ export function savePreferredBranch(branchId, storage = getDefaultLocalStorage()
   }
 }
 
-export function isModalDismissedInSession(session = getDefaultSessionStorage()) {
-  if (!session) return false;
-  try {
-    return session.getItem(BRANCH_DISMISS_SESSION_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-export function markModalDismissedInSession(session = getDefaultSessionStorage()) {
-  if (!session) return false;
-  try {
-    session.setItem(BRANCH_DISMISS_SESSION_KEY, '1');
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-export function clearModalDismissedInSession(session = getDefaultSessionStorage()) {
-  if (!session) return false;
-  try {
-    session.removeItem(BRANCH_DISMISS_SESSION_KEY);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-export function shouldShowFirstVisitModal({ local = getDefaultLocalStorage(), session = getDefaultSessionStorage() } = {}) {
-  return !readPreferredBranch(local) && !isModalDismissedInSession(session);
+export function shouldShowFirstVisitModal({ local = getDefaultLocalStorage() } = {}) {
+  return !readPreferredBranch(local);
 }
 
 export function initBranchSelection({ toast, closeOverlays } = {}) {
@@ -111,7 +73,6 @@ export function initBranchSelection({ toast, closeOverlays } = {}) {
   if (!dialog) return;
 
   let currentBranch = readPreferredBranch();
-  let dismissedInMemory = false;
   let lastFocused = null;
 
   function syncBranchUi(branchId) {
@@ -154,8 +115,6 @@ export function initBranchSelection({ toast, closeOverlays } = {}) {
     const saved = savePreferredBranch(branchId);
     if (!saved.ok) return false;
     currentBranch = saved.branch;
-    clearModalDismissedInSession();
-    dismissedInMemory = false;
     syncBranchUi(currentBranch);
     if (closeModal && dialog.open) {
       dialog.close('selected');
@@ -174,7 +133,7 @@ export function initBranchSelection({ toast, closeOverlays } = {}) {
     document.documentElement.classList.add('has-modal-open');
     dialog.showModal();
     const target = (currentBranch && dialog.querySelector(`[data-branch-select="${currentBranch}"]`))
-      || dialog.querySelector('[data-branch-select]');
+      || dialog.querySelector('#branch-dialog-title');
     target?.focus({ preventScroll: true });
   }
 
@@ -182,25 +141,19 @@ export function initBranchSelection({ toast, closeOverlays } = {}) {
     const selectButton = event.target.closest('[data-branch-select]');
     if (selectButton) {
       applyBranch(selectButton.dataset.branchSelect, { notify: true, closeModal: true });
-      return;
-    }
-    if (event.target.closest('[data-branch-dismiss]')) {
-      dialog.close('dismissed');
-      return;
-    }
-    if (event.target.closest('[data-branch-info-link]') && !currentBranch) {
-      dismissedInMemory = true;
-      markModalDismissedInSession();
     }
   });
 
+  // Selection is mandatory: Escape and platform close requests must keep the dialog open.
+  dialog.addEventListener('cancel', event => event.preventDefault());
+
   dialog.addEventListener('close', () => {
+    if (!currentBranch) {
+      openModal();
+      return;
+    }
     if (!document.querySelector('dialog[open]')) {
       document.documentElement.classList.remove('has-modal-open');
-    }
-    if (dialog.returnValue !== 'selected' && !currentBranch) {
-      dismissedInMemory = true;
-      markModalDismissedInSession();
     }
     const dropdownToggle = lastFocused?.closest('.nav-dropdown')?.querySelector('[data-nav-toggle]');
     const mobileSummary = lastFocused?.closest('.navigation')?.querySelector('summary');
@@ -231,29 +184,34 @@ export function initBranchSelection({ toast, closeOverlays } = {}) {
     }
   });
 
+  function requireBranch() {
+    if (!currentBranch && !dialog.open) {
+      requestAnimationFrame(() => {
+        if (!currentBranch && !dialog.open) openModal();
+      });
+    }
+  }
+
   window.addEventListener('storage', event => {
-    if (event.key !== BRANCH_STORAGE_KEY) return;
+    if (event.key !== null && event.key !== BRANCH_STORAGE_KEY) return;
     currentBranch = readPreferredBranch();
     syncBranchUi(currentBranch);
+    requireBranch();
   });
 
-  window.addEventListener('pageshow', () => {
+  window.addEventListener('pageshow', event => {
+    if (!event.persisted) return;
     if (!document.querySelector('dialog[open]')) {
       document.documentElement.classList.remove('has-modal-open');
     }
     currentBranch = readPreferredBranch();
     syncBranchUi(currentBranch);
+    requireBranch();
   });
 
   if (currentBranch || document.documentElement.dataset.preferredBranch) {
     syncBranchUi(currentBranch);
   }
 
-  if (!dismissedInMemory && shouldShowFirstVisitModal()) {
-    requestAnimationFrame(() => {
-      if (!dialog.open && !dismissedInMemory && shouldShowFirstVisitModal()) {
-        openModal(null);
-      }
-    });
-  }
+  if (shouldShowFirstVisitModal()) requireBranch();
 }
