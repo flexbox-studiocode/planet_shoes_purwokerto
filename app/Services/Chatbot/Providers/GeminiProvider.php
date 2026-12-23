@@ -2,6 +2,7 @@
 
 namespace App\Services\Chatbot\Providers;
 
+use App\Models\ChatbotSetting;
 use Illuminate\Support\Facades\Http;
 
 class GeminiProvider implements ChatbotProviderInterface
@@ -11,9 +12,9 @@ class GeminiProvider implements ChatbotProviderInterface
         return 'gemini';
     }
 
-    public function complete(string $apiKey, array $messages, array $tools): string
+    public function complete(string $apiKey, array $messages, array $tools, ?string $model = null, ?string $endpoint = null): string
     {
-        $model = config('services.chatbot.gemini_model', 'gemini-1.5-flash');
+        $resolvedModel = filled($model) ? (string) $model : ChatbotSetting::defaultModel($this->name());
         $system = collect($messages)->where('role', 'system')->pluck('content')->implode("\n\n");
         $contents = collect($messages)
             ->where('role', '!=', 'system')
@@ -24,11 +25,12 @@ class GeminiProvider implements ChatbotProviderInterface
             ->values()
             ->all();
 
-        $response = Http::baseUrl('https://generativelanguage.googleapis.com/v1beta')
+        $response = Http::baseUrl($this->baseUrl($endpoint))
+            ->withHeaders(['x-goog-api-key' => $apiKey])
             ->acceptJson()
             ->asJson()
             ->timeout(30)
-            ->post('/models/'.$model.':generateContent?key='.urlencode($apiKey), array_filter([
+            ->post('/models/'.rawurlencode($resolvedModel).':generateContent', array_filter([
                 'systemInstruction' => $system !== '' ? ['parts' => [['text' => $system]]] : null,
                 'contents' => $contents,
                 'generationConfig' => ['temperature' => 0.2, 'maxOutputTokens' => 600],
@@ -41,16 +43,26 @@ class GeminiProvider implements ChatbotProviderInterface
         return (string) data_get($response->json(), 'candidates.0.content.parts.0.text', '');
     }
 
-    public function testConnection(string $apiKey): bool
+    public function testConnection(string $apiKey, ?string $model = null, ?string $endpoint = null): bool
     {
         try {
-            return Http::baseUrl('https://generativelanguage.googleapis.com/v1beta')
+            return Http::baseUrl($this->baseUrl($endpoint))
+                ->withHeaders(['x-goog-api-key' => $apiKey])
                 ->acceptJson()
                 ->timeout(15)
-                ->get('/models?key='.urlencode($apiKey))
+                ->get('/models')
                 ->successful();
         } catch (\Throwable) {
             return false;
         }
+    }
+
+    private function baseUrl(?string $endpoint): string
+    {
+        $url = rtrim(filled($endpoint) ? (string) $endpoint : 'https://generativelanguage.googleapis.com/v1beta', '/');
+
+        return str_ends_with($url, '/models')
+            ? substr($url, 0, -strlen('/models'))
+            : $url;
     }
 }

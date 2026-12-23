@@ -3,6 +3,7 @@
 namespace App\Services\Chatbot;
 
 use App\Models\ChatbotConversation;
+use App\Models\ChatbotKnowledgeEntry;
 use App\Models\ChatbotMessage;
 use App\Models\ChatbotSetting;
 use App\Models\Customer;
@@ -10,15 +11,18 @@ use App\Services\Chatbot\Providers\ChatbotProviderInterface;
 use App\Services\Chatbot\Providers\ClaudeProvider;
 use App\Services\Chatbot\Providers\DeepSeekProvider;
 use App\Services\Chatbot\Providers\GeminiProvider;
+use App\Services\Chatbot\Providers\OpenAiCompatibleProvider;
 use App\Services\Chatbot\Providers\OpenAiProvider;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 /**
  * Orchestrator chatbot: prompt-based JSON tool-calling loop yang seragam untuk
- * keempat provider (OpenAI, Gemini, Claude, DeepSeek).
+ * semua provider (OpenAI, Gemini, Claude, DeepSeek, OpenAI Compatible).
  *
  * Alur satu giliran:
- *  1. Susun konteks (system prompt + riwayat terbatas).
+ *  1. Susun konteks (system prompt + knowledge base + riwayat terbatas).
  *  2. Minta model menjawab JSON {"tool": "...", "args": {...}} atau {"answer": "..."}.
  *  3. Bila tool dipanggil, jalankan ChatbotToolService, kirim hasilnya balik.
  *  4. Ulangi sampai model memberi {"answer": "..."} (maks 4 iterasi).
@@ -35,16 +39,20 @@ class ChatbotService
 
     private const UNAVAILABLE_ANSWER = 'Saat ini informasi tersebut belum tersedia dalam sistem Planet Shoes. Silakan hubungi customer service.';
 
-    public function __construct(private readonly ChatbotToolService $tools) {}
+    public function __construct(
+        private readonly ChatbotToolService $tools,
+        private readonly ChatbotEndpointValidator $endpointValidator,
+    ) {}
 
     /** @return array<string, ChatbotProviderInterface> */
     public function providers(): array
     {
         return [
-            'openai' => app(OpenAiProvider::class),
             'gemini' => app(GeminiProvider::class),
+            'openai' => app(OpenAiProvider::class),
             'claude' => app(ClaudeProvider::class),
             'deepseek' => app(DeepSeekProvider::class),
+            'openai_compatible' => app(OpenAiCompatibleProvider::class),
         ];
     }
 
@@ -52,7 +60,7 @@ class ChatbotService
      * Susun urutan provider yang akan dicoba: provider aktif dulu, lalu
      * sisanya (failover) yang punya kunci API tersimpan.
      *
-     * @return list<array{provider: string, api_key: string}>
+     * @return list<array{provider: string, api_key: string, model: ?string, endpoint: ?string}>
      */
     public function providerChain(?ChatbotSetting $preferred = null): array
     {
@@ -75,6 +83,8 @@ class ChatbotService
             ->map(fn ($name) => [
                 'provider' => $name,
                 'api_key' => (string) $settings[$name]->encrypted_api_key,
+                'model' => filled($settings[$name]->model) ? (string) $settings[$name]->model : null,
+                'endpoint' => filled($settings[$name]->endpoint) ? (string) $settings[$name]->endpoint : null,
             ])
             ->all();
     }
@@ -93,14 +103,39 @@ class ChatbotService
             return ['text' => self::UNAVAILABLE_ANSWER, 'provider' => null];
         }
 
+        $widgetConfig = ChatbotSetting::widgetConfig();
+
         foreach ($chain as $candidate) {
             $provider = $this->providers()[$candidate['provider']] ?? null;
             if (! $provider) {
                 continue;
             }
 
+            if ($candidate['endpoint'] !== null && $this->endpointValidator->validate($candidate['endpoint']) !== null) {
+                Log::warning('Chatbot endpoint kustom ditolak validator SSRF', [
+                    'provider' => $provider->name(),
+                ]);
+
+                continue;
+            }
+
             try {
-                $text = $this->runLoop($provider, $candidate['api_key'], $conversation, $customer, $userMessage);
+                $text = $this->runLoop(
+                    $provider,
+                    $candidate['api_key'],
+                    $conversation,
+                    $customer,
+                    $userMessage,
+                    $candidate['model'],
+                    $candidate['endpoint'],
+                    $widgetConfig['system_prompt'],
+                );
+
+                $updates = ['provider' => $provider->name()];
+                if (blank($conversation->title)) {
+                    $updates['title'] = Str::limit(trim($userMessage), 80);
+                }
+                $conversation->update($updates);
 
                 return ['text' => $text, 'provider' => $provider->name()];
             } catch (\Throwable $exception) {
@@ -121,6 +156,9 @@ class ChatbotService
         ChatbotConversation $conversation,
         ?Customer $customer,
         string $userMessage,
+        ?string $model = null,
+        ?string $endpoint = null,
+        string $customSystemPrompt = '',
     ): string {
         $registry = $customer
             ? $this->tools->registry($customer)
@@ -130,10 +168,10 @@ class ChatbotService
 
         $toolDefinitions = array_keys($registry);
 
-        $messages = $this->baseMessages($conversation, $userMessage, $toolDefinitions);
+        $messages = $this->baseMessages($conversation, $userMessage, $toolDefinitions, $customSystemPrompt);
 
         for ($i = 0; $i < self::MAX_TOOL_ITERATIONS; $i++) {
-            $raw = trim($provider->complete($apiKey, $messages, $toolDefinitions));
+            $raw = trim($provider->complete($apiKey, $messages, $toolDefinitions, $model, $endpoint));
 
             $parsed = $this->parseJson($raw);
 
@@ -173,9 +211,13 @@ class ChatbotService
         return self::UNAVAILABLE_ANSWER;
     }
 
-    private function baseMessages(ChatbotConversation $conversation, string $userMessage, array $toolDefinitions): array
-    {
-        $system = $this->systemPrompt($toolDefinitions);
+    private function baseMessages(
+        ChatbotConversation $conversation,
+        string $userMessage,
+        array $toolDefinitions,
+        string $customSystemPrompt = '',
+    ): array {
+        $system = $this->systemPrompt($toolDefinitions, $userMessage, $customSystemPrompt);
 
         $history = $conversation->messages()
             ->latest('id')
@@ -198,14 +240,14 @@ class ChatbotService
         );
     }
 
-    private function systemPrompt(array $toolDefinitions): string
+    private function systemPrompt(array $toolDefinitions, string $userMessage, string $customSystemPrompt = ''): string
     {
         $tools = implode(', ', $toolDefinitions);
 
-        return <<<PROMPT
+        $prompt = <<<PROMPT
 Anda adalah asisten pelayanan Planet Shoes Purwokerto & Purbalingga.
 Aturan WAJIB:
-1. Jawab HANYA berdasarkan data yang diberikan oleh tool (database Planet Shoes).
+1. Jawab HANYA berdasarkan data yang diberikan oleh tool (database Planet Shoes) dan pengetahuan resmi toko di bawah.
 2. JANGAN PERNAH mengarang nama produk, harga, stok, nomor order, atau data pelanggan.
 3. Jika data tidak ditemukan, jawab persis: "Saya belum menemukan produk tersebut di katalog Planet Shoes."
 4. Jika informasi di luar katalog/toko, jawab persis: "Maaf, saya hanya dapat membantu mengenai produk, layanan, dan informasi Planet Shoes."
@@ -214,6 +256,65 @@ Aturan WAJIB:
 7. Satu-satunya format respons: JSON. Untuk memakai tool: {"tool": "<nama>", "args": {...}}. Untuk menjawab: {"answer": "..."}.
 Tool yang tersedia: {$tools}.
 PROMPT;
+
+        $knowledgeBlock = $this->buildKnowledgeBlock($userMessage);
+        if ($knowledgeBlock !== '') {
+            $prompt .= "\n\nPENGETAHUAN TAMBAHAN TOKO (KNOWLEDGE MANAGEMENT):\n".$knowledgeBlock;
+        }
+
+        if (trim($customSystemPrompt) !== '') {
+            $prompt .= "\n\nINSTRUKSI TAMBAHAN ADMIN:\n".trim($customSystemPrompt);
+        }
+
+        return $prompt;
+    }
+
+    private function buildKnowledgeBlock(string $userMessage): string
+    {
+        try {
+            if (! Schema::hasTable('chatbot_knowledge_entries')) {
+                return '';
+            }
+
+            $entries = ChatbotKnowledgeEntry::query()
+                ->active()
+                ->orderByDesc('priority')
+                ->latest()
+                ->get();
+        } catch (\Throwable) {
+            return '';
+        }
+
+        if ($entries->isEmpty()) {
+            return '';
+        }
+
+        $tokens = collect(preg_split('/[^\p{L}\p{N}]+/u', Str::lower($userMessage)) ?: [])
+            ->filter(fn (string $word) => mb_strlen($word) >= 3)
+            ->unique()
+            ->values();
+
+        $ranked = $entries->map(function (ChatbotKnowledgeEntry $entry) use ($tokens): array {
+            $haystack = Str::lower(implode(' ', [$entry->title, $entry->keywords, $entry->category, $entry->content]));
+            $score = 0;
+
+            foreach ($tokens as $token) {
+                if (str_contains($haystack, $token)) {
+                    $score += 2;
+                    if (str_contains(Str::lower((string) $entry->keywords), $token) || str_contains(Str::lower($entry->title), $token)) {
+                        $score += 3;
+                    }
+                }
+            }
+
+            return ['entry' => $entry, 'score' => $score];
+        })->sortByDesc(fn (array $item) => [$item['score'], $item['entry']->priority, $item['entry']->id])
+            ->take(8)
+            ->pluck('entry');
+
+        return $ranked->map(function (ChatbotKnowledgeEntry $entry): string {
+            return sprintf('- [%s] %s: %s', $entry->categoryLabel(), $entry->title, trim($entry->content));
+        })->implode("\n");
     }
 
     /** @return array<string, mixed> */

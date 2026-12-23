@@ -2,6 +2,7 @@
 
 namespace App\Services\Chatbot\Providers;
 
+use App\Models\ChatbotSetting;
 use Illuminate\Support\Facades\Http;
 
 class DeepSeekProvider implements ChatbotProviderInterface
@@ -11,16 +12,18 @@ class DeepSeekProvider implements ChatbotProviderInterface
         return 'deepseek';
     }
 
-    public function complete(string $apiKey, array $messages, array $tools): string
+    public function complete(string $apiKey, array $messages, array $tools, ?string $model = null, ?string $endpoint = null): string
     {
-        $response = Http::baseUrl('https://api.deepseek.com')
+        $resolvedModel = filled($model) ? (string) $model : ChatbotSetting::defaultModel($this->name());
+
+        $response = Http::baseUrl($this->baseUrl($endpoint))
             ->withToken($apiKey)
             ->acceptJson()
             ->asJson()
             ->timeout(30)
             ->retry(1, 250, throw: false)
             ->post('/chat/completions', [
-                'model' => config('services.chatbot.deepseek_model', 'deepseek-chat'),
+                'model' => $resolvedModel,
                 'messages' => $messages,
                 'temperature' => 0.2,
                 'max_tokens' => 600,
@@ -33,10 +36,10 @@ class DeepSeekProvider implements ChatbotProviderInterface
         return (string) data_get($response->json(), 'choices.0.message.content', '');
     }
 
-    public function testConnection(string $apiKey): bool
+    public function testConnection(string $apiKey, ?string $model = null, ?string $endpoint = null): bool
     {
         try {
-            return Http::baseUrl('https://api.deepseek.com')
+            return Http::baseUrl($this->baseUrl($endpoint))
                 ->withToken($apiKey)
                 ->acceptJson()
                 ->timeout(15)
@@ -45,5 +48,14 @@ class DeepSeekProvider implements ChatbotProviderInterface
         } catch (\Throwable) {
             return false;
         }
+    }
+
+    private function baseUrl(?string $endpoint): string
+    {
+        $url = rtrim(filled($endpoint) ? (string) $endpoint : 'https://api.deepseek.com', '/');
+
+        return str_ends_with($url, '/chat/completions')
+            ? substr($url, 0, -strlen('/chat/completions'))
+            : $url;
     }
 }
