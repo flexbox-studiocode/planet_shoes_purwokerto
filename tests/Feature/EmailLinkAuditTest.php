@@ -75,6 +75,26 @@ class EmailLinkAuditTest extends TestCase
         $this->assertNull(EmailUrl::external(null));
     }
 
+    public function test_otp_email_is_marked_security_sensitive(): void
+    {
+        \Illuminate\Support\Facades\Queue::fake();
+
+        $customer = Customer::create([
+            'name' => 'Rina OTP',
+            'email' => 'rina-otp@qa.test',
+            'password' => 'Password123!',
+        ]);
+
+        app(\App\Services\Auth\CustomerEmailVerificationService::class)->issue($customer);
+
+        \Illuminate\Support\Facades\Queue::assertPushed(\App\Jobs\SendTransactionalEmail::class, function ($job) {
+            $this->assertSame('verify-otp', $job->template);
+            $this->assertTrue($job->securitySensitive);
+
+            return true;
+        });
+    }
+
     public function test_brevo_send_includes_text_content_and_security_tag(): void
     {
         config([
