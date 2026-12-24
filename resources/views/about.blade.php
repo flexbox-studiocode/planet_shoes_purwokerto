@@ -36,13 +36,17 @@
     <div class="about-timeline-top">
       <article class="about-milestone is-top-left" data-reveal>
         <span class="about-milestone-year-mobile" aria-hidden="true">&gt;2019</span>
-        <h2>Purwokerto</h2>
-        <p>Buka di Jl. Dr. Angka sebagai destinasi sepatu olahraga original.</p>
+        <div class="about-milestone-body">
+          <h2>Purwokerto</h2>
+          <p>Buka di Jl. Dr. Angka sebagai destinasi sepatu olahraga original.</p>
+        </div>
       </article>
       <article class="about-milestone is-top-right" data-reveal>
         <span class="about-milestone-year-mobile" aria-hidden="true">&gt;2023</span>
-        <h2><span class="about-counter" data-count-to="89" data-count-suffix="K+">89K+</span> Komunitas</h2>
-        <p>Dipercaya sebagai <em>&ldquo;Toko Olahraga Ngangeni&rdquo;</em> di toko &amp; <em>marketplace</em>.</p>
+        <div class="about-milestone-body">
+          <h2><span class="about-counter" data-count-to="89" data-count-suffix="K+">89K+</span> Komunitas</h2>
+          <p>Dipercaya sebagai <em>&ldquo;Toko Olahraga Ngangeni&rdquo;</em> di toko &amp; <em>marketplace</em>.</p>
+        </div>
       </article>
     </div>
 
@@ -57,13 +61,17 @@
     <div class="about-timeline-bottom">
       <article class="about-milestone is-bottom-left" data-reveal>
         <span class="about-milestone-year-mobile" aria-hidden="true">&gt;2021</span>
-        <h2><span class="about-counter" data-count-to="3">3</span> Cabang</h2>
-        <p>Ekspansi menjangkau hingga kawasan Alun-Alun Purbalingga.</p>
+        <div class="about-milestone-body">
+          <h2><span class="about-counter" data-count-to="3">3</span> Cabang</h2>
+          <p>Ekspansi menjangkau hingga kawasan Alun-Alun Purbalingga.</p>
+        </div>
       </article>
       <article class="about-milestone is-bottom-right" data-reveal>
         <span class="about-milestone-year-mobile" aria-hidden="true">&gt;2026</span>
-        <h2>Era Digital</h2>
-        <p>Cek <a class="about-inline-link" href="/katalog">katalog <em>online</em></a> dan pesan cepat langsung lewat <a class="about-inline-link" href="https://wa.me/628981103354" target="_blank" rel="noopener noreferrer">WhatsApp</a>.</p>
+        <div class="about-milestone-body">
+          <h2>Era Digital</h2>
+          <p>Cek <a class="about-inline-link" href="/katalog">katalog <em>online</em></a> dan pesan cepat langsung lewat <a class="about-inline-link" href="https://wa.me/628981103354" target="_blank" rel="noopener noreferrer">WhatsApp</a>.</p>
+        </div>
       </article>
     </div>
   </section>
