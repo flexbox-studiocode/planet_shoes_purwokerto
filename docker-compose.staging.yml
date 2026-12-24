@@ -1,0 +1,124 @@
+# Planet Shoes Purwokerto — staging (test.planetshoes.id) via Coolify.
+#
+# Services:
+#   app       — nginx + PHP 8.4 FPM (public HTTP 8080). Domain via Coolify/Traefik.
+#   mysql     — MySQL 8.4, internal only (no host port). Persistent volume.
+#   worker    — same app image, runs `php artisan queue:work` (QUEUE_CONNECTION=database).
+#               Source currently dispatches synchronously; worker is kept for
+#               future jobs and to drain the database queue if one is produced.
+#   scheduler — same app image, runs `php artisan schedule:work` (single instance).
+#
+# Coolify variables are supplied at deploy time — never this file. See
+# deploy/staging/README.md for the required environment list.
+#
+# Volume layout (persisted; survive redeploys):
+#   mysql-data         → /var/lib/mysql
+#   app-storage        → /var/www/html/storage   (uploads, payment proof, logs, views)
+#   app-public-build   → /var/www/html/public/build (Vite manifest, rebuilt per release)
+#   app-bootstrap-cache→ /var/www/html/bootstrap/cache (config/route caches)
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: deploy/staging/Dockerfile
+    restart: unless-stopped
+    environment: &app-env
+      APP_ENV: ${APP_ENV:-staging}
+      APP_DEBUG: ${APP_DEBUG:-false}
+      DB_CONNECTION: ${DB_CONNECTION:-mysql}
+      DB_HOST: ${DB_HOST:-mysql}
+      DB_PORT: ${DB_PORT:-3306}
+      DB_DATABASE: ${DB_DATABASE:-planet_shoes_staging}
+      DB_USERNAME: ${DB_USERNAME:-planetshoes}
+      DB_PASSWORD: ${DB_PASSWORD}
+      SESSION_DRIVER: ${SESSION_DRIVER:-database}
+      CACHE_STORE: ${CACHE_STORE:-database}
+      QUEUE_CONNECTION: ${QUEUE_CONNECTION:-database}
+      FILESYSTEM_DISK: ${FILESYSTEM_DISK:-local}
+    volumes:
+      - app-storage:/var/www/html/storage
+      - app-public-build:/var/www/html/public/build
+      - app-bootstrap-cache:/var/www/html/bootstrap/cache
+    expose:
+      - "8080"
+    networks:
+      - planetshoes
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/up || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    command:
+      - "--character-set-server=utf8mb4"
+      - "--collation-server=utf8mb4_unicode_ci"
+      - "--default-time-zone=+07:00"
+      - "--max-connections=100"
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-planet_shoes_staging}
+      MYSQL_USER: ${DB_USERNAME:-planetshoes}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks:
+      - planetshoes
+    # No published host port — only reachable on the internal network.
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-u", "root", "-p$$MYSQL_ROOT_PASSWORD"]
+      interval: 20s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  worker:
+    build:
+      context: .
+      dockerfile: deploy/staging/Dockerfile
+    restart: unless-stopped
+    command: ["php", "artisan", "queue:work", "--tries=3", "--timeout=120", "--sleep=3"]
+    environment: *app-env
+    volumes:
+      - app-storage:/var/www/html/storage
+      - app-public-build:/var/www/html/public/build
+      - app-bootstrap-cache:/var/www/html/bootstrap/cache
+    networks:
+      - planetshoes
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  scheduler:
+    build:
+      context: .
+      dockerfile: deploy/staging/Dockerfile
+    restart: unless-stopped
+    command: ["php", "artisan", "schedule:work"]
+    environment: *app-env
+    volumes:
+      - app-storage:/var/www/html/storage
+      - app-public-build:/var/www/html/public/build
+      - app-bootstrap-cache:/var/www/html/bootstrap/cache
+    networks:
+      - planetshoes
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+networks:
+  planetshoes:
+    driver: bridge
+
+volumes:
+  mysql-data:
+  app-storage:
+  app-public-build:
+  app-bootstrap-cache:

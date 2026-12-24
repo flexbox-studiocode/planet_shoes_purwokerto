@@ -20,8 +20,30 @@ $app = Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware) {
+        // Behind Coolify/Traefik the TLS connection is terminated at the proxy.
+        // Trust the proxy headers so Laravel sees HTTPS and @vite emits https
+        // asset URLs (no mixed content). Configured via TRUSTED_PROXIES; a
+        // single "*" trusts any upstream proxy.
+        $trustedProxies = env('TRUSTED_PROXIES', '');
+        if ($trustedProxies !== '' && $trustedProxies !== null) {
+            $middleware->trustProxies(
+                at: $trustedProxies === '*' ? '*' : array_values(array_filter(array_map('trim', explode(',', (string) $trustedProxies)))),
+            );
+        }
+
         $middleware->append(SecurityHeaders::class);
         $middleware->append(PreventUnintendedIndexing::class);
+
+        // Payment/shipping webhooks are called by external providers (DOIT,
+        // Biteship) and carry no CSRF token — they are authenticated by
+        // provider signature instead. Laravel 13 renamed the CSRF middleware to
+        // PreventRequestForgery, so the legacy withoutMiddleware(VerifyCsrfToken)
+        // no longer works; exclude the webhook paths here instead.
+        $middleware->preventRequestForgery(except: [
+            'webhooks/payment/*',
+            'webhooks/shipping/*',
+        ]);
+
         $middleware->alias([
             'admin' => EnsureAdmin::class,
             'customer.active' => EnsureActiveCustomer::class,
