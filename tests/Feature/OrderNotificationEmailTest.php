@@ -254,7 +254,7 @@ class OrderNotificationEmailTest extends TestCase
         {
             public function __construct() {}
 
-            public function queue(string $template, array $data, string $toEmail, string $subject, ?string $toName = null): void
+            public function queue(string $template, array $data, string $toEmail, string $subject, ?string $toName = null, bool $securitySensitive = false): void
             {
                 throw new \RuntimeException('Brevo down');
             }

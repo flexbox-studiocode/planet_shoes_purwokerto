@@ -53,4 +53,37 @@ return [
         'retries' => (int) env('BREVO_RETRIES', 2),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Tautan Email
+    |--------------------------------------------------------------------------
+    | Tautan internal email harus dibuat dari named route memakai APP_URL
+    | (bukan host request), agar email dari queue worker selalu mendarat di
+    | domain yang benar (lokal / QA / produksi).
+    |
+    | Tautan eksternal hanya boleh host berikut (beserta subdomainnya).
+    | Setiap host di luar daftar otomatis dihapus dari email.
+    */
+    'email_links' => [
+        'allowed_external_hosts' => [
+            'planetshoes.id',
+            'wa.me',
+            'api.whatsapp.com',
+            'instagram.com',
+            'biteship.com',
+            // Domain kurir Indonesia yang umum dipakai link pelacakan resi.
+            'jne.co.id',
+            'sicepat.com',
+            'jnt.co.id',
+            'posindonesia.co.id',
+            'anteraja.id',
+            'ninjaexpress.id',
+            'spx.co.id',
+            'px.co.id',
+            'gosend.com',
+            'gojek.com',
+            'grab.com',
+        ],
+    ],
+
 ];

@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Services\Mail\BrevoMailService;
+use App\Services\Mail\EmailPlainTextConverter;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -33,13 +34,20 @@ class SendTransactionalEmail implements ShouldQueue
         public string $toEmail,
         public string $subject,
         public ?string $toName = null,
+        public bool $securitySensitive = false,
     ) {}
 
     public function handle(BrevoMailService $mail): void
     {
-        $html = view('emails.'.$this->template, $this->data)->render();
+        $data = $this->data;
 
-        if (! $mail->send($this->toEmail, $this->subject, $html, $this->toName)) {
+        // View dapat memakai $title untuk <title> dan judul blok heading.
+        $data['title'] = $data['title'] ?? $this->subject;
+
+        $html = view('emails.'.$this->template, $data)->render();
+        $text = app(EmailPlainTextConverter::class)->fromHtml($html);
+
+        if (! $mail->send($this->toEmail, $this->subject, $html, $this->toName, $text, $this->securitySensitive)) {
             // Retried by the queue; a permanent outage only loses the email,
             // never the business transaction that queued it.
             $this->release(120);

@@ -1,27 +1,36 @@
 @extends('emails.layout')
 
+@php $title = 'Akun Dihapus'; @endphp
+@php $heading = 'Akun Planet Shoes Anda Telah Dihapus'; @endphp
+
+
 @section('content')
-<p>Halo <strong>{{ $name }}</strong>,</p>
+<p style="margin:0 0 16px;">Halo <strong style="color:#111111;">{{ $name }}</strong>,</p>
 
-<p>Kami ingin menginformasikan bahwa akun Planet Shoes Anda telah dihapus pada <strong>{{ $deletedAt }}</strong>.</p>
+<p style="margin:0 0 16px;">Kami ingin menginformasikan bahwa akun Planet Shoes Anda telah dihapus pada <strong style="color:#111111;">{{ $deletedAt }}</strong>.</p>
 
-<p class="hr"></p>
-
-<table style="width:100%;font-size:14px;">
-  <tr><td style="padding:4px 0;font-weight:600;">Email akun:</td><td>{{ $email }}</td></tr>
-  <tr><td style="padding:4px 0;font-weight:600;">Waktu penghapusan:</td><td>{{ $deletedAt }}</td></tr>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:20px 0;background-color:#f4f4f2;border-radius:10px;font-family:'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:14px;line-height:22px;color:#333333;">
+  <tr>
+    <td class="email-meta-key" style="padding:10px 14px 2px;color:#777777;">Email akun</td>
+    <td align="right" style="padding:10px 14px 2px;font-weight:600;color:#111111;">{{ $email }}</td>
+  </tr>
+  <tr>
+    <td class="email-meta-key" style="padding:2px 14px 10px;color:#777777;">Waktu penghapusan</td>
+    <td align="right" style="padding:2px 14px 10px;">{{ $deletedAt }}</td>
+  </tr>
 </table>
 
-<p class="hr"></p>
+<p style="margin:0 0 16px;">Akses ke akun sudah dihentikan dan tidak dapat digunakan lagi untuk login.</p>
 
-<p>Akses ke akun sudah dihentikan dan tidak dapat login lagi.</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:22px 0;background-color:#fff8c8;border-radius:8px;">
+  <tr>
+    <td style="padding:14px 16px;font-family:'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:13px;line-height:20px;color:#474208;">
+      <strong>Jika Anda tidak merasa melakukan tindakan ini</strong>, segera hubungi kami:
+      <br>• WhatsApp: <a href="https://wa.me/628981103354" style="color:#111111;font-weight:600;">0898 1103 354</a>
+      <br>• Instagram: <a href="https://www.instagram.com/planetshoespwt.id/" style="color:#111111;font-weight:600;">@planetshoespwt.id</a>
+    </td>
+  </tr>
+</table>
 
-<p>Jika Anda <strong>tidak merasa melakukan tindakan ini</strong>, silakan hubungi kami segera:</p>
-
-<ul>
-  <li>WhatsApp: <a href="https://wa.me/628981103354">0898 1103 354</a></li>
-  <li>Instagram: <a href="https://www.instagram.com/planetshoespwt.id/">@planetshoespwt.id</a></li>
-</ul>
-
-<p>Salam,<br>Tim Planet Shoes</p>
+<p style="margin:24px 0 0;">Salam,<br><strong style="color:#111111;">Tim Planet Shoes</strong></p>
 @endsection

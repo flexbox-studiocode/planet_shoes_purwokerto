@@ -51,7 +51,6 @@ class AdminRegressionTest extends TestCase
             'admin.banners.index' => 'admin.content.index',
             'admin.branches.index' => 'admin.content.index',
             'admin.members.discount' => 'admin.members.index',
-            'admin.ai.knowledge.create' => 'admin.ai.knowledge.index',
         ] as $route => $parent) {
             $response = $this->get(route($route))->assertOk();
             $xpath = $this->sidebarXPath($response->getContent());
@@ -79,14 +78,18 @@ class AdminRegressionTest extends TestCase
         $sidebar = $this->sidebarXPath($response->getContent());
         $labels = $sidebar->query('//aside//p[@class="admin-nav-label"]');
         $this->assertSame(['Operasional Toko', 'Layanan & Konten', 'Menu AI', 'Pengelolaan'], array_map(fn ($node) => $node->textContent, iterator_to_array($labels, false)));
-        $this->assertSame(17, $sidebar->query('//aside//a[@data-admin-nav-route]')->length);
+        // Menu AI hanya memuat "Pengaturan AI"; knowledge & conversations tidak tampil di sidebar.
+        $this->assertSame(1, $sidebar->query('//aside//a[@data-admin-nav-route="admin.ai.settings.index"]')->length);
+        $this->assertSame(0, $sidebar->query('//aside//a[@data-admin-nav-route="admin.ai.knowledge.index"]')->length);
+        $this->assertSame(0, $sidebar->query('//aside//a[@data-admin-nav-route="admin.ai.conversations.index"]')->length);
+        $this->assertSame(15, $sidebar->query('//aside//a[@data-admin-nav-route]')->length);
         $this->assertSame('3', trim($sidebar->query('//aside//a[@data-admin-nav-route="admin.orders.index"]//span[@class="admin-nav-badge"]')->item(0)->textContent));
         $this->assertSame('—', trim($sidebar->query('//aside//a[@data-admin-nav-route="admin.complaints.index"]//span[@class="admin-nav-badge"]')->item(0)->textContent));
         $this->get(route('admin.customers.index'))->assertOk()->assertSee(route('admin.members.index'), false);
         $this->get(route('admin.settings.index'))->assertOk()->assertSee(route('admin.branches.index'), false);
         $this->get(route('admin.content.index'))->assertOk()->assertSee(route('admin.branches.index'), false);
         $member = $this->sidebarXPath($this->get(route('admin.members.index'))->assertOk()->getContent());
-        $this->assertSame(18, $member->query('//aside//a[@data-admin-nav-route]')->length);
+        $this->assertSame(16, $member->query('//aside//a[@data-admin-nav-route]')->length);
 
         foreach ([
             User::ROLE_PRODUCT => ['admin.dashboard', 'admin.products.index', 'admin.categories.index', 'admin.brands.index', 'admin.inventory.index'],
