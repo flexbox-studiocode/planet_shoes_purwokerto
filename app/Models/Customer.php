@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Services\Mail\BrevoMailService;
+use App\Support\EmailUrl;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -62,11 +64,11 @@ class Customer extends Authenticatable
      */
     public function sendPasswordResetNotification($token): void
     {
-        app(\App\Services\Mail\BrevoMailService::class)->queue(
+        app(BrevoMailService::class)->queue(
             'reset-password',
             [
                 'name' => $this->name,
-                'url' => route('customer.password.reset', [
+                'url' => EmailUrl::route('customer.password.reset', [
                     'token' => $token,
                     'email' => $this->getEmailForPasswordReset(),
                 ]),
@@ -74,6 +76,7 @@ class Customer extends Authenticatable
             $this->getEmailForPasswordReset(),
             'Reset Kata Sandi Akun Planet Shoes',
             $this->name,
+            true, // securitySensitive: hindari click tracking di Brevo
         );
     }
 

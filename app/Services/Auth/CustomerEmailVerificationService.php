@@ -52,6 +52,7 @@ class CustomerEmailVerificationService
             $customer->email,
             'Kode Verifikasi Email Planet Shoes',
             $customer->name,
+            true, // securitySensitive: OTP tidak boleh lewat click tracking
         );
     }
 

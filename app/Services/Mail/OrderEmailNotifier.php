@@ -5,6 +5,7 @@ namespace App\Services\Mail;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Order;
+use App\Support\EmailUrl;
 use App\Support\Money;
 use Illuminate\Support\Facades\Log;
 
@@ -42,7 +43,7 @@ class OrderEmailNotifier
                     'qty' => $item->quantity,
                     'lineTotal' => Money::rupiahFromAmount($item->line_total),
                 ])->all(),
-                'statusUrl' => route('order.status', ['order' => $order->access_token]),
+                'statusUrl' => EmailUrl::route('order.status', ['order' => $order->access_token]),
             ], $customer->email, 'Pesanan '.$order->order_number.' Berhasil Dibuat', $customer->name);
         });
     }
@@ -61,6 +62,7 @@ class OrderEmailNotifier
                 'method' => $method ?: ($order->payment_method ?: 'Transfer'),
                 'amount' => $amount ?: Money::rupiahFromAmount($order->grand_total),
                 'paidAt' => now()->locale('id')->translatedFormat('j F Y H:i'),
+                'statusUrl' => EmailUrl::route('order.status', ['order' => $order->access_token]),
             ], $customer->email, 'Pembayaran Pesanan '.$order->order_number.' Berhasil', $customer->name);
         });
     }
@@ -78,7 +80,7 @@ class OrderEmailNotifier
                 'orderNumber' => $order->order_number,
                 'method' => $order->payment_method ?: 'Transfer',
                 'reason' => $reason,
-                'statusUrl' => route('order.status', ['order' => $order->access_token]),
+                'statusUrl' => EmailUrl::route('order.status', ['order' => $order->access_token]),
             ], $customer->email, 'Pembayaran Pesanan '.$order->order_number.' Gagal', $customer->name);
         });
     }
@@ -96,7 +98,7 @@ class OrderEmailNotifier
                 'orderNumber' => $order->order_number,
                 'newStatus' => $newStatus->label(),
                 'note' => $note,
-                'statusUrl' => route('order.status', ['order' => $order->access_token]),
+                'statusUrl' => EmailUrl::route('order.status', ['order' => $order->access_token]),
             ], $customer->email, 'Status Pesanan '.$order->order_number.' Diperbarui', $customer->name);
         });
     }
@@ -114,7 +116,7 @@ class OrderEmailNotifier
                 'orderNumber' => $order->order_number,
                 'courier' => $courier ?: ($order->shipping_service ?: 'Kurir'),
                 'trackingNumber' => $trackingNumber ?: '-',
-                'trackingUrl' => $trackingUrl,
+                'trackingUrl' => EmailUrl::external($trackingUrl),
                 'shippedAt' => now()->locale('id')->translatedFormat('j F Y H:i'),
             ], $customer->email, 'Pesanan '.$order->order_number.' Sudah Dikirim', $customer->name);
         });

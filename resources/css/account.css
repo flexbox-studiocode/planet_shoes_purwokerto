@@ -136,6 +136,32 @@ p.account-switch a{text-decoration:underline;text-underline-offset:3px}
 .register-confirm-status:empty { margin: 0; height: 0; position: absolute; }
 .register-confirm-status { color: #b3261e; }
 
+/* Strength bar untuk halaman reset-password (dipakai bersama checklist). */
+[data-page="reset-password"] .account-form { gap: 14px; margin-top: 22px; }
+[data-page="reset-password"] .account-field { gap: 6px; }
+[data-page="reset-password"] .account-intro { margin-top: 8px; }
+[data-page="reset-password"] .account-switch { margin-top: 18px; }
+[data-page="reset-password"] .policy-strength {
+  height: 4px;
+  border-radius: 999px;
+  background: #e6e6de;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+[data-page="reset-password"] .policy-strength-bar {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 999px;
+  transition: width 0.2s ease, background-color 0.2s ease;
+}
+[data-page="reset-password"] .policy-strength-bar.level-1,
+[data-page="reset-password"] .policy-strength-bar.level-2 { width: 33%; background: #b3261e; }
+[data-page="reset-password"] .policy-strength-bar.level-3,
+[data-page="reset-password"] .policy-strength-bar.level-4 { width: 66%; background: #d99a00; }
+[data-page="reset-password"] .policy-strength-bar.level-5,
+[data-page="reset-password"] .policy-strength-bar.level-6 { width: 100%; background: #1d7a3a; }
+
 @media (min-width: 761px) {
   [data-page="register"] .account-layout { grid-template-columns: 44% 56%; }
   [data-page="register"] .account-content { align-self: center; padding-block: 38px; }

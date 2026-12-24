@@ -1,20 +1,30 @@
 @extends('emails.layout')
 
+@php $title = 'Status Pesanan Diperbarui'; @endphp
+@php $heading = 'Status Pesanan Telah Diperbarui'; @endphp
+
+
 @section('content')
-<p>Halo <strong>{{ $name }}</strong>,</p>
+<p style="margin:0 0 16px;">Halo <strong style="color:#111111;">{{ $name }}</strong>,</p>
 
-<p>Status pesanan <strong>{{ $orderNumber }}</strong> telah diperbarui.</p>
+<p style="margin:0 0 16px;">Status pesanan <strong style="color:#111111;">{{ $orderNumber }}</strong> telah diperbarui.</p>
 
-<p class="hr"></p>
-
-<table style="width:100%;font-size:14px;">
-  <tr><td style="padding:4px 0;font-weight:600;">Status baru:</td><td><span class="badge">{{ $newStatus }}</span></td></tr>
-  <tr><td style="padding:4px 0;font-weight:600;">Catatan:</td><td>{{ $note ?? '-' }}</td></tr>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:20px 0;background-color:#f4f4f2;border-radius:10px;font-family:'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:14px;line-height:22px;color:#333333;">
+  <tr>
+    <td class="email-meta-key" style="padding:10px 14px 2px;color:#777777;">Status baru</td>
+    <td align="right" style="padding:10px 14px 2px;"><span style="display:inline-block;padding:3px 9px;background-color:#ffea00;color:#111111;border-radius:4px;font-size:12px;font-weight:700;">{{ $newStatus }}</span></td>
+  </tr>
+  <tr>
+    <td class="email-meta-key" style="padding:2px 14px 10px;color:#777777;">Catatan</td>
+    <td align="right" style="padding:2px 14px 10px;">{{ $note ?? '-' }}</td>
+  </tr>
 </table>
 
-<p class="hr"></p>
+@include('emails.partials.button', ['url' => $statusUrl, 'label' => 'Lihat Detail Pesanan'])
 
-<p>Lihat detail di <a href="{{ $statusUrl }}">halaman pesanan</a>.</p>
+<p style="margin:0 0 16px;">Anda dapat melihat riwayat lengkap pesanan kapan saja melalui halaman pesanan.</p>
 
-<p>Salam,<br>Tim Planet Shoes</p>
+<p style="margin:0 0 12px;">Jika ada pertanyaan, hubungi kami melalui <a href="https://wa.me/628981103354" style="color:#111111;font-weight:600;">WhatsApp 0898 1103 354</a>.</p>
+
+<p style="margin:24px 0 0;">Salam,<br><strong style="color:#111111;">Tim Planet Shoes</strong></p>
 @endsection

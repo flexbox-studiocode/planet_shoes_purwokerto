@@ -64,7 +64,7 @@ class CustomerAuthController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:254', 'unique:customers,email'],
-            'password' => ['required', 'confirmed', 'string', new StrongPassword()],
+            'password' => ['required', 'confirmed', 'string', new StrongPassword],
             'terms' => ['required', 'accepted'],
         ], [
             'email.required' => 'Alamat email wajib diisi.',
@@ -224,9 +224,13 @@ class CustomerAuthController extends Controller
 
     public function reset(Request $request): RedirectResponse
     {
+        if ($request->has('email')) {
+            $request->merge(['email' => mb_strtolower(trim((string) $request->input('email')))]);
+        }
+
         $data = $request->validate([
             'token' => ['required'], 'email' => ['required', 'email'],
-            'password' => ['required', 'confirmed', 'string', new StrongPassword()],
+            'password' => ['required', 'confirmed', 'string', new StrongPassword],
         ]);
         $status = Password::broker('customers')->reset($data, function ($customer, $password) {
             $customer->forceFill(['password' => $password, 'remember_token' => Str::random(60)])->save();
@@ -234,7 +238,21 @@ class CustomerAuthController extends Controller
         });
 
         return $status === Password::PASSWORD_RESET
-            ? redirect()->route('customer.login')->with('status', 'Kata sandi berhasil diubah.')
-            : back()->withErrors(['email' => __($status)]);
+            ? redirect()->route('customer.login')->with('status', 'Kata sandi berhasil diubah. Silakan masuk dengan kata sandi baru.')
+            : back()->withInput($request->only('email'))->withErrors(['email' => $this->resetErrorMessage($status)]);
+    }
+
+    /**
+     * Terjemahkan status broker password menjadi pesan ramah pengguna;
+     * jangan pernah membocorkan detail teknis ke halaman.
+     */
+    private function resetErrorMessage(string $status): string
+    {
+        return match ($status) {
+            Password::INVALID_TOKEN => 'Tautan reset kata sandi tidak valid atau sudah kedaluwarsa. Silakan minta tautan baru.',
+            Password::INVALID_USER => 'Email tidak terdaftar atau tidak cocok dengan tautan reset ini.',
+            Password::RESET_THROTTLED => 'Tunggu sebentar sebelum mencoba lagi.',
+            default => 'Permintaan reset kata sandi belum berhasil. Silakan coba lagi.',
+        };
     }
 }

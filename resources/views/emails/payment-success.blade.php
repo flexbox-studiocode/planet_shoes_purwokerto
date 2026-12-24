@@ -1,21 +1,36 @@
 @extends('emails.layout')
 
+@php $title = 'Pembayaran Berhasil'; @endphp
+@php $heading = 'Pembayaran Berhasil'; @endphp
+
+
 @section('content')
-<p>Halo <strong>{{ $name }}</strong>,</p>
+<p style="margin:0 0 16px;">Halo <strong style="color:#111111;">{{ $name }}</strong>,</p>
 
-<p>Pembayaran untuk pesanan <strong>{{ $orderNumber }}</strong> telah <strong>diverifikasi dan lunas</strong>.</p>
+<p style="margin:0 0 16px;">Pembayaran untuk pesanan <strong style="color:#111111;">{{ $orderNumber }}</strong> telah <strong style="color:#111111;">diverifikasi dan lunas</strong>. Terima kasih atas kepercayaan Anda.</p>
 
-<p class="hr"></p>
-
-<table style="width:100%;font-size:14px;">
-  <tr><td style="padding:4px 0;font-weight:600;">Metode:</td><td>{{ $method }}</td></tr>
-  <tr><td style="padding:4px 0;font-weight:600;">Nominal:</td><td>{{ $amount }}</td></tr>
-  <tr><td style="padding:4px 0;font-weight:600;">Waktu:</td><td>{{ $paidAt }}</td></tr>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:20px 0;background-color:#f4f4f2;border-radius:10px;font-family:'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:14px;line-height:22px;color:#333333;">
+  <tr>
+    <td class="email-meta-key" style="padding:10px 14px 2px;color:#777777;">Metode</td>
+    <td align="right" style="padding:10px 14px 2px;font-weight:600;color:#111111;">{{ $method }}</td>
+  </tr>
+  <tr>
+    <td class="email-meta-key" style="padding:2px 14px;color:#777777;">Nominal</td>
+    <td align="right" style="padding:2px 14px;font-weight:700;color:#111111;">{{ $amount }}</td>
+  </tr>
+  <tr>
+    <td class="email-meta-key" style="padding:2px 14px 10px;color:#777777;">Waktu</td>
+    <td align="right" style="padding:2px 14px 10px;">{{ $paidAt }}</td>
+  </tr>
 </table>
 
-<p class="hr"></p>
+@if(!empty($statusUrl))
+  @include('emails.partials.button', ['url' => $statusUrl, 'label' => 'Lihat Pesanan'])
+@endif
 
-<p>Pesanan akan segera diproses dan dikirim. Anda akan menerima notifikasi lagi saat pengiriman dibuat.</p>
+<p style="margin:0 0 16px;">Pesanan Anda akan segera kami proses dan kirim. Anda akan menerima notifikasi lagi saat paket dikirim.</p>
 
-<p>Salam,<br>Tim Planet Shoes</p>
+<p style="margin:0 0 12px;">Jika ada pertanyaan, hubungi kami melalui <a href="https://wa.me/628981103354" style="color:#111111;font-weight:600;">WhatsApp 0898 1103 354</a>.</p>
+
+<p style="margin:24px 0 0;">Salam,<br><strong style="color:#111111;">Tim Planet Shoes</strong></p>
 @endsection
