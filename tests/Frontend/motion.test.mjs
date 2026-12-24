@@ -95,3 +95,93 @@ test('overlay mutual exclusion and bfcache modal lock cleanup are wired across J
   assert.match(storefrontJs, /function openDialog\([\s\S]*?closeHeaderOverlays\(\);[\s\S]*?dialog\.showModal\(\)/);
   assert.match(branchJs, /addEventListener\('pageshow'/);
 });
+
+test('category rail and horizontal storefront strips use consistent smooth scrolling and mobile-only snap', async () => {
+  const [categoriesCss, interactionsCss, storefrontCss, navJs] = await Promise.all([
+    readFile(path.join(cssDir, 'categories.css'), 'utf8'),
+    readFile(path.join(cssDir, 'interactions.css'), 'utf8'),
+    readFile(path.join(cssDir, 'storefront.css'), 'utf8'),
+    readFile(path.join(jsDir, 'navigation.js'), 'utf8'),
+  ]);
+
+  const mobileBreakpoint = categoriesCss.indexOf('@media(max-width:650px)');
+  assert.ok(mobileBreakpoint > 0);
+  const desktopCategoriesCss = categoriesCss.slice(0, mobileBreakpoint);
+  const mobileCategoriesCss = categoriesCss.slice(mobileBreakpoint);
+
+  assert.doesNotMatch(desktopCategoriesCss, /\.category-carousel \.category-rail[^{]*\{[^}]*scroll-snap-type/);
+  assert.doesNotMatch(desktopCategoriesCss, /\.category-rail>a\{[^}]*scroll-snap-align/);
+  assert.match(categoriesCss, /\.category-rail\.is-dragging\{[^}]*scroll-behavior:auto;scroll-snap-type:none/);
+  assert.match(categoriesCss, /\.has-rail-scrollbar\.is-scrubbing\{scroll-behavior:auto;scroll-snap-type:none\}/);
+  assert.match(mobileCategoriesCss, /scroll-snap-type:x proximity/);
+  assert.match(mobileCategoriesCss, /\.category-rail>a\{scroll-snap-align:start\}/);
+
+  assert.match(interactionsCss, /\.brand-list,\.category-rail,\.filters,\.brand-collection-links,\.detail-description>\.detail-tabs,\.account-filter-pills\{scroll-behavior:smooth\}/);
+  assert.match(interactionsCss, /\.brand-list\.is-dragging,\.category-rail\.is-dragging,\.has-rail-scrollbar\.is-scrubbing\{scroll-behavior:auto\}/);
+  assert.match(storefrontCss, /@media\(prefers-reduced-motion:reduce\)\{:root,\.brand-list\{scroll-behavior:auto\}\.category-rail,\.filters,\.brand-collection-links,\.detail-description>\.detail-tabs,\.account-filter-pills\{scroll-behavior:auto\}/);
+
+  assert.match(navJs, /is-scrubbing/);
+  assert.match(navJs, /behavior:\s*'smooth'/);
+  assert.match(navJs, /addEventListener\('pagehide'/);
+  assert.match(navJs, /prefers-reduced-motion:\s*reduce/);
+});
+
+test('header search drawer uses slide-down animations, backdrop exclusion, and reduced-motion fallbacks', async () => {
+  const [headerBlade, navCss, storefrontJs] = await Promise.all([
+    readFile(path.join(root, 'resources/views/partials/header.blade.php'), 'utf8'),
+    readFile(path.join(cssDir, 'navigation.css'), 'utf8'),
+    readFile(path.join(jsDir, 'storefront.js'), 'utf8'),
+  ]);
+
+  for (const cls of [
+    'header-search-backdrop',
+    'header-search-panel',
+    'header-search-tags',
+    'header-search-brands',
+    'header-search-cards',
+  ]) {
+    assert.ok(headerBlade.includes(cls), `Missing ${cls} in header.blade.php`);
+  }
+
+  for (const token of [
+    'search-drawer-enter',
+    'search-drawer-exit',
+    'search-backdrop-enter',
+    'search-backdrop-exit',
+    '.header-search.is-closing{pointer-events:none}',
+    '#header-search .header-search-backdrop,#header-search .header-search-panel,#header-search .header-search-body{animation:none}',
+  ]) {
+    assert.ok(navCss.includes(token), `Missing ${token} in navigation.css`);
+  }
+
+  assert.match(storefrontJs, /--search-top/);
+  assert.match(storefrontJs, /is-closing/);
+  assert.match(storefrontJs, /data-search-backdrop/);
+});
+
+test('mobile navigation drawer removes chevrons and keeps clean grouped structure with reduced-motion fallback', async () => {
+  const [mobileBlade, sectionSixCss] = await Promise.all([
+    readFile(path.join(root, 'resources/views/partials/mobilemenu.blade.php'), 'utf8'),
+    readFile(path.join(cssDir, 'section-six.css'), 'utf8'),
+  ]);
+
+  for (const chevronAsset of ['c51f4750746c4cb2.svg', '8b4fcf6a98a24fb4.svg', '5122571c53ed3799.svg']) {
+    assert.ok(!mobileBlade.includes(chevronAsset), `Unexpected chevron asset ${chevronAsset} in mobilemenu.blade.php`);
+  }
+  assert.doesNotMatch(mobileBlade, /<details\b/);
+  for (const token of [
+    'mobile-nav-cta',
+    'mobile-nav-chips',
+    'mobile-nav-branches',
+    'section-six-menu-footer',
+    'data-branch-link="purwokerto"',
+    'data-branch-link="purbalingga"',
+    'data-mobile-language="id"',
+    'data-mobile-language="en"',
+  ]) {
+    assert.ok(mobileBlade.includes(token), `Missing ${token} in mobilemenu.blade.php`);
+  }
+
+  assert.match(sectionSixCss, /@keyframes mobile-drawer-enter/);
+  assert.match(sectionSixCss, /\.section-six-menu-drawer\[open\]\s*\{\s*animation:\s*none;\s*\}/);
+});

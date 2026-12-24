@@ -40,6 +40,11 @@ p.account-switch a{text-decoration:underline;text-underline-offset:3px}
 .header-logout{display:inline-flex;margin:0}
 .header-logout .icon-button{display:inline-flex;align-items:center;justify-content:center}
 .account-field-error{font-size:11px;line-height:18px;color:#b3261e}
+.otp-inputs{display:flex;gap:8px;justify-content:space-between}
+.otp-digit{flex:1 1 0;width:100%;min-width:0;height:56px;padding:0;text-align:center;font-size:22px;font-weight:600;line-height:1;border:1px solid #c7c7c7;border-radius:10px;background:#fff;color:#111}
+.otp-digit:focus{outline:2px solid #776900;outline-offset:1px;border-color:#171717}
+.otp-digit.is-filled{border-color:#171717;background:#fdfdf7}
+.otp-digit[aria-invalid="true"]{border-color:#b3261e}
 .account-errors ul{margin:6px 0 0;padding-left:18px}
 .account-status+.account-form{margin-top:18px}
 .account-errors{border-left-color:#b3261e;background:#fdecea;color:#7a1417}
@@ -73,11 +78,101 @@ p.account-switch a{text-decoration:underline;text-underline-offset:3px}
  .account-intro{font-size:13px;line-height:21px;margin-top:10px}
  .account-form{margin-top:28px;gap:18px}
  .account-field input{font-size:16px}
+ .otp-inputs{gap:6px}
+ .otp-digit{height:50px;font-size:20px;border-radius:8px}
  .account-options{gap:8px}
  .account-check,.account-options .text-button{font-size:11px}
  .account-consent{line-height:20px}
  p.account-switch{font-size:12px;margin-top:25px}
  .account-preview{font-size:12px;line-height:20px;margin-top:26px}
+}
+[data-page="register"] .account-form { gap: 14px; margin-top: 22px; }
+[data-page="register"] .account-field { gap: 6px; }
+[data-page="register"] .account-intro { margin-top: 8px; }
+[data-page="register"] .account-switch { margin-top: 18px; }
+
+.register-password-checklist {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: #55554e;
+  font-size: 12px;
+  line-height: 18px;
+}
+.register-password-checklist li {
+  position: relative;
+  padding-inline-start: 20px;
+  min-width: 0;
+}
+.register-password-checklist li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 2px;
+  width: 14px;
+  height: 14px;
+  border: 1px solid #8c8c82;
+  border-radius: 50%;
+}
+.register-password-checklist .is-ok, .register-confirm-status.is-match { color: #176c36; }
+.register-password-checklist .is-ok::before {
+  border-color: #79b38c;
+  background: #e5f5e9;
+}
+.register-password-checklist .is-ok::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 5px;
+  top: 4px;
+  width: 4px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.register-confirm-status:empty { margin: 0; height: 0; position: absolute; }
+.register-confirm-status { color: #b3261e; }
+
+/* Strength bar untuk halaman reset-password (dipakai bersama checklist). */
+[data-page="reset-password"] .account-form { gap: 14px; margin-top: 22px; }
+[data-page="reset-password"] .account-field { gap: 6px; }
+[data-page="reset-password"] .account-intro { margin-top: 8px; }
+[data-page="reset-password"] .account-switch { margin-top: 18px; }
+[data-page="reset-password"] .policy-strength {
+  height: 4px;
+  border-radius: 999px;
+  background: #e6e6de;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+[data-page="reset-password"] .policy-strength-bar {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 999px;
+  transition: width 0.2s ease, background-color 0.2s ease;
+}
+[data-page="reset-password"] .policy-strength-bar.level-1,
+[data-page="reset-password"] .policy-strength-bar.level-2 { width: 33%; background: #b3261e; }
+[data-page="reset-password"] .policy-strength-bar.level-3,
+[data-page="reset-password"] .policy-strength-bar.level-4 { width: 66%; background: #d99a00; }
+[data-page="reset-password"] .policy-strength-bar.level-5,
+[data-page="reset-password"] .policy-strength-bar.level-6 { width: 100%; background: #1d7a3a; }
+
+@media (min-width: 761px) {
+  [data-page="register"] .account-layout { grid-template-columns: 44% 56%; }
+  [data-page="register"] .account-content { align-self: center; padding-block: 38px; }
+}
+@media (max-width: 760px) {
+  .section-two-auth[data-page="register"] .account-art { min-height: 0; padding: 20px; }
+  .section-two-auth[data-page="register"] .account-art h2 { font-size: 23px; margin: 0 0 8px; }
+  .section-two-auth[data-page="register"] .account-art h2 span { display: inline; }
+  .section-two-auth[data-page="register"] .account-art-copy > p { max-width: none; }
+  .section-two-auth[data-page="register"] .account-art-copy > .logo,
+  .section-two-auth[data-page="register"] .account-art-caption { display: none; }
 }
 @media(hover:hover) and (pointer:fine){
  .account-password button:hover{background:#f5f5f1;color:#111}

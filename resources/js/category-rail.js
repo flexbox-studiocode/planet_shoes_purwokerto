@@ -22,8 +22,14 @@ export function initCategoryDirectory() {
   target.replaceChildren(...categoryGroups.map(group => {
     const section = document.createElement('section');
     section.className = 'category-directory-group';
+    const head = document.createElement('div');
+    head.className = 'category-directory-head';
     const heading = document.createElement('h3');
     heading.textContent = group.name;
+    const count = document.createElement('span');
+    count.className = 'category-directory-count';
+    count.textContent = group.categories.length + ' kategori';
+    head.append(heading, count);
     const links = document.createElement('div');
     links.className = 'menu-category-links';
     for (const category of group.categories) {
@@ -32,7 +38,7 @@ export function initCategoryDirectory() {
       link.textContent = category.label;
       links.append(link);
     }
-    section.append(heading, links);
+    section.append(head, links);
     return section;
   }));
 }

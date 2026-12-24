@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\Account\CustomerAccountDeletionService;
 use App\Services\Regions\RegionImporter;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -18,3 +19,10 @@ Artisan::command('regions:import {--path= : Optional directory containing the re
         $counts['villages'],
     ));
 })->purpose('Import Indonesian administrative region data into the local database');
+
+Artisan::command('account:purge-deleted', function (CustomerAccountDeletionService $deletion) {
+    $count = $deletion->purgeExpired();
+    $this->info("Purged {$count} deleted customer account(s) past retention window.");
+})->purpose('Hapus permanen akun pelanggan anonim yang sudah melewati masa retensi');
+
+\Illuminate\Support\Facades\Schedule::command('account:purge-deleted')->dailyAt('02:30');

@@ -65,7 +65,7 @@ class User extends Authenticatable
     public function canManage(string $ability): bool
     {
         $permissions = match ($this->role) {
-            self::ROLE_ADMIN => ['dashboard', 'view-catalog', 'manage-catalog', 'view-inventory', 'manage-inventory', 'view-orders', 'manage-orders', 'view-payments', 'manage-payments', 'manage-promotions', 'manage-reviews', 'manage-branches', 'manage-content', 'view-reports', 'view-order-reports', 'view-customers', 'manage-support', 'manage-settings', 'view-logs', 'view-order-logs', 'manage-members'],
+            self::ROLE_ADMIN => ['dashboard', 'view-catalog', 'manage-catalog', 'view-inventory', 'manage-inventory', 'view-orders', 'manage-orders', 'view-payments', 'manage-payments', 'manage-promotions', 'manage-reviews', 'manage-branches', 'manage-content', 'view-reports', 'view-order-reports', 'view-customers', 'manage-support', 'manage-settings', 'manage-ai', 'view-logs', 'view-order-logs', 'manage-members'],
             self::ROLE_PRODUCT => ['dashboard', 'view-catalog', 'manage-catalog', 'view-inventory', 'manage-inventory'],
             self::ROLE_ORDER => ['dashboard', 'view-catalog', 'view-inventory', 'view-orders', 'manage-orders', 'view-payments', 'view-order-reports', 'view-order-logs', 'view-customers'],
             self::ROLE_SERVICE => ['dashboard', 'manage-support', 'manage-reviews'],

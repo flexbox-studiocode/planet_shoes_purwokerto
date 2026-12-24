@@ -15,11 +15,13 @@ test('header marks #open-account with aria-current="page" only on the customer p
   assert.doesNotMatch(header, /id="open-account"[^>]*aria-label="Akun Saya" aria-current="page">/);
 });
 
-test('section-one.css scales desktop header above 1101px and keeps hero copy clear of prev arrow', async () => {
+test('section-one.css unifies desktop header sizing above 1101px and keeps hero copy clear of prev arrow', async () => {
   const css = await read('resources/css/section-one.css');
-  assert.match(css, /@media \(min-width: 1101px\)[\s\S]*?\.customer-section-one \.header-inner\s*\{[^}]*clamp\(/);
-  assert.match(css, /\.customer-section-one \.navigation nav > a,[\s\S]*?font-size:\s*clamp\(14px,\s*1\.28vw,\s*16px\)/);
-  assert.match(css, /\.customer-section-one \.header-actions\s*\{\s*gap:\s*clamp\(/);
+  assert.match(css, /@media \(min-width: 1101px\)[\s\S]*?\.site-header > \.header-inner\s*\{[^}]*width:\s*min\(calc\(100% - 2 \* var\(--gutter\)\), 1184px\);[^}]*min-height:\s*80px;[^}]*clamp\(/);
+  assert.match(css, /\.site-header \.navigation nav\s*\{\s*gap:\s*clamp\(18px, 2\.2vw, 28px\);/);
+  assert.match(css, /\.site-header \.navigation nav > a,[\s\S]*?font-size:\s*14px;[^}]*line-height:\s*20px;/);
+  assert.match(css, /\.site-header \.header-actions\s*\{\s*gap:\s*clamp\(/);
+  assert.doesNotMatch(css, /\.customer-section-one \.navigation nav/);
   assert.match(css, /\[data-page="home"\] \.collection-copy\s*\{[^}]*padding:\s*68px 40px 68px 76px/);
 });
 
@@ -98,7 +100,8 @@ test('brand controls sit in a shared toolbar row and mobile account nav uses #f7
 test('148-frame pixel audit fixes: commerce footer accent, search discount pill, stock warning pill, sort select', async () => {
   const s1 = await read('resources/css/section-one.css');
   const s2 = await read('resources/css/section-two.css');
-  assert.match(s1, /\.customer-section-one:is\(\[data-page="cart"\], \[data-page="checkout"\], \[data-page="order-status"\]\) \.site-footer \.footer-accent\s*\{\s*display:\s*none;\s*\}/);
+  assert.doesNotMatch(s1, /\.site-footer\s+\.footer-accent\s*\{\s*display:\s*none;\s*\}/);
+  assert.doesNotMatch(s2, /\.footer-accent\s*\{\s*display:\s*none;\s*\}/);
   assert.match(s1, /\.section-one-stock-warning\s*\{[^}]*background:\s*#fff0ed;[^}]*border-radius:\s*4px;/);
   assert.match(s1, /\.section-one-status \.status-deadline-note\s*\{[^}]*background:\s*#fff9db;[^}]*border-radius:\s*6px;/);
   assert.match(s2, /\.catalog-page\.is-search-results \.product-card \.discount\s*\{[^}]*background:\s*#171717;[^}]*transform:\s*none;/);

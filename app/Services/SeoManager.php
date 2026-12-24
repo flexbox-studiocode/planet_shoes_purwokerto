@@ -71,7 +71,8 @@ class SeoManager
                 $href = '/katalog?category='.rawurlencode((string) $category['value']);
                 $links[] = '<a href="'.$e($href).'">'.$e((string) $category['label']).'</a>';
             }
-            $sections[] = '<section class="category-directory-group"><h3>'.$e((string) $group['name']).'</h3><div class="menu-category-links">'.implode('', $links).'</div></section>';
+            $count = count($group['categories']);
+            $sections[] = '<section class="category-directory-group"><div class="category-directory-head"><h3>'.$e((string) $group['name']).'</h3><span class="category-directory-count">'.$count.' kategori</span></div><div class="menu-category-links">'.implode('', $links).'</div></section>';
         }
 
         return implode('', $sections);

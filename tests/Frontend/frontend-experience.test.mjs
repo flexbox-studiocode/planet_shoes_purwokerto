@@ -6,15 +6,11 @@ import { fileURLToPath } from 'node:url';
 import { handlePreviewRequest } from '../../scripts/preview.mjs';
 import {
   BRANCH_STORAGE_KEY,
-  BRANCH_DISMISS_SESSION_KEY,
   BRANCHES,
   VALID_BRANCH_IDS,
   isValidBranchId,
   readPreferredBranch,
   savePreferredBranch,
-  isModalDismissedInSession,
-  markModalDismissedInSession,
-  clearModalDismissedInSession,
   shouldShowFirstVisitModal,
 } from '../../resources/js/branch.js';
 import { translate } from '../../resources/js/language.js';
@@ -85,7 +81,7 @@ test('Instagram social grid uses direct external links with hover/focus CSS inst
   assert.doesNotMatch(homeJs, /data-social-tile/);
 });
 
-test('branch persistence validates Purwokerto/Purbalingga, handles invalid/cleared/unavailable storage, and tracks session dismissal', () => {
+test('branch persistence validates Purwokerto/Purbalingga, handles invalid/cleared/unavailable storage, and requires a valid selection', () => {
   assert.deepEqual(VALID_BRANCH_IDS, ['purwokerto', 'purbalingga']);
   assert.equal(BRANCH_STORAGE_KEY, 'planet_shoes_preferred_branch');
   assert.equal(isValidBranchId('purwokerto'), true);
@@ -93,12 +89,11 @@ test('branch persistence validates Purwokerto/Purbalingga, handles invalid/clear
   assert.equal(isValidBranchId('jakarta'), false);
 
   const local = createMemoryStorage();
-  const session = createMemoryStorage();
-  assert.equal(shouldShowFirstVisitModal({ local, session }), true);
+  const session = createMemoryStorage({ planet_shoes_branch_modal_dismissed: '1' });
 
-  assert.equal(markModalDismissedInSession(session), true);
-  assert.equal(isModalDismissedInSession(session), true);
-  assert.equal(shouldShowFirstVisitModal({ local, session }), false);
+  // The legacy dismissal flag can no longer suppress required selection.
+  assert.equal(session.getItem('planet_shoes_branch_modal_dismissed'), '1');
+  assert.equal(shouldShowFirstVisitModal({ local, session }), true);
   assert.equal(readPreferredBranch(local), null);
 
   assert.deepEqual(savePreferredBranch('invalid_city', local), { ok: false, persisted: false, branch: null });
@@ -106,7 +101,6 @@ test('branch persistence validates Purwokerto/Purbalingga, handles invalid/clear
   assert.equal(local.getItem(BRANCH_STORAGE_KEY), 'purwokerto');
   assert.equal(shouldShowFirstVisitModal({ local, session }), false);
 
-  assert.equal(clearModalDismissedInSession(session), true);
   assert.equal(savePreferredBranch('purbalingga', local).branch, 'purbalingga');
   assert.equal(readPreferredBranch(local), 'purbalingga');
   assert.equal(shouldShowFirstVisitModal({ local, session }), false);
@@ -124,7 +118,6 @@ test('branch persistence validates Purwokerto/Purbalingga, handles invalid/clear
   const broken = createBrokenStorage();
   assert.equal(readPreferredBranch(broken), null);
   assert.deepEqual(savePreferredBranch('purwokerto', broken), { ok: true, persisted: false, branch: 'purwokerto' });
-  assert.equal(markModalDismissedInSession(broken), false);
   assert.equal(shouldShowFirstVisitModal({ local: broken, session: broken }), true);
 });
 
@@ -135,6 +128,7 @@ test('branch modal, navbar switcher, preview JS module, and English translations
     assert.match(res.body, /<dialog id="branch-dialog" class="branch-dialog"/, route);
     assert.match(res.body, /data-branch-select="purwokerto"/, route);
     assert.match(res.body, /data-branch-select="purbalingga"/, route);
+    assert.doesNotMatch(res.body, /data-branch-dismiss|data-branch-info-link/, route);
     assert.match(res.body, /data-branch-link="purwokerto"/, route);
     assert.match(res.body, /data-branch-link="purbalingga"/, route);
     assert.match(res.body, /data-branch-open/, route);
@@ -144,8 +138,10 @@ test('branch modal, navbar switcher, preview JS module, and English translations
   assert.equal(branchJs.status, 200);
   assert.equal(branchJs.headers['content-type'], 'text/javascript; charset=utf-8');
 
-  assert.equal(translate('Pilih Cabang Planet Shoes', 'en'), 'Choose Your Planet Shoes Store');
-  assert.equal(translate('Lanjutkan tanpa memilih cabang', 'en'), 'Continue without selecting a store');
+  assert.equal(translate('Pilih cabang toko.', 'en'), 'Choose a store.');
+  assert.equal(translate('Pilih salah satu cabang untuk melanjutkan.', 'en'), 'Select a store to continue.');
+  assert.equal(translate('Kab. Banyumas', 'en'), 'Banyumas Regency');
+  assert.equal(translate('Kab. Purbalingga', 'en'), 'Purbalingga Regency');
   assert.equal(translate('Cabang pilihan: Planet Shoes Purwokerto.', 'en'), 'Preferred store: Planet Shoes Purwokerto.');
   assert.equal(
     translate('Buka Instagram Planet Shoes (@planetshoespwt.id) — foto koleksi 3', 'en'),

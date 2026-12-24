@@ -44,9 +44,25 @@ test('footer CSS enforces sticky bottom layout, edge-anchored accents, and globa
   assert.match(storefront, /body\{[^}]*display:flex;flex-direction:column/);
   assert.match(storefront, /body>main\{[^}]*flex:1 0 auto/);
   assert.doesNotMatch(pages, /\.footer-accent[^{]*\{[^}]*calc\(50%/);
-  assert.match(pages, /\.footer-accent\{[^}]*right:-503px;top:84px;width:767px;height:539px/);
-  assert.match(pages, /\.footer-accent-left\{left:-578px;right:auto;top:31px/);
+  assert.match(pages, /\.footer-accent\{[^}]*right:0;top:50%;[^}]*aspect-ratio:3\/4;[^}]*transform:translate\(/);
+  assert.doesNotMatch(pages, /\.footer-accent\{[^}]*overflow:hidden/);
+  assert.match(pages, /\.footer-accent-left\{[^}]*left:0;right:auto;top:50%;[^}]*scaleX\(-1\)/);
+  assert.match(pages, /\.footer-accent img\{[^}]*width:100%;height:100%;object-fit:contain/);
+  assert.doesNotMatch(pages, /\.footer-accent img\{[^}]*top:-62\.21%/);
   assert.match(home, /\.footer-grid \.logo\{width:min\(310px,100%\);aspect-ratio:310\/90/);
   assert.doesNotMatch(home, /body:not\(\[data-page="home"\]\)\s*\.(?:store-map|footer-wordmark|footer-accent)/);
   assert.doesNotMatch(editorial, /body:not\(\[data-page="home"\]\)\s*\.(?:store-map|footer-wordmark|footer-accent|site-footer|footer-grid|copyright)/);
+
+  const [sectionOne, sectionTwo, sectionSix, phaseFour] = await Promise.all([
+    readFile(path.join(root, 'resources/css/section-one.css'), 'utf8'),
+    readFile(path.join(root, 'resources/css/section-two.css'), 'utf8'),
+    readFile(path.join(root, 'resources/css/section-six.css'), 'utf8'),
+    readFile(path.join(root, 'resources/css/phase-four.css'), 'utf8'),
+  ]);
+  for (const [name, css] of [['section-one.css', sectionOne], ['section-two.css', sectionTwo], ['section-six.css', sectionSix], ['phase-four.css', phaseFour]]) {
+    assert.doesNotMatch(css, /\.footer-(?:accent|wordmark|description|contact)[^{]*\{[^}]*display:\s*none/, `${name} must not hide canonical footer elements`);
+    assert.doesNotMatch(css, /\.store-map[^{]*\{[^}]*display:\s*none/, `${name} must not hide canonical store-map`);
+  }
+  assert.match(sectionOne, /\.site-footer \.footer-grid \.logo\s*\{\s*width:\s*168px;\s*\}/);
+  assert.doesNotMatch(sectionOne, /\.customer-section-one \.site-footer \.footer-grid \.logo/);
 });

@@ -26,6 +26,7 @@ class CheckoutService
         private readonly CartService $cartService,
         private readonly PromotionService $promotionService,
         private readonly ShippingService $shippingService,
+        private readonly \App\Services\Mail\OrderEmailNotifier $emails,
     ) {}
 
     /**
@@ -164,6 +165,10 @@ class CheckoutService
         ]);
 
         $cart->items()->delete();
+
+        // Notifikasi email pesanan (hanya pelanggan login; kegagalan email tidak
+        // membatalkan pesanan).
+        $this->emails->orderCreated($order);
 
         return $order->load('items');
     }

@@ -2,16 +2,77 @@
 
 namespace App\Http\Controllers;
 
+use App\Rules\StrongPassword;
+use App\Services\Account\CustomerAccountDeletionService;
 use App\Services\AssetManifest;
 use App\Services\SeoManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rules\Password as PasswordRule;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\ValidationException;
 
 class CustomerProfileController extends Controller
 {
+    /**
+     * Server-side confirmation cooldown for account deletion. The frontend
+     * 5-second countdown is UX only; this is the actual protection.
+     */
+    public function confirmDeletion(Request $request): \Illuminate\Http\JsonResponse
+    {
+        $customer = $request->user('customer');
+
+        $request->session()->put('account_delete_confirmed_until', now()->addSeconds(5)->timestamp);
+
+        return response()->json([
+            'confirmed' => true,
+            'expires_at' => now()->addSeconds(5)->timestamp,
+            'name' => $customer->name,
+            'email' => $customer->email,
+        ]);
+    }
+
+    public function destroy(Request $request, CustomerAccountDeletionService $deletion): RedirectResponse
+    {
+        $customer = $request->user('customer');
+
+        // Server-side check of the 5-second confirmation window.
+        $confirmedUntil = (int) $request->session()->pull('account_delete_confirmed_until', 0);
+        if ($confirmedUntil === 0 || now()->timestamp < $confirmedUntil) {
+            return back()->withErrors(['delete_account' => 'Tunggu 5 detik konfirmasi sebelum menghapus akun.']);
+        }
+
+        $data = $request->validate(
+            ['password' => ['required', 'string']],
+            ['password.required' => 'Kata sandi wajib diisi untuk konfirmasi.']
+        );
+
+        $key = 'account-delete:'.$customer->id;
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            throw ValidationException::withMessages([
+                'password' => 'Terlalu banyak percobaan. Coba lagi dalam '.RateLimiter::availableIn($key).' detik.',
+            ]);
+        }
+
+        try {
+            $deletion->delete($customer, $data['password']);
+        } catch (\DomainException $exception) {
+            RateLimiter::hit($key, 300);
+            throw ValidationException::withMessages(['password' => $exception->getMessage()]);
+        }
+
+        RateLimiter::clear($key);
+
+        // Revoke sessions and tokens.
+        Auth::guard('customer')->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('home')->with('logout_success', true);
+    }
+
     public function show(Request $request, SeoManager $seo): Response
     {
         $response = response()->view('customer.profile', [
@@ -47,7 +108,7 @@ class CustomerProfileController extends Controller
         $customer = $request->user('customer');
         $data = $request->validate([
             'current_password' => ['required', 'current_password:customer'],
-            'password' => ['required', 'confirmed', PasswordRule::defaults()],
+            'password' => ['required', 'confirmed', 'string', new StrongPassword()],
         ]);
         $customer->update(['password' => Hash::make($data['password'])]);
         $request->session()->regenerate();

@@ -1,38 +1,66 @@
-<dialog id="account-help-dialog" aria-labelledby="account-help-title"><div class="dialog-head"><h2 id="account-help-title">Pemulihan kata sandi</h2><form method="dialog"><button class="icon-button" aria-label="Tutup informasi">&times;</button></form></div><p class="muted">Pemulihan kata sandi belum diaktifkan.</p></dialog>
-<dialog id="size-dialog" aria-labelledby="size-title">
-  <div class="dialog-head"><h2 id="size-title">Memilih ukuran sepatu</h2><form method="dialog"><button class="icon-button" aria-label="Tutup panduan ukuran">×</button></form></div>
-  <ol class="size-instructions"><li>Letakkan kaki di atas kertas dengan tumit menyentuh dinding.</li><li>Tandai ujung jari terpanjang, lalu ukur jaraknya dari tumit.</li><li>Bandingkan dengan tabel ukuran resmi merek dan model yang ingin dibeli.</li></ol>
-  <p class="muted">Ukuran pada pratinjau adalah contoh. Konfirmasikan ukuran dan ketersediaan kepada toko sebelum membeli.</p>
-  <a class="button dark" href="https://wa.me/628981103354" target="_blank" rel="noopener noreferrer">Tanya ukuran ke toko</a>
-  <a class="text-link" href="/panduan-ukuran">Lihat panduan ukuran lengkap</a>
+<dialog id="account-help-dialog" class="info-dialog" aria-labelledby="account-help-title">
+  <div class="dialog-head info-dialog-head">
+    <div>
+      <p class="eyebrow dialog-eyebrow">BANTUAN AKUN</p>
+      <h2 id="account-help-title">Pemulihan kata sandi</h2>
+    </div>
+    <form method="dialog"><button class="icon-button" aria-label="Tutup informasi">&times;</button></form>
+  </div>
+  <div class="info-dialog-callout"><p class="muted">Pemulihan kata sandi belum diaktifkan.</p></div>
+  <div class="info-dialog-actions">
+    <a class="button dark" href="https://wa.me/628981103354" target="_blank" rel="noopener noreferrer">Hubungi via WhatsApp</a>
+    <a class="text-link" href="/kontak">Hubungi Planet Shoes</a>
+  </div>
+</dialog>
+<dialog id="size-dialog" class="info-dialog size-dialog" aria-labelledby="size-title">
+  <div class="dialog-head info-dialog-head">
+    <div>
+      <p class="eyebrow dialog-eyebrow">PANDUAN UKURAN</p>
+      <h2 id="size-title">Memilih ukuran sepatu</h2>
+    </div>
+    <form method="dialog"><button class="icon-button" aria-label="Tutup panduan ukuran">×</button></form>
+  </div>
+  <div class="size-measure-diagram size-dialog-diagram" aria-hidden="true">
+    <svg viewBox="0 0 320 128" width="320" height="128" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect x="28" y="12" width="6" height="80" rx="2" fill="#171717"/>
+      <rect x="34" y="86" width="262" height="6" rx="2" fill="#dfdfd6"/>
+      <path d="M52 20v38c0 10 1 19 8 23 6 4 14 5 26 5h146c15 0 24-4 24-11 0-7-10-12-24-15-24-5-56-12-84-26-15-7-26-12-34-14H52Z" fill="#ffea0038" stroke="#171717" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M40 86h216" stroke="#171717" stroke-width="2.2" stroke-linecap="round"/>
+      <line x1="34" y1="92" x2="34" y2="110" stroke="#171717" stroke-width="1.5" stroke-dasharray="3 3"/>
+      <line x1="256" y1="76" x2="256" y2="110" stroke="#171717" stroke-width="1.5" stroke-dasharray="3 3"/>
+      <rect x="34" y="103" width="222" height="6" rx="3" fill="#ffea00"/>
+      <line x1="34" y1="106" x2="256" y2="106" stroke="#171717" stroke-width="1.4"/>
+      <circle cx="34" cy="106" r="2.8" fill="#171717"/>
+      <circle cx="256" cy="106" r="2.8" fill="#171717"/>
+      <text x="12" y="54" font-family="Poppins, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#55554d" transform="rotate(-90 12 54)" text-anchor="middle">Tumit</text>
+      <text x="256" y="48" font-family="Poppins, Arial, sans-serif" font-size="10" font-weight="600" fill="#55554d" text-anchor="middle">Ujung jari</text>
+      <line x1="256" y1="54" x2="256" y2="70" stroke="#171717" stroke-width="1.4" stroke-linecap="round"/>
+    </svg>
+  </div>
+  <ol class="size-instructions size-steps-list"><li>Letakkan kaki di atas kertas dengan tumit menyentuh dinding.</li><li>Tandai ujung jari terpanjang, lalu ukur jaraknya dari tumit.</li><li>Bandingkan dengan tabel ukuran resmi merek dan model yang ingin dibeli.</li></ol>
+  <p class="info-dialog-note muted">Ukuran pada pratinjau adalah contoh. Konfirmasikan ukuran dan ketersediaan kepada toko sebelum membeli.</p>
+  <div class="info-dialog-actions">
+    <a class="button dark" href="https://wa.me/628981103354" target="_blank" rel="noopener noreferrer">Tanya ukuran ke toko</a>
+    <a class="text-link" href="/panduan-ukuran">Lihat panduan ukuran lengkap</a>
+  </div>
 </dialog>
 <dialog id="photo-dialog" aria-labelledby="photo-title"><div class="dialog-head"><h2 id="photo-title">Foto produk</h2><form method="dialog"><button class="icon-button" aria-label="Tutup foto">&times;</button></form></div><div id="photo-preview"></div></dialog>
 <dialog id="branch-dialog" class="branch-dialog" aria-labelledby="branch-dialog-title" aria-describedby="branch-dialog-desc">
-  <div class="dialog-head branch-dialog-head">
-    <div>
-      <p class="eyebrow branch-dialog-eyebrow">DEKAT DENGAN LANGKAHMU</p>
-      <h2 id="branch-dialog-title">Pilih Cabang Planet Shoes</h2>
-    </div>
-    <button type="button" class="icon-button" data-branch-dismiss aria-label="Tutup pilihan cabang">&times;</button>
+  <div class="branch-dialog-intro">
+    <h2 id="branch-dialog-title" tabindex="-1">Pilih cabang toko.</h2>
+    <p id="branch-dialog-desc">Pilih salah satu cabang untuk melanjutkan.</p>
   </div>
-  <p id="branch-dialog-desc" class="muted branch-dialog-desc">Pilih cabang Planet Shoes yang ingin Anda kunjungi untuk mendapatkan pengalaman yang sesuai.</p>
   <div class="branch-picker-grid" role="group" aria-label="Daftar cabang Planet Shoes">
     <button type="button" class="branch-option" data-branch-select="purwokerto" aria-pressed="false">
-      <span class="branch-option-meta"><span class="branch-option-tag">01 / BANYUMAS</span><span class="branch-option-badge" hidden>Dipilih</span></span>
-      <strong class="branch-option-name">Planet Shoes Purwokerto</strong>
-      <span class="branch-option-area">Purwokerto &middot; Jawa Tengah</span>
-      <span class="branch-option-cta">Pilih cabang ini <span aria-hidden="true">&#8594;</span></span>
+      <span class="branch-option-label"><strong class="branch-option-name">Purwokerto</strong><span class="branch-option-area">Kab. Banyumas</span></span>
+      <span class="branch-option-badge" hidden>Dipilih</span>
+      <span class="branch-option-arrow" aria-hidden="true">&#8594;</span>
     </button>
-    <button type="button" class="branch-option branch-option-dark" data-branch-select="purbalingga" aria-pressed="false">
-      <span class="branch-option-meta"><span class="branch-option-tag">02 / PURBALINGGA</span><span class="branch-option-badge" hidden>Dipilih</span></span>
-      <strong class="branch-option-name">Planet Shoes Purbalingga</strong>
-      <span class="branch-option-area">Purbalingga &middot; Jawa Tengah</span>
-      <span class="branch-option-cta">Pilih cabang ini <span aria-hidden="true">&#8594;</span></span>
+    <button type="button" class="branch-option" data-branch-select="purbalingga" aria-pressed="false">
+      <span class="branch-option-label"><strong class="branch-option-name">Purbalingga</strong><span class="branch-option-area">Kab. Purbalingga</span></span>
+      <span class="branch-option-badge" hidden>Dipilih</span>
+      <span class="branch-option-arrow" aria-hidden="true">&#8594;</span>
     </button>
-  </div>
-  <div class="branch-dialog-footer">
-    <button type="button" class="text-button" data-branch-dismiss>Lanjutkan tanpa memilih cabang</button>
-    <a class="text-link" href="/cabang" data-branch-info-link>Lihat detail cabang</a>
   </div>
 </dialog>
 <p class="toast" id="toast" role="status" hidden></p>

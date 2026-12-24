@@ -3,7 +3,10 @@
 namespace App\Http\Controllers\Webhooks;
 
 use App\Http\Controllers\Controller;
+use App\Enums\OrderStatus;
+use App\Models\Order;
 use App\Models\ShippingWebhookEvent;
+use App\Services\Mail\OrderEmailNotifier;
 use App\Services\Shipping\BiteshipShipmentService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -99,7 +102,25 @@ class ShippingWebhookController extends Controller
         }
 
         try {
+            $statusBefore = \App\Models\Shipment::query()
+                ->where('biteship_order_id', (string) ($payload['order_id'] ?? ''))
+                ->first()?->order?->order_status;
+
             $shipment = $shipments->applyWebhookEvent($payload);
+
+            // Notifikasi "sudah dikirim" bila webhook Biteship memindahkan
+            // pesanan dari siap dikirim ke dikirim (sekali saja).
+            $orderAfter = $shipment?->order()->first();
+            if ($shipment && $orderAfter
+                && $statusBefore === OrderStatus::ReadyToShip
+                && $orderAfter->order_status === OrderStatus::Shipped) {
+                app(OrderEmailNotifier::class)->shipped(
+                    $orderAfter,
+                    $shipment->courier_name ?? $orderAfter->shipping_service,
+                    $shipment->tracking_id ?: $shipment->waybill_id,
+                    $shipment->tracking_link,
+                );
+            }
         } catch (\Throwable $exception) {
             $event->update([
                 'processing_status' => 'failed',

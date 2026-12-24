@@ -234,9 +234,44 @@ function bindInlineDeleteForms(root) {
   });
 }
 
+function bindAiSettingsControls(root = document) {
+  root.querySelectorAll('[data-ai-toggle-config]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const provider = btn.dataset.aiToggleConfig;
+      const panel = document.getElementById(`ai-config-${provider}`);
+      if (!panel) return;
+      panel.open = true;
+      panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      const keyInput = panel.querySelector('input[name="api_key"]');
+      if (keyInput) setTimeout(() => keyInput.focus({ preventScroll: true }), 120);
+    });
+  });
+
+  root.querySelectorAll('form[data-admin-confirm]').forEach(form => {
+    form.addEventListener('submit', async (event) => {
+      if (form.dataset.confirmed === '1') return;
+      event.preventDefault();
+      try {
+        await openAdminConfirm({
+          title: form.dataset.confirmTitle || 'Konfirmasi',
+          message: form.dataset.confirmMessage || 'Yakin ingin melanjutkan tindakan ini?',
+          confirmLabel: form.dataset.confirmLabel || 'Ya, Lanjutkan',
+          triggerEl: event.submitter || form.querySelector('button[type="submit"]'),
+        });
+      } catch {
+        return;
+      }
+      form.dataset.confirmed = '1';
+      form.querySelectorAll('button[type="submit"]').forEach(btn => { btn.disabled = true; });
+      form.submit();
+    });
+  });
+}
+
 function initAll() {
   document.querySelectorAll('[data-bulk-scope]').forEach(initAdminBulk);
   bindInlineDeleteForms(document);
+  bindAiSettingsControls(document);
   initRupiah(document);
   initVoucherTypeToggle(document);
 }

@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
-use App\Notifications\CustomerResetPassword;
+use App\Services\Mail\BrevoMailService;
+use App\Support\EmailUrl;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -15,6 +17,7 @@ class Customer extends Authenticatable
 {
     use HasFactory;
     use Notifiable;
+    use SoftDeletes;
 
     protected $fillable = [
         'name',
@@ -22,6 +25,7 @@ class Customer extends Authenticatable
         'phone',
         'password',
         'is_active',
+        'email_verified_at',
         'policy_version',
         'policy_accepted_at',
         'membership_status',
@@ -54,9 +58,26 @@ class Customer extends Authenticatable
         ];
     }
 
+    /**
+     * Reset password dikirim lewat BrevoMailService (satu pintu semua email
+     * transaksional) memakai token dari broker password Laravel.
+     */
     public function sendPasswordResetNotification($token): void
     {
-        $this->notify(new CustomerResetPassword($token));
+        app(BrevoMailService::class)->queue(
+            'reset-password',
+            [
+                'name' => $this->name,
+                'url' => EmailUrl::route('customer.password.reset', [
+                    'token' => $token,
+                    'email' => $this->getEmailForPasswordReset(),
+                ]),
+            ],
+            $this->getEmailForPasswordReset(),
+            'Reset Kata Sandi Akun Planet Shoes',
+            $this->name,
+            true, // securitySensitive: hindari click tracking di Brevo
+        );
     }
 
     public function orders()
@@ -67,6 +88,25 @@ class Customer extends Authenticatable
     public function addresses()
     {
         return $this->hasMany(CustomerAddress::class);
+    }
+
+    public function emailVerification()
+    {
+        return $this->hasOne(CustomerEmailVerification::class);
+    }
+
+    public function deletionRequests()
+    {
+        return $this->hasMany(CustomerDeletionRequest::class);
+    }
+
+    /**
+     * Accounts created before the OTP flow have NULL email_verified_at.
+     * Unverified accounts cannot access protected customer features.
+     */
+    public function hasVerifiedEmail(): bool
+    {
+        return $this->email_verified_at !== null;
     }
 
     public function isMember(): bool

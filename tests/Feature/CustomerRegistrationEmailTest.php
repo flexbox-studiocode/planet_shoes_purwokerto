@@ -55,7 +55,7 @@ class CustomerRegistrationEmailTest extends TestCase
     public function test_email_is_trimmed_and_lowercased_before_storage_and_uniqueness(): void
     {
         $this->post(route('customer.register.submit'), $this->payload(['email' => '  Campur@Example.Test  ']))
-            ->assertRedirect(route('customer.profile'));
+            ->assertRedirect(route('customer.verify.show'));
 
         $customer = Customer::firstOrFail();
         $this->assertSame('campur@example.test', $customer->email);
@@ -68,15 +68,18 @@ class CustomerRegistrationEmailTest extends TestCase
         $this->assertDatabaseCount('customers', 1);
     }
 
-    public function test_registration_does_not_require_email_verification(): void
+    public function test_registration_requires_otp_email_verification_before_profile_access(): void
     {
         $this->post(route('customer.register.submit'), $this->payload())
-            ->assertRedirect(route('customer.profile'));
+            ->assertRedirect(route('customer.verify.show'));
 
         $customer = Customer::firstOrFail();
-        $this->assertNull($customer->email_verified_at ?? null);
+        $this->assertNull($customer->email_verified_at);
         $this->assertAuthenticated('customer');
-        $this->get(route('customer.profile'))->assertOk();
+
+        // Unverified accounts are routed to the verification page instead of the profile.
+        $this->get(route('customer.profile'))->assertRedirect(route('customer.verify.show'));
+        $this->get(route('customer.verify.show'))->assertOk()->assertSee('Verifikasi email');
     }
 
     public function test_register_page_marks_email_as_required(): void

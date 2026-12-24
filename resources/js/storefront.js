@@ -11,6 +11,7 @@ import {
   cleanupLegacyPreviewStorage,
 } from './catalog.js';
 import { renderProductGrid } from './components/product/ProductGrid.js';
+import { createProductPlaceholder } from './components/product/ProductPlaceholder.js';
 
 const byId = id => document.getElementById(id);
 const manifestEl = byId('asset-manifest');
@@ -301,18 +302,27 @@ function syncActiveNav() {
   document.querySelector('[data-nav-toggle="nav-categories"]')?.classList.toggle('is-active', currentPath === '/katalog' && !currentParams.get('brand'));
   document.querySelector('[data-nav-toggle="nav-brands"]')?.classList.toggle('is-active', currentPath === '/katalog' && Boolean(currentParams.get('brand')));
   document.querySelector('[data-nav-toggle="nav-branches"]')?.classList.toggle('is-active', currentPath === '/cabang');
+  for (const link of document.querySelectorAll('#mobile-nav-dialog [data-mobile-nav-link]')) {
+    const target = link.dataset.mobileNavLink;
+    const isActive = target === '/brand'
+      ? currentPath === '/brand' || (currentPath === '/katalog' && Boolean(currentParams.get('brand')))
+      : currentPath === target;
+    if (isActive) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
 }
 
 const searchToggle = byId('open-search');
 const searchPanel = byId('header-search');
+const siteHeader = document.querySelector('.site-header');
+const searchPanelBody = searchPanel?.querySelector('.header-search-panel');
+const searchBackdrop = searchPanel?.querySelector('[data-search-backdrop]');
 let searchRaf = 0;
+let searchCloseTimer = 0;
 function positionSearch() {
-  if (!searchPanel || !searchToggle || searchPanel.hidden) return;
-  const anchor = searchToggle.getBoundingClientRect();
-  const left = Math.max(12, Math.min(anchor.right - searchPanel.offsetWidth, window.innerWidth - searchPanel.offsetWidth - 12));
-  const top = Math.max(12, Math.min(anchor.bottom + 8, window.innerHeight - searchPanel.offsetHeight - 12));
-  searchPanel.style.left = left + 'px';
-  searchPanel.style.top = top + 'px';
+  if (!searchPanel || searchPanel.hidden) return;
+  const bottom = siteHeader ? siteHeader.getBoundingClientRect().bottom : (searchToggle ? searchToggle.getBoundingClientRect().bottom : 80);
+  searchPanel.style.setProperty('--search-top', Math.max(0, Math.round(bottom)) + 'px');
 }
 function schedulePositionSearch() {
   if (searchRaf || !searchPanel || searchPanel.hidden) return;
@@ -321,27 +331,57 @@ function schedulePositionSearch() {
     positionSearch();
   });
 }
-function closeSearch(restoreFocus = false) {
+function openSearch() {
   if (!searchPanel || !searchToggle) return;
-  searchPanel.hidden = true;
+  clearTimeout(searchCloseTimer);
+  searchCloseTimer = 0;
+  searchPanel.classList.remove('is-closing');
+  document.dispatchEvent(new CustomEvent('navigation:close-panels'));
+  searchPanel.hidden = false;
+  positionSearch();
+  searchToggle.setAttribute('aria-expanded', 'true');
+  window.addEventListener('resize', schedulePositionSearch, { passive: true });
+  window.addEventListener('scroll', schedulePositionSearch, { passive: true });
+  byId('query')?.focus({ preventScroll: true });
+}
+function closeSearch(restoreFocus = false, immediate = false) {
+  if (!searchPanel || !searchToggle) return;
   searchToggle.setAttribute('aria-expanded', 'false');
   window.removeEventListener('resize', schedulePositionSearch);
   window.removeEventListener('scroll', schedulePositionSearch);
   if (restoreFocus) searchToggle.focus({ preventScroll: true });
+  if (searchPanel.hidden) {
+    clearTimeout(searchCloseTimer);
+    searchCloseTimer = 0;
+    searchPanel.classList.remove('is-closing');
+    return;
+  }
+  const instant = immediate || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  clearTimeout(searchCloseTimer);
+  searchCloseTimer = 0;
+  if (instant) {
+    searchPanel.classList.remove('is-closing');
+    searchPanel.hidden = true;
+    return;
+  }
+  searchPanel.classList.add('is-closing');
+  searchCloseTimer = setTimeout(() => {
+    searchCloseTimer = 0;
+    searchPanel.hidden = true;
+    searchPanel.classList.remove('is-closing');
+  }, 180);
 }
 if (searchToggle && searchPanel) {
   searchToggle.addEventListener('click', () => {
-    if (!searchPanel.hidden) { closeSearch(); return; }
-    document.dispatchEvent(new CustomEvent('navigation:close-panels'));
-    searchPanel.hidden = false;
-    positionSearch();
-    searchToggle.setAttribute('aria-expanded', 'true');
-    window.addEventListener('resize', schedulePositionSearch, { passive: true });
-    window.addEventListener('scroll', schedulePositionSearch, { passive: true });
-    byId('query')?.focus({ preventScroll: true });
+    if (!searchPanel.hidden && !searchPanel.classList.contains('is-closing')) { closeSearch(); return; }
+    openSearch();
+  });
+  searchBackdrop?.addEventListener('click', () => closeSearch());
+  searchPanel.addEventListener('click', event => {
+    if (event.target.closest('a[href]')) closeSearch(false, true);
   });
   document.addEventListener('navigation:panel-opened', () => {
-    if (!searchPanel.hidden) closeSearch();
+    if (!searchPanel.hidden) closeSearch(false, true);
   });
   byId('close-search')?.addEventListener('click', () => closeSearch(true));
   byId('search-form')?.addEventListener('submit', event => {
@@ -369,15 +409,17 @@ document.addEventListener('click', event => {
   if (sizeGuideTrigger) openDialog(byId('size-dialog'), sizeGuideTrigger);
   const branchHero = event.target.closest('.hero-mobile-cta');
   if (branchHero && mobileMenu && matchMedia('(max-width: 760px)').matches) {
-    const branchGroup = mobileMenu.querySelector('[data-mobile-menu-branch-label]')?.closest('details');
-    if (branchGroup) {
+    const branchLabel = mobileMenu.querySelector('[data-mobile-menu-branch-label]');
+    if (branchLabel) {
       event.preventDefault();
-      branchGroup.open = true;
+      const branchGroup = branchLabel.closest('details');
+      if (branchGroup) branchGroup.open = true;
       openDialog(mobileMenu, branchHero);
+      branchLabel.closest('.mobile-nav-branch-block')?.scrollIntoView({ block: 'nearest' });
     }
   }
   if (navigation && narrow.matches && navigation.open && !navigation.contains(event.target)) navigation.open = false;
-  if (searchPanel && searchToggle && !searchPanel.hidden && !searchPanel.contains(event.target) && !searchToggle.contains(event.target)) closeSearch();
+  if (searchPanel && searchToggle && !searchPanel.hidden && !searchPanel.classList.contains('is-closing') && !(searchPanelBody ? searchPanelBody.contains(event.target) : searchPanel.contains(event.target)) && !searchToggle.contains(event.target)) closeSearch();
 });
 document.addEventListener('keydown', event => {
   if (event.key !== 'Escape') return;
@@ -393,11 +435,11 @@ document.addEventListener('keydown', event => {
 });
 
 for (const dialog of document.querySelectorAll('dialog')) {
-  dialog.addEventListener('click', event => {
-    const rect = dialog.getBoundingClientRect();
-    if (event.target === dialog && (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom)) dialog.close();
-  });
   if (dialog.id !== 'branch-dialog') {
+    dialog.addEventListener('click', event => {
+      const rect = dialog.getBoundingClientRect();
+      if (event.target === dialog && (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom)) dialog.close();
+    });
     dialog.addEventListener('close', () => {
       syncModalScrollLock();
       const target = dialog._returnFocus;
@@ -422,10 +464,16 @@ function createProductImage(product, kind = 'card') {
       img.srcset = photo.srcset;
     }
     img.src = (kind === 'thumbnail' ? photo?.thumbnail : kind === 'zoom' ? photo?.original : photo?.src) || product.imageUrl;
+    img.addEventListener('error', () => {
+      img.replaceWith(createProductPlaceholder(kind));
+    }, { once: true });
     markLoadedOnReady(img);
     return img;
   }
-  return image(product?.image || '', product?.name || '');
+  if (product?.image && preferredAsset(product.image)) {
+    return image(product.image, product?.name || '');
+  }
+  return createProductPlaceholder(kind);
 }
 
 function previewProductPhoto(product, trigger) {
@@ -505,8 +553,24 @@ const categories = [
   ['Sarung Tangan Kiper', 'Sarung Tangan', '112e49fe07da392d.png', 'GOALKEEPER'],
 ];
 
+const extraCategoryArtwork = {
+  'Trail Run': ['9316bf398f255733.png', 'TRAIL RUN'],
+  Tennis: ['5c90f548f66cd544.png', 'TENNIS'],
+  Spike: ['8369ec242a000a10.png', 'SPIKE'],
+  Padel: ['5a77f2fc26d26303.png', 'PADEL'],
+  'Mini Soccer': ['a7db50e53d7bed99.png', 'MINISOCCER'],
+  Hyrox: ['eb9c98707d255394.png', 'HYROX'],
+  Badminton: ['6721bf05d93ef52a.png', 'BADMINTON'],
+  'T-Shirt': ['87191355c9eb2799.png', 'T-SHIRT'],
+  Jaket: ['2e76fea07027cc32.png', 'JACKET'],
+  Celana: ['9774a3dbfa048bd9.png', 'PANTS'],
+  'Kaos Kaki': ['f858cb4836a129c1.png', 'SOCKS'],
+  Tas: ['97932a27e61111fe.png', 'BAGS'],
+  Bola: ['70c406f6d1347ef0.png', 'BALLS'],
+};
+
 if (byId('brand-list') || byId('brand-directory')) {
-  import('./brand-logos.js').then(({ additionalBrandLogos, croppedBrandLogos }) => {
+  import('./brand-logos.js').then(({ additionalBrandLogos, croppedBrandLogos, createBrandWordmark }) => {
     const brands = buildBrandsList(additionalBrandLogos);
     const brandList = byId('brand-list');
     if (brandList) {
@@ -525,10 +589,7 @@ if (byId('brand-list') || byId('brand-directory')) {
             link.append(logoWindow);
           } else link.append(logo);
         } else {
-          const name = document.createElement('span');
-          name.className = 'brand-name';
-          name.textContent = brand;
-          link.append(name);
+          link.append(createBrandWordmark(brand));
         }
         fragment.append(link);
       }
@@ -554,39 +615,41 @@ if (byId('category-grid')) {
   });
   const grid = byId('category-grid');
   const fragment = document.createDocumentFragment();
-  for (const [label, category, file, title] of categories) {
+  function appendCategoryTile(label, category, file, title, extra = false) {
     const link = document.createElement('a');
+    if (extra) link.className = 'category-extra';
     link.href = '/katalog?category=' + encodeURIComponent(category);
     const tile = document.createElement('div');
-    tile.className = 'category-image';
-    tile.append(image(file));
-    const panel = document.createElement('span');
-    panel.className = 'category-glass';
-    panel.append(image('9c9ab18ddae9b115.svg'));
-    const text = document.createElement('strong');
-    text.textContent = title;
-    panel.append(text);
-    tile.append(panel);
+    if (file) {
+      tile.className = 'category-image';
+      tile.append(image(file));
+      const panel = document.createElement('span');
+      panel.className = 'category-glass';
+      panel.append(image('9c9ab18ddae9b115.svg'));
+      const text = document.createElement('strong');
+      text.textContent = title;
+      panel.append(text);
+      tile.append(panel);
+      categoryResize.observe(tile);
+    } else {
+      tile.className = 'category-image category-image-text';
+      tile.textContent = label;
+    }
     const caption = document.createElement('span');
     caption.textContent = label;
     link.append(tile, caption);
     fragment.append(link);
-    categoryResize.observe(tile);
   }
+  for (const [label, category, file, title] of categories) {
+    appendCategoryTile(label, category, file, title, false);
+  }
+  const illustrated = new Set(categories.map(([, value]) => value));
+  const remaining = navigationCategories.filter(item => !illustrated.has(item.value));
   if (document.body.dataset.page === 'home') {
     // Preserve the ten illustrated Figma tiles, then expose the remaining categories.
-    const illustrated = new Set(categories.map(([, value]) => value));
-    for (const category of navigationCategories.filter(item => !illustrated.has(item.value))) {
-      const link = document.createElement('a');
-      link.className = 'category-extra';
-      link.href = '/katalog?category=' + encodeURIComponent(category.value);
-      const tile = document.createElement('div');
-      tile.className = 'category-image category-image-text';
-      tile.textContent = category.label;
-      const caption = document.createElement('span');
-      caption.textContent = category.label;
-      link.append(tile, caption);
-      fragment.append(link);
+    for (const category of remaining) {
+      const [file, title] = extraCategoryArtwork[category.value] || [];
+      appendCategoryTile(category.label, category.value, file, title, true);
     }
     [...fragment.children].forEach((link, index) => {
       const column = index < 10 ? index % 5 + 1 : 6 + Math.floor((index - 10) / 2);
@@ -594,6 +657,11 @@ if (byId('category-grid')) {
       link.style.setProperty('--category-column', column);
       link.style.setProperty('--category-row', row);
     });
+  } else {
+    for (const category of remaining.filter(item => extraCategoryArtwork[item.value])) {
+      const [file, title] = extraCategoryArtwork[category.value];
+      appendCategoryTile(category.label, category.value, file, title, false);
+    }
   }
   grid.replaceChildren(fragment);
 }
@@ -1157,12 +1225,27 @@ function renderManagedEvents() {
       poster.append(cover);
     } else {
       const artwork = document.createElement('div');
-      artwork.className = 'event-visual';
+      artwork.className = 'event-visual event-visual-fallback';
+      const texture = document.createElement('div');
+      texture.className = 'event-texture';
+      texture.setAttribute('aria-hidden', 'true');
+      const textureImg = image('b7915770d5f246e6.png');
+      texture.append(textureImg);
+      const kicker = document.createElement('p');
+      kicker.className = 'event-kicker';
+      kicker.textContent = 'PLANET SHOES / COMMUNITY';
       const title = document.createElement('p');
       title.className = 'event-poster-title';
       title.textContent = event.title_id;
       title.dataset.englishText = event.title_en || event.title_id;
-      artwork.append(title);
+      const footer = document.createElement('div');
+      footer.className = 'event-poster-footer';
+      const footerLeft = document.createElement('span');
+      footerLeft.textContent = 'PLANET SHOES COMMUNITY';
+      const footerRight = document.createElement('span');
+      footerRight.textContent = 'EVENT RESMI';
+      footer.append(footerLeft, footerRight);
+      artwork.append(texture, kicker, title, footer);
       poster.append(artwork);
     }
 
@@ -1206,11 +1289,11 @@ window.addEventListener('popstate', syncActiveNav);
 window.addEventListener('pageshow', () => {
   syncNavigation();
   syncActiveNav();
-  if (searchPanel && !searchPanel.hidden) closeSearch();
+  if (searchPanel && !searchPanel.hidden) closeSearch(false, true);
   syncModalScrollLock();
 });
 window.addEventListener('pagehide', () => {
-  if (searchPanel && !searchPanel.hidden) closeSearch();
+  if (searchPanel && !searchPanel.hidden) closeSearch(false, true);
   syncModalScrollLock();
 });
 document.addEventListener('navigation:updated', syncActiveNav);
@@ -1221,9 +1304,24 @@ if (document.querySelector('[data-hero-carousel]')) {
 }
 if (document.querySelector('[data-account-form]')) {
   import('./account.js').then(({ initAccountForms }) => initAccountForms());
+  import('./password-policy.js').then(({ initPasswordPolicy }) => initPasswordPolicy());
+}
+if (document.querySelector('[data-password-policy]') && !document.querySelector('[data-account-hub]')) {
+  import('./password-policy.js').then(({ initPasswordPolicy }) => initPasswordPolicy());
+}
+if (document.querySelector('[data-chatbot-widget]')) {
+  import('./chatbot.js').then(({ initChatbot }) => initChatbot());
+}
+if (document.querySelector('[data-verify-resend]')) {
+  import('./verify-otp.js').then(({ initVerifyResend }) => initVerifyResend());
+}
+if (document.querySelector('[data-otp-inputs]')) {
+  import('./verify-otp.js').then(({ initOtpInputs }) => initOtpInputs());
 }
 if (document.querySelector('[data-account-hub]')) {
+  import('./account-delete.js').then(({ initAccountDeletion }) => initAccountDeletion());
   import('./account-hub.js').then(({ initAccountHub }) => initAccountHub());
+  import('./password-policy.js').then(({ initPasswordPolicy }) => initPasswordPolicy());
 }
 
 if (!window.__logoutToastInit) {
@@ -1253,7 +1351,7 @@ function closeHeaderOverlays() {
     const panel = byId(button.getAttribute('aria-controls'));
     if (panel) panel.hidden = true;
   }
-  if (searchPanel && !searchPanel.hidden) closeSearch();
+  if (searchPanel && !searchPanel.hidden) closeSearch(false, true);
   if (navigation && narrow.matches && navigation.open) navigation.open = false;
 }
 
@@ -1267,6 +1365,10 @@ if (byId('branch-dialog')) {
 }
 
 initMotion();
+
+if (document.body.dataset.page === 'about') {
+  import('./about-motion.js').then(({ initAboutMotion }) => initAboutMotion());
+}
 
 let languagePromise;
 const loadLanguage = opts => (languagePromise ||= import('./language.js')).then(m => m.initLanguage(opts));
@@ -1285,7 +1387,10 @@ function syncMobileLanguage(language) {
   const branchLabel = document.querySelector('[data-mobile-menu-branch-label]');
   if (branchLabel) branchLabel.textContent = language === 'en' ? 'Branches' : 'Cabang';
   const allProducts = document.querySelector('[data-mobile-menu-all-products]');
-  if (allProducts) allProducts.textContent = language === 'en' ? 'All Products' : 'Semua Produk';
+  if (allProducts) {
+    const allProductsLabel = allProducts.querySelector('span') || allProducts;
+    allProductsLabel.textContent = language === 'en' ? 'View All Products' : 'Lihat Semua Produk';
+  }
   for (const button of document.querySelectorAll('[data-mobile-language]')) {
     button.setAttribute('aria-pressed', String(button.dataset.mobileLanguage === language));
   }

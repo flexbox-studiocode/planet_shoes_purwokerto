@@ -5,7 +5,7 @@
   @php($swatches = $item->variants->pluck('color_hex')->filter()->unique())
   <article class="product-card {{ $item->is_sold_out ? 'sold-out' : '' }}" data-product="{{ $item->id }}">
     <div class="product-media">
-      @if($photo)<img class="is-loaded" src="{{ $photo['src'] }}" @if($photo['srcset']) srcset="{{ $photo['srcset'] }}" sizes="{{ \App\Services\ProductImageDelivery::CARD_SIZES }}" @endif alt="{{ $item->name }}" loading="lazy" decoding="async">@endif
+      @if($photo)<img class="is-loaded" src="{{ $photo['src'] }}" @if($photo['srcset']) srcset="{{ $photo['srcset'] }}" sizes="{{ \App\Services\ProductImageDelivery::CARD_SIZES }}" @endif alt="{{ $item->name }}" loading="lazy" decoding="async">@else @include('partials.product-placeholder')@endif
       <a class="product-image-link" href="{{ route('product', $item->slug) }}" aria-label="Lihat detail {{ $item->name }}"></a>
       @if($item->is_sold_out)<span class="stock">STOK<br>HABIS</span>@elseif($oldPrice > $price && $price > 0)<span class="discount">−{{ floor(($oldPrice - $price) / $oldPrice * 100) }}%</span>@endif
     </div>

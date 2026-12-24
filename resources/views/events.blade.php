@@ -11,7 +11,13 @@
       <div class="event-card-body"><span class="event-status">Segera hadir</span><h2>Sunday 5K Run</h2><p>Lari santai 5 km bersama komunitas Planet Shoes.<br>Jadwal dan lokasi: akan diumumkan.</p><a class="button outline-button" href="/kegiatan/sunday-5k-run">Lihat detail event</a></div>
     </article>
     <article class="event-card">
-      <div class="event-visual event-visual-fitting"><p class="event-kicker">PLANET SHOES / COMMUNITY</p><p class="event-poster-title">COBA<br>UKURAN.</p><span class="event-distance" aria-hidden="true">5K</span><div class="event-poster-footer"><span>LARI BERSAMA</span><span>SEMUA PACE</span></div></div>
+      <div class="event-visual event-visual-fitting">
+        <div class="event-texture" aria-hidden="true"><img data-asset="b7915770d5f246e6.png" alt="" loading="lazy" decoding="async"></div>
+        <p class="event-kicker">PLANET SHOES / FITTING SESSION</p>
+        <p class="event-poster-title">COBA<br>UKURAN.</p>
+        <span class="event-distance" aria-hidden="true">EU</span>
+        <div class="event-poster-footer"><span>CEK UKURAN</span><span>KONSULTASI FIT</span></div>
+      </div>
       <div class="event-card-body"><span class="event-status">Segera hadir</span><h2>Sesi fitting sepatu</h2><p>Kenali ukuran dan pilih sepatu yang sesuai.<br>Jadwal dan lokasi: akan diumumkan.</p><a class="button outline-button" href="https://wa.me/628981103354" target="_blank" rel="noopener noreferrer">Tanya informasi event</a></div>
     </article>
   </div>

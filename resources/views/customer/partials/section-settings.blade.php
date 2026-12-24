@@ -92,6 +92,10 @@
             <input id="account-new-password" name="password" type="password" placeholder="Minimal 8 karakter" autocomplete="new-password" minlength="8" required>
             <button type="button" class="account-pw-toggle" data-pw-toggle="account-new-password" aria-pressed="false" aria-label="Tampilkan kata sandi baru">Lihat</button>
           </div>
+          <div class="password-policy" data-password-policy="account-new-password">
+            <div class="policy-strength"><span class="policy-strength-bar" data-policy-bar></span></div>
+            <ul class="policy-checklist" data-policy-checks aria-label="Persyaratan kata sandi"></ul>
+          </div>
         </div>
 
         <div class="account-input-group">
@@ -104,7 +108,7 @@
       </div>
     </div>
 
-    <p class="account-helper-text">Gunakan kombinasi huruf besar, huruf kecil, dan angka.</p>
+    <p class="account-helper-text">Gunakan minimal 8 karakter dengan huruf besar, huruf kecil, angka, dan simbol. Kata sandi yang berbeda dari akun lain lebih aman.</p>
 
     <div class="account-action-bar account-action-bar-end">
       <div class="account-action-buttons">
@@ -119,5 +123,59 @@
       <p>Keluar dari akun untuk menjaga data pribadi dan pesananmu.</p>
     </div>
     <a href="#keluar" class="account-btn account-btn-dark account-btn-sm" data-account-nav="keluar">Keluar akun</a>
+  </div>
+
+  <section class="account-card account-danger-zone" aria-labelledby="heading-danger-zone" data-danger-zone>
+    <div class="account-card-header">
+      <h2 id="heading-danger-zone">Zona Berbahaya</h2>
+      <p>Menghapus akun akan mengakhiri akses Anda ke akun Planet Shoes. Tindakan ini perlu dikonfirmasi dan dapat berdampak pada akses ke data akun.</p>
+    </div>
+
+    <div class="account-action-bar account-action-bar-end">
+      <div class="account-action-buttons">
+        <button type="button" class="account-btn account-btn-danger account-btn-sm" data-delete-account-open data-confirm-url="{{ route('customer.account.destroy.confirm') }}" aria-haspopup="dialog">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+          <span>Hapus akun saya</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  {{-- Modal konfirmasi penghapusan akun --}}
+  <div class="account-modal" id="delete-account-modal" role="dialog" aria-modal="true" aria-labelledby="delete-account-title" aria-describedby="delete-account-desc" hidden data-delete-account-modal>
+    <div class="account-modal-backdrop" data-delete-account-cancel></div>
+    <div class="account-modal-panel">
+      <header class="account-modal-header">
+        <h3 id="delete-account-title">Yakin ingin menghapus akun?</h3>
+        <p id="delete-account-desc">Tindakan ini akan memproses penghapusan akun Planet Shoes Anda. Pastikan Anda memahami konsekuensinya.</p>
+      </header>
+
+      <div class="account-modal-body">
+        <dl class="account-delete-summary">
+          <div><dt>Nama akun</dt><dd>{{ $customer->name }}</dd></div>
+          <div><dt>Email akun</dt><dd>{{ $customer->email }}</dd></div>
+        </dl>
+
+        <form id="delete-account-form" method="post" action="{{ route('customer.account.destroy') }}" data-delete-account-form novalidate>
+          @csrf
+          @method('DELETE')
+          <div class="account-input-group">
+            <label for="delete-account-password">Kata sandi</label>
+            <div class="account-pw-field">
+              <input id="delete-account-password" name="password" type="password" autocomplete="current-password" placeholder="Masukkan kata sandi untuk konfirmasi" required>
+              <button type="button" class="account-pw-toggle" data-pw-toggle="delete-account-password" aria-pressed="false" aria-label="Tampilkan kata sandi">Lihat</button>
+            </div>
+            <p class="account-helper-text">Diperlukan untuk memastikan ini benar-benar Anda.</p>
+          </div>
+
+          <p class="account-delete-countdown" data-delete-countdown aria-live="polite">Tombol hapus aktif dalam <strong data-delete-countdown-seconds>5</strong> detik…</p>
+        </form>
+      </div>
+
+      <footer class="account-modal-footer">
+        <button type="button" class="account-btn account-btn-outline account-btn-sm" data-delete-account-cancel>Batal</button>
+        <button type="submit" form="delete-account-form" class="account-btn account-btn-danger account-btn-sm" data-delete-account-submit disabled>Hapus akun</button>
+      </footer>
+    </div>
   </div>
 </section>

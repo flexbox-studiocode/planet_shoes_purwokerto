@@ -13,6 +13,7 @@
 ['Event & konten','—','—','—','Kelola konten'],
 ['Pengaturan & role','—','—','—','Lihat / kelola cabang'],
 ['Laporan & log','—','Lihat pesanan','Tiket (tertunda)','Lihat tersedia'],
+['Menu AI (Pengaturan, Knowledge, Log)','—','—','—','Kelola'],
 ['Member & voucher','—','—','—','Kelola voucher']
 ] as $row)<tr>@foreach($row as $cell)<td>{{ $cell }}</td>@endforeach</tr>@endforeach
 </tbody></table></div></section>

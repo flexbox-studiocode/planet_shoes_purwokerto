@@ -29,6 +29,12 @@ return [
         ],
     ],
     [
+        'label' => 'Menu AI',
+        'items' => [
+            ['label' => 'Pengaturan AI', 'route' => 'admin.ai.settings.index', 'ability' => 'manage-ai', 'icon' => 'bb6026095dad04ff.svg', 'matches' => ['admin.ai.settings.*']],
+        ],
+    ],
+    [
         'label' => 'Pengelolaan',
         'items' => [
             ['label' => 'Laporan', 'route' => 'admin.reports.index', 'ability' => 'view-order-reports', 'icon' => '3950f02efc49b0ce.svg', 'matches' => ['admin.reports.*']],

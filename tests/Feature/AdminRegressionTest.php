@@ -77,15 +77,19 @@ class AdminRegressionTest extends TestCase
         $response = $this->get(route('admin.products.index'))->assertOk();
         $sidebar = $this->sidebarXPath($response->getContent());
         $labels = $sidebar->query('//aside//p[@class="admin-nav-label"]');
-        $this->assertSame(['Operasional Toko', 'Layanan & Konten', 'Pengelolaan'], array_map(fn ($node) => $node->textContent, iterator_to_array($labels, false)));
-        $this->assertSame(14, $sidebar->query('//aside//a[@data-admin-nav-route]')->length);
+        $this->assertSame(['Operasional Toko', 'Layanan & Konten', 'Menu AI', 'Pengelolaan'], array_map(fn ($node) => $node->textContent, iterator_to_array($labels, false)));
+        // Menu AI hanya memuat "Pengaturan AI"; knowledge & conversations tidak tampil di sidebar.
+        $this->assertSame(1, $sidebar->query('//aside//a[@data-admin-nav-route="admin.ai.settings.index"]')->length);
+        $this->assertSame(0, $sidebar->query('//aside//a[@data-admin-nav-route="admin.ai.knowledge.index"]')->length);
+        $this->assertSame(0, $sidebar->query('//aside//a[@data-admin-nav-route="admin.ai.conversations.index"]')->length);
+        $this->assertSame(15, $sidebar->query('//aside//a[@data-admin-nav-route]')->length);
         $this->assertSame('3', trim($sidebar->query('//aside//a[@data-admin-nav-route="admin.orders.index"]//span[@class="admin-nav-badge"]')->item(0)->textContent));
         $this->assertSame('—', trim($sidebar->query('//aside//a[@data-admin-nav-route="admin.complaints.index"]//span[@class="admin-nav-badge"]')->item(0)->textContent));
         $this->get(route('admin.customers.index'))->assertOk()->assertSee(route('admin.members.index'), false);
         $this->get(route('admin.settings.index'))->assertOk()->assertSee(route('admin.branches.index'), false);
         $this->get(route('admin.content.index'))->assertOk()->assertSee(route('admin.branches.index'), false);
         $member = $this->sidebarXPath($this->get(route('admin.members.index'))->assertOk()->getContent());
-        $this->assertSame(15, $member->query('//aside//a[@data-admin-nav-route]')->length);
+        $this->assertSame(16, $member->query('//aside//a[@data-admin-nav-route]')->length);
 
         foreach ([
             User::ROLE_PRODUCT => ['admin.dashboard', 'admin.products.index', 'admin.categories.index', 'admin.brands.index', 'admin.inventory.index'],
@@ -165,7 +169,7 @@ class AdminRegressionTest extends TestCase
 
     public function test_customer_session_cannot_authorize_admin_routes(): void
     {
-        $customer = Customer::create(['name' => 'QA customer', 'email' => 'customer-guard@qa.test', 'password' => 'password', 'is_active' => true]);
+        $customer = Customer::create(['name' => 'QA customer', 'email' => 'customer-guard@qa.test', 'password' => 'password', 'is_active' => true, 'email_verified_at' => now()]);
         $this->actingAs($customer, 'customer');
         $this->get(route('admin.dashboard'))->assertRedirect(route('admin.login'));
         $this->post(route('admin.categories.store'), ['name' => 'Forbidden category'])->assertRedirect(route('admin.login'));

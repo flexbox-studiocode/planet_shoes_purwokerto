@@ -60,11 +60,24 @@ Route::prefix('akun')->name('customer.')->group(function () {
         Route::get('/reset-kata-sandi/{token}', [CustomerAuthController::class, 'showReset'])->name('password.reset');
         Route::post('/reset-kata-sandi', [CustomerAuthController::class, 'reset'])->middleware('throttle:10,1')->name('password.update');
     });
+    // OTP email verification: reachable while logged in but unverified.
     Route::middleware(['auth:customer', 'customer.active'])->group(function () {
+        Route::get('/verifikasi', [CustomerAuthController::class, 'showVerification'])->name('verify.show');
+        Route::post('/verifikasi', [CustomerAuthController::class, 'verifyEmail'])->middleware('throttle:10,1')->name('verify.submit');
+        Route::post('/verifikasi/ulang', [CustomerAuthController::class, 'resendVerification'])->middleware('throttle:5,1')->name('verify.resend');
+        Route::post('/verifikasi/ganti-email', [CustomerAuthController::class, 'changeVerificationEmail'])->middleware('throttle:5,1')->name('verify.email');
+    });
+
+    // Protected account features require a verified email.
+    Route::middleware(['auth:customer', 'customer.active', 'customer.verified'])->group(function () {
         Route::get('/', [CustomerProfileController::class, 'show'])->name('profile');
         Route::put('/profil', [CustomerProfileController::class, 'update'])->name('profile.update');
         Route::put('/kata-sandi', [CustomerProfileController::class, 'updatePassword'])->name('password.change');
         Route::post('/keluar', [CustomerAuthController::class, 'logout'])->name('logout');
+        Route::post('/hapus/konfirmasi', [CustomerProfileController::class, 'confirmDeletion'])
+            ->middleware('throttle:20,1')->name('account.destroy.confirm');
+        Route::delete('/hapus', [CustomerProfileController::class, 'destroy'])
+            ->middleware('throttle:10,1')->name('account.destroy');
 
         Route::get('/alamat', [CustomerAddressController::class, 'index'])->name('addresses.index');
         Route::post('/alamat', [CustomerAddressController::class, 'store'])->name('addresses.store');
@@ -100,6 +113,14 @@ Route::post('/pesanan/{order:access_token}/bukti-transfer', [OrderStatusControll
 
 Route::post('/webhooks/payment/{provider}', PaymentWebhookController::class)->name('webhooks.payment');
 Route::post('/webhooks/shipping/biteship', ShippingWebhookController::class)->name('webhooks.shipping.biteship');
+
+// Halaman penuh Chatbot AI & API publik terbatas rate limit.
+Route::get('/asisten-ai', [\App\Http\Controllers\Storefront\AiChatController::class, 'show'])->name('ai.chat');
+Route::prefix('chatbot')->name('chatbot.')->group(function () {
+    Route::get('/status', [\App\Http\Controllers\Api\ChatbotController::class, 'status'])->middleware('throttle:60,1')->name('status');
+    Route::post('/message', [\App\Http\Controllers\Api\ChatbotController::class, 'message'])->middleware('throttle:20,1')->name('message');
+    Route::post('/reset', [\App\Http\Controllers\Api\ChatbotController::class, 'reset'])->middleware('throttle:15,1')->name('reset');
+});
 
 Route::get('/robots.txt', [SeoController::class, 'robots'])->withoutMiddleware('web')->name('seo.robots');
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->withoutMiddleware('web')->name('seo.sitemap');
