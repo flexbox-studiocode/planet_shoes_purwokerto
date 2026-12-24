@@ -97,7 +97,7 @@ async function getCompiledTemplate(view, depth = 0) {
   const includes = [...html.matchAll(/@include\('([a-z0-9.-]+)'\)/gi)];
   for (const match of includes) {
     // Database-backed initial content is intentionally empty in static previews.
-    const databasePartials = ['partials.catalog-initial', 'partials.catalog-pagination', 'partials.product-initial', 'partials.product-breadcrumb'];
+    const databasePartials = ['partials.catalog-initial', 'partials.catalog-pagination', 'partials.product-initial', 'partials.product-breadcrumb', 'partials.chatbot'];
     const staticPartial = match[1] === 'partials.storehours'
       ? '<p>Konfirmasi jam operasional melalui kontak resmi toko.</p>'
       : match[1] === 'partials.storelocations'
@@ -123,7 +123,7 @@ export async function getPreviewCss() {
   if (!previewCssPromise) {
     previewCssPromise = Promise.all([
       'storefront-fonts.css', 'storefront.css', 'pages.css', 'home.css', 'navigation.css',
-      'interactions.css', 'account.css', 'language.css', 'categories.css', 'editorial.css', 'section-one.css', 'section-two.css', 'section-six.css', 'phase-four.css', 'auth-preview.css', 'policies.css',
+      'interactions.css', 'account.css', 'language.css', 'categories.css', 'editorial.css', 'section-one.css', 'section-two.css', 'section-six.css', 'phase-four.css', 'about.css', 'auth-preview.css', 'policies.css',
     ].map(file => readFile(path.join(root, 'resources/css', file), 'utf8')))
       .then(chunks => minifyCss(chunks.join('\n').replaceAll('../../public/assets/', '/assets/').replaceAll('../../public/fonts/', '/fonts/')));
   }
@@ -279,7 +279,7 @@ export async function handlePreviewRequest(request, response, seoOptions = {}) {
       type = 'text/javascript; charset=utf-8';
       extraHeaders['Cache-Control'] = 'public, max-age=3600';
       content = PREVIEW_APP_SOURCE;
-    } else if (/^\/resources\/js\/(?:storefront|cookie-consent|catalog|motion|navigation|taxonomy|home-interactions|brand-logos|account|auth-preview|auth-preview-state|language|error-language|category-rail|brands|branch|components\/(?:product\/(?:ProductCard|ProductGrid|ProductDetail|ProductImageGallery|ProductPlaceholder|ProductVariantSelector|ProductQuantitySelector)|cart\/(?:CartItem|CartSummary)|checkout\/(?:CheckoutFlow|OrderSummary)))\.js$/.test(pathname)) {
+    } else if (/^\/resources\/js\/(?:storefront|cookie-consent|catalog|motion|about-motion|navigation|taxonomy|home-interactions|brand-logos|account|auth-preview|auth-preview-state|language|error-language|category-rail|brands|branch|components\/(?:product\/(?:ProductCard|ProductGrid|ProductDetail|ProductImageGallery|ProductPlaceholder|ProductVariantSelector|ProductQuantitySelector)|cart\/(?:CartItem|CartSummary)|checkout\/(?:CheckoutFlow|OrderSummary)))\.js$/.test(pathname)) {
       type = 'text/javascript; charset=utf-8';
       extraHeaders['Cache-Control'] = 'public, max-age=3600';
       content = await getCachedFile(jsModuleCache, path.join(root, pathname.slice(1)));
