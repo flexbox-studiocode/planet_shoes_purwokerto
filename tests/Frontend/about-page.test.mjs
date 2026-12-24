@@ -102,3 +102,16 @@ test('about-motion.js is served cleanly and new English translations are defined
   assert.equal(translate('Era Digital', 'en'), 'Digital Era');
   assert.equal(translate('Bagaimana mengecek pesanan?', 'en'), 'How do I check my order?');
 });
+
+test('mobile timeline uses Konsep B vertical split ribbon layout with four wrapped bodies', async () => {
+  const [blade, css] = await Promise.all([
+    readFile(path.join(root, 'resources/views/about.blade.php'), 'utf8'),
+    readFile(path.join(root, 'resources/css/about.css'), 'utf8'),
+  ]);
+
+  const bodyMatches = blade.match(/class="about-milestone-body"/g) || [];
+  assert.equal(bodyMatches.length, 4, 'All 4 milestones should wrap content in .about-milestone-body');
+  assert.match(css, /\.about-milestone-body\s*\{\s*display:\s*contents;/);
+  assert.match(css, /grid-template-columns:\s*108px minmax\(0, 1fr\);/);
+  assert.match(css, /rotate\(-90deg\)/);
+});
