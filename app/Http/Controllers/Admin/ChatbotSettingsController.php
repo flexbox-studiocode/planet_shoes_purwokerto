@@ -28,15 +28,39 @@ class ChatbotSettingsController extends Controller
         $activeProvider = $activeSetting?->provider ?? 'openai';
         $selected = $settings[$activeProvider] ?? null;
 
+        $providerMeta = collect($dropdownProviders)->mapWithKeys(function (string $provider) use ($settings): array {
+            $row = $settings->get($provider);
+            $storedBase = filled($row?->endpoint)
+                ? ChatbotSetting::resolveBaseEndpoint($provider, (string) $row->endpoint)
+                : null;
+
+            return [$provider => [
+                'label' => ChatbotSetting::providerLabel($provider),
+                'defaultEndpoint' => ChatbotSetting::defaultEndpoint($provider),
+                // Stored custom endpoint is preserved; otherwise the provider default.
+                'endpoint' => $storedBase ?? ChatbotSetting::defaultEndpoint($provider),
+                'isCustomEndpoint' => ChatbotSetting::isCustomEndpoint($provider, $storedBase),
+                'model' => filled($row?->model) ? (string) $row->model : ChatbotSetting::defaultModel($provider),
+                'hasKey' => (bool) $row?->hasApiKey(),
+                'fallbackModels' => ChatbotSetting::fallbackModels($provider),
+            ]];
+        })->all();
+
+        $selectedEndpoint = $selected?->endpoint
+            ? ChatbotSetting::resolveBaseEndpoint($activeProvider, (string) $selected->endpoint)
+            : ChatbotSetting::defaultEndpoint($activeProvider);
+
         return view('admin.ai.settings', [
             'settings' => $settings,
             'providers' => array_keys($chatbot->providers()),
             'dropdownProviders' => $dropdownProviders,
+            'providerMeta' => $providerMeta,
             'activeSetting' => $activeSetting,
             'activeProvider' => $activeProvider,
+            'selected' => $selected,
             'selectedHasKey' => (bool) $selected?->hasApiKey(),
             'selectedModel' => $selected?->model ?: ChatbotSetting::defaultModel($activeProvider),
-            'selectedEndpoint' => $selected?->endpoint ?: ChatbotSetting::defaultEndpoint($activeProvider),
+            'selectedEndpoint' => $selectedEndpoint,
             'selectedDefaultEndpoint' => ChatbotSetting::defaultEndpoint($activeProvider),
             'advanced' => [
                 'temperature' => old('temperature', $selected?->temperature ?? ''),
@@ -85,6 +109,13 @@ class ChatbotSettingsController extends Controller
         if (filled($data['api_key'] ?? null)) {
             $setting->encrypted_api_key = trim($data['api_key']);
             $connectionChanged = true;
+        }
+
+        // Model must be a chat/text model — embedding/image models rejected
+        // before persisting, using the centralized config-driven filter.
+        if ($newModel !== null && ! ChatbotSetting::isChatCompatibleModel($setting->provider, $newModel, $newEndpoint)) {
+            return back()->withInput($request->except('api_key'))
+                ->withErrors(['model' => 'Model "'.$newModel.'" tidak kompatibel untuk generasi teks pada '.ChatbotSetting::providerLabel($setting->provider).'.']);
         }
 
         $setting->model = $newModel;
