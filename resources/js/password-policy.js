@@ -1,12 +1,13 @@
 // Indikator kekuatan + daftar persyaratan kata sandi (backend memvalidasi ulang
 // dengan App\Rules\StrongPassword — ini hanya UX).
+import { translate } from './language.js';
 
 const RE = {
-  length: (v) => v.length >= 8,
-  upper: (v) => /[A-Z]/.test(v),
-  lower: (v) => /[a-z]/.test(v),
-  number: (v) => /[0-9]/.test(v),
-  symbol: (v) => /[^A-Za-z0-9\s]/.test(v),
+  length: (v, input) => Array.from(v).length >= (input.minLength > 0 ? input.minLength : 8),
+  upper: (v) => /\p{Lu}/u.test(v),
+  lower: (v) => /\p{Ll}/u.test(v),
+  number: (v) => /\p{N}/u.test(v),
+  symbol: (v) => /[^\p{L}\p{N}\p{White_Space}]/u.test(v),
 };
 
 const LABELS = {
@@ -19,17 +20,6 @@ const LABELS = {
 
 function mark(list) {
   return list.map(key => ({ key, label: LABELS[key], ok: false }));
-}
-
-function strengthOf(value) {
-  let score = 0;
-  for (const key of Object.keys(RE)) {
-    if (RE[key](value)) score += 1;
-  }
-  // Bonus for length beyond the minimum.
-  if (value.length >= 12) score += 1;
-  if (value.length >= 16) score += 1;
-  return Math.min(score, 6);
 }
 
 export function initPasswordPolicy(root = document) {
@@ -66,40 +56,46 @@ export function initPasswordPolicy(root = document) {
       }
     }
 
-    const live = document.createElement('p');
-    live.className = 'account-field-hint';
-    live.setAttribute('role', 'status');
-    live.style.margin = '8px 0 0';
+    const compactStatus = container.querySelector('[data-policy-status]');
+    const live = compactStatus ?? document.createElement('p');
+    if (!compactStatus) {
+      live.className = 'account-field-hint';
+      live.setAttribute('role', 'status');
+      live.style.margin = '8px 0 0';
+      const field = input.closest('.account-field') || container;
+      field.append(live);
+    }
+    live.setAttribute('translate', 'no');
 
     const update = () => {
       const value = input.value || '';
-      const unmet = items.filter(item => !RE[item.key](value));
+      const unmet = items.filter(item => !RE[item.key](value, input));
 
       container.querySelectorAll('[data-policy-item]').forEach(li => {
-        const ok = RE[li.dataset.policyItem](value);
+        const ok = RE[li.dataset.policyItem](value, input);
         li.classList.toggle('is-ok', ok);
         li.classList.toggle('is-missing', !ok);
       });
 
       if (bar) {
-        const score = strengthOf(value);
+        const length = Array.from(value).length;
+        const score = Math.min(items.length - unmet.length + Number(length >= 12) + Number(length >= 16), 6);
         bar.className = 'policy-strength-bar ' + (value ? 'level-' + score : '');
         bar.setAttribute('aria-valuenow', String(score));
       }
 
-      if (unmet.length === 0) {
-        live.textContent = 'Semua persyaratan terpenuhi.';
-      } else if (value) {
-        live.textContent = 'Kurang: ' + unmet.map(i => i.label.toLowerCase()).join(', ') + '.';
-      } else {
-        live.textContent = '';
-      }
+      const lang = document.documentElement.lang;
+      const status = unmet.length === 0
+        ? translate('Semua persyaratan terpenuhi.', lang)
+        : translate('Syarat yang belum terpenuhi:', lang) + ' ' + unmet.map(item => translate(item.label, lang).toLowerCase()).join(', ') + '.';
+      const message = value ? status : '';
+      if (live.textContent !== message) live.textContent = message;
     };
 
     input.addEventListener('input', update);
+    input.addEventListener('change', update);
+    window.addEventListener('pageshow', update);
+    document.addEventListener('storefront:language-changed', update);
     update();
-
-    const field = input.closest('.account-field') || container;
-    field.append(live);
   });
 }

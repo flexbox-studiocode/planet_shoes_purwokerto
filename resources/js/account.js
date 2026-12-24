@@ -19,7 +19,20 @@ export function initAccountForms() {
       button.textContent = visible ? 'Sembunyikan' : 'Lihat';
     });
   }
-  const validateConfirmation = () => confirm?.setCustomValidity(confirm.value && confirm.value !== password.value ? translate('Konfirmasi kata sandi belum cocok.', document.documentElement.lang) : '');
+  const confirmStatus = form.querySelector('[data-confirm-status]');
+  const validateConfirmation = () => {
+    if (!confirm || !password) return;
+
+    const lang = document.documentElement.lang;
+    const mismatch = Boolean(confirm.value && confirm.value !== password.value);
+    const error = mismatch ? translate('Konfirmasi kata sandi belum cocok.', lang) : '';
+    confirm.setCustomValidity(error);
+    if (confirmStatus) {
+      const message = confirm.value ? error || translate('Kata sandi cocok.', lang) : '';
+      confirmStatus.classList.toggle('is-match', Boolean(confirm.value && !mismatch));
+      if (confirmStatus.textContent !== message) confirmStatus.textContent = message;
+    }
+  };
   password?.addEventListener('input', validateConfirmation);
   confirm?.addEventListener('input', validateConfirmation);
   document.addEventListener('storefront:language-changed', validateConfirmation);
