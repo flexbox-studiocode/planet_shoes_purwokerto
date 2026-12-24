@@ -85,23 +85,16 @@ class OpenAiCompatibleProvider implements ChatbotProviderInterface
 
     private function chatUrl(?string $endpoint): string
     {
-        $base = rtrim(filled($endpoint) ? (string) $endpoint : ChatbotSetting::defaultEndpoint($this->name()), '/');
-
-        if (str_ends_with($base, '/chat/completions')) {
-            return $base;
-        }
-
-        return $base.'/chat/completions';
+        return rtrim($this->baseUrl($endpoint), '/').'/chat/completions';
     }
 
     private function modelsUrl(?string $endpoint): string
     {
-        $base = rtrim(filled($endpoint) ? (string) $endpoint : ChatbotSetting::defaultEndpoint($this->name()), '/');
+        return rtrim($this->baseUrl($endpoint), '/').'/models';
+    }
 
-        if (str_ends_with($base, '/chat/completions')) {
-            $base = substr($base, 0, -strlen('/chat/completions'));
-        }
-
-        return $base.'/models';
+    private function baseUrl(?string $endpoint): string
+    {
+        return ChatbotSetting::resolveBaseEndpoint($this->name(), $endpoint);
     }
 }

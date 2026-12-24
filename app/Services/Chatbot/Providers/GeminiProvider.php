@@ -105,10 +105,6 @@ class GeminiProvider implements ChatbotProviderInterface
 
     private function baseUrl(?string $endpoint): string
     {
-        $url = rtrim(filled($endpoint) ? (string) $endpoint : 'https://generativelanguage.googleapis.com/v1beta', '/');
-
-        return str_ends_with($url, '/models')
-            ? substr($url, 0, -strlen('/models'))
-            : $url;
+        return ChatbotSetting::resolveBaseEndpoint($this->name(), $endpoint);
     }
 }

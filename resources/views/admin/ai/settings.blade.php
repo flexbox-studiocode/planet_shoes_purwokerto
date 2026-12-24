@@ -1,6 +1,7 @@
 @extends('admin.layout')
 @section('title', 'Pengaturan AI')
 @section('content')
+<script type="application/json" id="ai-provider-meta">@json($providerMeta)</script>
 <div class="admin-title-row">
   <div>
     <h1>Pengaturan Chatbot AI</h1>
@@ -75,6 +76,9 @@
       <button type="button" class="button" data-ai-load-models>Muat Model</button>
       <button type="button" class="button" data-ai-test-connection>Uji Koneksi</button>
       <button type="submit" class="button primary" data-ai-save-activate>Simpan dan Aktifkan</button>
+      <span class="admin-ai-validated-badge is-{{ ($selected && $selected->is_enabled && $selected->is_verified) ? 'ok' : 'unknown' }}" data-ai-validated-badge>
+        {{ ($selected && $selected->is_enabled && $selected->is_verified) ? 'Tervalidasi' : 'Belum tervalidasi' }}
+      </span>
       <span class="admin-ai-feedback" data-ai-feedback role="status" aria-live="polite"></span>
     </div>
 
@@ -183,40 +187,22 @@
   var providerSelect = form.querySelector('[data-ai-provider]');
   var keyInput = form.querySelector('[data-ai-api-key]');
   var keyToggle = form.querySelector('[data-ai-key-toggle]');
+  var keyStatus = form.querySelector('[data-ai-key-status]');
   var modelSelect = form.querySelector('[data-ai-model]');
   var endpointInput = form.querySelector('[data-ai-endpoint]');
   var loadBtn = form.querySelector('[data-ai-load-models]');
   var testBtn = form.querySelector('[data-ai-test-connection]');
   var saveBtn = form.querySelector('[data-ai-save-activate]');
   var feedback = form.querySelector('[data-ai-feedback]');
-  var csrf = document.querySelector('meta[name="csrf-token"]') ? document.querySelector('meta[name="csrf-token"]').content : '';
+  var validatedBadge = form.querySelector('[data-ai-validated-badge]');
 
-  function setFeedback(text, tone) {
-    feedback.textContent = text;
-    feedback.className = 'admin-ai-feedback' + (tone ? ' is-' + tone : '');
-  }
+  var metaScript = document.getElementById('ai-provider-meta');
+  var providerMeta = {};
+  try { providerMeta = JSON.parse(metaScript ? metaScript.textContent : '{}') || {}; } catch (e) { providerMeta = {}; }
 
-  function busy(button, isBusy) {
-    button.disabled = isBusy;
-    if (isBusy) { button.dataset.label = button.textContent; button.textContent = 'Memproses…'; }
-    else if (button.dataset.label) { button.textContent = button.dataset.label; }
-  }
+  var discoverSeq = 0;
 
-  function post(url, payload) {
-    return fetch(url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        'X-Requested-With': 'XMLHttpRequest',
-        'X-CSRF-TOKEN': csrf,
-      },
-      body: JSON.stringify(payload),
-    }).then(function (response) {
-      return response.json().then(function (data) { return { status: response.status, data: data }; });
-    });
-  }
-
+  // Toggle API key visibility
   keyToggle.addEventListener('click', function () {
     var hidden = keyInput.type === 'password';
     keyInput.type = hidden ? 'text' : 'password';
@@ -224,50 +210,177 @@
     keyToggle.textContent = hidden ? 'Sembunyikan' : 'Tampilkan';
   });
 
+  function csrfToken() {
+    var formToken = form.querySelector('input[name="_token"]');
+    if (formToken && formToken.value) return formToken.value;
+    var metaTag = document.querySelector('meta[name="csrf-token"]');
+    return metaTag ? metaTag.content : '';
+  }
+
+  function setFeedback(text, tone) {
+    feedback.textContent = text;
+    feedback.className = 'admin-ai-feedback' + (tone ? ' is-' + tone : '');
+  }
+
+  function addRefreshButton() {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'button admin-ai-refresh';
+    btn.textContent = 'Muat ulang halaman';
+    btn.addEventListener('click', function () { window.location.reload(); });
+    feedback.appendChild(document.createTextNode(' '));
+    feedback.appendChild(btn);
+  }
+
+  function setValidation(state) {
+    var labels = { unknown: 'Belum tervalidasi', pending: 'Memeriksa…', ok: 'Tervalidasi', error: 'Validasi gagal' };
+    validatedBadge.textContent = labels[state];
+    validatedBadge.className = 'admin-ai-validated-badge is-' + state;
+  }
+
+  function fieldValue(name) {
+    var el = form.querySelector('[name="' + name + '"]');
+    return el ? el.value : '';
+  }
+
   function payload() {
     return {
       provider: providerSelect.value,
-      api_key: keyInput.value.trim(),
+      api_key: (keyInput.value || '').trim(),
       model: modelSelect.value,
       endpoint: endpointInput.value.trim() || null,
+      temperature: fieldValue('temperature') || null,
+      max_tokens: fieldValue('max_tokens') || null,
+      timeout_seconds: fieldValue('timeout_seconds') || null,
+      fallback_message: fieldValue('fallback_message') || null,
     };
   }
 
-  loadBtn.addEventListener('click', function () {
-    busy(loadBtn, true);
-    setFeedback('Memuat daftar model…', 'pending');
-    post(form.dataset.modelsUrl, payload()).then(function (result) {
-      if (result.status !== 200) {
-        setFeedback(result.data.message || 'Gagal memuat daftar model.', 'error');
-        return;
-      }
-      var models = result.data.models || [];
-      if (!models.length) {
-        setFeedback(result.data.message || 'Tidak ada model yang ditemukan.', 'error');
-        return;
-      }
-      modelSelect.innerHTML = '';
-      models.forEach(function (model) {
-        var option = document.createElement('option');
-        option.value = model;
-        option.textContent = model;
-        modelSelect.appendChild(option);
+  function busyAll(on) {
+    [loadBtn, testBtn, saveBtn].forEach(function (b) { b.disabled = on; });
+    document.documentElement.classList.toggle('admin-ai-busy', on);
+  }
+
+  function post(url, payloadObj) {
+    var token = csrfToken();
+    if (!token) {
+      return Promise.reject({ status: 0, noToken: true });
+    }
+    return fetch(url, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+        'X-CSRF-TOKEN': token,
+      },
+      body: JSON.stringify(payloadObj),
+    }).then(function (response) {
+      return response.text().then(function (text) {
+        var data = null;
+        try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
+        return { status: response.status, data: data, raw: text };
       });
-      setFeedback(models.length + ' model dimuat.', 'success');
-    }).catch(function () {
-      setFeedback('Gagal memuat daftar model.', 'error');
-    }).finally(function () { busy(loadBtn, false); });
+    });
+  }
+
+  function handleFailure(result) {
+    switch (result.status) {
+      case 0: setFeedback('Token keamanan tidak ditemukan. Muat ulang halaman lalu coba lagi.', 'error'); addRefreshButton(); break;
+      case 401: setFeedback('Sesi Anda berakhir. Silakan login ulang ke admin.', 'error'); addRefreshButton(); break;
+      case 403: setFeedback('Akses ditolak. Akun Anda tidak memiliki izin untuk pengaturan AI.', 'error'); break;
+      case 419: setFeedback('Sesi telah berakhir. Muat ulang halaman untuk memperbarui token keamanan.', 'error'); addRefreshButton(); setValidation('unknown'); break;
+      case 422: setFeedback((result.data && result.data.message) || 'Validasi gagal. Periksa kembali isian formulir.', 'error'); break;
+      case 429: setFeedback('Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi.', 'error'); break;
+      default: setFeedback('Terjadi kesalahan server (' + result.status + '). Coba lagi nanti.', 'error');
+    }
+  }
+
+  function setModelOptions(models, selected) {
+    modelSelect.innerHTML = '';
+    var seen = {};
+    var list = [];
+    models.forEach(function (m) { if (m && !seen[m]) { seen[m] = true; list.push(m); } });
+    if (list.indexOf(selected) === -1 && selected) list.unshift(selected);
+    list.forEach(function (m) {
+      var option = document.createElement('option');
+      option.value = m; option.textContent = m;
+      option.selected = (m === selected);
+      modelSelect.appendChild(option);
+    });
+  }
+
+  function currentMeta() {
+    return providerMeta[providerSelect.value] || { fallbackModels: [], endpoint: '', defaultEndpoint: '', model: '', hasKey: false, label: providerSelect.value };
+  }
+
+  function discoverModels(reason) {
+    var meta = currentMeta();
+    var token = ++discoverSeq;
+    setValidation('unknown');
+    busyAll(true);
+    var reasonMsg = reason === 'auto' ? 'Memuat daftar model ' + meta.label + '…' : 'Memuat daftar model…';
+    setFeedback(reasonMsg, 'pending');
+    post(form.dataset.modelsUrl, payload()).then(function (result) {
+      if (result.status !== 200 || !result.data || !Array.isArray(result.data.models)) {
+        // Fallback on key rejected / empty discovery
+        setModelOptions(meta.fallbackModels, meta.model);
+        setFeedback((result.data && result.data.message) || 'Daftar model tidak tersedia. Memakai daftar fallback.', 'error');
+        return;
+      }
+      setModelOptions(result.data.models, modelSelect.value || meta.model);
+      setFeedback((result.data.models.length) + ' model ' + meta.label + ' dimuat.', 'success');
+    }).catch(function (err) {
+      setModelOptions(meta.fallbackModels, meta.model);
+      setFeedback('Gagal memuat daftar model. Memakai daftar fallback.', 'error');
+    }).finally(function () {
+      if (token === discoverSeq) busyAll(false);
+    });
+  }
+
+  providerSelect.addEventListener('change', function () {
+    var meta = currentMeta();
+    endpointInput.value = meta.endpoint;
+    endpointInput.placeholder = meta.defaultEndpoint;
+    keyStatus.textContent = meta.hasKey ? 'Kunci tersimpan di server — kosongkan untuk memakai kunci yang sama.' : 'Belum ada kunci tersimpan untuk provider ini.';
+    keyInput.placeholder = meta.hasKey ? '•••••••• (sudah tersimpan di server)' : 'Tempel API key di sini';
+    keyInput.value = '';
+    setModelOptions([meta.model].concat(meta.fallbackModels), meta.model);
+    setValidation('unknown');
+    if (meta.hasKey) {
+      discoverModels('auto');
+    } else {
+      setFeedback('Silakan isi API key untuk memuat daftar model resmi.', 'pending');
+    }
+  });
+
+  modelSelect.addEventListener('change', function () { setValidation('unknown'); });
+  endpointInput.addEventListener('input', function () { setValidation('unknown'); });
+  keyInput.addEventListener('input', function () { setValidation('unknown'); });
+
+  loadBtn.addEventListener('click', function () {
+    discoverModels('manual');
   });
 
   testBtn.addEventListener('click', function () {
-    busy(testBtn, true);
-    setFeedback('Menguji koneksi ' + providerSelect.value + '…', 'pending');
+    busyAll(true);
+    testBtn.textContent = 'Menguji…';
+    setFeedback('Menguji koneksi ' + currentMeta().label + '…', 'pending');
+    setValidation('pending');
     post(form.dataset.testUrl, payload()).then(function (result) {
-      var ok = result.status === 200 && result.data.ok;
-      setFeedback(result.data.message || (ok ? 'Koneksi berhasil.' : 'Koneksi gagal.'), ok ? 'success' : 'error');
-    }).catch(function () {
-      setFeedback('Gagal menguji koneksi.', 'error');
-    }).finally(function () { busy(testBtn, false); });
+      var ok = result.status === 200 && result.data && result.data.ok;
+      if (ok) {
+        setValidation('ok');
+        setFeedback((result.data && result.data.message) || 'Koneksi berhasil.', 'success');
+      } else {
+        setValidation('error');
+        if (result.status === 422 && result.data && result.data.message) setFeedback(result.data.message, 'error');
+        else if (result.status >= 400) handleFailure(result);
+        else setFeedback('Koneksi gagal.', 'error');
+      }
+    }).catch(function () { setValidation('error'); setFeedback('Gagal menguji koneksi.', 'error'); })
+      .finally(function () { busyAll(false); testBtn.textContent = 'Uji Koneksi'; });
   });
 
   form.addEventListener('submit', function (event) {
@@ -276,19 +389,35 @@
       setFeedback('Pilih provider dan model terlebih dahulu.', 'error');
       return;
     }
-    busy(saveBtn, true);
-    setFeedback('Memvalidasi koneksi sebelum menyimpan…', 'pending');
+    busyAll(true);
+    setFeedback('Memvalidasi & menyimpan konfigurasi…', 'pending');
     post(form.dataset.saveUrl, payload()).then(function (result) {
-      if (result.status === 200 && result.data.ok) {
-        setFeedback(result.data.message || 'Provider berhasil disimpan dan diaktifkan.', 'success');
+      if (result.status === 200 && result.data && result.data.ok) {
+        setValidation('ok');
+        setFeedback((result.data && result.data.message) || 'Provider berhasil disimpan dan diaktifkan.', 'success');
         keyInput.value = '';
-        return;
+        var pill = document.querySelector('.admin-ai-status-pill');
+        if (pill) { pill.className = 'admin-ai-status-pill is-green'; pill.textContent = 'Aktif · terverifikasi'; }
+        var badge = document.querySelector('.admin-ai-validated-badge');
+        if (badge) { badge.className = 'admin-ai-validated-badge is-ok'; badge.textContent = 'Tervalidasi'; }
+      } else if (result.status >= 400) {
+        setValidation('error');
+        handleFailure(result);
+      } else {
+        setValidation('error');
+        setFeedback('Gagal menyimpan pengaturan.', 'error');
       }
-      setFeedback(result.data.message || 'Koneksi gagal. Provider aktif lama tidak diubah.', 'error');
     }).catch(function () {
-      setFeedback('Gagal menyimpan pengaturan.', 'error');
-    }).finally(function () { busy(saveBtn, false); });
+      setValidation('error');
+      setFeedback('Gagal menyimpan pengaturan. Periksa koneksi internet Anda.', 'error');
+    }).finally(function () {
+      busyAll(false);
+    });
   });
+
+  // Initial model options: stored model + provider fallback list from metadata
+  setModelOptions([currentMeta().model].concat(currentMeta().fallbackModels), currentMeta().model);
+  setFeedback('Silakan pilih provider dan isi API key untuk memulai.', 'pending');
 })();
 </script>
 @endsection
