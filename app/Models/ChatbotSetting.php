@@ -64,26 +64,127 @@ class ChatbotSetting extends Model
 
     public static function defaultModel(string $provider): string
     {
-        return match ($provider) {
-            'gemini' => (string) config('services.chatbot.gemini_model', 'gemini-2.5-flash-lite'),
-            'openai' => (string) config('services.chatbot.openai_model', 'gpt-4o-mini'),
-            'claude' => (string) config('services.chatbot.claude_model', 'claude-3-5-haiku-latest'),
-            'deepseek' => (string) config('services.chatbot.deepseek_model', 'deepseek-chat'),
-            'openai_compatible' => 'gpt-4o-mini',
-            default => 'gpt-4o-mini',
-        };
+        $configured = (string) config("chatbot.providers.{$provider}.default_model", '');
+
+        if ($configured !== '') {
+            return $configured;
+        }
+
+        $fallback = (array) config("chatbot.providers.{$provider}.fallback_models", []);
+
+        return (string) ($fallback[0] ?? 'gpt-4o-mini');
     }
 
+    /**
+     * Base endpoint for a provider — no `/models`, no `/chat/completions`
+     * suffix. Discovery and chat paths are appended separately by the adapter
+     * so the three URLs can never be confused with one another.
+     */
     public static function defaultEndpoint(string $provider): string
     {
-        return match ($provider) {
-            'gemini' => 'https://generativelanguage.googleapis.com/v1beta/models',
-            'openai' => 'https://api.openai.com/v1',
-            'claude' => 'https://api.anthropic.com/v1',
-            'deepseek' => 'https://api.deepseek.com/v1',
-            'openai_compatible' => 'https://openrouter.ai/api/v1',
-            default => 'https://api.openai.com/v1',
-        };
+        $endpoint = (string) config("chatbot.providers.{$provider}.base_endpoint", '');
+
+        return $endpoint !== '' ? $endpoint : (string) config('chatbot.providers.openai.base_endpoint', 'https://api.openai.com/v1');
+    }
+
+    /** Full model-discovery URL for the provider (GET). */
+    public static function discoveryEndpoint(string $provider, ?string $endpoint = null): string
+    {
+        $base = rtrim(self::resolveBaseEndpoint($provider, $endpoint), '/');
+        $path = (string) config("chatbot.providers.{$provider}.models_path", '/models');
+
+        return $base.'/'.ltrim($path, '/');
+    }
+
+    /**
+     * Resolve a stored/custom endpoint back to a base URL, stripping known
+     * operation suffixes so a saved discovery or chat URL can never be used
+     * as a base endpoint (or vice versa).
+     */
+    public static function resolveBaseEndpoint(string $provider, ?string $endpoint = null): string
+    {
+        $url = rtrim(filled($endpoint) ? trim((string) $endpoint) : self::defaultEndpoint($provider), '/');
+
+        $suffixes = array_filter([
+            '/chat/completions',
+            '/messages',
+            ':generateContent',
+            (string) config("chatbot.providers.{$provider}.models_path", '/models'),
+        ]);
+
+        foreach ($suffixes as $suffix) {
+            if ($suffix !== '' && str_ends_with($url, $suffix)) {
+                $url = substr($url, 0, -strlen($suffix));
+                break;
+            }
+        }
+
+        // Gemini style `/models/{model}:generateContent` — strip the model path too.
+        if ($provider === 'gemini' && preg_match('#/models/[^/]+$#', $url) === 1) {
+            $url = (string) preg_replace('#/models/[^/]+$#', '', $url);
+        }
+
+        return rtrim($url, '/');
+    }
+
+    /**
+     * Whether the stored endpoint differs from the provider default (i.e. the
+     * admin deliberately configured a custom endpoint). Custom endpoints must
+     * never be silently overwritten when the provider changes.
+     */
+    public static function isCustomEndpoint(string $provider, ?string $endpoint): bool
+    {
+        if (blank($endpoint)) {
+            return false;
+        }
+
+        return rtrim((string) $endpoint, '/') !== rtrim(self::defaultEndpoint($provider), '/');
+    }
+
+    /**
+     * Models a provider may be configured with. Used as a validated fallback
+     * when the provider's live discovery API is unavailable.
+     *
+     * @return list<string>
+     */
+    public static function fallbackModels(string $provider): array
+    {
+        return array_values((array) config("chatbot.providers.{$provider}.fallback_models", []));
+    }
+
+    /**
+     * True when the model id is plausible for chat/text generation on this
+     * provider. Rejects embedding/image/audio models and, on the provider's
+     * default endpoint, enforces the provider's chat-model allowlist.
+     */
+    public static function isChatCompatibleModel(string $provider, string $model, ?string $endpoint = null): bool
+    {
+        $model = trim($model);
+        if ($model === '') {
+            return false;
+        }
+
+        foreach ((array) config("chatbot.providers.{$provider}.blocked_model_patterns", []) as $pattern) {
+            if (preg_match($pattern, $model) === 1) {
+                return false;
+            }
+        }
+
+        $allowlist = (array) config("chatbot.providers.{$provider}.chat_model_allowlist", []);
+        $useAllowlist = $allowlist !== [] && ! self::isCustomEndpoint($provider, $endpoint)
+            && (bool) config('chatbot.model_filtering.allowlist_when_default_endpoint', true);
+
+        if ($useAllowlist) {
+            foreach ($allowlist as $pattern) {
+                if (preg_match($pattern, $model) === 1) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        return true;
     }
 
     public static function providerLabel(string $provider): string

@@ -5,6 +5,7 @@
   <meta name="robots" content="noindex,nofollow">
   <title>@yield('title', 'Admin') — Planet Shoes</title>
   <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
   @vite('resources/css/admin.css')
   @vite('resources/js/admin.js')
 </head>

@@ -86,10 +86,6 @@ class OpenAiProvider implements ChatbotProviderInterface
 
     private function baseUrl(?string $endpoint): string
     {
-        $url = rtrim(filled($endpoint) ? (string) $endpoint : 'https://api.openai.com/v1', '/');
-
-        return str_ends_with($url, '/chat/completions')
-            ? substr($url, 0, -strlen('/chat/completions'))
-            : $url;
+        return ChatbotSetting::resolveBaseEndpoint($this->name(), $endpoint);
     }
 }

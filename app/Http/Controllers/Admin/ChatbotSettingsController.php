@@ -10,6 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class ChatbotSettingsController extends Controller
@@ -325,13 +326,22 @@ class ChatbotSettingsController extends Controller
         $apiKey = $candidateKey !== '' ? $candidateKey : (string) $setting?->encrypted_api_key;
         $endpoint = $candidateEndpoint !== null ? $candidateEndpoint : (filled($setting?->endpoint) ? (string) $setting->endpoint : null);
 
-        // Filter non-chat models: guard against embedding-only model ids.
+        // Filter non-chat models: embedding/image/audio are never valid for the
+        // chatbot loop. On the provider's default endpoint, an allowlist also
+        // restricts to known chat-generation model families.
         try {
             $rawModels = $provider->listModels($apiKey, $endpoint);
-            $filtered = array_filter($rawModels, function (string $id) {
-                return stripos($id, 'embedding') === false;
-            });
-            $models = array_values($filtered);
+            $models = array_values(array_filter(
+                $rawModels,
+                fn (string $id) => ChatbotSetting::isChatCompatibleModel($data['provider'], $id, $endpoint),
+            ));
+
+            if ($models === []) {
+                return response()->json([
+                    'models' => [],
+                    'message' => 'Tidak ada model chat yang kompatibel dari provider.',
+                ], 422);
+            }
 
             return response()->json(['models' => $models]);
         } catch (\Throwable $exception) {
@@ -427,7 +437,23 @@ class ChatbotSettingsController extends Controller
                 return $this->saveResponse($request, false, $endpointError, 422);
             }
         }
-        $endpoint = $candidateEndpoint !== '' ? $candidateEndpoint : ($existing?->endpoint ?: null);
+
+        // Endpoint is normalised to a base URL: a discovery or chat URL that
+        // was pasted into the field can never be persisted as the base.
+        $endpoint = $candidateEndpoint !== ''
+            ? ChatbotSetting::resolveBaseEndpoint($providerName, $candidateEndpoint)
+            : ($existing?->endpoint ?: null);
+
+        // Model must be a chat-generation model for this provider. Embedding,
+        // image, and audio models are rejected before any HTTP call is made.
+        if (! ChatbotSetting::isChatCompatibleModel($providerName, $data['model'], $endpoint)) {
+            return $this->saveResponse(
+                $request,
+                false,
+                'Model "'.$data['model'].'" tidak kompatibel untuk generasi teks pada '.ChatbotSetting::providerLabel($providerName).'. Pilih model chat yang tersedia.',
+                422,
+            );
+        }
 
         // Validasi koneksi dulu sebelum ada perubahan data apa pun.
         $ok = $provider->testConnection($apiKey, $data['model'], $endpoint);
@@ -465,13 +491,18 @@ class ChatbotSettingsController extends Controller
         $setting->last_checked_at = now();
         $setting->last_check_error = null;
         $setting->updated_by = $request->user()?->id;
-        $setting->save();
 
-        // Satu provider aktif pada satu waktu: matikan baris lain tanpa menghapus kunci.
-        ChatbotSetting::query()
-            ->where('provider', '!=', $providerName)
-            ->where('is_enabled', true)
-            ->update(['is_enabled' => false, 'updated_by' => $request->user()?->id]);
+        // Atomic: activation of the new provider and deactivation of the old
+        // active row commit together, so two providers can never be active at
+        // once even if the request dies mid-flight.
+        DB::transaction(function () use ($setting, $providerName, $request) {
+            $setting->save();
+
+            ChatbotSetting::query()
+                ->where('provider', '!=', $providerName)
+                ->where('is_enabled', true)
+                ->update(['is_enabled' => false, 'updated_by' => $request->user()?->id]);
+        });
 
         $this->forgetLauncherCache();
 
