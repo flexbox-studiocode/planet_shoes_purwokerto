@@ -1,0 +1,104 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile, stat } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { handlePreviewRequest } from '../../scripts/preview.mjs';
+import { translate } from '../../resources/js/language.js';
+
+const root = fileURLToPath(new URL('../../', import.meta.url));
+
+async function request(url, method = 'GET') {
+  const result = { status: 200, headers: {}, body: '' };
+  await handlePreviewRequest({ url, method }, {
+    setHeader(name, value) { result.headers[name.toLowerCase()] = value; },
+    writeHead(status, headers = {}) {
+      result.status = status;
+      for (const [name, value] of Object.entries(headers)) this.setHeader(name, value);
+    },
+    end(chunk) { result.body = chunk === undefined ? '' : chunk.toString(); },
+  });
+  return result;
+}
+
+test('/tentang renders redesigned Figma sections with interactive links and counter targets', async () => {
+  const res = await request('/tentang');
+  assert.equal(res.status, 200);
+
+  for (const snippet of [
+    'about-redesign',
+    'PROFIL TOKO',
+    'Kenali Planet Shoes.',
+    'data-count-to="100" data-count-suffix="%"',
+    'data-count-to="20" data-count-suffix="+"',
+    '9.00 - 21.00',
+    'Produk Original &amp; Bergaransi',
+    'Brand Olahraga &amp; Lifestyle',
+    'Buka Setiap Hari di Purwokerto',
+    '&gt;2019',
+    '&gt;2021',
+    '&gt;2023',
+    '&gt;2026',
+    'Purwokerto',
+    'data-count-to="89" data-count-suffix="K+"',
+    'data-count-to="3"',
+    'Era Digital',
+    'Step up',
+    'Your Game',
+    'Jam buka',
+    'Hubungi toko',
+    'Lokasi',
+    '@planetshoespwt.id',
+    'Lihat Instagram',
+    'Belanja di website',
+    'Bagaimana cara membeli?',
+    'Bagaimana mengecek pesanan?',
+    'Butuh bantuan?',
+    'href="/cabang"',
+    'href="/katalog"',
+    'href="/pengaduan"',
+    'href="https://wa.me/628981103354"',
+    'href="https://www.instagram.com/planetshoespwt.id/"',
+  ]) {
+    assert.ok(res.body.includes(snippet), `Missing expected content: ${snippet}`);
+  }
+});
+
+test('all static assets referenced by about.blade.php and about.css exist locally with no Figma temp URLs', async () => {
+  const [blade, css] = await Promise.all([
+    readFile(path.join(root, 'resources/views/about.blade.php'), 'utf8'),
+    readFile(path.join(root, 'resources/css/about.css'), 'utf8'),
+  ]);
+
+  assert.doesNotMatch(blade, /figma\.com\/api\/mcp\/asset/);
+  assert.doesNotMatch(css, /figma\.com\/api\/mcp\/asset/);
+
+  const assetRefs = new Set([
+    ...[...blade.matchAll(/\/assets\/([a-f0-9]{16}\.(?:png|webp|svg))/g)].map(m => m[1]),
+    ...[...blade.matchAll(/data-asset="([a-f0-9]{16}\.(?:png|webp|svg))"/g)].map(m => m[1]),
+    ...[...css.matchAll(/\/assets\/([a-f0-9]{16}\.(?:png|webp|svg))/g)].map(m => m[1]),
+  ]);
+
+  assert.ok(assetRefs.size >= 7, 'Expected all redesigned About assets to be referenced');
+  for (const filename of assetRefs) {
+    const info = await stat(path.join(root, 'public/assets', filename));
+    assert.ok(info.size > 0, `Asset ${filename} must be non-empty`);
+  }
+
+  for (const imgTag of blade.match(/<img\b[^>]*>/g) || []) {
+    assert.match(imgTag, /\bis-loaded\b/, `Image must carry .is-loaded class: ${imgTag}`);
+  }
+});
+
+test('about-motion.js is served cleanly and new English translations are defined', async () => {
+  const res = await request('/resources/js/about-motion.js');
+  assert.equal(res.status, 200);
+  assert.equal(res.headers['content-type'], 'text/javascript; charset=utf-8');
+  assert.match(res.body, /export function initAboutMotion/);
+
+  assert.equal(translate('Produk Original & Bergaransi', 'en'), 'Original & Guaranteed Products');
+  assert.equal(translate('Brand Olahraga & Lifestyle', 'en'), 'Sports & Lifestyle Brands');
+  assert.equal(translate('Buka Setiap Hari di Purwokerto', 'en'), 'Open Daily in Purwokerto');
+  assert.equal(translate('Era Digital', 'en'), 'Digital Era');
+  assert.equal(translate('Bagaimana mengecek pesanan?', 'en'), 'How do I check my order?');
+});

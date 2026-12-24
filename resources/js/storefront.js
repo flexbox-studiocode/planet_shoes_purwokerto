@@ -1366,6 +1366,10 @@ if (byId('branch-dialog')) {
 
 initMotion();
 
+if (document.body.dataset.page === 'about') {
+  import('./about-motion.js').then(({ initAboutMotion }) => initAboutMotion());
+}
+
 let languagePromise;
 const loadLanguage = opts => (languagePromise ||= import('./language.js')).then(m => m.initLanguage(opts));
 let initialLang = 'id';
