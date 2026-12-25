@@ -6,8 +6,8 @@
 <title>Halaman Tidak Ditemukan — Planet Shoes Purwokerto</title>
 <meta name="description" content="Halaman yang Anda cari tidak ditemukan di Planet Shoes Purwokerto. Kembali ke beranda atau jelajahi katalog sepatu olahraga kami.">
 <meta name="robots" content="noindex, nofollow">
-<link rel="icon" href="/favicon.ico" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+<link rel="icon" href="/favicon.ico?v=2" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=2">
 <meta name="theme-color" content="#111111">
 <style>
   @font-face{font-family:'Poppins';font-style:normal;font-weight:400;font-display:swap;src:url('/fonts/poppins/400.woff2') format('woff2')}
