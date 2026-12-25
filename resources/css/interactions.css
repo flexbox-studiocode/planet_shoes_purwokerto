@@ -222,12 +222,31 @@ dialog.branch-dialog::backdrop{background:#11111180;backdrop-filter:blur(1px)}
 .branch-nav-panel{width:288px}
 .branch-nav-panel a[data-branch-link]{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .branch-nav-badge{flex:none;padding:2px 7px;border-radius:999px;background:var(--yellow);color:#171717;font-size:10px;font-weight:700;line-height:1.4}
+.nav-branch-trigger{gap:6px}
+.nav-branch-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:var(--yellow);color:#171717;font-size:11.5px;font-weight:700;line-height:1.3;white-space:nowrap}
+.nav-branch-pill[hidden]{display:none}
+.nav-branch-dot{width:6px;height:6px;border-radius:50%;background:#171717;flex:none}
+.mobile-header-branch-bar{display:none}
+.mobile-header-branch-bar[hidden]{display:none}
 .nav-panel-action{display:block;width:100%;margin-top:4px;padding:10px 12px 6px;border:0;border-top:1px solid #ecece6;background:none;text-align:left;font-size:12px;font-weight:600;color:#171717;text-decoration:underline;text-underline-offset:3px}
 .nav-panel-action:hover,.nav-panel-action:focus-visible{color:#000;background:#f7f7f2;border-radius:6px}
-.branch-card-select[aria-pressed="true"]{font-weight:700}
-.branch-card:nth-child(2) .branch-card-select[aria-pressed="true"]{color:var(--yellow)}
-.branch-card.is-preferred-branch{box-shadow:0 0 0 2px #171717}
-.branch-card:nth-child(2).is-preferred-branch{box-shadow:0 0 0 2px var(--yellow)}
+@media(min-width:941px) and (max-width:1100px){
+ .nav-branch-pill{padding:2px 7px;font-size:11px;gap:4px}
+ .nav-branch-dot{width:5px;height:5px}
+}
+@media(max-width:940px){
+ .mobile-header-branch-bar:not([hidden]){display:block;border-top:1px solid #ecece6;background:#fafaf7}
+ .mobile-header-branch-btn{width:min(calc(100% - 32px),1184px);margin-inline:auto;min-height:36px;padding:5px 0;border:0;background:transparent;display:flex;align-items:center;justify-content:space-between;gap:8px;color:#171717;font:inherit;font-size:12px;cursor:pointer;text-align:left}
+ .mobile-header-branch-meta{display:inline-flex;align-items:center;gap:6px;min-width:0}
+ .mobile-header-branch-icon{color:#52524c;flex:none}
+ .mobile-header-branch-label{color:#52524c;font-weight:500;white-space:nowrap}
+ .mobile-header-branch-pill{padding:2px 8px;font-size:11px}
+ .mobile-header-branch-action{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:700;color:#171717;white-space:nowrap;flex:none}
+}
+@media(max-width:359px){
+ .mobile-header-branch-btn{width:calc(100% - 24px)}
+ .mobile-header-branch-label{display:none}
+}
 /* Animate the frame, then reveal its two choices. Reduced motion keeps the static layout. */
 @media(prefers-reduced-motion:no-preference){
  @keyframes branch-frame-enter{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}
@@ -238,7 +257,7 @@ dialog.branch-dialog::backdrop{background:#11111180;backdrop-filter:blur(1px)}
  dialog.branch-dialog[open] .branch-option{animation:branch-choice-enter var(--motion-standard) var(--ease-enter) both;transition:background-color var(--motion-micro) var(--ease-standard)}
  dialog.branch-dialog[open] .branch-option:nth-child(2){animation-delay:70ms}
  .branch-option-arrow{transition:transform var(--motion-micro) var(--ease-standard)}
- .branch-card{transition:box-shadow var(--motion-standard) var(--ease-standard),border-color var(--motion-standard) var(--ease-standard)}
+ .branch-card{transition:background-color var(--motion-standard) var(--ease-standard),color var(--motion-standard) var(--ease-standard),box-shadow var(--motion-standard) var(--ease-standard),border-color var(--motion-standard) var(--ease-standard)}
  .nav-panel-action{transition:background-color var(--motion-micro) var(--ease-standard),color var(--motion-micro) var(--ease-standard)}
 }
 .branch-option:active{background:#fff3ab}

@@ -9,6 +9,7 @@
       <div class="branch-card-media">
         <img class="is-loaded" src="/assets/04d1f2180453be51.webp" data-asset="04d1f2180453be51.png" alt="Bagian depan toko Planet Shoes Purwokerto" width="598" height="380" loading="lazy" decoding="async">
         <span class="branch-number">01 / BANYUMAS</span>
+        <span class="branch-active-pill" data-branch-active-pill hidden><span class="branch-active-dot" aria-hidden="true"></span><span>CABANG AKTIF</span></span>
       </div>
       <div class="branch-card-body">
         <h2>Planet Shoes<br>Purwokerto</h2>
@@ -26,6 +27,7 @@
         <img class="is-loaded branch-media-backdrop" src="/assets/81b47f3775978d62.webp" data-asset="81b47f3775978d62.png" alt="" width="598" height="380" loading="lazy" decoding="async">
         <img class="is-loaded branch-media-logo" src="/assets/551d40425f15fd56.webp" data-asset="551d40425f15fd56.png" alt="" width="168" height="58" loading="lazy" decoding="async">
         <span class="branch-number">02 / PURBALINGGA</span>
+        <span class="branch-active-pill" data-branch-active-pill hidden><span class="branch-active-dot" aria-hidden="true"></span><span>CABANG AKTIF</span></span>
       </div>
       <div class="branch-card-body">
         <h2>Planet Shoes<br>Purbalingga</h2>

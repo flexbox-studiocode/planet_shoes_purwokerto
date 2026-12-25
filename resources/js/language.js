@@ -958,6 +958,11 @@ export const english = {
   'Bantuan WA': 'WhatsApp Help',
   'Ganti': 'Change',
   'Ganti cabang pilihan': 'Switch preferred store',
+  'Ganti cabang aktif': 'Switch active store',
+  'CABANG AKTIF': 'ACTIVE STORE',
+  'Cabang aktif': 'Active store',
+  '✓ Cabang aktif': '✓ Active store',
+  'Pindah ke cabang ini →': 'Switch to this store →',
   'Cabang pilihan': 'Preferred store',
   'Jadikan cabang pilihan': 'Set as preferred store',
   'Purwokerto · Jawa Tengah': 'Purwokerto · Central Java',
@@ -1006,6 +1011,7 @@ export function translate(text, language = 'id') {
     else if ((match = source.match(/^(\d+) item dalam keranjangmu\.$/))) result = `${match[1]} ${match[1] === '1' ? 'item' : 'items'} in your bag.`;
     else if ((match = source.match(/^(\d+) brand\s*([\u00b7\u2022|—-])\s*(\d+) kategori$/i))) result = `${match[1]} brands ${match[2]} ${match[3]} categories`;
     else if ((match = source.match(/^Cabang pilihan: (.+)\.$/))) result = `Preferred store: ${match[1]}.`;
+    else if ((match = source.match(/^Cabang aktif: (.+)\. Ganti cabang$/))) result = `Active store: ${match[1]}. Switch store`;
     else if ((match = source.match(/^Menampilkan (\d+) (produk|pesanan)$/))) result = `Showing ${match[1]} ${match[2] === 'produk' ? (match[1] === '1' ? 'product' : 'products') : (match[1] === '1' ? 'order' : 'orders')}`;
     else if ((match = source.match(/^(\d+) hasil untuk “(.+)”$/))) result = `${match[1]} ${match[1] === '1' ? 'result' : 'results'} for “${match[2]}”`;
     else if ((match = source.match(/^Tidak ada hasil untuk “(.+)”\. Coba kata kunci atau kategori lain\.$/))) result = `No results for “${match[1]}”. Try another search term or category.`;

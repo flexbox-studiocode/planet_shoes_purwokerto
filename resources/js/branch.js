@@ -194,11 +194,29 @@ export function initBranchSelection({ toast, closeOverlays } = {}) {
     for (const card of document.querySelectorAll('[data-branch-card]')) {
       const active = card.dataset.branchCard === branchId;
       card.classList.toggle('is-preferred-branch', active);
+      const activePill = card.querySelector('[data-branch-active-pill]');
+      if (activePill) activePill.hidden = !active;
       const button = card.querySelector('[data-branch-card-select]');
       if (button) {
         button.setAttribute('aria-pressed', String(active));
-        button.textContent = active ? 'Cabang pilihan' : 'Jadikan cabang pilihan';
+        button.textContent = active ? '✓ Cabang aktif' : 'Pindah ke cabang ini →';
       }
+    }
+
+    const hasBranch = isValidBranchId(branchId);
+    const city = hasBranch ? BRANCHES[branchId].city : '';
+    for (const el of document.querySelectorAll('[data-branch-nav-city]')) {
+      if (hasBranch) el.textContent = city;
+    }
+    for (const el of document.querySelectorAll('[data-branch-nav-pill], [data-mobile-header-branch]')) {
+      el.hidden = !hasBranch;
+    }
+    const mobileHeaderBtn = document.querySelector('[data-mobile-header-branch] button');
+    if (mobileHeaderBtn) {
+      mobileHeaderBtn.setAttribute(
+        'aria-label',
+        hasBranch ? `Cabang aktif: ${BRANCHES[branchId].name}. Ganti cabang` : 'Ganti cabang aktif',
+      );
     }
 
     syncBranchContent(branchId, document);

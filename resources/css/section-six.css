@@ -317,7 +317,7 @@
   .mobile-nav-branch-change:hover { background: #fffbd2; border-color: #dfd000; color: #171717; }
   .mobile-nav-branches { display: flex; flex-wrap: wrap; gap: 7px; padding: 2px 6px 4px 41px; }
   .mobile-nav-branch-pill { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; font-size: 12px; font-weight: 600; padding: 7px 12px; border-radius: 9px; background: #f6f6f3; border: 1px solid #e6e6de; color: #3a3a34; }
-  .mobile-nav-branch-pill[data-branch-active] { background: #fffbd2; border-color: #dfd000; color: #171717; }
+  .mobile-nav-branch-pill[data-branch-active] { background: var(--yellow); border-color: #171717; color: #171717; }
   .mobile-nav-branch-pill .branch-nav-badge { font-size: 11px; font-weight: 700; color: #171717; }
   .mobile-nav-branch-pill .branch-nav-badge::before { content: '· '; }
   .section-six-menu-footer { flex: none; border-top: 1px solid #ededeb; background: #fafaf7; padding: 12px 18px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
