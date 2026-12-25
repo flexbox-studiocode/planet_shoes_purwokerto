@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="id">
 <head>@include('partials.head')</head>
-<body id="beranda" class="antialiased customer-section-one" data-page="home">
+<body id="beranda" class="antialiased customer-section-one" data-page="home" data-customer-authenticated="{{ auth('customer')->check() ? 'true' : 'false' }}">
 @include('partials.header')
 <script>window.__PLANET_SHOES_CATALOG__ = @json($catalogProducts);</script>
 <script id="home-taxonomy-data" type="application/json">@json(['brandNames' => $homeBrands->pluck('name')->all(), 'categories' => $homeCategories->pluck('name', 'slug')->all()])</script>
