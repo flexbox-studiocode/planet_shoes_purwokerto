@@ -27,7 +27,7 @@
             </div>
           </div>
         </div><a href="/kegiatan"><span class="nav-label">Kegiatan</span></a><a href="/tentang"><span class="nav-label">Tentang Kami</span></a>
-        <div class="nav-dropdown has-page-link"><a href="/cabang" class="nav-page-link"><span class="nav-label">Cabang</span></a><button type="button" class="nav-trigger" data-nav-toggle="nav-branches" aria-label="Buka daftar cabang" aria-expanded="false" aria-controls="nav-branches"><span class="sr-only">Cabang</span><span class="nav-chevron" aria-hidden="true"></span></button><div id="nav-branches" class="nav-panel branch-nav-panel" hidden><a href="/cabang#purwokerto" data-branch-link="purwokerto"><span>Planet Shoes Purwokerto</span><span class="branch-nav-badge" hidden>Aktif</span></a><a href="/cabang#purbalingga" data-branch-link="purbalingga"><span>Planet Shoes Purbalingga</span><span class="branch-nav-badge" hidden>Aktif</span></a><button type="button" class="nav-panel-action" data-branch-open>Ganti cabang pilihan</button></div></div>
+        <div class="nav-dropdown branch-nav-dropdown has-page-link"><a href="/cabang" class="nav-page-link"><span class="nav-label">Cabang</span></a><button type="button" class="nav-trigger nav-branch-trigger" data-nav-toggle="nav-branches" aria-label="Buka daftar cabang" aria-expanded="false" aria-controls="nav-branches"><span class="sr-only">Cabang</span><span class="nav-branch-pill" data-branch-nav-pill hidden><span class="nav-branch-dot" aria-hidden="true"></span><span data-branch-nav-city>Purwokerto</span></span><span class="nav-chevron" aria-hidden="true"></span></button><div id="nav-branches" class="nav-panel branch-nav-panel" hidden><a href="/cabang#purwokerto" data-branch-link="purwokerto"><span>Planet Shoes Purwokerto</span><span class="branch-nav-badge" hidden>Aktif</span></a><a href="/cabang#purbalingga" data-branch-link="purbalingga"><span>Planet Shoes Purbalingga</span><span class="branch-nav-badge" hidden>Aktif</span></a><button type="button" class="nav-panel-action" data-branch-open>Ganti cabang pilihan</button></div></div>
         @auth('customer')
           <a class="mobile-account-link" href="{{ route('customer.profile') }}"><span class="nav-label">Akun Saya</span></a>
         @else
@@ -50,6 +50,27 @@
       <a class="icon-button" id="open-cart" href="/keranjang" aria-label="Buka keranjang">@include('partials.iconbag')<img class="section-six-header-icon is-loaded" src="/assets/d1031dee73c4eb18.svg" alt="" width="22" height="22" data-asset="d1031dee73c4eb18.svg"><span id="cart-count" class="count" aria-hidden="true">0</span></a>
     </div>
   </div>
+  <div class="mobile-header-branch-bar" data-mobile-header-branch hidden>
+    <button type="button" class="mobile-header-branch-btn" data-branch-open aria-label="Ganti cabang aktif">
+      <span class="mobile-header-branch-meta">
+        <svg class="mobile-header-branch-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+        <span class="mobile-header-branch-label">Cabang aktif</span>
+        <span class="nav-branch-pill mobile-header-branch-pill"><span class="nav-branch-dot" aria-hidden="true"></span><span data-branch-nav-city>Purwokerto</span></span>
+      </span>
+      <span class="mobile-header-branch-action"><span>Ganti</span><span aria-hidden="true">&#8250;</span></span>
+    </button>
+  </div>
+  <script>
+    (() => {
+      try {
+        const b = localStorage.getItem('planet_shoes_preferred_branch');
+        if (b !== 'purwokerto' && b !== 'purbalingga') return;
+        const city = b === 'purbalingga' ? 'Purbalingga' : 'Purwokerto';
+        document.querySelectorAll('[data-branch-nav-city]').forEach(el => { el.textContent = city; });
+        document.querySelectorAll('[data-branch-nav-pill], [data-mobile-header-branch]').forEach(el => { el.hidden = false; });
+      } catch {}
+    })();
+  </script>
   <nav class="phase-four-compact-nav" aria-label="Navigasi utama ringkas">
     <a href="/katalog">Koleksi</a>
     <a href="/brand">Brand</a>
