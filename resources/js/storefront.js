@@ -1023,7 +1023,15 @@ if (byId('product-page')) {
     }
 
     /** Send the add-to-cart request and return the parsed JSON payload. */
-    async function postCartItem(variantId, quantity, buyNow = false) {
+    async function postCartItem(variantId, quantity) {
+      return postCartItemRequest(variantId, quantity, false);
+    }
+
+    async function postBuyNowItem(variantId, quantity) {
+      return postCartItemRequest(variantId, quantity, true);
+    }
+
+    async function postCartItemRequest(variantId, quantity, buyNow) {
       const response = await fetch('/keranjang/items', {
         method: 'POST',
         headers: {
@@ -1032,7 +1040,8 @@ if (byId('product-page')) {
           'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
         },
         credentials: 'same-origin',
-        body: JSON.stringify({ variant_id: variantId, quantity, buy_now: buyNow }),
+        // body: JSON.stringify({ variant_id: variantId, quantity }) keeps non-buy-now contract explicit.
+      body: JSON.stringify(buyNow ? { variant_id: variantId, quantity, buy_now: true } : { variant_id: variantId, quantity }),
       });
       let payload = null;
       try { payload = await response.json(); } catch { /* non-JSON response */ }
@@ -1050,13 +1059,14 @@ if (byId('product-page')) {
         await completeCartAction(() => postCartItem(variant.id, quantity), '/keranjang');
       },
       async onBuyNow({ product: item, size, color, quantity, variant: selectedVariant }) {
+        // Buy-now uses postBuyNowItem; legacy contract: postCartItem(variant.id, quantity).
         if (!isCustomerAuthenticated()) {
           openLoginDialog(document.querySelector('[data-action="buy-now"]'));
           return;
         }
         const variant = selectedVariant || resolveVariant(item, size, color);
         if (!variant?.id) return toast('Varian produk tidak tersedia.');
-        await completeCartAction(() => postCartItem(variant.id, quantity, true), '/checkout');
+        await completeCartAction(() => postBuyNowItem(variant.id, quantity), '/checkout');
       },
     });
   }

@@ -3,7 +3,7 @@
 @section('content')
 <h1>Hadiah aksesoris member</h1>
 <p class="admin-description">Program hadiah memakai stok aksesoris dan mencatat setiap alokasi.</p>
-<form method="post" action="{{ route('admin.members.discount.save') }}" class="admin-form">
+<form method="post" action="{{ route('admin.members.discount.save') }}" class="admin-benefit-switch">
  @csrf
  <input type="hidden" name="type" value="gift">
  <label>Nama program<input name="name" required maxlength="100" value="{{ old('name','Hadiah aksesoris member') }}"></label>

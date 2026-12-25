@@ -2,7 +2,7 @@
 @section('title','Atur benefit member')
 @section('content')
 <h1>Atur benefit member</h1><p class="admin-description">Kelola diskon aktif dan program benefit member.</p>
-<form method="post" action="{{ route('admin.members.discount.save') }}" class="admin-form">
+<form method="post" action="{{ route('admin.members.discount.save') }}" class="admin-benefit-switch">
  @csrf
  <label>Program yang diedit<select name="program_id"><option value="">Program baru</option>@foreach($programs as $program)<option value="{{ $program->id }}" @selected(old('program_id') == $program->id)>{{ $program->name }} #{{ $program->id }}</option>@endforeach</select></label>
  <label>Nama program<input name="name" required maxlength="100" value="{{ old('name','Diskon member') }}"></label>
