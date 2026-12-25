@@ -170,9 +170,24 @@
       <h1>{{ $activePayment?->proof_path ? 'Menunggu verifikasi pembayaran' : 'Menunggu pembayaran' }}</h1><p class="muted">Pesanan {{ $order->order_number }} sudah dibuat.<br>{{ $activePayment?->proof_path ? 'Bukti transfer menunggu pemeriksaan admin.' : 'Selesaikan pembayaran sesuai instruksi sistem.' }}</p>
       @if($activePayment?->expires_at)<p class="status-deadline-note">Bayar sebelum <strong>{{ $activePayment->expires_at->format('d M Y, H:i') }} WIB</strong></p>@endif
       @foreach($order->payments->sortByDesc('id') as $record)
+        @php
+          $methodLabel = preg_replace('/\s*\(DOIT\.id\)/i', '', (string) ($availableMethods[$record->method] ?? $record->method));
+          $displayInstructions = null;
+          if ($record->instructions) {
+            $lines = preg_split('/\r?\n/', (string) $record->instructions) ?: [];
+            $cleanLines = [];
+            foreach ($lines as $line) {
+              if (preg_match('/^Bayar melalui:\s*https?:\/\/[^\s]*doit/i', trim($line))) {
+                continue;
+              }
+              $cleanLines[] = preg_replace('/\s*DOIT\.id\b/i', '', $line);
+            }
+            $displayInstructions = trim(implode("\n", array_filter($cleanLines, fn ($l) => trim($l) !== '')));
+          }
+        @endphp
         <article class="status-box">
-          <div class="status-box-head"><h2>{{ $availableMethods[$record->method] ?? $record->method }}</h2><span class="section-one-badge">{{ $record->status->label() }}</span></div>
-          @if($record->instructions)<pre class="payment-instructions" id="payment-instructions-{{ $record->id }}">{{ $record->instructions }}</pre><button class="text-button" type="button" data-copy-target="payment-instructions-{{ $record->id }}">Salin instruksi pembayaran</button>@endif
+          <div class="status-box-head"><h2>{{ $methodLabel }}</h2><span class="section-one-badge">{{ $record->status->label() }}</span></div>
+          @if($displayInstructions)<pre class="payment-instructions" id="payment-instructions-{{ $record->id }}">{{ $displayInstructions }}</pre><button class="text-button" type="button" data-copy-target="payment-instructions-{{ $record->id }}">Salin instruksi pembayaran</button>@endif
           @if($record->provider === 'doit')
             @php
               $hostedUrl = data_get($record->metadata, 'hosted_url');
@@ -180,7 +195,7 @@
             @endphp
             @if($hostedUrl)<a class="button" href="{{ $hostedUrl }}" target="_blank" rel="noopener">Lanjutkan pembayaran</a>@endif
             @if(data_get($record->metadata, 'va_number'))<p class="status-subnote">Nomor VA: <strong>{{ data_get($record->metadata, 'va_number') }}</strong>@if(data_get($record->metadata, 'va_bank')) · Bank: {{ data_get($record->metadata, 'va_bank') }}@endif</p>@endif
-            @if(data_get($record->metadata, 'qr_content'))<p class="status-subnote">QRIS tersedia pada halaman pembayaran DOIT.id.</p>@endif
+            @if(data_get($record->metadata, 'qr_content'))<p class="status-subnote">QRIS tersedia pada halaman pembayaran resmi.</p>@endif
           @endif
           <div class="status-total-row"><strong>Total pembayaran</strong><strong>{{ $money($record->amount) }}</strong></div>
           @if($record->provider === 'manual' && $record->status === \App\Enums\PaymentStatus::Pending)

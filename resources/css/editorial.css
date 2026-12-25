@@ -10,7 +10,6 @@
 .event-poster-link{display:block}
 .event-visual{position:relative;isolation:isolate;container-type:inline-size;overflow:hidden;display:flex;flex-direction:column;height:250px;padding:27px;background:#fff000;color:#111}
 .event-visual-fitting{background:linear-gradient(135deg,#1d1d1a 0%,#111 100%);color:#fff}
-.event-visual-fitting::before{content:'';position:absolute;z-index:0;right:-46px;top:-18px;width:170px;height:12px;background:#ffea00;transform:rotate(142deg);box-shadow:0 22px 0 #ffffff22;pointer-events:none}
 .event-visual-fitting .event-kicker{color:#ffea00}
 .event-visual-fitting .event-distance{color:#ffea00;opacity:.14;width:auto;right:20px;bottom:34px;letter-spacing:-6px}
 .event-visual-fitting .event-poster-footer{border-top-color:#ffffff2e;color:#e6e6de}

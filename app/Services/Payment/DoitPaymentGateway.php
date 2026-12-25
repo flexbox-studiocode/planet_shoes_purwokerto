@@ -119,9 +119,9 @@ class DoitPaymentGateway implements PaymentGateway
     {
         $parts = [];
         $hostedUrl = $response['hosted_url'] ?? null;
-        if (is_string($hostedUrl) && filter_var($hostedUrl, FILTER_VALIDATE_URL) && in_array(parse_url($hostedUrl, PHP_URL_SCHEME), ['http', 'https'], true)) {
-            $parts[] = 'Bayar melalui: '.$hostedUrl;
-        }
+        $hasValidHostedUrl = is_string($hostedUrl)
+            && filter_var($hostedUrl, FILTER_VALIDATE_URL)
+            && in_array(parse_url($hostedUrl, PHP_URL_SCHEME), ['http', 'https'], true);
         if (! empty($response['va_number'])) {
             $parts[] = 'Nomor VA: '.$response['va_number'];
         }
@@ -129,7 +129,10 @@ class DoitPaymentGateway implements PaymentGateway
             $parts[] = 'Bank: '.$response['va_bank'];
         }
         if (! empty($response['qr_content'])) {
-            $parts[] = 'QRIS tersedia di halaman pembayaran DOIT.id. Gunakan tombol "Lanjutkan pembayaran" untuk membuka halaman pembayaran lengkap.';
+            $parts[] = 'QRIS tersedia di halaman pembayaran. Gunakan tombol "Lanjutkan pembayaran" untuk membuka halaman pembayaran lengkap.';
+        }
+        if ($parts === [] && $hasValidHostedUrl) {
+            $parts[] = 'Gunakan tombol "Lanjutkan pembayaran" untuk membuka halaman pembayaran.';
         }
 
         return implode("\n", $parts);

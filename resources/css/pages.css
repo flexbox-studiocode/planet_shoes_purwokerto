@@ -460,7 +460,7 @@ dialog.info-dialog::backdrop{background:#1111119e;backdrop-filter:blur(2px)}
 .courier-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .courier-logo{display:inline-flex;align-items:center;gap:10px;font-size:14px;font-weight:700;color:var(--ink)}
 .logo-box{display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:8px;overflow:hidden;background:#f7f7f4}
-.logo-box img{width:40px;height:40px;object-fit:contain;display:block}
+.logo-box img{width:40px;height:40px;object-fit:contain;display:block;visibility:visible}
 .courier-services{display:grid;gap:8px}
 .service-badge{display:grid;gap:2px;padding:10px 12px;border:1px solid #e6e6e0;border-radius:8px;background:#fafaf7;cursor:pointer;transition:border-color var(--motion-micro) var(--ease-standard),background-color var(--motion-micro) var(--ease-standard)}
 .service-badge:focus-within{outline:2px solid var(--ink);outline-offset:2px}
@@ -468,7 +468,7 @@ dialog.info-dialog::backdrop{background:#1111119e;backdrop-filter:blur(2px)}
 .service-badge-hit{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;cursor:pointer}
 .service-badge:has(input:checked),.service-badge.selected{border-color:var(--ink);background:var(--yellow)}
 .service-badge-icon{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:6px;background:#fff;overflow:hidden}
-.service-badge-icon img{width:28px;height:28px;object-fit:contain;display:block}
+.service-badge-icon img{width:28px;height:28px;object-fit:contain;display:block;visibility:visible}
 .service-badge-info{display:grid;gap:1px;min-width:0}
 .service-badge .svc-name{font-size:13px;font-weight:700;color:var(--ink)}
 .service-badge .svc-etd{font-size:11px;color:var(--muted)}
