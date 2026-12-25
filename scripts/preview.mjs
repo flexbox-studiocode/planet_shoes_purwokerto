@@ -171,12 +171,16 @@ export async function renderPreview(view, depth = 0, context = {}) {
     .replace(/@json\(\$banners\)/g, '[]')
     .replace(/@json\(\$product\)/g, '{}')
     .replace(/@json\(\$cartTotals\)/g, '{"lines":[],"quantity":0,"retail_cents":0,"subtotal_cents":0,"discount_cents":0}')
-    .replace(/\{\{ auth\('customer'\)->check\(\) \? 'true' : 'false' \}\}/g, 'false')
+    .replace(/\{\{ auth\('customer'\)->check\(\) \? 'true' : 'false' \}\}/g, context.previewAuth ? 'true' : 'false')
     .replace(/@if\(\$errors->any\(\)\)<div class="admin-errors" role="alert">\{\{ \$errors->first\(\) \}\}<\/div>@endif/g, '')
     .replace(/@if\(\$products->isNotEmpty\(\)\)\s*hidden\s*@endif/g, ' hidden')
-    // A static preview always represents the guest state; no customer session exists.
+    // A static preview defaults to the guest state; ?preview_auth=1 enables local-only UI inspection.
     .replace(/@if\s*\(session\('logout_success'\)\)[\s\S]*?@endif/g, '')
-    .replace(/@auth\('customer'\)[\s\S]*?@else([\s\S]*?)@endauth/g, '$1')
+    .replace(/@auth\('customer'\)([\s\S]*?)@else([\s\S]*?)@endauth/g, context.previewAuth ? '$1' : '$2')
+    .replace(/@if \(request\(\)->routeIs\('customer\.profile'\)\) aria-current="page"@endif/g, '')
+    .replace(/\{\{\s*collect\(explode\([\s\S]*?\?\:\s*'PS'\s*\}\}/g, 'RS')
+    .replace(/\{\{\s*auth\('customer'\)->user\(\)->name\s*\}\}/g, 'Rainer Simanjuntak')
+    .replace(/\{\{\s*auth\('customer'\)->user\(\)->email\s*\}\}/g, 'rainer@planetshoes.id')
     .replace(/@csrf\b/g, '')
     .replace(/href="\/akun#(?:pesanan|pengaduan|alamat)"/g, 'href="/masuk"')
     .replace(/<meta name="csrf-token" content="\{\{ csrf_token\(\) \}\}">/g, '')
@@ -262,15 +266,17 @@ export async function handlePreviewRequest(request, response, seoOptions = {}) {
     const extraHeaders = {};
     const product = pathname.match(/^\/produk\/([a-z0-9-]+)$/i);
 
+    const previewAuth = !seoOptions.indexable && parsedUrl.searchParams.get('preview_auth') === '1';
+
     if (routeViews.has(pathname)) {
       const view = routeViews.get(pathname);
       const seo = resolvePageSeo(view, parsedUrl.searchParams, seoOptions);
       if (!seo.indexable) extraHeaders['X-Robots-Tag'] = seo.robots;
-      content = await renderPreview(view, 0, { seo, searchParams: parsedUrl.searchParams, seoOptions });
+      content = await renderPreview(view, 0, { seo, searchParams: parsedUrl.searchParams, seoOptions, previewAuth });
     } else if (product && productIds.has(product[1])) {
       const seo = resolvePageSeo('product', parsedUrl.searchParams, seoOptions);
       if (!seo.indexable) extraHeaders['X-Robots-Tag'] = seo.robots;
-      content = await renderPreview('product', 0, { seo, searchParams: parsedUrl.searchParams, seoOptions });
+      content = await renderPreview('product', 0, { seo, searchParams: parsedUrl.searchParams, seoOptions, previewAuth });
     } else if (pathname === '/preview.css') {
       type = 'text/css; charset=utf-8';
       extraHeaders['Cache-Control'] = 'public, max-age=3600';

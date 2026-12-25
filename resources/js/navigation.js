@@ -157,17 +157,62 @@ export function initNavigation() {
   };
 
   const triggers = [...document.querySelectorAll('[data-nav-toggle]')];
+  const accountTrigger = document.querySelector('[data-account-toggle]');
+  const accountPanel = accountTrigger ? document.getElementById(accountTrigger.getAttribute('aria-controls')) : null;
+  const accountDropdown = accountTrigger?.closest('[data-account-dropdown]') || null;
   const hoverMenus = matchMedia('(min-width: 941px) and (hover: hover) and (pointer: fine)');
   const hoverOpened = new Set();
   let hoverTimer;
+  function closeAccount() {
+    if (!accountTrigger || !accountPanel) return;
+    accountTrigger.setAttribute('aria-expanded', 'false');
+    accountPanel.hidden = true;
+  }
   function close(except) {
     clearTimeout(hoverTimer);
+    closeAccount();
     for (const button of triggers) {
       if (button === except) continue;
       hoverOpened.delete(button);
       button.setAttribute('aria-expanded', 'false');
       document.getElementById(button.getAttribute('aria-controls')).hidden = true;
     }
+  }
+  if (accountTrigger && accountPanel) {
+    accountTrigger.addEventListener('click', () => {
+      const open = accountTrigger.getAttribute('aria-expanded') !== 'true';
+      close();
+      accountTrigger.setAttribute('aria-expanded', String(open));
+      accountPanel.hidden = !open;
+      if (open) document.dispatchEvent(new CustomEvent('navigation:panel-opened'));
+    });
+    accountTrigger.addEventListener('keydown', event => {
+      if (event.key !== 'ArrowDown') return;
+      event.preventDefault();
+      close();
+      accountTrigger.setAttribute('aria-expanded', 'true');
+      accountPanel.hidden = false;
+      document.dispatchEvent(new CustomEvent('navigation:panel-opened'));
+      accountPanel.querySelector('[role="menuitem"]')?.focus();
+    });
+    accountPanel.addEventListener('keydown', event => {
+      const items = [...accountPanel.querySelectorAll('[role="menuitem"]')];
+      if (!items.length) return;
+      const index = items.indexOf(document.activeElement);
+      let next;
+      if (event.key === 'ArrowDown') next = (index + 1) % items.length;
+      else if (event.key === 'ArrowUp') next = (index + items.length - 1) % items.length;
+      else if (event.key === 'Home') next = 0;
+      else if (event.key === 'End') next = items.length - 1;
+      else return;
+      event.preventDefault();
+      items[next].focus();
+    });
+    accountPanel.addEventListener('click', event => {
+      const link = event.target.closest('a[href]');
+      if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+      setTimeout(() => closeAccount(), 0);
+    });
   }
   for (const button of triggers) {
     const panelId = button.getAttribute('aria-controls');
@@ -225,15 +270,38 @@ export function initNavigation() {
     });
   }
   hoverMenus.addEventListener('change', () => close());
-  document.addEventListener('click', event => { if (!event.target.closest('.nav-dropdown')) close(); });
+  document.addEventListener('click', event => {
+    if (!event.target.closest('.nav-dropdown')) {
+      for (const button of triggers) {
+        hoverOpened.delete(button);
+        button.setAttribute('aria-expanded', 'false');
+        document.getElementById(button.getAttribute('aria-controls')).hidden = true;
+      }
+    }
+    if (accountDropdown && !accountDropdown.contains(event.target)) closeAccount();
+  });
   document.addEventListener('keydown', event => {
     if (event.key !== 'Escape') return;
+    if (accountTrigger?.getAttribute('aria-expanded') === 'true') {
+      closeAccount();
+      accountTrigger.focus();
+      return;
+    }
     const open = triggers.find(button => button.getAttribute('aria-expanded') === 'true');
     close();
     open?.focus();
   });
   document.querySelector('.navigation')?.addEventListener('toggle', event => { if (!event.target.open) close(); });
-  document.addEventListener('focusin', event => { if (!event.target.closest('.nav-dropdown')) close(); });
+  document.addEventListener('focusin', event => {
+    if (!event.target.closest('.nav-dropdown')) {
+      for (const button of triggers) {
+        hoverOpened.delete(button);
+        button.setAttribute('aria-expanded', 'false');
+        document.getElementById(button.getAttribute('aria-controls')).hidden = true;
+      }
+    }
+    if (accountDropdown && !accountDropdown.contains(event.target)) closeAccount();
+  });
   document.addEventListener('navigation:close-panels', () => close());
   addEventListener('pagehide', () => close());
   addEventListener('pageshow', event => { if (event.persisted) close(); });

@@ -29,7 +29,8 @@
         </div><a href="/kegiatan"><span class="nav-label">Kegiatan</span></a><a href="/tentang"><span class="nav-label">Tentang Kami</span></a>
         <div class="nav-dropdown branch-nav-dropdown has-page-link"><a href="/cabang" class="nav-page-link"><span class="nav-label">Cabang</span></a><button type="button" class="nav-trigger nav-branch-trigger" data-nav-toggle="nav-branches" aria-label="Buka daftar cabang" aria-expanded="false" aria-controls="nav-branches"><span class="sr-only">Cabang</span><span class="nav-branch-pill" data-branch-nav-pill hidden><span class="nav-branch-dot" aria-hidden="true"></span><span data-branch-nav-city>Purwokerto</span></span><span class="nav-chevron" aria-hidden="true"></span></button><div id="nav-branches" class="nav-panel branch-nav-panel" hidden><a href="/cabang#purwokerto" data-branch-link="purwokerto"><span>Planet Shoes Purwokerto</span><span class="branch-nav-badge" hidden>Aktif</span></a><a href="/cabang#purbalingga" data-branch-link="purbalingga"><span>Planet Shoes Purbalingga</span><span class="branch-nav-badge" hidden>Aktif</span></a><button type="button" class="nav-panel-action" data-branch-open>Ganti cabang pilihan</button></div></div>
         @auth('customer')
-          <a class="mobile-account-link" href="{{ route('customer.profile') }}"><span class="nav-label">Akun Saya</span></a>
+          <a class="mobile-account-link is-authenticated" href="{{ route('customer.profile') }}"><span class="nav-label">Akun Saya</span><span class="mobile-account-status">Aktif</span></a>
+          <a class="mobile-account-link mobile-account-logout" href="{{ route('customer.profile') }}#keluar"><span class="nav-label">Keluar dari akun</span></a>
         @else
           <a class="mobile-account-link" href="{{ route('customer.login') }}"><span class="nav-label">Masuk atau daftar akun</span></a>
         @endauth
@@ -42,10 +43,29 @@
       </div>
       <button class="icon-button" id="open-search" type="button" aria-label="Cari produk" aria-expanded="false" aria-controls="header-search">@include('partials.iconsearch')<img class="section-six-header-icon is-loaded" src="/assets/9969b9e9a6593670.svg" alt="" width="22" height="22" data-asset="9969b9e9a6593670.svg"></button>
       @auth('customer')
-        <a class="icon-button" id="open-account" href="{{ route('customer.profile') }}" aria-label="Akun Saya"@if (request()->routeIs('customer.profile')) aria-current="page"@endif>@include('partials.iconaccount')<img class="section-six-header-icon is-loaded" src="/assets/091637c6ec74ac56.svg" alt="" width="22" height="22" data-asset="091637c6ec74ac56.svg"></a>
-        <a class="icon-button header-logout" href="{{ route('customer.profile') }}#keluar" aria-label="Keluar" title="Keluar">@include('partials.iconlogout')</a>
+        <div class="account-menu-dropdown" data-account-dropdown>
+          <button class="icon-button account-auth-trigger is-authenticated" id="open-account" type="button" data-account-toggle="header-account-menu" aria-label="Menu akun" aria-expanded="false" aria-controls="header-account-menu" aria-haspopup="menu"@if (request()->routeIs('customer.profile')) aria-current="page"@endif>
+            <span class="account-auth-ring" aria-hidden="true">
+              <svg class="account-auth-silhouette" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 19.5c0-3.6 3.4-6 7.5-6s7.5 2.4 7.5 6v.5h-15v-.5Z"/></svg>
+              <span class="account-auth-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg></span>
+            </span>
+          </button>
+          <div id="header-account-menu" class="account-popover" role="menu" aria-label="Menu akun" hidden>
+            <div class="account-popover-head">
+              <span class="account-popover-avatar" aria-hidden="true">{{ collect(explode(' ', trim((string) auth('customer')->user()->name)))->filter()->take(2)->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))->implode('') ?: 'PS' }}</span>
+              <div class="account-popover-identity">
+                <p class="account-popover-name">{{ auth('customer')->user()->name }}</p>
+                <p class="account-popover-email">{{ auth('customer')->user()->email }}</p>
+              </div>
+            </div>
+            <a class="account-popover-item" role="menuitem" href="{{ route('customer.profile') }}">@include('partials.iconaccount')<span>Profil &amp; Akun Saya</span></a>
+            <a class="account-popover-item" role="menuitem" href="{{ route('customer.profile') }}#pesanan"><svg class="account-popover-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 8.5 12 3 3 8.5v7L12 21l9-5.5v-7Z"/><path d="M3 8.5 12 14l9-5.5M12 14v7"/></svg><span>Pesanan Saya</span></a>
+            <div class="account-popover-divider" role="separator"></div>
+            <a class="account-popover-item account-popover-logout" role="menuitem" href="{{ route('customer.profile') }}#keluar">@include('partials.iconlogout')<span>Keluar dari akun</span></a>
+          </div>
+        </div>
       @else
-        <a class="icon-button" id="open-account" href="{{ route('customer.login') }}" aria-label="Masuk atau daftar akun">@include('partials.iconaccount')<img class="section-six-header-icon is-loaded" src="/assets/091637c6ec74ac56.svg" alt="" width="22" height="22" data-asset="091637c6ec74ac56.svg"></a>
+        <a class="icon-button account-guest-link" id="open-account" href="{{ route('customer.login') }}" aria-label="Masuk atau daftar akun">@include('partials.iconaccount')<img class="section-six-header-icon is-loaded" src="/assets/091637c6ec74ac56.svg" alt="" width="22" height="22" data-asset="091637c6ec74ac56.svg"></a>
       @endauth
       <a class="icon-button" id="open-cart" href="/keranjang" aria-label="Buka keranjang">@include('partials.iconbag')<img class="section-six-header-icon is-loaded" src="/assets/d1031dee73c4eb18.svg" alt="" width="22" height="22" data-asset="d1031dee73c4eb18.svg"><span id="cart-count" class="count" aria-hidden="true">0</span></a>
     </div>
