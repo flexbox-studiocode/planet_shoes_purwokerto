@@ -28,6 +28,8 @@ class OrderNotificationEmailTest extends TestCase
     {
         parent::setUp();
 
+        $this->seedCheckoutRegions();
+
         config([
             'shipping.provider' => 'mock',
             'payment.manual.bank_name' => 'Bank Uji',

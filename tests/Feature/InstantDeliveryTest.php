@@ -38,6 +38,8 @@ class InstantDeliveryTest extends TestCase
     {
         parent::setUp();
 
+        $this->seedCheckoutRegions();
+
         config([
             'shipping.provider' => 'biteship',
             'shipping.biteship.api_key' => 'biteship_test_abcdef',
@@ -391,7 +393,7 @@ class InstantDeliveryTest extends TestCase
             'longitude' => self::ORIGIN_LNG,
         ])->assertOk();
 
-        // Submit with a different district than the one quoted → rejected.
+        // Submit with a different (but valid) destination than the one quoted → rejected.
         $this->post(route('checkout.store'), [
             'checkout_token' => 'tok-1',
             'terms' => '1',
@@ -399,9 +401,9 @@ class InstantDeliveryTest extends TestCase
             'recipient_phone' => '081200000000',
             'address' => 'Jl. Tujuan 1',
             'province' => 'Jawa Tengah',
-            'city' => 'Purwokerto',
-            'district' => 'Baturraden',
-            'village' => 'Purwokerto',
+            'city' => 'Cilacap',
+            'district' => 'Cilacap Selatan',
+            'village' => 'Cilacap',
             'postal_code' => '53111',
             'latitude' => self::ORIGIN_LAT,
             'longitude' => self::ORIGIN_LNG,
