@@ -320,3 +320,39 @@ dialog.branch-dialog::backdrop{background:#11111180;backdrop-filter:blur(1px)}
  .account-popover:not([hidden]){animation:nav-enter var(--motion-standard) var(--ease-enter)}
  .account-popover-item{transition:background-color var(--motion-micro) var(--ease-standard),color var(--motion-micro) var(--ease-standard)}
 }
+
+/* Tactile hover, focus, and press animations for product card action buttons. */
+.product-actions .button:not(:disabled){position:relative;overflow:hidden;isolation:isolate;cursor:pointer}
+.product-actions .button .button-plus,.product-actions .button .button-icon{position:relative;z-index:1;display:inline-block}
+.product-actions .button>span:not(.button-plus){position:relative;z-index:1}
+.sold-out .product-actions .button:disabled::after,.product-actions .button:disabled::after{display:none}
+.product-actions .button:not(.dark):not(:disabled):focus-visible{background-color:#fff033;border-color:#171717;box-shadow:0 3px 0 #171717,0 6px 14px rgba(23,23,23,.14);filter:none}
+.product-actions .button.dark:not(:disabled):focus-visible{background-color:#111;border-color:#111;box-shadow:0 3px 0 var(--yellow),0 6px 14px rgba(23,23,23,.24);filter:none}
+.product-actions .button.dark:not(:disabled):focus-visible .button-icon{color:var(--yellow)}
+@media(hover:hover) and (pointer:fine){
+ .product-actions .button:not(.dark):not(:disabled):hover{background-color:#fff033;border-color:#171717;box-shadow:0 3px 0 #171717,0 6px 14px rgba(23,23,23,.14);filter:none}
+ .product-actions .button.dark:not(:disabled):hover{background-color:#111;border-color:#111;box-shadow:0 3px 0 var(--yellow),0 6px 14px rgba(23,23,23,.24);filter:none}
+ .product-actions .button.dark:not(:disabled):hover .button-icon{color:var(--yellow)}
+}
+.product-actions .button:not(.dark):active:not(:disabled){box-shadow:0 1px 0 #171717;filter:brightness(.94)}
+.product-actions .button.dark:active:not(:disabled){box-shadow:0 1px 0 var(--yellow);filter:brightness(.92)}
+@media(prefers-reduced-motion:no-preference){
+ .product-actions .button:not(:disabled){transition:transform var(--motion-micro) cubic-bezier(0.22,1,0.36,1),box-shadow var(--motion-micro) var(--ease-standard),background-color var(--motion-micro) var(--ease-standard),border-color var(--motion-micro) var(--ease-standard),color var(--motion-micro) var(--ease-standard),filter var(--motion-micro) var(--ease-standard)}
+ .product-actions .button:not(:disabled)::after{content:'';position:absolute;top:0;bottom:0;left:-68%;z-index:0;width:48%;pointer-events:none;background:linear-gradient(110deg,transparent 0%,rgba(255,255,255,.55) 50%,transparent 100%);transform:skewX(-22deg) translateX(0);opacity:0;transition:transform 420ms cubic-bezier(0.22,1,0.36,1),opacity var(--motion-micro) var(--ease-standard)}
+ .product-actions .button.dark:not(:disabled)::after{background:linear-gradient(110deg,transparent 0%,rgba(255,234,0,.32) 50%,transparent 100%)}
+ .product-actions .button:not(:disabled) .button-plus{transition:transform var(--motion-standard) cubic-bezier(0.34,1.56,0.64,1)}
+ .product-actions .button:not(:disabled) .button-icon{transition:transform var(--motion-standard) cubic-bezier(0.34,1.56,0.64,1),color var(--motion-micro) var(--ease-standard)}
+ .product-actions .button:not(:disabled):focus-visible{transform:translateY(-2px)}
+ .product-actions .button:not(:disabled):focus-visible::after{opacity:1;transform:skewX(-22deg) translateX(380%)}
+ .product-actions .button:not(.dark):not(:disabled):focus-visible .button-plus{transform:rotate(90deg) scale(1.22)}
+ .product-actions .button.dark:not(:disabled):focus-visible .button-icon{transform:translateX(2px) rotate(-8deg) scale(1.1)}
+}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ .product-actions .button:not(:disabled):hover{transform:translateY(-2px)}
+ .product-actions .button:not(:disabled):hover::after{opacity:1;transform:skewX(-22deg) translateX(380%)}
+ .product-actions .button:not(.dark):not(:disabled):hover .button-plus{transform:rotate(90deg) scale(1.22)}
+ .product-actions .button.dark:not(:disabled):hover .button-icon{transform:translateX(2px) rotate(-8deg) scale(1.1)}
+}
+@media(prefers-reduced-motion:no-preference){
+ .product-actions .button:active:not(:disabled){transform:translateY(1px) scale(.97)}
+}
