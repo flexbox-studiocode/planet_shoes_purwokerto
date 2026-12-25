@@ -651,18 +651,18 @@ if (byId('category-grid')) {
       const [file, title] = extraCategoryArtwork[category.value] || [];
       appendCategoryTile(category.label, category.value, file, title, true);
     }
-    [...fragment.children].forEach((link, index) => {
-      const column = index < 10 ? index % 5 + 1 : 6 + Math.floor((index - 10) / 2);
-      const row = index < 10 ? Math.floor(index / 5) + 1 : (index - 10) % 2 + 1;
-      link.style.setProperty('--category-column', column);
-      link.style.setProperty('--category-row', row);
-    });
   } else {
     for (const category of remaining.filter(item => extraCategoryArtwork[item.value])) {
       const [file, title] = extraCategoryArtwork[category.value];
       appendCategoryTile(category.label, category.value, file, title, false);
     }
   }
+  [...fragment.children].forEach((link, index) => {
+    const column = index < 10 ? index % 5 + 1 : 6 + Math.floor((index - 10) / 2);
+    const row = index < 10 ? Math.floor(index / 5) + 1 : (index - 10) % 2 + 1;
+    link.style.setProperty('--category-column', column);
+    link.style.setProperty('--category-row', row);
+  });
   grid.replaceChildren(fragment);
 }
 
