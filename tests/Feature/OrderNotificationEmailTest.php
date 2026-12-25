@@ -138,9 +138,32 @@ class OrderNotificationEmailTest extends TestCase
         CartItem::create(['cart_id' => $cart->id, 'product_variant_id' => $this->variant->id, 'quantity' => 1]);
         $this->withSession(['guest_cart_token' => 'cart-token', 'checkout_token' => 'checkout-token']);
 
-        $this->post(route('checkout.store'), $this->checkoutPayload('cart-token', 'checkout-token'))->assertRedirect();
+        // Guest checkout is no longer offered: checkout requires a signed-in,
+        // verified customer, so an unauthenticated POST is redirected to login
+        // (JSON callers receive 401) and no order or email is produced.
+        $this->postJson(route('checkout.shipping-rates'), [
+            'province' => 'Jawa Tengah',
+            'city' => 'Purwokerto',
+            'district' => 'Baturraden',
+            'village' => 'Purwokerto Kulon',
+            'address' => 'Jalan Uji 1',
+        ])->assertStatus(401);
+
+        $this->postJson(route('checkout.store'), [
+            'checkout_token' => 'checkout-token',
+            'terms' => '1',
+            'recipient_name' => 'Pembeli Uji',
+            'recipient_phone' => '081200000000',
+            'address' => 'Jalan Uji 1',
+            'province' => 'Jawa Tengah',
+            'city' => 'Purwokerto',
+            'district' => 'Baturraden',
+            'village' => 'Purwokerto Kulon',
+            'shipping_service' => 'mock:reg',
+        ])->assertStatus(401);
 
         Queue::assertNotPushed(SendTransactionalEmail::class);
+        $this->assertSame(0, Order::query()->count());
     }
 
     public function test_manual_approval_queues_payment_success_email(): void
