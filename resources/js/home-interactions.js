@@ -1,4 +1,6 @@
-export function initHomeInteractions() {
+export const HERO_AUTOPLAY_INTERVAL_MS = 3000;
+
+export function initHomeInteractions({ autoplayIntervalMs = HERO_AUTOPLAY_INTERVAL_MS } = {}) {
   const carousel = document.querySelector('[data-hero-carousel]');
   if (carousel) {
     const bannerData = document.getElementById('home-banner-data');
@@ -55,7 +57,17 @@ export function initHomeInteractions() {
       ? slides.findIndex(slide => slide.classList.contains('hero')) : 0;
     let current = Math.max(0, preferredSlide());
     let sequence = 0;
-    function show(index) {
+    const intervalMs = Number.isFinite(autoplayIntervalMs) && autoplayIntervalMs > 0 ? autoplayIntervalMs : HERO_AUTOPLAY_INTERVAL_MS;
+    let autoplayTimer = null;
+    let isPointerDragging = false;
+    const canAutoplay = () => slides.length > 1 && !preference.matches && !document.hidden && !isPointerDragging;
+    const stopAutoplay = () => {
+      if (autoplayTimer !== null) {
+        clearInterval(autoplayTimer);
+        autoplayTimer = null;
+      }
+    };
+    function show(index, { announce = true } = {}) {
       const next = (index + slides.length) % slides.length;
       const previous = current;
       const direction = index >= current ? 1 : -1;
@@ -68,7 +80,10 @@ export function initHomeInteractions() {
         slide.inert = i !== current;
         slide.classList.remove('is-leaving');
       });
-      if (status) status.textContent = `${current + 1} dari ${slides.length}: ${slides[current].dataset.title}`;
+      if (status) {
+        status.setAttribute('aria-live', announce ? 'polite' : 'off');
+        status.textContent = `${current + 1} dari ${slides.length}: ${slides[current].dataset.title}`;
+      }
       if (previous === current || preference.matches || !Element.prototype.animate) return;
       const outgoing = slides[previous];
       const incoming = slides[current];
@@ -98,43 +113,85 @@ export function initHomeInteractions() {
       });
       if (status) status.textContent = `${current + 1} dari ${slides.length}: ${slides[current].dataset.title}`;
     };
+    const startAutoplay = () => {
+      stopAutoplay();
+      if (!canAutoplay()) return;
+      autoplayTimer = setInterval(() => {
+        if (!canAutoplay()) {
+          stopAutoplay();
+          return;
+        }
+        const active = document.activeElement;
+        if (active && carousel.contains(active) && typeof active.matches === 'function' && active.matches(':focus-visible')) return;
+        show(current + 1, { announce: false });
+      }, intervalMs);
+    };
     resetSlides();
     const syncLayoutSlide = () => {
       if (current < 2) {
         current = Math.max(0, preferredSlide());
         resetSlides();
       }
+      startAutoplay();
     };
     originalHome.addEventListener('change', syncLayoutSlide);
     document.addEventListener('storefront:home-layout-changed', syncLayoutSlide);
     preference.addEventListener('change', () => {
-      if (preference.matches) resetSlides();
+      if (preference.matches) {
+        stopAutoplay();
+        resetSlides();
+      } else {
+        startAutoplay();
+      }
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stopAutoplay();
+      else startAutoplay();
     });
     addEventListener('pagehide', resetSlides);
-    carousel.querySelector('[data-hero-prev]').addEventListener('click', () => show(current - 1));
-    carousel.querySelector('[data-hero-next]').addEventListener('click', () => show(current + 1));
+    addEventListener('pagehide', stopAutoplay);
+    addEventListener('pageshow', startAutoplay);
+    carousel.querySelector('[data-hero-prev]').addEventListener('click', () => {
+      show(current - 1);
+      startAutoplay();
+    });
+    carousel.querySelector('[data-hero-next]').addEventListener('click', () => {
+      show(current + 1);
+      startAutoplay();
+    });
     carousel.addEventListener('keydown', event => {
       if (event.ctrlKey || event.metaKey || event.altKey || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
       event.preventDefault();
       show(current + (event.key === 'ArrowRight' ? 1 : -1));
+      startAutoplay();
     });
     let start;
     let swiped = false;
     carousel.addEventListener('pointerdown', event => {
       swiped = false;
-      if (event.pointerType === 'touch') start = { x: event.clientX, y: event.clientY };
+      if (event.pointerType === 'touch') {
+        isPointerDragging = true;
+        stopAutoplay();
+        start = { x: event.clientX, y: event.clientY };
+      }
     });
     carousel.addEventListener('pointerup', event => {
       if (!start) return;
       const dx = event.clientX - start.x;
       const dy = event.clientY - start.y;
       start = undefined;
+      isPointerDragging = false;
       if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.5) {
         swiped = true;
         show(current + (dx < 0 ? 1 : -1));
       }
+      startAutoplay();
     });
-    carousel.addEventListener('pointercancel', () => { start = undefined; });
+    carousel.addEventListener('pointercancel', () => {
+      start = undefined;
+      isPointerDragging = false;
+      startAutoplay();
+    });
     carousel.addEventListener('click', event => {
       if (!swiped) return;
       event.preventDefault();
@@ -142,5 +199,7 @@ export function initHomeInteractions() {
       swiped = false;
     }, true);
     show(current);
+    startAutoplay();
+    return { stop: stopAutoplay };
   }
 }
