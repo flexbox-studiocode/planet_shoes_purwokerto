@@ -1,4 +1,5 @@
 import { createOrderSummary } from './OrderSummary.js';
+import { getBranch, readPreferredBranch } from '../../branch.js';
 
 function defaultFormatPrice(value) {
   return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(value);
@@ -57,7 +58,7 @@ export function renderCheckoutFlow(container, initialData = {}, options = {}) {
   const {
     createImage = null,
     formatPrice = defaultFormatPrice,
-    branchName = 'Planet Shoes Purwokerto',
+    branchName = getBranch(readPreferredBranch()).name,
     mode = 'cart',
     items = initialData.items || [],
     totals = initialData.totals || { quantity: 0, retail: 0, subtotal: 0, discount: 0 },

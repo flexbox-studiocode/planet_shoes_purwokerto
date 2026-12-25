@@ -185,13 +185,20 @@ export const english = {
 
   'Planet Shoes — Temukan langkahmu': 'Planet Shoes — Find your next step',
   'Planet Shoes Purwokerto — Toko Sepatu & Perlengkapan Olahraga': 'Planet Shoes Purwokerto — Sportswear & Footwear Store',
+  'Planet Shoes Purbalingga — Toko Sepatu & Perlengkapan Olahraga': 'Planet Shoes Purbalingga — Sportswear & Footwear Store',
   'Kategori Sepatu & Perlengkapan Olahraga — Planet Shoes Purwokerto': 'Footwear & Sportswear Categories — Planet Shoes Purwokerto',
+  'Kategori Sepatu & Perlengkapan Olahraga — Planet Shoes Purbalingga': 'Footwear & Sportswear Categories — Planet Shoes Purbalingga',
   'Daftar 49 Brand Sepatu & Olahraga — Planet Shoes Purwokerto': '49 Footwear & Sportswear Brands — Planet Shoes Purwokerto',
+  'Daftar 49 Brand Sepatu & Olahraga — Planet Shoes Purbalingga': '49 Footwear & Sportswear Brands — Planet Shoes Purbalingga',
   'Katalog Sepatu & Perlengkapan Olahraga — Planet Shoes Purwokerto': 'Footwear & Sportswear Catalog — Planet Shoes Purwokerto',
+  'Katalog Sepatu & Perlengkapan Olahraga — Planet Shoes Purbalingga': 'Footwear & Sportswear Catalog — Planet Shoes Purbalingga',
   'Cabang Planet Shoes Purwokerto & Purbalingga — Lokasi & Kontak': 'Planet Shoes Purwokerto & Purbalingga Stores — Locations & Contact',
   'Tentang Planet Shoes Purwokerto — Profil Toko, Layanan & FAQ': 'About Planet Shoes Purwokerto — Store Profile, Services & FAQ',
+  'Tentang Planet Shoes Purbalingga — Profil Toko, Layanan & FAQ': 'About Planet Shoes Purbalingga — Store Profile, Services & FAQ',
   'Event & Komunitas Lari Purwokerto — Planet Shoes': 'Running Community & Events in Purwokerto — Planet Shoes',
+  'Event & Komunitas Lari Purbalingga — Planet Shoes': 'Running Community & Events in Purbalingga — Planet Shoes',
   'Sunday 5K Run — Komunitas Lari Planet Shoes Purwokerto': 'Sunday 5K Run — Planet Shoes Purwokerto Running Community',
+  'Sunday 5K Run — Komunitas Lari Planet Shoes Purbalingga': 'Sunday 5K Run — Planet Shoes Purbalingga Running Community',
   'Lihat Cabang ›': 'Explore stores ›', '— buka Instagram di tab baru': '— open Instagram in a new tab',
   'WhatsApp toko ↗': 'Store WhatsApp ↗', 'Instagram toko ↗': 'Store Instagram ↗', 'Cari cabang di Google Maps ↗': 'Find this store on Google Maps ↗',
   'Belanja berdasarkan kategori': 'Shop by category', 'Pilih kategori untuk melihat koleksinya.': 'Choose a category to explore its collection.',
@@ -322,6 +329,7 @@ export const english = {
   'Konfirmasi jam operasional melalui kontak resmi toko.': 'Confirm opening hours through the official store contacts.',
   'Planet Shoes Purwokerto dan Purbalingga. Konfirmasi jam operasional melalui kontak resmi toko.': 'Planet Shoes Purwokerto and Purbalingga. Confirm opening hours through the official store contacts.',
   'Informasi produk dan aktivitas Planet Shoes Purwokerto.': 'Product news and activities from Planet Shoes Purwokerto.',
+  'Informasi produk dan aktivitas Planet Shoes Purbalingga.': 'Product news and activities from Planet Shoes Purbalingga.',
   'Lihat Instagram': 'View Instagram',
   'Belanja di website': 'Shop online',
   'Bagaimana cara membeli?': 'How do I buy?',
@@ -337,6 +345,7 @@ export const english = {
   'Produk Original & Bergaransi': 'Original & Guaranteed Products',
   'Brand Olahraga & Lifestyle': 'Sports & Lifestyle Brands',
   'Buka Setiap Hari di Purwokerto': 'Open Daily in Purwokerto',
+  'Buka Setiap Hari di Purbalingga': 'Open Daily in Purbalingga',
   'Buka di Jl. Dr. Angka sebagai destinasi sepatu olahraga original.': 'Opened on Jl. Dr. Angka as a destination for original sports footwear.',
   'Komunitas': 'Community',
   'Dipercaya sebagai': 'Trusted as',
@@ -789,14 +798,17 @@ export const english = {
   '404 / Tidak ditemukan': '404 / Not found',
   'Halaman tidak ditemukan': 'Page not found',
   'Halaman Tidak Ditemukan — Planet Shoes Purwokerto': 'Page Not Found — Planet Shoes Purwokerto',
+  'Halaman Tidak Ditemukan — Planet Shoes Purbalingga': 'Page Not Found — Planet Shoes Purbalingga',
   'Halaman yang Anda cari tidak ditemukan di Planet Shoes Purwokerto. Kembali ke beranda atau jelajahi katalog sepatu olahraga kami.': 'The page you are looking for could not be found at Planet Shoes Purwokerto. Return home or browse our sports footwear catalog.',
   'Halaman atau produk yang Anda cari belum tersedia atau tautannya sudah berubah.': 'The page or product you are looking for is unavailable or its link has changed.',
   'Kembali ke beranda': 'Back to home',
   'Informasi cabang': 'Store information',
   'Temukan sepatu dan perlengkapan olahraga untuk aktivitasmu di Planet Shoes Purwokerto.': 'Find footwear and sports equipment for your activities at Planet Shoes Purwokerto.',
+  'Temukan sepatu dan perlengkapan olahraga untuk aktivitasmu di Planet Shoes Purbalingga.': 'Find footwear and sports equipment for your activities at Planet Shoes Purbalingga.',
   'Planet Shoes Purwokerto & Purbalingga menyediakan sepatu olahraga, running, bola, futsal, sneakers, dan apparel dari berbagai brand pilihan.': 'Planet Shoes Purwokerto & Purbalingga offers sports, running, football and futsal shoes, sneakers and apparel from selected brands.',
   'Jelajahi kategori sepatu olahraga, apparel, dan perlengkapan di Planet Shoes Purwokerto: sepatu bola, futsal, running, basket, voli, lifestyle, hingga aksesoris.': 'Explore sports footwear, apparel and equipment at Planet Shoes Purwokerto, including football, futsal, running, basketball, volleyball, lifestyle and accessories.',
   'Daftar Brand Sepatu & Olahraga — Planet Shoes Purwokerto': 'Footwear & Sports Brands — Planet Shoes Purwokerto',
+  'Daftar Brand Sepatu & Olahraga — Planet Shoes Purbalingga': 'Footwear & Sports Brands — Planet Shoes Purbalingga',
   'Temukan berbagai brand sepatu dan perlengkapan olahraga di Planet Shoes Purwokerto & Purbalingga, mulai dari Specs, Ortuseight, Mills, Nike, Adidas, Puma, hingga Mizuno.': 'Discover footwear and sports equipment brands at Planet Shoes Purwokerto & Purbalingga, from Specs, Ortuseight and Mills to Nike, Adidas, Puma and Mizuno.',
   'Telusuri katalog sepatu bola, futsal, running, lifestyle, apparel, dan perlengkapan olahraga dari berbagai brand di Planet Shoes Purwokerto & Purbalingga.': 'Browse football, futsal, running and lifestyle shoes, apparel and sports gear from a variety of brands at Planet Shoes Purwokerto & Purbalingga.',
   'Temukan informasi dua cabang Planet Shoes di Purwokerto (Banyumas) dan Purbalingga, lengkap dengan tautan Google Maps, WhatsApp resmi, dan Instagram toko.': 'Find details for both Planet Shoes stores in Purwokerto (Banyumas) and Purbalingga, including Google Maps, official WhatsApp and store Instagram links.',
@@ -811,6 +823,7 @@ export const english = {
   'Informasi kegiatan komunitas Sunday 5K Run 5 km bersama Planet Shoes Purwokerto untuk pelari pemula maupun rutin. Jadwal dan lokasi segera diumumkan.': 'Information about the Sunday 5K community run with Planet Shoes Purwokerto for beginner and regular runners. Schedule and location will be announced soon.',
   'Informasi kegiatan Planet Shoes.': 'Planet Shoes event information.',
   'Detail Produk — Planet Shoes Purwokerto': 'Product Details — Planet Shoes Purwokerto',
+  'Detail Produk — Planet Shoes Purbalingga': 'Product Details — Planet Shoes Purbalingga',
   'Lihat informasi detail produk, pilihan ukuran, dan bantuan konsultasi ukuran Planet Shoes Purwokerto.': 'View product details, size options and sizing support from Planet Shoes Purwokerto.',
   'Periksa pilihan produk dan ukuran pada keranjang belanja Planet Shoes sebelum melanjutkan pemesanan.': 'Review products and sizes in your Planet Shoes shopping bag before placing an order.',
   'Halaman masuk akun pelanggan Planet Shoes Purwokerto.': 'Planet Shoes Purwokerto customer sign-in page.',
@@ -982,7 +995,7 @@ export function translate(text, language = 'id') {
     else if ((match = source.match(/^(\d+) dari (\d+)(?:: (.+))?$/))) result = `${match[1]} of ${match[2]}${match[3] ? ': ' + translate(match[3], 'en') : ''}`;
     else if ((match = source.match(/^Buka keranjang, (\d+) produk$/))) result = `Open bag, ${match[1]} ${match[1] === '1' ? 'product' : 'products'}`;
     else if ((match = source.match(/^Warnai foto koleksi (\d+)$/))) result = `Reveal colours in collection photo ${match[1]}`;
-    else if ((match = source.match(/^Buka Instagram Planet Shoes \(@planetshoespwt\.id\) — foto koleksi (\d+)$/))) result = `Open Planet Shoes Instagram (@planetshoespwt.id) — collection photo ${match[1]}`;
+    else if ((match = source.match(/^Buka Instagram Planet Shoes \((@[a-z0-9._]+)\) — foto koleksi (\d+)$/i))) result = `Open Planet Shoes Instagram (${match[1]}) — collection photo ${match[2]}`;
     else if ((match = source.match(/^Lihat koleksi (.+)$/))) result = `Explore ${match[1]}`;
     else if ((match = source.match(/^Lihat detail (.+)$/))) result = `View details for ${match[1]}`;
     else if ((match = source.match(/^Pratinjau cepat (.+)$/))) result = `Quick preview of ${match[1]}`;
