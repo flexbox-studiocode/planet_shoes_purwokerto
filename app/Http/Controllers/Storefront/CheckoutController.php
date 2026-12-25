@@ -4,6 +4,10 @@ namespace App\Http\Controllers\Storefront;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Storefront\Concerns\RendersStorefrontPage;
+use App\Models\District;
+use App\Models\Province;
+use App\Models\Regency;
+use App\Models\Village;
 use App\Services\Cart\CartService;
 use App\Services\Checkout\CheckoutService;
 use App\Services\Payment\PaymentService;
@@ -157,6 +161,12 @@ class CheckoutController extends Controller
             'latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'longitude' => ['nullable', 'numeric', 'between:-180,180'],
         ]);
+
+        // Region names are never trusted from the frontend alone: they must
+        // resolve to a real hierarchy row (province → regency → district).
+        if ($this->resolveRegionChain($data) === null) {
+            return response()->json(['message' => 'Wilayah pengiriman tidak dikenali. Pilih ulang provinsi, kota/kabupaten, dan kecamatan.'], 422);
+        }
 
         // Invalidate any previously calculated rates before attempting a new calculation.
         // This ensures a stale shipping service from an older address can never be reused.
@@ -319,6 +329,13 @@ class CheckoutController extends Controller
             return back()->withErrors(['saved_address_id' => 'Alamat tersimpan hanya untuk pelanggan yang sudah login.'])->withInput();
         }
 
+        // The final address (manual entry or saved-address override) must resolve
+        // to a real region hierarchy in the database; names from the frontend are
+        // never trusted on their own.
+        if ($this->resolveRegionChain($finalData) === null) {
+            return back()->withErrors(['province' => 'Wilayah yang dipilih tidak dikenali. Pilih ulang provinsi, kota/kabupaten, kecamatan, dan kelurahan.'])->withInput();
+        }
+
         if (! hash_equals((string) session('checkout_token'), $finalData['checkout_token'])) {
             return back()->withErrors(['checkout' => 'Sesi checkout tidak valid. Muat ulang halaman checkout.'])->withInput();
         }
@@ -353,6 +370,54 @@ class CheckoutController extends Controller
     private function validateAvailability(): void
     {
         app(CheckoutService::class)->validateCartStillAvailable();
+    }
+
+    /**
+     * Resolve submitted region names against the database hierarchy
+     * (province → regency → district → village). Returns null when any
+     * level is missing or does not belong to its parent, so checkout data
+     * can never be placed with invented region values.
+     *
+     * @return array{province: Province, regency: Regency, district: District, village?: Village}|null
+     */
+    private function resolveRegionChain(array $data): ?array
+    {
+        $province = Province::query()->where('name', trim((string) $data['province']))->first();
+        if (! $province) {
+            return null;
+        }
+
+        $regency = Regency::query()
+            ->where('name', trim((string) $data['city']))
+            ->where('province_id', $province->id)
+            ->first();
+        if (! $regency) {
+            return null;
+        }
+
+        $district = District::query()
+            ->where('name', trim((string) $data['district']))
+            ->where('regency_id', $regency->id)
+            ->first();
+        if (! $district) {
+            return null;
+        }
+
+        $chain = ['province' => $province, 'regency' => $regency, 'district' => $district];
+
+        $villageName = trim((string) ($data['village'] ?? ''));
+        if ($villageName !== '') {
+            $village = Village::query()
+                ->where('name', $villageName)
+                ->where('district_id', $district->id)
+                ->first();
+            if (! $village) {
+                return null;
+            }
+            $chain['village'] = $village;
+        }
+
+        return $chain;
     }
 
     private function addressFingerprint(array $data): string

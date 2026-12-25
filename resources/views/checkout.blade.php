@@ -83,27 +83,31 @@
         <label>Alamat lengkap<textarea name="address" required maxlength="500" autocomplete="street-address">{{ old('address', $prefill['address'] ?? '') }}</textarea></label>
         <div class="checkout-grid">
           <label>Provinsi
-            <select name="province" required data-region-select="province" data-region-endpoint="provinces" data-region-placeholder="Pilih provinsi">
-              <option value="">Pilih provinsi</option>
+            <select name="province" required data-region-select="province" data-region-endpoint="provinces" data-region-placeholder="Pilih provinsi" disabled>
+              <option value="">Memuat provinsi…</option>
               @if (!empty($prefill['province']))
                 <option value="{{ $prefill['province'] }}" selected>{{ $prefill['province'] }}</option>
               @endif
             </select>
+            <span class="checkout-field-note" data-region-status="province" role="status" aria-live="polite"></span>
           </label>
           <label>Kota/Kabupaten
             <select name="city" required data-region-select="city" data-region-endpoint="regencies" data-region-param="province_id" data-region-placeholder="Pilih kabupaten/kota" disabled>
               <option value="">Pilih kabupaten/kota</option>
             </select>
+            <span class="checkout-field-note" data-region-status="city" role="status" aria-live="polite"></span>
           </label>
           <label>Kecamatan
             <select name="district" required data-region-select="district" data-region-endpoint="districts" data-region-param="regency_id" data-region-placeholder="Pilih kecamatan" disabled>
               <option value="">Pilih kecamatan</option>
             </select>
+            <span class="checkout-field-note" data-region-status="district" role="status" aria-live="polite"></span>
           </label>
           <label>Desa/Kelurahan
             <select name="village" required data-region-select="village" data-region-endpoint="villages" data-region-param="district_id" data-region-placeholder="Pilih desa/kelurahan" disabled>
               <option value="">Pilih desa/kelurahan</option>
             </select>
+            <span class="checkout-field-note" data-region-status="village" role="status" aria-live="polite"></span>
           </label>
           <label>Kode pos<input name="postal_code" value="{{ old('postal_code', $prefill['postal_code'] ?? '') }}" maxlength="10" inputmode="numeric" autocomplete="postal-code"></label>
         </div>
@@ -278,7 +282,11 @@
     }
   });
 
-  // ---- Cascading region dropdowns (checkout manual address) ----
+  /* ---- Region chain: Province → City/District/Village (checkout) ----
+   * Single source of truth: regionItems[name]. Sequence counters prevent stale
+   * in-flight responses from overwriting newer data; children are disabled while
+   * loading or before the parent is chosen. Errors are surfaced via status text.
+   */
   let regionEndpoints = {};
   try { regionEndpoints = JSON.parse(form.dataset.regionEndpoints || '{}'); } catch { regionEndpoints = {}; }
   const regionSelects = {
@@ -287,134 +295,180 @@
     district: form.querySelector('[data-region-select="district"]'),
     village: form.querySelector('[data-region-select="village"]'),
   };
+  const regionStatus = {
+    province: form.querySelector('[data-region-status="province"]'),
+    city: form.querySelector('[data-region-status="city"]'),
+    district: form.querySelector('[data-region-status="district"]'),
+    village: form.querySelector('[data-region-status="village"]'),
+  };
   const regionItems = { province: [], city: [], district: [], village: [] };
-  const regionOrder = ['province', 'city', 'district', 'village'];
+  const levelRequests = { province: 0, city: 0, district: 0, village: 0 };
+  const levelNames = ['province', 'city', 'district', 'village'];
+  let provincesLoaded = false;
 
-  function regionPlaceholder(name) {
-    return regionSelects[name]?.dataset.regionPlaceholder || 'Pilih';
+  function setRegionStatus(name, text, kind = '') {
+    const el = regionStatus[name];
+    if (!el) return;
+    el.textContent = text || '';
+    el.dataset.state = kind;
   }
 
-  function setRegionMessage(name, text) {
-    const select = regionSelects[name];
-    if (!select) return;
-    select.innerHTML = '';
-    const option = document.createElement('option');
-    option.value = '';
-    option.textContent = text;
-    select.append(option);
-    select.disabled = true;
-  }
-
-  function resetRegionFrom(name) {
-    const start = regionOrder.indexOf(name);
-    for (let i = start; i < regionOrder.length; i += 1) {
-      const level = regionOrder[i];
-      regionItems[level] = [];
-      const text = i === start ? regionPlaceholder(level) : 'Pilih induk wilayah terlebih dahulu';
-      setRegionMessage(level, text);
-    }
+  function setRegionDisabled(name, disabled) {
+    const sel = regionSelects[name];
+    if (sel) sel.disabled = Boolean(disabled);
   }
 
   function renderRegionOptions(name, selectedValue = '') {
-    const select = regionSelects[name];
-    if (!select) return;
+    const sel = regionSelects[name];
+    if (!sel) return;
     const items = regionItems[name];
-    select.innerHTML = '';
+    sel.innerHTML = '';
     const empty = document.createElement('option');
     empty.value = '';
-    empty.textContent = items.length ? regionPlaceholder(name) : 'Data tidak tersedia';
-    select.append(empty);
+    empty.textContent = items.length ? (sel.dataset.regionPlaceholder || 'Pilih') : 'Data tidak tersedia';
+    sel.append(empty);
     for (const item of items) {
-      const option = document.createElement('option');
-      option.value = item.name;
-      option.textContent = item.name;
-      if (item.postal_code) option.dataset.postalCode = item.postal_code;
-      select.append(option);
+      const opt = document.createElement('option');
+      opt.value = item.name;
+      opt.textContent = item.name;
+      if (item.postal_code) opt.dataset.postalCode = item.postal_code;
+      sel.append(opt);
     }
-    select.disabled = items.length === 0;
-    if (selectedValue && items.some(item => item.name === selectedValue)) select.value = selectedValue;
+    sel.disabled = items.length === 0;
+    if (selectedValue && items.some(i => i.name === selectedValue)) sel.value = selectedValue;
   }
 
-  async function loadRegion(name, parentId = null, selectedName = '') {
-    const select = regionSelects[name];
-    if (!select) return;
-    const endpoint = regionEndpoints[select.dataset.regionEndpoint];
-    if (!endpoint) return;
-    setRegionMessage(name, 'Memuat…');
+  async function fetchRegionLevel(name, url, selectedValue = '') {
+    const seq = ++levelRequests[name];
+    setRegionStatus(name, 'Memuat…', 'loading');
+    setRegionDisabled(name, true);
     try {
-      const url = parentId ? `${endpoint}?${select.dataset.regionParam}=${encodeURIComponent(parentId)}` : endpoint;
       const response = await fetch(url, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
       if (!response.ok) throw new Error('Gagal memuat data wilayah.');
       const payload = await response.json();
-      regionItems[name] = Array.isArray(payload?.data) ? payload.data : [];
-      renderRegionOptions(name, selectedName);
+      const items = Array.isArray(payload?.data) ? payload.data : [];
+      if (seq !== levelRequests[name]) return false; // superseded
+      regionItems[name] = items;
+      renderRegionOptions(name, selectedValue);
+      if (!items.length) {
+        setRegionStatus(name, 'Data wilayah tidak tersedia.', 'empty');
+      } else {
+        setRegionStatus(name, '', '');
+      }
+      setRegionDisabled(name, items.length === 0);
+      return true;
     } catch (error) {
-      setRegionMessage(name, 'Gagal memuat data');
+      if (seq !== levelRequests[name]) return false;
+      setRegionStatus(name, error.message || 'Gagal memuat data wilayah.', 'error');
+      setRegionDisabled(name, true);
+      return false;
     }
+  }
+
+  function resetRegionLevels(fromLevel) {
+    const start = levelNames.indexOf(fromLevel);
+    if (start < 0) return;
+    for (let i = start; i < levelNames.length; i += 1) {
+      const level = levelNames[i];
+      levelRequests[level] += 1; // invalidate any in-flight request for this level
+      regionItems[level] = [];
+      const sel = regionSelects[level];
+      if (sel) {
+        sel.innerHTML = '';
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = i === start ? (sel.dataset.regionPlaceholder || 'Pilih') : 'Pilih induk wilayah terlebih dahulu';
+        sel.append(opt);
+        sel.disabled = true;
+      }
+      setRegionStatus(level, '', '');
+    }
+  }
+
+  let provincesPromise = null;
+  function ensureProvinces(force = false) {
+    // Deduplicate concurrent province loads (saved address + manual init).
+    if (provincesLoaded && !force) return Promise.resolve(true);
+    if (provincesPromise && !force) return provincesPromise;
+    const sel = regionSelects.province;
+    if (!sel) return Promise.resolve(false);
+    const endpoint = regionEndpoints[sel.dataset.regionEndpoint];
+    if (!endpoint) return Promise.resolve(false);
+    provincesPromise = (async () => {
+      // Preserve a pre-rendered selection (old input or saved card) across the fetch.
+      const current = sel.value;
+      const ok = await fetchRegionLevel('province', endpoint, current);
+      if (ok) provincesLoaded = true;
+      if (ok && current && regionItems.province.some(i => i.name === current)) sel.value = current;
+      return ok;
+    })().finally(() => { provincesPromise = null; });
+    return provincesPromise;
   }
 
   function findRegionByName(name, value) {
     return regionItems[name].find(item => item.name === value);
   }
 
-  let provincesLoaded = false;
-  async function ensureProvinces(force = false) {
-    if (provincesLoaded && !force) return;
-    const provinceSelect = regionSelects.province;
-    if (!provinceSelect) return;
-    const endpoint = regionEndpoints[provinceSelect.dataset.regionEndpoint];
-    if (!endpoint) return;
-    const current = provinceSelect.value;
-    try {
-      const response = await fetch(endpoint, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
-      if (!response.ok) throw new Error('Gagal memuat provinsi.');
-      const payload = await response.json();
-      regionItems.province = Array.isArray(payload?.data) ? payload.data : [];
-      renderRegionOptions('province', current);
-      provincesLoaded = true;
-    } catch (error) {
-      // Leave the server-rendered option so the user can retry.
-    }
+  // Returns ids of an option's parent chain using the selected values.
+  async function loadCityFor(provinceName, selectedCity = '') {
+    const province = findRegionByName('province', provinceName);
+    if (!province) return false;
+    const endpoint = regionEndpoints[regionSelects.city.dataset.regionEndpoint];
+    if (!endpoint) return false;
+    const ok = await fetchRegionLevel('city', `${endpoint}?${regionSelects.city.dataset.regionParam}=${encodeURIComponent(province.id)}`, selectedCity);
+    return ok;
   }
 
+  async function loadDistrictFor(cityName, selectedDistrict = '') {
+    const city = findRegionByName('city', cityName);
+    if (!city) return false;
+    const endpoint = regionEndpoints[regionSelects.district.dataset.regionEndpoint];
+    if (!endpoint) return false;
+    return fetchRegionLevel('district', `${endpoint}?${regionSelects.district.dataset.regionParam}=${encodeURIComponent(city.id)}`, selectedDistrict);
+  }
+
+  async function loadVillageFor(districtName, selectedVillage = '') {
+    const district = findRegionByName('district', districtName);
+    if (!district) return false;
+    const endpoint = regionEndpoints[regionSelects.village.dataset.regionEndpoint];
+    if (!endpoint) return false;
+    return fetchRegionLevel('village', `${endpoint}?${regionSelects.village.dataset.regionParam}=${encodeURIComponent(district.id)}`, selectedVillage);
+  }
+
+  // Hydrate full chain from a saved address or old input (names from DB).
   async function loadRegionChain(provinceName, cityName, districtName, villageName) {
-    resetRegionFrom('city');
+    resetRegionLevels('city');
     if (!provinceName) return;
-    await ensureProvinces();
-    regionSelects.province.value = provinceName;
-    const province = findRegionByName('province', provinceName);
-    if (province) {
-      await loadRegion('city', province.id, cityName || '');
-      const city = cityName ? findRegionByName('city', cityName) : null;
-      if (city) {
-        await loadRegion('district', city.id, districtName || '');
-        const district = districtName ? findRegionByName('district', districtName) : null;
-        if (district) {
-          await loadRegion('village', district.id, villageName || '');
-        }
-      }
+    await ensureProvinces(true);
+    if (regionSelects.province.value !== provinceName) regionSelects.province.value = provinceName;
+    await loadCityFor(provinceName, cityName || '');
+    if (cityName) {
+      await loadDistrictFor(cityName, districtName || '');
+      if (districtName) await loadVillageFor(districtName, villageName || '');
     }
   }
 
   regionSelects.province?.addEventListener('change', async () => {
-    resetRegionFrom('city');
-    await ensureProvinces();
-    const province = findRegionByName('province', regionSelects.province.value);
-    if (province) await loadRegion('city', province.id);
+    resetRegionLevels('city');
+    const provinceName = regionSelects.province.value;
+    if (provinceName) await loadCityFor(provinceName);
     scheduleRateRefresh();
   });
+
   regionSelects.city?.addEventListener('change', async () => {
-    resetRegionFrom('district');
-    const city = findRegionByName('city', regionSelects.city.value);
-    if (city) await loadRegion('district', city.id);
+    resetRegionLevels('district');
+    const cityName = regionSelects.city.value;
+    if (cityName) await loadDistrictFor(cityName);
     scheduleRateRefresh();
   });
+
   regionSelects.district?.addEventListener('change', async () => {
-    resetRegionFrom('village');
-    const district = findRegionByName('district', regionSelects.district.value);
-    if (district) await loadRegion('village', district.id);
+    resetRegionLevels('village');
+    const districtName = regionSelects.district.value;
+    if (districtName) await loadVillageFor(districtName);
     scheduleRateRefresh();
   });
+
   regionSelects.village?.addEventListener('change', () => {
     const option = regionSelects.village.selectedOptions[0];
     const postal = option?.dataset.postalCode;
@@ -448,9 +502,10 @@
     setCoordinates(option.dataset.latitude, option.dataset.longitude);
 
     // Reset and reload the region chain from this saved address.
-    resetRegionFrom('city');
+    resetRegionLevels('city');
     const provinceName = option.dataset.province || '';
     if (provinceName) {
+      await ensureProvinces(true);
       regionSelects.province.value = provinceName;
       await loadRegionChain(provinceName, option.dataset.city || '', option.dataset.district || '', option.dataset.village || '');
     }
@@ -467,7 +522,7 @@
     assign('address', '');
     assign('postal_code', '');
     setCoordinates('', '');
-    resetRegionFrom('province');
+    resetRegionLevels('province');
     await ensureProvinces(true);
     invalidateRates();
   }
@@ -796,7 +851,7 @@
   async function hydrateRegionsFromPrefill() {
     const provinceName = regionSelects.province?.value || '';
     if (!provinceName) return;
-    await ensureProvinces();
+    await ensureProvinces(true);
     if (!regionSelects.province.value) regionSelects.province.value = provinceName;
     const already = regionSelects.city?.value || '';
     if (already) {
@@ -809,8 +864,7 @@
       );
       return;
     }
-    const province = findRegionByName('province', provinceName);
-    if (province) await loadRegion('city', province.id);
+    await loadCityFor(provinceName);
   }
 
   const initialRadio = form.querySelector('[data-address-card] input[type=radio]:checked');

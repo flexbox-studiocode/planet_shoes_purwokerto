@@ -305,7 +305,6 @@ export function initAccountHub() {
     const levels = {
       province: {
         select: addressForm.querySelector('[data-region-select="province"]'),
-        search: addressForm.querySelector('[data-region-search="province"]'),
         status: addressForm.querySelector('[data-region-status="province"]'),
         url: endpoints.regions?.provinces,
         param: null,
@@ -314,7 +313,6 @@ export function initAccountHub() {
       },
       regency: {
         select: addressForm.querySelector('[data-region-select="regency"]'),
-        search: addressForm.querySelector('[data-region-search="regency"]'),
         status: addressForm.querySelector('[data-region-status="regency"]'),
         url: endpoints.regions?.regencies,
         param: 'province_id',
@@ -323,7 +321,6 @@ export function initAccountHub() {
       },
       district: {
         select: addressForm.querySelector('[data-region-select="district"]'),
-        search: addressForm.querySelector('[data-region-search="district"]'),
         status: addressForm.querySelector('[data-region-status="district"]'),
         url: endpoints.regions?.districts,
         param: 'regency_id',
@@ -332,7 +329,6 @@ export function initAccountHub() {
       },
       village: {
         select: addressForm.querySelector('[data-region-select="village"]'),
-        search: addressForm.querySelector('[data-region-search="village"]'),
         status: addressForm.querySelector('[data-region-status="village"]'),
         url: endpoints.regions?.villages,
         param: 'district_id',
@@ -342,8 +338,10 @@ export function initAccountHub() {
     };
     const levelNames = ['province', 'regency', 'district', 'village'];
     const levelItems = { province: [], regency: [], district: [], village: [] };
+    const levelRequests = { province: 0, regency: 0, district: 0, village: 0 };
     let addresses = [];
     let editingId = null;
+    let editRequest = 0;
     let legacyChecked = false;
 
     async function apiRequest(url, options = {}) {
@@ -395,12 +393,8 @@ export function initAccountHub() {
     function renderLevel(level, selectedId = '') {
       const config = levels[level];
       if (!config?.select) return;
-      const query = (config.search?.value || '').trim().toLowerCase();
-      const selected = String(selectedId || config.select.value || '');
+      const selected = String(selectedId || '');
       const items = levelItems[level];
-      const filtered = query
-        ? items.filter(item => item.name.toLowerCase().includes(query) || String(item.code || '').includes(query))
-        : items;
 
       config.select.innerHTML = '';
       const emptyOption = document.createElement('option');
@@ -408,24 +402,12 @@ export function initAccountHub() {
       emptyOption.textContent = items.length ? config.placeholder : 'Data tidak tersedia';
       config.select.append(emptyOption);
 
-      let hasSelected = false;
-      for (const item of filtered) {
+      for (const item of items) {
         const option = document.createElement('option');
         option.value = String(item.id);
         option.textContent = item.name;
         if (item.postal_code) option.dataset.postalCode = item.postal_code;
-        if (String(item.id) === selected) hasSelected = true;
         config.select.append(option);
-      }
-      if (selected && !hasSelected) {
-        const match = items.find(item => String(item.id) === selected);
-        if (match) {
-          const option = document.createElement('option');
-          option.value = String(match.id);
-          option.textContent = match.name;
-          if (match.postal_code) option.dataset.postalCode = match.postal_code;
-          config.select.append(option);
-        }
       }
       config.select.disabled = items.length === 0;
       config.select.value = selected && [...config.select.options].some(opt => opt.value === selected) ? selected : '';
@@ -433,10 +415,13 @@ export function initAccountHub() {
 
     function resetLevels(fromLevel) {
       const startIndex = levelNames.indexOf(fromLevel);
+      if (startIndex < 0) return;
       for (let i = startIndex; i < levelNames.length; i += 1) {
         const level = levelNames[i];
+        // Invalidate any in-flight request for this level so a stale response
+        // from a previous parent selection can never repopulate the options.
+        levelRequests[level] += 1;
         levelItems[level] = [];
-        if (levels[level]?.search) levels[level].search.value = '';
         const message = i === startIndex
           ? levels[level].placeholder
           : 'Pilih induk wilayah terlebih dahulu';
@@ -448,10 +433,12 @@ export function initAccountHub() {
     async function loadProvinces(selectedId = '') {
       const config = levels.province;
       if (!config.url) return;
+      const sequence = ++levelRequests.province;
       setSelectMessage('province', 'Memuat provinsi…');
       setStatus('province', 'Memuat provinsi…', 'loading');
       try {
         const payload = await apiRequest(config.url);
+        if (sequence !== levelRequests.province) return;
         levelItems.province = Array.isArray(payload?.data) ? payload.data : [];
         if (!levelItems.province.length) {
           setSelectMessage('province', 'Belum ada data provinsi');
@@ -461,6 +448,7 @@ export function initAccountHub() {
         renderLevel('province', selectedId);
         setStatus('province', '', '');
       } catch (error) {
+        if (sequence !== levelRequests.province) return;
         setSelectMessage('province', 'Gagal memuat provinsi');
         setStatus('province', error.message, 'error');
       }
@@ -469,6 +457,7 @@ export function initAccountHub() {
     async function loadChildren(level, parentId, selectedId = '') {
       const config = levels[level];
       if (!config?.url) return;
+      const sequence = ++levelRequests[level];
       levelItems[level] = [];
       if (!parentId) {
         setSelectMessage(level, config.placeholder);
@@ -482,6 +471,7 @@ export function initAccountHub() {
       try {
         const url = `${config.url}?${config.param}=${encodeURIComponent(parentId)}`;
         const payload = await apiRequest(url);
+        if (sequence !== levelRequests[level]) return;
         levelItems[level] = Array.isArray(payload?.data) ? payload.data : [];
         if (!levelItems[level].length) {
           setSelectMessage(level, 'Data tidak tersedia');
@@ -491,6 +481,7 @@ export function initAccountHub() {
         renderLevel(level, selectedId);
         setStatus(level, '', '');
       } catch (error) {
+        if (sequence !== levelRequests[level]) return;
         setSelectMessage(level, `Gagal memuat ${config.placeholder.toLowerCase()}`);
         setStatus(level, error.message, 'error');
       }
@@ -516,30 +507,8 @@ export function initAccountHub() {
     for (const level of levelNames) {
       const config = levels[level];
       if (!config?.select) continue;
-      // Sync search <-> select: when select changes, update search value; when search changes, update select
-      config.search?.addEventListener('input', () => {
-        const query = (config.search.value || '').trim().toLowerCase();
-        // If search has a value, try to find matching item and select it
-        if (query) {
-          const match = levelItems[level].find(item =>
-            item.name.toLowerCase().includes(query) || String(item.code || '').includes(query)
-          );
-          if (match) {
-            config.select.value = String(match.id);
-            renderLevel(level, String(match.id));
-          }
-        } else {
-          // If search is empty, reset to previous select value or first item
-          renderLevel(level, config.select.value);
-        }
-      });
       config.select.addEventListener('change', () => {
         const value = config.select.value;
-        // Update search input to show the selected region name
-        const selectedItem = levelItems[level].find(item => String(item.id) === value);
-        if (selectedItem && config.search) {
-          config.search.value = selectedItem.name;
-        }
         if (level === 'province') {
           loadChildren('regency', value);
         } else if (level === 'regency') {
@@ -569,7 +538,6 @@ export function initAccountHub() {
       if (phoneInput) phoneInput.value = defaultPhone;
       if (postalInput) postalInput.value = '';
       setPostalStatus('');
-      if (levels.province.search) levels.province.search.value = '';
       renderLevel('province', '');
       resetLevels('regency');
       primaryCheckbox.checked = addresses.length === 0;
@@ -640,6 +608,7 @@ export function initAccountHub() {
     }
 
     async function editAddress(address) {
+      const sequence = ++editRequest;
       setAddressFormOpen(true);
       editingId = address.id;
       idInput.value = String(address.id);
@@ -658,25 +627,20 @@ export function initAccountHub() {
       addressForm.setAttribute('aria-busy', 'true');
       try {
         await loadProvinces(String(address.province_id || ''));
-        levels.province.select.value = String(address.province_id || '');
-        // Sync search inputs with saved values
-        if (levels.province.search) levels.province.search.value = String(address.province || '');
+        if (sequence !== editRequest) return;
         await loadChildren('regency', address.province_id, String(address.regency_id || ''));
-        if (levels.regency.search) levels.regency.search.value = String(address.regency || '');
+        if (sequence !== editRequest) return;
         await loadChildren('district', address.regency_id, String(address.district_id || ''));
-        if (levels.district.search) levels.district.search.value = String(address.district || '');
+        if (sequence !== editRequest) return;
         await loadChildren('village', address.district_id, String(address.village_id || ''));
-        if (levels.village.search) levels.village.search.value = String(address.village || '');
-        // Also set select values to match
-        levels.province.select.value = String(address.province_id || '');
-        levels.regency.select.value = String(address.regency_id || '');
-        levels.district.select.value = String(address.district_id || '');
-        levels.village.select.value = String(address.village_id || '');
+        if (sequence !== editRequest) return;
         addressForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
         labelInput.focus();
       } finally {
-        addressForm.removeAttribute('aria-busy');
-        if (submitBtn) submitBtn.disabled = false;
+        if (sequence === editRequest) {
+          addressForm.removeAttribute('aria-busy');
+          if (submitBtn) submitBtn.disabled = false;
+        }
       }
     }
 
