@@ -41,7 +41,7 @@ class PaymentService
                     $key = ($method['rail'] ?? '') === 'va'
                         ? 'doit_va_'.($method['bank'] ?? $method['code'] ?? 'default')
                         : 'doit_qris';
-                    $methods[$key] = ($method['label'] ?? $method['code'] ?? 'DOIT.id').' (DOIT.id)';
+                    $methods[$key] = (string) ($method['label'] ?? $method['code'] ?? (($method['rail'] ?? '') === 'va' ? 'Virtual Account' : 'QRIS'));
                 }
             } catch (\Throwable) {
                 // Hide unavailable provider methods; never invent active methods.
