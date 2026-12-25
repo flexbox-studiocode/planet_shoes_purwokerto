@@ -339,6 +339,9 @@ export function initBrandRail(rail) {
 export function initRailScrollbar(rail, scrollbar) {
   if (!rail || !scrollbar) return;
   rail.classList.add('has-rail-scrollbar');
+  const bar = scrollbar.closest?.('[data-rail-scrollbar-bar]') || null;
+  const prevBtn = bar?.querySelector?.('[data-rail-prev]') || null;
+  const nextBtn = bar?.querySelector?.('[data-rail-next]') || null;
   let pointerDown = false;
   let scrubbing = false;
   let startX = 0;
@@ -365,13 +368,35 @@ export function initRailScrollbar(rail, scrollbar) {
   };
   function sync() {
     const limit = scrollLimit();
-    scrollbar.hidden = limit < 2;
+    const isHidden = limit < 2;
+    if (bar) bar.hidden = isHidden;
+    scrollbar.hidden = isHidden;
     if (!pointerDown) scrollbar.value = limit ? String(Math.round(rail.scrollLeft / limit * 1000)) : '0';
-    if (!scrollbar.hidden) {
-      const thumb = Math.max(14, scrollbar.clientWidth * rail.clientWidth / rail.scrollWidth);
+    if (!isHidden) {
+      const thumb = Math.min(scrollbar.clientWidth, Math.max(24, scrollbar.clientWidth * rail.clientWidth / rail.scrollWidth));
       scrollbar.style.setProperty('--rail-thumb', thumb + 'px');
+      if (prevBtn) prevBtn.disabled = rail.scrollLeft <= 1;
+      if (nextBtn) nextBtn.disabled = rail.scrollLeft >= limit - 1;
+    } else {
+      if (prevBtn) prevBtn.disabled = true;
+      if (nextBtn) nextBtn.disabled = true;
     }
   }
+  const scrollByArrow = direction => {
+    const limit = scrollLimit();
+    if (limit < 2) return;
+    stopScrub();
+    rail.classList.remove('is-scrubbing');
+    const step = Math.max(220, Math.round(rail.clientWidth * 0.65));
+    let target = rail.scrollLeft + direction * step;
+    if (target <= 32) target = 0;
+    else if (limit - target <= 32) target = limit;
+    else target = Math.max(0, Math.min(limit, target));
+    const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    rail.scrollTo({ left: target, behavior });
+  };
+  prevBtn?.addEventListener('click', () => scrollByArrow(-1));
+  nextBtn?.addEventListener('click', () => scrollByArrow(1));
   const endPointer = () => {
     pointerDown = false;
     scrubbing = false;

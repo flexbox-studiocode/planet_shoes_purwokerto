@@ -71,7 +71,11 @@
     <section id="brand" class="wrap brands home-original" aria-labelledby="brand-title">
       <div class="section-title"><h2 id="brand-title">BELANJA BERDASARKAN BRAND</h2><p>Pilihan dari 49 brand dalam daftar koleksi</p></div>
       <div class="brand-list" id="brand-list" aria-label="Pilih brand"></div>
-      <input class="rail-scrollbar" id="brand-scrollbar" type="range" min="0" max="1000" value="0" aria-label="Geser daftar brand" aria-controls="brand-list" hidden>
+      <div class="rail-scrollbar-bar" data-rail-scrollbar-bar hidden>
+        <button class="rail-scrollbar-arrow rail-scrollbar-prev" type="button" data-rail-prev aria-label="Geser brand ke kiri" aria-controls="brand-list" disabled><svg viewBox="0 0 10 10" width="8" height="8" aria-hidden="true"><path d="M7.4 1.8 2.2 5l5.2 3.2V1.8Z" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/></svg></button>
+        <input class="rail-scrollbar" id="brand-scrollbar" type="range" min="0" max="1000" value="0" aria-label="Geser daftar brand" aria-controls="brand-list" hidden>
+        <button class="rail-scrollbar-arrow rail-scrollbar-next" type="button" data-rail-next aria-label="Geser brand ke kanan" aria-controls="brand-list"><svg viewBox="0 0 10 10" width="8" height="8" aria-hidden="true"><path d="M2.6 1.8 7.8 5 2.6 8.2V1.8Z" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/></svg></button>
+      </div>
     </section>
     <section id="kategori" class="wrap categories home-original" aria-labelledby="category-title">
       <div class="section-title"><h2 id="category-title">BELANJA BERDASARKAN KATEGORI</h2><p>23 kategori untuk olahraga dan aktivitas sehari-hari</p></div>
