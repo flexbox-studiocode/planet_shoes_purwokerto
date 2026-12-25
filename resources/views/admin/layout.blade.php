@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <title>@yield('title', 'Admin') — Planet Shoes</title>
-  <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
+  <link rel="icon" href="{{ asset('favicon.ico') }}?v=2" sizes="any">
   <meta name="csrf-token" content="{{ csrf_token() }}">
   @vite('resources/css/admin.css')
   @vite('resources/js/admin.js')
