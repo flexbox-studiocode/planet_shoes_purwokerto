@@ -130,7 +130,7 @@
 
 .brand-products .product-card .product-actions { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 5px; }
 .brand-products .product-card .product-actions .button {
-  min-width: 0; min-height: 30px; padding: 5px 3px; font-size: 10px; line-height: 1.2; gap: 3px;
+  min-width: 0; max-width: 100%; min-height: 30px; padding: 5px 3px; font-size: 10px; line-height: 1.2; gap: 3px;
 }
 .brand-products .product-actions .button-icon { width: 12px; flex: none; }
 @media (max-width: 760px) {

@@ -14,6 +14,16 @@
   .site-header .navigation .nav-trigger { font-size: 14px; line-height: 20px; }
   .site-header .header-actions { gap: clamp(4px, 0.7vw, 8px); }
 }
+@media (min-width: 1101px) and (max-width: 1240px) {
+  .site-header > .header-inner { width: min(calc(100% - 40px), 1184px); gap: clamp(10px, 1.4vw, 18px); }
+  .site-header .header-inner > .logo { width: clamp(118px, 10.5vw, 134px); }
+  .site-header .navigation nav { gap: clamp(10px, 1.4vw, 18px); }
+  .site-header .navigation nav > a,
+  .site-header .navigation .nav-page-link,
+  .site-header .navigation .nav-trigger { font-size: 13.5px; }
+  .site-header .header-actions .icon-button { width: 40px; min-width: 40px; }
+  .site-header .locale { min-width: 66px; padding: 6px 8px; font-size: 14px; }
+}
 .section-one-page {
   padding-top: 60px;
   padding-bottom: 50px;
