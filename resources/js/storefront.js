@@ -413,6 +413,29 @@ function openDialog(dialog, trigger = null) {
   if (dialog === mobileMenu) menuTrigger?.setAttribute('aria-expanded', 'true');
 }
 
+function isCustomerAuthenticated() {
+  return document.body.dataset.customerAuthenticated === 'true';
+}
+
+/**
+ * Checkout and order creation are for signed-in customers only. Guests keep
+ * the cart, but every checkout entry point pops this dialog instead of
+ * navigating. The backend still enforces the rule server-side.
+ */
+function openLoginDialog(trigger = null) {
+  const dialog = byId('login-required-dialog');
+  if (!dialog) return false;
+  openDialog(dialog, trigger);
+  return true;
+}
+
+document.addEventListener('click', event => {
+  const link = event.target.closest('[data-requires-login]');
+  if (!link || isCustomerAuthenticated()) return;
+  event.preventDefault();
+  openLoginDialog(link);
+});
+
 document.addEventListener('click', event => {
   const sizeGuideTrigger = event.target.closest('[data-size-guide]');
   if (sizeGuideTrigger) openDialog(byId('size-dialog'), sizeGuideTrigger);
@@ -1000,7 +1023,7 @@ if (byId('product-page')) {
     }
 
     /** Send the add-to-cart request and return the parsed JSON payload. */
-    async function postCartItem(variantId, quantity) {
+    async function postCartItem(variantId, quantity, buyNow = false) {
       const response = await fetch('/keranjang/items', {
         method: 'POST',
         headers: {
@@ -1009,7 +1032,7 @@ if (byId('product-page')) {
           'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
         },
         credentials: 'same-origin',
-        body: JSON.stringify({ variant_id: variantId, quantity }),
+        body: JSON.stringify({ variant_id: variantId, quantity, buy_now: buyNow }),
       });
       let payload = null;
       try { payload = await response.json(); } catch { /* non-JSON response */ }
@@ -1027,15 +1050,40 @@ if (byId('product-page')) {
         await completeCartAction(() => postCartItem(variant.id, quantity), '/keranjang');
       },
       async onBuyNow({ product: item, size, color, quantity, variant: selectedVariant }) {
+        if (!isCustomerAuthenticated()) {
+          openLoginDialog(document.querySelector('[data-action="buy-now"]'));
+          return;
+        }
         const variant = selectedVariant || resolveVariant(item, size, color);
         if (!variant?.id) return toast('Varian produk tidak tersedia.');
-        await completeCartAction(() => postCartItem(variant.id, quantity), '/checkout');
+        await completeCartAction(() => postCartItem(variant.id, quantity, true), '/checkout');
       },
     });
   }
 }
 
 let addingProduct = false;
+async function animateCartAction() {
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  const source = document.querySelector('#detail-form img, [data-product-image]');
+  const cart = document.querySelector('[data-cart-link], .header-cart, a[href="/keranjang"]');
+  if (!source || !cart) return;
+  const clone = source.cloneNode(true);
+  const from = source.getBoundingClientRect();
+  const to = cart.getBoundingClientRect();
+  Object.assign(clone.style, {
+    position: 'fixed', left: `${from.left}px`, top: `${from.top}px`, width: `${Math.min(from.width, 120)}px`,
+    height: `${Math.min(from.height, 120)}px`, zIndex: '9999', pointerEvents: 'none', borderRadius: '12px',
+    transition: 'transform 420ms cubic-bezier(.2,.8,.2,1), opacity 420ms ease',
+  });
+  document.body.append(clone);
+  requestAnimationFrame(() => {
+    clone.style.transform = `translate(${to.left - from.left}px, ${to.top - from.top}px) scale(.15)`;
+    clone.style.opacity = '0';
+  });
+  clone.addEventListener('transitionend', () => clone.remove(), { once: true });
+}
+
 async function completeCartAction(post, target) {
   if (addingProduct) return;
   addingProduct = true;
@@ -1047,7 +1095,9 @@ async function completeCartAction(post, target) {
       throw new Error(payload?.message || 'Produk tidak dapat ditambahkan. Periksa stok dan jumlah, lalu coba kembali.');
     }
     updateCartCount(payload.quantity);
-    location.assign(target);
+    animateCartAction();
+    toast(target === '/checkout' ? 'Menuju checkout…' : 'Produk masuk keranjang.');
+    setTimeout(() => location.assign(target), 180);
   } catch (error) {
     toast(error.message);
     controls.forEach(control => { control.disabled = false; });
@@ -1088,6 +1138,7 @@ function renderCartPage(createCartItemRow, createCartSummary) {
     price: line.unit_price_cents / 100,
     oldPrice: Number(line.variant.compare_at_price || line.variant.price),
     maxQuantity: Math.min(99, Number(line.variant.inventory?.quantity_on_hand || 0)),
+    selected: (server.selected_ids || []).map(Number).includes(Number(line.item.id)),
   }));
   for (const item of server.unavailable_items || []) {
     const variant = item.variant;
@@ -1119,6 +1170,34 @@ function renderCartPage(createCartItemRow, createCartSummary) {
 
   const stockChanged = activeLines.some(line => line.quantity > line.maxQuantity);
   document.body.classList.toggle('section-six-stock-changed', stockChanged);
+  // Only purchasable rows can be selected for checkout.
+  const purchasableLines = activeLines.filter(line => line.maxQuantity > 0 && line.quantity <= line.maxQuantity);
+  const selectableIds = purchasableLines.map(line => Number(line.key));
+  const selectedIds = new Set(
+    (server.selected_ids || selectableIds).map(Number).filter(id => selectableIds.includes(id)),
+  );
+  const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+
+  const persistSelection = async () => {
+    const body = new FormData();
+    body.append('_token', csrfToken);
+    body.append('_method', 'PUT');
+    [...selectedIds].forEach(id => body.append('items[]', String(id)));
+    await fetch('/keranjang/pilihan', { method: 'POST', body, headers: { Accept: 'application/json' } });
+  };
+
+  const selectedTotals = () => {
+    const lines = purchasableLines.filter(line => selectedIds.has(Number(line.key)));
+    const retail = lines.reduce((sum, line) => sum + line.oldPrice * line.quantity, 0);
+    const subtotal = lines.reduce((sum, line) => sum + line.price * line.quantity, 0);
+    return {
+      quantity: lines.reduce((sum, line) => sum + line.quantity, 0),
+      retail,
+      discount: Math.max(0, retail - subtotal),
+      subtotal,
+    };
+  };
+
   if (stockChanged) {
     heading.querySelector('h1').textContent = 'Periksa kembali keranjangmu';
     const warning = document.createElement('div');
@@ -1130,14 +1209,52 @@ function renderCartPage(createCartItemRow, createCartSummary) {
   const layout = document.createElement('div');
   layout.className = 'cart-layout';
   const leftCol = document.createElement('section');
+
+  // Select-all row (Shopee/Tokopedia style).
+  const selectBar = document.createElement('div');
+  selectBar.className = 'cart-select-bar';
+  const selectAllLabel = document.createElement('label');
+  selectAllLabel.className = 'cart-select-all';
+  const selectAllInput = document.createElement('input');
+  selectAllInput.type = 'checkbox';
+  selectAllInput.checked = selectableIds.length > 0 && selectableIds.every(id => selectedIds.has(id));
+  const selectAllText = document.createElement('span');
+  selectAllText.textContent = 'Pilih semua';
+  selectAllInput.addEventListener('change', () => {
+    selectableIds.forEach(id => (selectAllInput.checked ? selectedIds.add(id) : selectedIds.delete(id)));
+    for (const box of listWrap.querySelectorAll('.cart-item-select input')) box.checked = selectAllInput.checked;
+    persistSelection().then(renderSummary);
+  });
+  selectAllLabel.append(selectAllInput, selectAllText);
+
+  const deleteSelectedBtn = document.createElement('button');
+  deleteSelectedBtn.type = 'button';
+  deleteSelectedBtn.className = 'text-button cart-delete-selected';
+  deleteSelectedBtn.textContent = 'Hapus terpilih';
+  deleteSelectedBtn.addEventListener('click', async () => {
+    if (!selectedIds.size) return toast('Belum ada produk terpilih.');
+    deleteSelectedBtn.disabled = true;
+    for (const id of selectedIds) {
+      const form = new FormData();
+      form.append('_token', csrfToken);
+      form.append('_method', 'DELETE');
+      await fetch('/keranjang/items/' + encodeURIComponent(id), { method: 'POST', body: form, headers: { Accept: 'application/json' } });
+    }
+    location.reload();
+  });
+  selectBar.append(selectAllLabel, deleteSelectedBtn);
+
   const listWrap = document.createElement('div');
   listWrap.id = 'page-cart-items';
   for (const line of activeLines) {
+    const canSelect = line.maxQuantity > 0 && line.quantity <= line.maxQuantity;
     const row = createCartItemRow(line, {
       createImage: createProductImage,
       formatPrice: money,
       productUrl: line.slug ? productUrl(line.slug) : '/katalog',
       maxQuantity: line.maxQuantity,
+      selectable: canSelect,
+      selected: selectedIds.has(Number(line.key)),
       onQuantityChange(delta) {
         const quantity = line.quantity + delta;
         if (quantity <= 0) submitCartChange(line.key, 'DELETE');
@@ -1146,6 +1263,12 @@ function renderCartPage(createCartItemRow, createCartSummary) {
       onRemove() {
         submitCartChange(line.key, 'DELETE');
       },
+    });
+    row.addEventListener('cart-select-change', event => {
+      if (event.detail.checked) selectedIds.add(Number(event.detail.id));
+      else selectedIds.delete(Number(event.detail.id));
+      selectAllInput.checked = selectableIds.length > 0 && selectableIds.every(id => selectedIds.has(id));
+      persistSelection().then(renderSummary);
     });
     listWrap.append(row);
   }
@@ -1157,15 +1280,24 @@ function renderCartPage(createCartItemRow, createCartSummary) {
   guideBtn.className = 'button cart-guide-button';
   guideBtn.setAttribute('data-size-guide', '');
   guideBtn.textContent = 'Lihat panduan ukuran';
-  leftCol.append(listWrap, reminder, guideBtn);
-  const summaryAside = createCartSummary(totals, {
+  leftCol.append(selectBar, listWrap, reminder, guideBtn);
+
+  const summaryOptions = {
     formatPrice: money,
     checkoutEnabled: !stockChanged,
     checkoutUrl: '/checkout',
     loginUrl: document.body.dataset.customerAuthenticated === 'true' ? '' : '/checkout/masuk',
     stockChanged,
-  });
-  layout.append(leftCol, summaryAside);
+  };
+  const renderSummary = () => {
+    const aside = createCartSummary(selectedTotals(), summaryOptions);
+    if (summarySlot.firstElementChild) summarySlot.firstElementChild.replaceWith(aside);
+    else summarySlot.append(aside);
+  };
+  const summarySlot = document.createElement('div');
+  renderSummary();
+
+  layout.append(leftCol, summarySlot);
   page.replaceChildren(layout);
 }
 if (byId('cart-page')) {

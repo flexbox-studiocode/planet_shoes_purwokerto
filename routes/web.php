@@ -72,6 +72,7 @@ Route::prefix('akun')->name('customer.')->group(function () {
     Route::middleware(['auth:customer', 'customer.active', 'customer.verified'])->group(function () {
         Route::get('/', [CustomerProfileController::class, 'show'])->name('profile');
         Route::put('/profil', [CustomerProfileController::class, 'update'])->name('profile.update');
+        Route::post('/profil/member', [CustomerProfileController::class, 'registerMember'])->middleware('throttle:10,1')->name('profile.member.register');
         Route::put('/kata-sandi', [CustomerProfileController::class, 'updatePassword'])->name('password.change');
         Route::post('/keluar', [CustomerAuthController::class, 'logout'])->name('logout');
         Route::post('/hapus/konfirmasi', [CustomerProfileController::class, 'confirmDeletion'])
@@ -98,9 +99,11 @@ Route::get('/keranjang', [CartController::class, 'index'])->name('cart');
 Route::post('/keranjang/items', [CartController::class, 'store'])->name('cart.items.store');
 Route::patch('/keranjang/items/{item}', [CartController::class, 'update'])->name('cart.items.update');
 Route::delete('/keranjang/items/{item}', [CartController::class, 'destroy'])->name('cart.items.destroy');
+Route::put('/keranjang/pilihan', [CartController::class, 'select'])->middleware('throttle:60,1')->name('cart.select');
 Route::delete('/keranjang', [CartController::class, 'clear'])->name('cart.clear');
 
-Route::middleware('customer.active')->group(function () {
+// Checkout and order creation require logged-in, active, verified customer.
+Route::middleware(['auth:customer', 'customer.active', 'customer.verified'])->group(function () {
     Route::get('/checkout', [CheckoutController::class, 'show'])->name('checkout.show');
     Route::post('/checkout/shipping-rates', [CheckoutController::class, 'shippingRates'])->middleware('throttle:30,1')->name('checkout.shipping-rates');
     Route::post('/checkout/voucher', [CheckoutController::class, 'promotionQuote'])->middleware('throttle:30,1')->name('checkout.promotion-quote');

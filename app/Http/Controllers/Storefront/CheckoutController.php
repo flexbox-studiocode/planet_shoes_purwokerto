@@ -35,7 +35,7 @@ class CheckoutController extends Controller
 
     public function show(Request $request): Response|RedirectResponse
     {
-        $totals = $this->cart->totals();
+        $totals = $this->cart->totals(null, $this->cart->selectedItemIds());
 
         if ($totals['lines']->isEmpty()) {
             return redirect()->route('cart')->withErrors(['cart' => 'Keranjang masih kosong.']);
@@ -255,7 +255,7 @@ class CheckoutController extends Controller
     public function promotionQuote(Request $request): JsonResponse
     {
         $data = $request->validate(['code' => ['required', 'string', 'max:64']]);
-        $totals = $this->cart->totals();
+        $totals = $this->cart->totals(null, $this->cart->selectedItemIds());
         if ($totals['lines']->isEmpty()) {
             return response()->json(['message' => 'Keranjang masih kosong.'], 422);
         }

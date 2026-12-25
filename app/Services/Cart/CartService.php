@@ -99,7 +99,51 @@ class CartService
     /**
      * @return Collection<int, array{item: CartItem, variant: ProductVariant, product_name: string, sku: string, size: string, color: ?string, unit_price_cents: int, line_total_cents: int}>
      */
-    public function lines(?Cart $cart = null): Collection
+    /** Return selected cart item IDs, or all IDs when no selection exists. */
+    public function selectedItemIds(?Cart $cart = null): array
+    {
+        $cart ??= $this->current();
+        if (! $cart) return [];
+
+        $stored = session('cart_selection');
+        $all = $cart->items()->pluck('id')->all();
+        // No selection saved yet, or it belongs to a previous cart: everything is selected.
+        if (! is_array($stored) || ($stored['cart_id'] ?? null) !== $cart->id) return $all;
+
+        $ids = array_values(array_filter(array_map('intval', (array) ($stored['item_ids'] ?? []))));
+        if ($ids === []) return [];
+
+        $valid = $cart->items()->whereIn('id', $ids)->pluck('id')->all();
+        // Stored ids all vanished (items removed): treat as no selection.
+        return $valid === [] ? $all : $valid;
+    }
+
+    public function setSelection(array $ids, ?Cart $cart = null): void
+    {
+        $cart ??= $this->current();
+        $valid = $cart ? $cart->items()->whereIn('id', $ids)->pluck('id')->all() : [];
+        session(['cart_selection' => [
+            'cart_id' => $cart?->id,
+            'item_ids' => array_values(array_map('intval', $valid)),
+        ]]);
+    }
+
+    public function clearSelection(): void
+    {
+        session()->forget('cart_selection');
+    }
+
+    /** Drop a deleted row from the stored selection. */
+    public function pruneSelection(int $itemId, ?Cart $cart = null): void
+    {
+        $cart ??= $this->current();
+        $stored = session('cart_selection');
+        if (! is_array($stored) || ($stored['cart_id'] ?? null) !== ($cart?->id ?? null)) return;
+
+        $this->setSelection(array_values(array_diff(array_map('intval', (array) ($stored['item_ids'] ?? [])), [$itemId])), $cart);
+    }
+
+    public function lines(?Cart $cart = null, ?array $itemIds = null): Collection
     {
         $cart ??= $this->current();
 
@@ -107,7 +151,9 @@ class CartService
             return collect();
         }
 
-        $items = $cart->items()->with(['variant.product.category', 'variant.inventory'])->get();
+        $query = $cart->items()->with(['variant.product.category', 'variant.inventory']);
+        if ($itemIds !== null) $query->whereIn('id', $itemIds);
+        $items = $query->get();
 
         return $items->filter(fn (CartItem $item) => $this->isPurchasable($item->variant))
             ->map(function (CartItem $item) {
@@ -130,9 +176,9 @@ class CartService
     /**
      * @return array{lines: Collection, quantity: int, subtotal_cents: int, retail_cents: int, discount_cents: int}
      */
-    public function totals(?Cart $cart = null): array
+    public function totals(?Cart $cart = null, ?array $itemIds = null): array
     {
-        $lines = $this->lines($cart);
+        $lines = $this->lines($cart, $itemIds);
         $subtotal = 0;
         $retail = 0;
         $quantity = 0;

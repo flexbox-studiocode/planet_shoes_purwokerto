@@ -76,7 +76,8 @@ class CheckoutService
         // Lock the cart row so a double submit cannot create two orders from one cart.
         $cart = Cart::query()->lockForUpdate()->findOrFail($cart->id);
 
-        $totals = $this->cartService->totals($cart);
+        $selectedIds = $this->cartService->selectedItemIds($cart);
+        $totals = $this->cartService->totals($cart, $selectedIds);
 
         if ($totals['lines']->isEmpty()) {
             throw new \DomainException('Tidak ada produk yang tersedia di keranjang.');
@@ -85,6 +86,18 @@ class CheckoutService
         $subtotal = $totals['subtotal_cents'];
         $promotion = null;
         $discount = 0;
+        $memberDiscount = 0;
+        $memberDiscountInfo = null;
+        $customer = Auth::guard('customer')->user();
+
+        // Member discount applies automatically for active members.
+        if ($customer && $customer->isMember()) {
+            $memberDiscountInfo = app(\App\Services\Member\MemberBenefitService::class)
+                ->discountFor($customer, $subtotal);
+            if ($memberDiscountInfo) {
+                $memberDiscount = $memberDiscountInfo['cents'];
+            }
+        }
 
         if (! empty($data['promotion_code'])) {
             $resolved = $this->promotionService->resolve($data['promotion_code'], $subtotal);
@@ -105,7 +118,8 @@ class CheckoutService
         }
 
         $shipping = (int) $rate['cost_cents'];
-        $grand = max(0, $subtotal - $discount + $shipping);
+        $totalDiscount = min($subtotal, $discount + $memberDiscount);
+        $grand = max(0, $subtotal - $totalDiscount + $shipping);
 
         $order = Order::create([
             'customer_id' => Auth::guard('customer')->id(),
@@ -121,7 +135,7 @@ class CheckoutService
             'postal_code' => $data['postal_code'] ?? null,
             'notes' => $data['notes'] ?? null,
             'subtotal' => Money::fromCents($subtotal),
-            'discount_total' => Money::fromCents($discount),
+            'discount_total' => Money::fromCents($totalDiscount),
             'shipping_cost' => Money::fromCents($shipping),
             'grand_total' => Money::fromCents($grand),
             'order_status' => OrderStatus::PendingPayment,
@@ -157,6 +171,11 @@ class CheckoutService
             // used_count is already incremented atomically by consumeQuota().
         }
 
+        if ($memberDiscountInfo && $customer && $memberDiscount > 0) {
+            app(\App\Services\Member\MemberBenefitService::class)
+                ->recordDiscountClaim($customer, $order, $memberDiscountInfo['program'], $memberDiscount);
+        }
+
         $order->histories()->create([
             'from_status' => null,
             'to_status' => OrderStatus::PendingPayment->value,
@@ -164,7 +183,9 @@ class CheckoutService
             'changed_by' => null,
         ]);
 
-        $cart->items()->delete();
+        // Remove only the purchased (selected) items; unselected cart rows stay.
+        $cart->items()->whereIn('id', collect($totals['lines'])->pluck('item.id'))->delete();
+        $this->cartService->clearSelection();
 
         // Notifikasi email pesanan (hanya pelanggan login; kegagalan email tidak
         // membatalkan pesanan).
@@ -181,7 +202,8 @@ class CheckoutService
             throw new \DomainException('Keranjang masih kosong.');
         }
 
-        foreach ($cart->items()->with(['variant.product', 'variant.inventory'])->get() as $item) {
+        $selectedIds = $this->cartService->selectedItemIds($cart);
+        foreach ($cart->items()->whereIn('id', $selectedIds)->with(['variant.product', 'variant.inventory'])->get() as $item) {
             if (! $this->cartService->isPurchasable($item->variant)) {
                 throw new \DomainException('Produk '.$item->variant?->product?->name.' sedang tidak tersedia.');
             }

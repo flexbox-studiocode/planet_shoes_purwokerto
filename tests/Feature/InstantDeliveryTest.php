@@ -7,6 +7,7 @@ use App\Models\Branch;
 use App\Models\Cart;
 use App\Models\CartItem;
 use App\Models\Category;
+use App\Models\Customer;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Services\Inventory\InventoryService;
@@ -122,6 +123,20 @@ class InstantDeliveryTest extends TestCase
             $latitude,
             $longitude,
         );
+    }
+
+    private function actingAsVerifiedCustomer(): Customer
+    {
+        $customer = Customer::create([
+            'name' => 'Pembeli Uji',
+            'email' => 'instant-'.uniqid().'@example.test',
+            'password' => 'Password123!',
+            'is_active' => true,
+            'email_verified_at' => now(),
+        ]);
+        $this->actingAs($customer, 'customer');
+
+        return $customer;
     }
 
     public function test_instant_available_within_15km_radius(): void
@@ -284,6 +299,7 @@ class InstantDeliveryTest extends TestCase
         ]);
 
         $cart = $this->makeCart('cart-endpoint');
+        $this->actingAsVerifiedCustomer();
         $this->withSession(['guest_cart_token' => $cart->token]);
 
         $response = $this->postJson(route('checkout.shipping-rates'), [
@@ -343,6 +359,7 @@ class InstantDeliveryTest extends TestCase
         ]);
 
         $cart = $this->makeCart('cart-far');
+        $this->actingAsVerifiedCustomer();
         $this->withSession(['guest_cart_token' => $cart->token]);
 
         $response = $this->postJson(route('checkout.shipping-rates'), [
@@ -380,6 +397,7 @@ class InstantDeliveryTest extends TestCase
         ]);
 
         $cart = $this->makeCart('cart-stale');
+        $this->actingAsVerifiedCustomer();
         $this->withSession(['guest_cart_token' => $cart->token, 'checkout_token' => 'tok-1']);
 
         $this->postJson(route('checkout.shipping-rates'), [
@@ -416,6 +434,7 @@ class InstantDeliveryTest extends TestCase
     public function test_checkout_page_renders_shipping_ui_hooks(): void
     {
         $cart = $this->makeCart('cart-page');
+        $this->actingAsVerifiedCustomer();
         $this->withSession(['guest_cart_token' => $cart->token]);
 
         $response = $this->get(route('checkout.show'))->assertOk();

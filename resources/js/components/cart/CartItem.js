@@ -4,6 +4,7 @@ function defaultFormatPrice(value) {
 
 /**
  * Reusable Cart Item Row component aligned with Figma 05/06 Keranjang.
+ * Always shows the qty stepper; shows a selection checkbox when `selectable`.
  */
 export function createCartItemRow(line, options = {}) {
   const {
@@ -13,11 +14,32 @@ export function createCartItemRow(line, options = {}) {
     maxQuantity = 99,
     onQuantityChange = null,
     onRemove = null,
+    selectable = true,
+    selected = false,
   } = options;
 
   const row = document.createElement('article');
   row.className = 'cart-item';
   row.dataset.cartKey = line.key || `${line.id}:${line.size}`;
+
+  const parts = [];
+  if (selectable) {
+    const selectLabel = document.createElement('label');
+    selectLabel.className = 'cart-item-select';
+    const selectInput = document.createElement('input');
+    selectInput.type = 'checkbox';
+    selectInput.dataset.id = line.id;
+    selectInput.checked = selected;
+    selectInput.setAttribute('aria-label', 'Pilih ' + line.name);
+    selectInput.addEventListener('change', () => {
+      row.dispatchEvent(new CustomEvent('cart-select-change', {
+        bubbles: true,
+        detail: { id: line.id, checked: selectInput.checked },
+      }));
+    });
+    selectLabel.append(selectInput);
+    parts.push(selectLabel);
+  }
 
   const imageLink = document.createElement('a');
   imageLink.className = 'cart-item-image';
@@ -25,6 +47,7 @@ export function createCartItemRow(line, options = {}) {
   imageLink.setAttribute('aria-label', line.name);
   const img = typeof createImage === 'function' ? createImage(line, 'thumbnail') : null;
   if (img) imageLink.append(img);
+  parts.push(imageLink);
 
   const info = document.createElement('div');
   info.className = 'cart-item-info';
@@ -74,6 +97,7 @@ export function createCartItemRow(line, options = {}) {
     choose.textContent = 'Pilih ukuran lain';
     info.append(stock, choose);
   }
+  parts.push(info);
 
   const priceCol = document.createElement('div');
   priceCol.className = 'cart-item-price';
@@ -98,6 +122,8 @@ export function createCartItemRow(line, options = {}) {
   removeBtn.addEventListener('click', () => onRemove?.(removeBtn));
 
   priceCol.append(priceTop, removeBtn);
-  row.append(imageLink, info, priceCol);
+  parts.push(priceCol);
+
+  row.append(...parts);
   return row;
 }

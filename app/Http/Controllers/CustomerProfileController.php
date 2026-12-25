@@ -75,16 +75,43 @@ class CustomerProfileController extends Controller
 
     public function show(Request $request, SeoManager $seo): Response
     {
+        $customer = $request->user('customer')->load('orders');
+        $benefitService = app(\App\Services\Member\MemberBenefitService::class);
+
         $response = response()->view('customer.profile', [
             'availableAssets' => (object) app(AssetManifest::class)->all(),
             'seoHead' => $seo->resolveForRequest('profile', $request)['headHtml'],
-            'customer' => $request->user('customer')->load('orders'),
+            'customer' => $customer,
+            'activeDiscountProgram' => $benefitService->activeDiscountProgram(),
+            'giftClaims' => \App\Models\MemberBenefitClaim::query()
+                ->with(['program'])
+                ->where('customer_id', $customer->id)
+                ->latest('id')
+                ->limit(10)
+                ->get(),
         ]);
 
         return $response
             ->header('X-Robots-Tag', 'noindex, nofollow')
             ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
             ->header('Pragma', 'no-cache');
+    }
+
+    public function registerMember(Request $request): RedirectResponse
+    {
+        $customer = $request->user('customer');
+        if ($customer->isMember()) {
+            return back()->with('success', 'Akunmu sudah terdaftar sebagai member.');
+        }
+
+        $customer->update([
+            'membership_status' => 'active',
+            'membership_starts_at' => now(),
+            'membership_ends_at' => null,
+            'membership_points' => 0,
+        ]);
+
+        return back()->with('success', 'Pendaftaran member berhasil.');
     }
 
     public function update(Request $request): RedirectResponse

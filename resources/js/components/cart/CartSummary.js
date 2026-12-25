@@ -45,21 +45,22 @@ export function createCartSummary(totals, options = {}) {
   if (checkoutEnabled) {
     const checkoutLink = document.createElement('a');
     checkoutLink.className = 'button cart-checkout-cta';
-    checkoutLink.href = checkoutUrl;
-    checkoutLink.textContent = 'Lanjut checkout';
+    // Guests get the login page as a no-JS fallback; with JS the click is
+    // intercepted and the login-required dialog opens instead.
+    checkoutLink.href = loginUrl || checkoutUrl;
+    if (loginUrl) checkoutLink.setAttribute('data-requires-login', '');
+    checkoutLink.textContent = totals.quantity > 0 ? `Checkout (${totals.quantity} item)` : 'Checkout';
+    checkoutLink.classList.toggle('is-disabled', totals.quantity === 0);
+    checkoutLink.setAttribute('aria-disabled', totals.quantity === 0 ? 'true' : 'false');
+    if (totals.quantity === 0) checkoutLink.removeAttribute('href');
     aside.append(checkoutLink);
 
     const guestNote = document.createElement('p');
     guestNote.className = 'muted cart-guest-note';
-    guestNote.textContent = loginUrl ? 'Kamu dapat checkout tanpa membuat akun.' : 'Periksa kembali ukuran dan jumlah produkmu.';
+    guestNote.textContent = loginUrl
+      ? 'Wajib masuk atau buat akun untuk melanjutkan ke checkout. Keranjangmu tersimpan.'
+      : 'Periksa kembali ukuran dan jumlah produkmu.';
     aside.append(guestNote);
-    if (loginUrl) {
-      const loginLink = document.createElement('a');
-      loginLink.className = 'text-link cart-login-link';
-      loginLink.href = loginUrl;
-      loginLink.textContent = 'Masuk untuk checkout';
-      aside.append(loginLink);
-    }
   } else if (stockChanged) {
     const notice = document.createElement('p');
     notice.className = 'cart-reminder';

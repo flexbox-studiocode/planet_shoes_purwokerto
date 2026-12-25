@@ -9,6 +9,7 @@ enum InventoryMovementType: string
     case StockAdjustment = 'stock_adjustment';
     case OrderDeduction = 'order_deduction';
     case OrderRelease = 'order_release';
+    case GiftAllocation = 'gift_allocation';
 
     public function label(): string
     {
@@ -18,6 +19,7 @@ enum InventoryMovementType: string
             self::StockAdjustment => 'Penyesuaian stok',
             self::OrderDeduction => 'Pengurangan pesanan',
             self::OrderRelease => 'Pengembalian stok',
+            self::GiftAllocation => 'Hadiah member',
         };
     }
 }

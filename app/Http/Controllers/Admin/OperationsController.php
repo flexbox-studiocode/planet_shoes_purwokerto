@@ -9,6 +9,7 @@ use App\Models\Branch;
 use App\Models\Customer;
 use App\Models\Event;
 use App\Models\InventoryMovement;
+use App\Models\MemberBenefitProgram;
 use App\Models\OrderStatusHistory;
 use App\Models\PaymentNotification;
 use App\Models\Product;
@@ -84,14 +85,103 @@ class OperationsController extends Controller
         return view('admin.operations.members', compact('members', 'totalMembers', 'activeMembers', 'status'));
     }
 
-    public function memberDiscount(): View
+    public function memberMembershipUpdate(Request $request, Customer $customer): \Illuminate\Http\JsonResponse
     {
-        return view('admin.operations.member-discount');
+        $data = $request->validate([
+            'membership_status' => ['required', 'string', 'in:active,inactive'],
+            'membership_starts_at' => ['nullable', 'date'],
+            'membership_ends_at' => ['nullable', 'date'],
+            'membership_points' => ['nullable', 'integer'],
+        ]);
+
+        $program = MemberBenefitProgram::query()->where('is_active', true)->orderByDesc('id')->first();
+
+        $customer->update([
+            'membership_status' => $data['membership_status'],
+            'membership_starts_at' => $data['membership_starts_at'] ? \Carbon\Carbon::parse($data['membership_starts_at']) : null,
+            'membership_ends_at' => $data['membership_status'] === 'active' && isset($data['membership_ends_at']) ? \Carbon\Carbon::parse($data['membership_ends_at']) : ($program?->ends_at ?? null),
+            'membership_points' => $data['membership_points'] ?? $customer->membership_points,
+        ]);
+
+        return response()->json([
+            'message' => 'Status member diperbarui.',
+            'membership_status' => $customer->membership_status,
+            'membership_starts_at' => $customer->membership_starts_at?->locale('id')->translatedFormat('j F Y'),
+            'membership_ends_at' => $customer->membership_ends_at?->locale('id')->translatedFormat('j F Y'),
+            'membership_points' => $customer->membership_points,
+        ]);
     }
 
-    public function memberAccessories(): View
+    public function memberDiscountSave(Request $request): \Illuminate\Http\RedirectResponse
     {
-        return view('admin.operations.member-accessories');
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'type' => ['required', 'string', 'in:discount_percent,discount_fixed,gift'],
+            'value' => ['required', 'string'],
+            'max_discount' => ['nullable', 'string'],
+            'minimum_purchase' => ['nullable', 'string'],
+            'gift_product_variant_id' => ['nullable', 'integer', 'exists:product_variants,id'],
+            'gift_quantity' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        $discountType = $data['type'];
+        $value = (float) $data['value'];
+
+        $program = MemberBenefitProgram::query()->first();
+        if ($program) {
+            $program->update($data);
+        } else {
+            $program = MemberBenefitProgram::create($data);
+        }
+
+        return redirect()->route('admin.members.discount')->with('success', 'Program diskon disimpan.');
+    }
+
+    public function memberGiftAllocate(Request $request): \Illuminate\Http\JsonResponse
+    {
+        $data = $request->validate([
+            'customer_id' => ['required', 'integer', 'exists:customers,id'],
+            'product_variant_id' => ['required', 'integer', 'exists:product_variants,id'],
+            'quantity' => ['required', 'integer', 'min:1'],
+            'note' => ['nullable', 'string'],
+        ]);
+
+        $customer = Customer::query()->findOrFail($data['customer_id']);
+        if (! $customer->isMember()) {
+            return response()->json(['message' => 'Penerima bukan member aktif.'], 422);
+        }
+
+        $program = MemberBenefitProgram::query()->where('type', MemberBenefitProgram::TYPE_GIFT)->where('is_active', true)->orderByDesc('id')->first();
+        if (! $program) {
+            return response()->json(['message' => 'Program hadiah belum dibuat.'], 404);
+        }
+
+        $variant = \App\Models\ProductVariant::query()->find($data['product_variant_id']);
+        if (! $variant) {
+            return response()->json(['message' => 'Varian tidak ditemukan.'], 404);
+        }
+
+        $actor = $request->user(); // admin authenticated user
+
+        $service = new \App\Services\Member\MemberBenefitService(app(\App\Services\Inventory\InventoryService::class));
+        $claim = $service->grantGift($program, $customer, $actor, $data['note'] ?? null);
+
+        return response()->json([
+            'message' => 'Hadiah diberikan member.',
+            'claim' => [
+                'id' => $claim->id,
+                'customer_name' => $customer->name,
+                'program' => $program->name,
+                'variant' => $variant->sku.' '.$variant->size.' '.$variant->color,
+                'quantity' => $claim->quantity,
+                'status' => $claim->status,
+            ],
+        ]);
+    }
+
+    public function memberProfileShowcase(Customer $customer): View
+    {
+        return view('admin.operations.member-profile-showcase', compact('customer'));
     }
 
     public function content(): View

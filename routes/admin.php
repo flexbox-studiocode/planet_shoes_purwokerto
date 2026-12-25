@@ -116,8 +116,11 @@ Route::prefix('admin')->name('admin.')->group(function () {
         });
         Route::middleware('admin:manage-members')->group(function () {
             Route::get('members', [OperationsController::class, 'members'])->name('members.index');
+            Route::patch('members/{customer}/membership', [OperationsController::class, 'memberMembershipUpdate'])->name('members.membership.update');
             Route::get('members/discount', [OperationsController::class, 'memberDiscount'])->name('members.discount');
+            Route::post('members/discount', [OperationsController::class, 'memberDiscountSave'])->name('members.discount.save');
             Route::get('members/accessories', [OperationsController::class, 'memberAccessories'])->name('members.accessories');
+            Route::post('members/accessories/allocate', [OperationsController::class, 'memberGiftAllocate'])->name('members.accessories.allocate');
         });
         Route::post('promotions/bulk-archive', [PromotionController::class, 'bulkArchive'])->middleware('admin:manage-promotions')->name('promotions.bulk-archive');
         Route::resource('promotions', PromotionController::class)->except(['show'])->middleware('admin:manage-promotions');

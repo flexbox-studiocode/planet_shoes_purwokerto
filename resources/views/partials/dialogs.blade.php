@@ -45,6 +45,21 @@
   </div>
 </dialog>
 <dialog id="photo-dialog" aria-labelledby="photo-title"><div class="dialog-head"><h2 id="photo-title">Foto produk</h2><form method="dialog"><button class="icon-button" aria-label="Tutup foto">&times;</button></form></div><div id="photo-preview"></div></dialog>
+<dialog id="login-required-dialog" class="info-dialog" aria-labelledby="login-required-title" aria-describedby="login-required-desc">
+  <div class="dialog-head info-dialog-head">
+    <div>
+      <p class="eyebrow dialog-eyebrow">MASUK AKUN</p>
+      <h2 id="login-required-title">Wajib masuk untuk melanjutkan</h2>
+    </div>
+    <form method="dialog"><button class="icon-button" aria-label="Tutup">&times;</button></form>
+  </div>
+  <p id="login-required-desc">Checkout dan pembuatan pesanan hanya untuk pelanggan yang sudah masuk. Keranjangmu tetap tersimpan setelah masuk atau membuat akun.</p>
+  <div class="info-dialog-actions">
+    <a class="button dark" href="/checkout/masuk" data-login-required-login>Masuk</a>
+    <a class="button" href="/daftar" data-login-required-register>Buat akun</a>
+  </div>
+  <p class="info-dialog-note muted">Sudah punya akun? Masuk saja — keranjang otomatis menyusul.</p>
+</dialog>
 <dialog id="branch-dialog" class="branch-dialog" aria-labelledby="branch-dialog-title" aria-describedby="branch-dialog-desc">
   <div class="branch-dialog-intro">
     <h2 id="branch-dialog-title" tabindex="-1">Pilih cabang toko.</h2>

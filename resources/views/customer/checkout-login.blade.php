@@ -16,7 +16,7 @@
       <a class="text-link" href="{{ route('customer.password.request') }}">Lupa kata sandi?</a>
       <button class="button checkout-primary-btn" type="submit">Masuk &amp; lanjut checkout</button>
       <a class="text-link" href="{{ route('customer.register') }}">Belum punya akun? Daftar</a>
-      <a class="text-link" href="{{ route('checkout.show') }}">Lanjut sebagai tamu</a>
+      <span class="muted">Wajib masuk untuk membuat pesanan.</span>
     </form>
   </section>
 </main>@include('partials.footer')@include('partials.dialogs')</body></html>
