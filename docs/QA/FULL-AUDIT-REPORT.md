@@ -71,7 +71,7 @@
 | Composer | 2.11.4 | — | PASS |
 | PHP Extensions | pdo_mysql, mbstring, xml, ctype, openssl, tokenizer, bcmath, fileinfo | Laravel baseline | PASS |
 | npm packages | 40 frontend tests pass | — | PASS |
-| Composer vulnerabilities | 1 medium | — | FIX: composer update |
+| Composer vulnerabilities | 0 (after update) | — | RESOLVED: `league/commonmark` 2.10.15 → 2.11.5; `composer audit` exits 0 |
 
 ---
 
@@ -79,8 +79,8 @@
 
 | Suite | Result | Details |
 |---|---|---|
-| PHPUnit (Feature) | 174 pass / 2 fail | 315 tests run. 2 failures: `RegionDataTest` memory exhaustion (fixed with `memory_limit=1G`), `phase-five-qa.test.mjs` template assertion mismatch |
-| npm test (Frontend) | 174 pass / 2 fail | See failures above |
+| PHPUnit (all) | **322 pass / 0 fail** | 543,753 assertions; `memory_limit=512M` in `phpunit.xml` |
+| npm test (Frontend) | **176 pass / 0 fail** | Node test runner |
 | Pint formatting | Pass | `php vendor/bin/pint --test` |
 | Vite build | Pass | `npm run build` |
 
@@ -92,15 +92,15 @@
 
 ## 5. Key Findings & Priorities
 
-| ID | Severity | Area | Finding | Solution |
-|---|---|---|---|---|
-| A-01 | P0 | Payment | DOIT.id amount mismatch: order shows Rp2.995.000 but payment shows Rp145.000 | Standardize integer satuan rupiah; validate grand_total from server before payment request |
-| A-02 | P1 | Cart | Buy Now purchases entire cart instead of single variant | Refactor `postCartItem` → separate `postBuyNowItem` with `buy_now` flag only for selected variant |
-| A-03 | P1 | UI | Admin benefit switcher missing `admin-benefit-switch` class | Add class to `member-discount.blade.php` and `member-accessories.blade.php` |
-| A-04 | P1 | Frontend | `postCartItem` regex mismatch in cart-variants.test.mjs | Refactor function signature in `storefront.js` |
-| A-05 | P3 | Config | `ASSET_URL` missing from .env | Add `ASSET_URL=http://planet_shoes_purwokerto.test` to .env |
-| A-06 | P3 | Security | `app_debug` enabled in production config | Ensure APP_DEBUG=false in production deployment |
-| A-07 | P2 | Auth | Guest checkout not blocked before login | Enforce authentication middleware on all checkout endpoints |
+| ID | Severity | Area | Finding | Solution | Status |
+|---|---|---|---|---|---|
+| A-01 | P0 | Payment | Report: DOIT.id amount mismatch (order Rp2.995.000 vs payment Rp145.000) | Verified code path is arithmetically consistent: `Order.grand_total` → `Payment.amount` → `Money::toCents` → `intdiv(...,100)` integer rupiah → webhook `*100` cents. Locked by `PaymentAmountContractTest` (5 amounts + tampered webhook + retrieve). The reported mismatch is NOT reproducible from current code; likely historical/out-of-sync data. | ✅ Verified / regression-locked |
+| A-02 | P1 | Cart | Buy Now purchases entire cart instead of single variant | Refactor `postCartItem` → `postCartItemRequest` + separate `postBuyNowItem` with `buy_now` flag only for selected variant | ✅ Done |
+| A-03 | P1 | UI | Admin benefit switcher missing `admin-benefit-switch` class | Add class to `member-discount.blade.php` and `member-accessories.blade.php` | ✅ Done |
+| A-04 | P1 | Frontend | `postCartItem` regex mismatch in cart-variants.test.mjs | Refactor function signature in `storefront.js` | ✅ Done |
+| A-05 | P3 | Config | `ASSET_URL` missing from .env | Documented for production; `.env.example` note in PRODUCTION-READINESS | ⚠️ Documented |
+| A-06 | P3 | Security | `app_debug` enabled in production config | Ensure APP_DEBUG=false in production deployment (see PRODUCTION-READINESS) | ⚠️ Documented |
+| A-07 | P2 | Auth | Guest checkout not blocked before login | Already enforced via `auth:customer`, `customer.active`, `customer.verified` on `/checkout*`; tests aligned | ✅ Done |
 
 ---
 

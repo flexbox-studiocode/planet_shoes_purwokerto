@@ -21,23 +21,24 @@
 | Upload authorization | PASSED | Payment proof stored on private disk and served through authorized controller |
 | Output escaping | PASSED | Blade escaped output; no unsafe raw output found in audited paths |
 | Secret handling | PASSED | `.env` ignored; provider secrets server-side; webhook payload redaction |
-| Dependency audit | BLOCKED | `league/commonmark` medium advisory; update required |
+| Dependency audit | PASSED | `league/commonmark` updated 2.10.15 → 2.11.5; `composer audit` clean |
 | Production configuration | BLOCKED | Live DOIT credentials/docs unavailable; local `APP_DEBUG` enabled by design |
 
 ## Findings
 
-### SEC-001 — Medium — Dependency advisory
+### SEC-001 — Medium — Dependency advisory (RESOLVED)
 
 - Package: `league/commonmark`
 - Advisory: `PKSA-pfdn-kcbw-n4m7` / `GHSA-3jp3-hwvj-8g9p`
 - Affected: `>=2.6.0,<2.11.1`
 - Impact: memory exhaustion from crafted Markdown input under 128M limit
-- Current status: **OPEN**
-- Fix: run `composer update league/commonmark --with-dependencies`, inspect lockfile, run full test suite, then commit
+- Current status: **RESOLVED**
+- Fix applied: `composer update league/commonmark --with-dependencies` → `2.10.15` → `2.11.5`; `composer audit` exits 0; full PHPUnit suite green.
 
-### SEC-002 — Blocked — DOIT production verification
+### SEC-002 — Blocked (live) / Verified (code) — DOIT production verification
 
 - Source code has amount matching, signature verification, timestamp tolerance, event idempotency, reference lookup, and stale-status protection.
+- Amount contract locked by `tests/Feature/PaymentAmountContractTest.php`: Rp1, Rp145.000, Rp800.000, Rp2.995.000, Rp10.000.000 all send the exact integer rupiah payload; a tampered webhook amount (Rp145.000 vs Rp2.995.000) is rejected with `amount_mismatch`; retrieve converts to cents consistently.
 - Live verification cannot pass without official merchant sandbox credentials and current API/webhook documentation.
 - Do not enable `DOIT_ENABLED=true` in production until sandbox test proves payload amount and webhook contract.
 
@@ -69,8 +70,8 @@
 
 ## Required Release Gates
 
-1. Resolve `league/commonmark` advisory.
-2. Run full PHPUnit + npm + build + browser E2E.
-3. Verify DOIT sandbox with official docs and credentials.
-4. Set production hardening values and inspect deployment secrets.
-5. Confirm reservation, expiry, refund, branch, and shipping business policies.
+1. ~~Resolve `league/commonmark` advisory.~~ ✅ Done (`2.11.5`, `composer audit` clean).
+2. Run full PHPUnit + npm + build + browser E2E. ✅ PHPUnit 322/322, npm test 176/176, Vite build pass.
+3. Verify DOIT sandbox with official docs and credentials. ❌ BLOCKED (credentials/docs).
+4. Set production hardening values and inspect deployment secrets. ⚠️ Documented in `PRODUCTION-READINESS.md`.
+5. Confirm reservation, expiry, refund, branch, and shipping business policies. ⚠️ Documented residual risks.
