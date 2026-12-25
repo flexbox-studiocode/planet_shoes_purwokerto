@@ -114,7 +114,7 @@
       </div>
       <div class="err-footer-links">
         <a href="https://wa.me/628981103354" target="_blank" rel="noopener noreferrer">WhatsApp 0898 1103 354</a>
-        <a href="https://www.instagram.com/planetshoespwt.id/" target="_blank" rel="noopener noreferrer">@planetshoespwt.id</a>
+        <a href="https://www.instagram.com/planetshoespwt.id/" target="_blank" rel="noopener noreferrer" data-branch-ig-link data-branch-ig-handle>@planetshoespwt.id</a>
         <span>&copy; 2026 Planet Shoes.</span>
       </div>
     </div>

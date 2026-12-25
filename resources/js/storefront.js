@@ -106,6 +106,7 @@ if (complaintDraft) {
     const fields = new FormData(complaintDraft);
     const message = [
       'Halo Planet Shoes, saya membutuhkan bantuan.',
+      'Cabang: ' + activeBranchName(),
       'Nama: ' + fields.get('name'),
       'Email: ' + fields.get('email'),
       'Topik: ' + fields.get('topic'),
@@ -125,6 +126,14 @@ if (complaintDraft) {
     window.scrollTo({ top: 0, behavior: 'instant' });
   });
 }
+function activeBranchName() {
+  let branchId = document.documentElement.dataset.preferredBranch || '';
+  if (!branchId) {
+    try { branchId = localStorage.getItem('planet_shoes_preferred_branch') || ''; } catch { /* Optional preference only. */ }
+  }
+  return branchId === 'purbalingga' ? 'Planet Shoes Purbalingga' : 'Planet Shoes Purwokerto';
+}
+
 const sizeGuideReturn = byId('size-guide-return');
 if (sizeGuideReturn && document.referrer) {
   const previous = new URL(document.referrer);
@@ -816,7 +825,7 @@ if (byId('catalog-grid')) {
 
   const baseCatalogTitle = !location.search
     ? document.title
-    : 'Katalog Sepatu & Perlengkapan Olahraga — Planet Shoes Purwokerto';
+    : `Katalog Sepatu & Perlengkapan Olahraga — ${activeBranchName()}`;
   const screen = matchMedia('(max-width: 760px)');
   const sidebar = byId('catalog-sidebar');
   const mobileFilter = byId('mobile-catalog-filter');
@@ -860,7 +869,7 @@ if (byId('catalog-grid')) {
     const maximum = fields.get('maximum') ? Math.max(0, Number(fields.get('maximum'))) : Infinity;
     const sort = byId('catalog-sort').value;
     const navCategory = navigationCategories.find(entry => sameName(entry.value, category) || sameName(entry.label, category));
-    const context = catalogContext({ category: navCategory?.value || category, brand });
+    const context = catalogContext({ category: navCategory?.value || category, brand, branchName: activeBranchName() });
     catalogPage.classList.toggle('is-search-results', Boolean(query));
     byId('catalog-crumb').textContent = query ? 'Pencarian' : 'Katalog';
     byId('catalog-title').textContent = query ? 'Cari produk' : (category && !context.category ? category : context.title);

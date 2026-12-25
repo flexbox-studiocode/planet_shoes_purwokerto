@@ -1,23 +1,118 @@
 export const BRANCH_STORAGE_KEY = 'planet_shoes_preferred_branch';
+export const DEFAULT_BRANCH_ID = 'purwokerto';
 
 export const BRANCHES = Object.freeze({
   purwokerto: Object.freeze({
     id: 'purwokerto',
     tag: '01 / BANYUMAS',
     name: 'Planet Shoes Purwokerto',
+    city: 'Purwokerto',
     area: 'Purwokerto · Jawa Tengah',
     href: '/cabang#purwokerto',
+    instagramHandle: '@planetshoespwt.id',
+    instagramUrl: 'https://www.instagram.com/planetshoespwt.id/',
+    mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Planet+Shoes+Purwokerto',
   }),
   purbalingga: Object.freeze({
     id: 'purbalingga',
     tag: '02 / PURBALINGGA',
     name: 'Planet Shoes Purbalingga',
+    city: 'Purbalingga',
     area: 'Purbalingga · Jawa Tengah',
     href: '/cabang#purbalingga',
+    instagramHandle: '@planetshoespurbalingga',
+    instagramUrl: 'https://www.instagram.com/planetshoespurbalingga/',
+    mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Planet+Shoes+Purbalingga',
   }),
 });
 
 export const VALID_BRANCH_IDS = Object.freeze(Object.keys(BRANCHES));
+
+export function getBranch(branchId) {
+  return isValidBranchId(branchId) ? BRANCHES[branchId] : BRANCHES[DEFAULT_BRANCH_ID];
+}
+
+export function replaceExclusiveBranchText(text, branch) {
+  if (typeof text !== 'string' || !text) return text;
+  return text
+    .replace(/Planet Shoes (?:Purwokerto|Purbalingga)(?!\s*(?:&|dan|and)\s*(?:Purwokerto|Purbalingga))/g, branch.name)
+    .replace(/(Komunitas Lari|Events in) (?:Purwokerto|Purbalingga)\b/g, `$1 ${branch.city}`);
+}
+
+export function syncBranchContent(branchId, root = typeof document !== 'undefined' ? document : null) {
+  const branch = getBranch(branchId);
+  if (!root || typeof root.querySelectorAll !== 'function') return branch;
+
+  const isInsideBranchCard = el => Boolean(el?.closest?.('[data-branch-card]'));
+
+  const socialTiles = root.querySelectorAll('.social-wall .social-tile');
+  socialTiles.forEach((tile, index) => {
+    tile.setAttribute('href', branch.instagramUrl);
+    tile.setAttribute('aria-label', `Buka Instagram Planet Shoes (${branch.instagramHandle}) — foto koleksi ${index + 1}`);
+  });
+
+  for (const link of root.querySelectorAll('.social-wall .social-link')) {
+    link.setAttribute('href', branch.instagramUrl);
+    const label = link.querySelector('span:not(.sr-only)');
+    if (label) label.textContent = branch.instagramHandle;
+  }
+
+  for (const el of root.querySelectorAll('[data-branch-ig-link]')) {
+    if (isInsideBranchCard(el)) continue;
+    el.setAttribute('href', branch.instagramUrl);
+  }
+
+  for (const el of root.querySelectorAll('[data-branch-ig-handle]')) {
+    if (isInsideBranchCard(el)) continue;
+    el.textContent = branch.instagramHandle;
+  }
+
+  for (const el of root.querySelectorAll('[data-branch-ig-desc]')) {
+    if (isInsideBranchCard(el)) continue;
+    el.textContent = `Informasi produk dan aktivitas ${branch.name}.`;
+  }
+
+  for (const el of root.querySelectorAll('[data-branch-name]')) {
+    if (isInsideBranchCard(el)) continue;
+    el.textContent = branch.name;
+  }
+
+  for (const el of root.querySelectorAll('[data-branch-daily-label]')) {
+    if (isInsideBranchCard(el)) continue;
+    el.textContent = `Buka Setiap Hari di ${branch.city}`;
+  }
+
+  for (const el of root.querySelectorAll('[data-branch-location-link]')) {
+    if (isInsideBranchCard(el)) continue;
+    el.textContent = branch.city;
+    el.setAttribute('href', branch.href);
+  }
+
+  for (const anchor of root.querySelectorAll('a[href*="instagram.com/planetshoes"]')) {
+    if (isInsideBranchCard(anchor)) continue;
+    anchor.setAttribute('href', branch.instagramUrl);
+    if (!anchor.children?.length) {
+      const text = anchor.textContent.trim();
+      if (/^Instagram\s+@planetshoes(?:pwt\.id|purbalingga)$/i.test(text)) {
+        anchor.textContent = `Instagram ${branch.instagramHandle}`;
+      } else if (/^@planetshoes(?:pwt\.id|purbalingga)$/i.test(text)) {
+        anchor.textContent = branch.instagramHandle;
+      }
+    }
+  }
+
+  const catDesc = root.querySelector?.('#catalog-description');
+  if (catDesc && /^(?:Temukan sepatu dan perlengkapan olahraga untuk aktivitasmu di|Find footwear and sports equipment for your activities at) Planet Shoes (?:Purwokerto|Purbalingga)\.$/i.test(catDesc.textContent.trim())) {
+    catDesc.textContent = `Temukan sepatu dan perlengkapan olahraga untuk aktivitasmu di ${branch.name}.`;
+  }
+
+  if (typeof root.title === 'string' && root.title) {
+    const nextTitle = replaceExclusiveBranchText(root.title, branch);
+    if (nextTitle !== root.title) root.title = nextTitle;
+  }
+
+  return branch;
+}
 
 function getDefaultLocalStorage() {
   try {
@@ -105,6 +200,8 @@ export function initBranchSelection({ toast, closeOverlays } = {}) {
         button.textContent = active ? 'Cabang pilihan' : 'Jadikan cabang pilihan';
       }
     }
+
+    syncBranchContent(branchId, document);
 
     document.dispatchEvent(new CustomEvent('storefront:branch-changed', {
       detail: { branch: branchId || null },
