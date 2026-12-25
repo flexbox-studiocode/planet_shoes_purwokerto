@@ -431,3 +431,14 @@
   .section-two-complaint-grid .section-one-panel { border-radius: 7px; }
   .section-two-complaint-grid .section-two-complaint-timeline { margin: 0; }
 }
+
+/* Intrinsic responsive stacking for product card actions based on actual card width. */
+.product-actions .button { min-width: 0; max-width: 100%; }
+.product-actions .button > span:not(.button-plus) { min-width: 0; }
+@container product-actions (max-width: 251px) {
+  .product-actions, [data-page="home"] .product-actions, .brand-products .product-card .product-actions { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .product-actions .button, [data-page="home"] .product-actions .button, .brand-products .product-card .product-actions .button { min-height: 34px; padding: 5px 8px; font-size: 11.5px; line-height: 1.2; white-space: normal; gap: 5px; }
+}
+@container product-actions (max-width: 140px) {
+  .product-actions .button, [data-page="home"] .product-actions .button, .brand-products .product-card .product-actions .button { padding: 4px 5px; font-size: 10px; gap: 3px; }
+}
