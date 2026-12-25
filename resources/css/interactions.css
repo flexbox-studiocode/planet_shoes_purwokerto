@@ -275,3 +275,48 @@ dialog.branch-dialog::backdrop{background:#11111180;backdrop-filter:blur(1px)}
  .branch-option-name{font-size:16px}
  .branch-option-arrow{font-size:22px}
 }
+
+/* Concept 4: Brand yellow auth ring and minimal account popover. */
+.site-header .header-actions .account-guest-link{color:#555}
+.site-header .header-actions .account-guest-link:hover{color:#171717}
+.account-menu-dropdown{position:relative;display:inline-flex;align-items:center;flex:none}
+.site-header .header-actions .account-auth-trigger{display:grid;place-items:center;padding:0;border:0;background:transparent;cursor:pointer;border-radius:999px}
+.site-header .header-actions .account-auth-trigger:hover{background:transparent}
+.account-auth-ring{position:relative;display:grid;place-items:center;width:36px;height:36px;border-radius:999px;background:var(--yellow);border:2px solid #171717;color:#171717;flex:none}
+.account-auth-silhouette{display:block;width:18px;height:18px}
+.account-auth-check{position:absolute;right:-3px;bottom:-3px;width:16px;height:16px;border-radius:999px;background:#171717;color:var(--yellow);border:1.5px solid #fff;display:grid;place-items:center}
+.account-auth-check svg{display:block;width:9px;height:9px}
+@media(hover:hover) and (pointer:fine){
+ .account-auth-trigger:hover .account-auth-ring{filter:brightness(.95);box-shadow:0 2px 8px rgba(23,23,23,.16)}
+}
+.account-auth-trigger[aria-expanded="true"] .account-auth-ring,.account-auth-trigger[aria-current="page"] .account-auth-ring{box-shadow:0 0 0 3px rgba(23,23,23,.14)}
+.account-popover{position:absolute;top:calc(100% + 10px);right:0;z-index:30;width:min(256px,calc(100vw - 24px));padding:8px;background:#fff;border:1px solid #e5e5e0;border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.14);color:#171717;display:grid;gap:2px;text-align:left}
+.account-popover[hidden]{display:none}
+.account-popover-head{display:flex;align-items:center;gap:10px;padding:8px 10px;margin-bottom:4px;border-radius:8px;background:#fafaf7;border:1px solid #ecece6}
+.account-popover-avatar{width:32px;height:32px;border-radius:999px;background:var(--yellow);border:1.5px solid #171717;color:#171717;font-size:12px;font-weight:800;display:grid;place-items:center;flex:none}
+.account-popover-identity{min-width:0;flex:1}
+.account-popover-name{margin:0;font-size:12.5px;line-height:1.35;font-weight:700;color:#171717;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.account-popover-email{margin:0;font-size:11.5px;line-height:1.35;color:#666;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.account-popover-item{display:flex;align-items:center;gap:10px;min-height:40px;padding:8px 10px;border-radius:8px;font-size:13px;font-weight:500;color:#171717;text-decoration:none}
+.account-popover-item:hover,.account-popover-item:focus-visible{background:#f5f5f1;color:#171717;text-decoration:none}
+.account-popover-item .header-icon,.account-popover-icon{width:17px;height:17px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;opacity:.78}
+.account-popover-divider{height:1px;background:#ecece6;margin:4px 6px}
+.account-popover-logout{font-weight:600;color:#444}
+.account-popover-logout:hover,.account-popover-logout:focus-visible{background:#fef2f2;color:#b91c1c}
+.account-popover-logout:hover .header-icon,.account-popover-logout:focus-visible .header-icon{opacity:1}
+@media(min-width:941px) and (max-width:1100px){
+ .account-auth-ring{width:34px;height:34px}
+}
+@media(max-width:940px){
+ .navigation nav>.mobile-account-link.is-authenticated{display:flex;align-items:center;justify-content:space-between;gap:8px}
+ .mobile-account-status{padding:2px 8px;border-radius:999px;background:var(--yellow);border:1px solid #171717;color:#171717;font-size:11px;font-weight:700}
+ .navigation nav>.mobile-account-link.mobile-account-logout{color:#b91c1c;border-top:0;margin-top:0;padding-top:8px}
+}
+@media(max-width:760px){
+ .account-popover{right:-60px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .account-auth-ring{transition:filter var(--motion-micro) var(--ease-standard),box-shadow var(--motion-micro) var(--ease-standard)}
+ .account-popover:not([hidden]){animation:nav-enter var(--motion-standard) var(--ease-enter)}
+ .account-popover-item{transition:background-color var(--motion-micro) var(--ease-standard),color var(--motion-micro) var(--ease-standard)}
+}
