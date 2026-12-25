@@ -1,7 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="Instant Planet Shoes">
   <title>Instant Planet Shoes</title>
   <rect width="64" height="64" rx="12" fill="#171717"/>
-  <circle cx="46" cy="17" r="4.2" fill="#FFEA00"/>
-  <ellipse cx="32" cy="36" rx="19" ry="13" fill="none" stroke="#FFEA00" stroke-width="4"/>
-  <ellipse cx="32" cy="42" rx="4.4" ry="3.2" fill="#FFEA00"/>
+  <text x="27" y="42" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-style="italic" font-size="25" letter-spacing="-1" fill="#FFEA00">PS</text>
+  <path d="M47 16l-7 17h6l-3 15 11-20h-7l5-12z" fill="#FFEA00"/>
 </svg>

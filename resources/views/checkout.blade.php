@@ -128,7 +128,7 @@
         <p id="shipping-message" role="status" aria-live="polite"></p>
         <div id="shipping-rates" class="checkout-shipping-list">
           @foreach($shippingRates as $rate)
-            <label class="checkout-option-card checkout-shipping-card"><input type="radio" name="shipping_service" value="{{ $rate['service'] }}" data-cost="{{ $rate['cost_cents'] }}" data-provider="{{ $rate['provider'] ?? '' }}" @checked(old('shipping_service') === $rate['service'] && !empty($shippingRates))><span class="checkout-option-copy"><strong>{{ $rate['label'] }}</strong><span>{{ $rate['etd'] }} @if($rate['is_mock'])(MOCK DEVELOPMENT)@endif</span></span><strong class="checkout-option-price">{{ \App\Support\Money::rupiah($rate['cost_cents']) }}</strong></label>
+            <label class="checkout-option-card checkout-shipping-card"><input type="radio" name="shipping_service" value="{{ $rate['service'] }}" data-cost="{{ $rate['cost_cents'] }}" data-provider="{{ $rate['provider'] ?? '' }}" @checked(old('shipping_service') === $rate['service'] && !empty($shippingRates))><span class="checkout-option-copy"><strong>{{ $rate['label'] }}</strong>@if($rate['is_mock'])<span>(MOCK DEVELOPMENT)</span>@endif</span><strong class="checkout-option-price">{{ \App\Support\Money::rupiah($rate['cost_cents']) }}</strong></label>
           @endforeach
         </div>
       </fieldset>
@@ -618,7 +618,7 @@
     // never leaves a broken image in the card.
     const safeSrc = src ? esc(src) : '';
     const safeAlt = esc(alt || '');
-    return `<img src="${safeSrc}" alt="${safeAlt}" width="40" height="40" loading="lazy" decoding="async" data-logo onerror="this.onerror=null;this.src='${FALLBACK_LOGO}'">`;
+    return `<img class="is-loaded" src="${safeSrc}" alt="${safeAlt}" width="40" height="40" loading="lazy" decoding="async" data-logo onerror="this.onerror=null;this.src='${FALLBACK_LOGO}'">`;
   }
 
   function renderInstantCard(instant) {
@@ -651,14 +651,13 @@
 
     const serviceBadges = (courier.services || []).map(svc => {
       const isSelected = selectedOption?.service === svc.service;
-      const iconSrc = svc.icon_url || '';
+      const iconSrc = svc.icon_url || logo || FALLBACK_LOGO;
       return `<div class="service-badge${isSelected ? ' selected' : ''}" data-service="${esc(svc.service)}" data-provider="${esc(courier.code)}" data-cost="${Number(svc.price || 0)}">
           <label class="service-badge-hit">
             <input type="radio" name="shipping_service_tier" value="${esc(svc.service)}" ${isSelected ? 'checked' : ''}>
-            <span class="service-badge-icon">${iconSrc ? `<img src="${esc(iconSrc)}" alt="" width="28" height="28" loading="lazy" decoding="async" onerror="this.style.display='none'">` : ''}</span>
+            <span class="service-badge-icon"><img class="is-loaded" src="${esc(iconSrc)}" alt="${esc(svc.service_name || '')}" width="28" height="28" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${esc(logo || FALLBACK_LOGO)}'"></span>
             <span class="service-badge-info">
               <span class="svc-name">${esc(svc.service_name)}</span>
-              <span class="svc-etd">${esc(svc.etd || 'Estimasi belum tersedia')}</span>
             </span>
             <span class="svc-price">${esc(svc.price_rupiah || '—')}</span>
           </label>
