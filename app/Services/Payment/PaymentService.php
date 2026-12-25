@@ -65,23 +65,36 @@ class PaymentService
             throw new \DomainException('Metode pembayaran tidak tersedia.');
         }
 
-        if ($order->payment_status === PaymentStatus::Paid) {
-            throw new \DomainException('Pesanan ini sudah lunas.');
-        }
+        return DB::transaction(function () use ($order, $method) {
+            $locked = Order::query()->lockForUpdate()->findOrFail($order->id);
 
-        $existing = $order->payments()->whereIn('status', [PaymentStatus::Pending])->where('method', $method)->first();
-        if ($existing) {
-            return $existing;
-        }
+            if ($locked->order_status !== OrderStatus::PendingPayment) {
+                throw new \DomainException('Pesanan ini tidak dapat menerima pembayaran.');
+            }
 
-        return match ($method) {
-            'manual' => $this->createManual($order),
-            'mock' => $this->createGateway($order, 'mock', $method, app(MockPaymentGateway::class)),
-            'doit_qris' => $this->createGateway($order, 'doit', $method, app(DoitPaymentGateway::class)),
-            default => str_starts_with($method, 'doit_va_')
-                ? $this->createGateway($order, 'doit', $method, app(DoitPaymentGateway::class))
-                : throw new \DomainException('Metode pembayaran tidak tersedia.'),
-        };
+            if ($locked->payment_status === PaymentStatus::Paid) {
+                throw new \DomainException('Pesanan ini sudah lunas.');
+            }
+
+            $existing = $locked->payments()
+                ->where('status', PaymentStatus::Pending)
+                ->where('method', $method)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing) {
+                return $existing;
+            }
+
+            return match ($method) {
+                'manual' => $this->createManual($locked),
+                'mock' => $this->createGateway($locked, 'mock', $method, app(MockPaymentGateway::class)),
+                'doit_qris' => $this->createGateway($locked, 'doit', $method, app(DoitPaymentGateway::class)),
+                default => str_starts_with($method, 'doit_va_')
+                    ? $this->createGateway($locked, 'doit', $method, app(DoitPaymentGateway::class))
+                    : throw new \DomainException('Metode pembayaran tidak tersedia.'),
+            };
+        });
     }
 
     private function manualConfigured(): bool
@@ -296,6 +309,26 @@ class PaymentService
 
             $status = $this->mapProviderStatus($event['status']);
 
+            // A late "paid" webhook for a cancelled order must not resurrect the
+            // order or deduct inventory. Record it for manual reconciliation.
+            if ($status === PaymentStatus::Paid) {
+                $lockedOrder = Order::query()->lockForUpdate()->findOrFail($payment->order_id);
+                if ($lockedOrder->order_status === OrderStatus::Cancelled) {
+                    $notification->update([
+                        'processing_status' => 'late_paid_cancelled',
+                        'processed_at' => now(),
+                    ]);
+
+                    Log::warning('Webhook pembayaran lunas diterima untuk order yang sudah dibatalkan', [
+                        'order_id' => $lockedOrder->id,
+                        'payment_id' => $payment->id,
+                        'provider' => $provider,
+                    ]);
+
+                    return;
+                }
+            }
+
             $payment->update([
                 'status' => $status,
                 'paid_at' => $status === PaymentStatus::Paid ? now() : null,
@@ -399,6 +432,10 @@ class PaymentService
 
         if ($order->payment_status === PaymentStatus::Paid) {
             return; // already applied; idempotent
+        }
+
+        if ($order->order_status === OrderStatus::Cancelled) {
+            throw new \DomainException('Pesanan sudah dibatalkan dan tidak dapat ditandai lunas.');
         }
 
         $before = $order->order_status;

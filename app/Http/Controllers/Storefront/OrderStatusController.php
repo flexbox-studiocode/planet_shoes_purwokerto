@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Storefront;
 
+use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Storefront\Concerns\RendersStorefrontPage;
@@ -63,6 +64,12 @@ class OrderStatusController extends Controller
             'payment_id' => ['required', 'integer', 'exists:payments,id'],
             'proof' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
         ]);
+
+        abort_unless(
+            $order->payment_status === PaymentStatus::Pending
+            && $order->order_status === OrderStatus::PendingPayment,
+            409,
+        );
 
         $payment = $order->payments()->whereKey($data['payment_id'])->where('provider', 'manual')->where('status', PaymentStatus::Pending)->firstOrFail();
         $path = $request->file('proof')->store('payment-proofs/'.$order->id, 'local');
