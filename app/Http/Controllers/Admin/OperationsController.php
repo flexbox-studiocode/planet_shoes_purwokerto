@@ -112,29 +112,43 @@ class OperationsController extends Controller
         ]);
     }
 
+    public function memberDiscount(): View
+    {
+        return view('admin.operations.member-discount', [
+            'programs' => MemberBenefitProgram::query()->latest('id')->get(),
+        ]);
+    }
+
     public function memberDiscountSave(Request $request): \Illuminate\Http\RedirectResponse
     {
         $data = $request->validate([
+            'program_id' => ['nullable', 'integer', 'exists:member_benefit_programs,id'],
             'name' => ['required', 'string', 'max:100'],
             'type' => ['required', 'string', 'in:discount_percent,discount_fixed,gift'],
-            'value' => ['required', 'string'],
-            'max_discount' => ['nullable', 'string'],
-            'minimum_purchase' => ['nullable', 'string'],
-            'gift_product_variant_id' => ['nullable', 'integer', 'exists:product_variants,id'],
-            'gift_quantity' => ['nullable', 'integer', 'min:1'],
+            'value' => ['required', 'numeric', 'min:0'],
+            'max_discount' => ['nullable', 'numeric', 'min:0'],
+            'minimum_purchase' => ['nullable', 'numeric', 'min:0'],
+            'gift_product_variant_id' => ['required_if:type,gift', 'nullable', 'integer', 'exists:product_variants,id'],
+            'gift_quantity' => ['required_if:type,gift', 'nullable', 'integer', 'min:1'],
+            'starts_at' => ['nullable', 'date'],
+            'ends_at' => ['nullable', 'date', 'after_or_equal:starts_at'],
+            'usage_limit' => ['nullable', 'integer', 'min:0'],
+            'per_member_limit' => ['nullable', 'integer', 'min:1'],
+            'is_active' => ['nullable', 'boolean'],
         ]);
 
-        $discountType = $data['type'];
-        $value = (float) $data['value'];
-
-        $program = MemberBenefitProgram::query()->first();
-        if ($program) {
-            $program->update($data);
-        } else {
-            $program = MemberBenefitProgram::create($data);
+        if ($data['type'] !== MemberBenefitProgram::TYPE_GIFT) {
+            $data['gift_product_variant_id'] = null;
+            $data['gift_quantity'] = null;
         }
+        $data['is_active'] = $request->boolean('is_active', true);
+        $program = isset($data['program_id'])
+            ? MemberBenefitProgram::query()->findOrFail($data['program_id'])
+            : new MemberBenefitProgram();
+        unset($data['program_id']);
+        $program->fill($data)->save();
 
-        return redirect()->route('admin.members.discount')->with('success', 'Program diskon disimpan.');
+        return redirect()->route('admin.members.discount')->with('success', 'Program benefit disimpan.');
     }
 
     public function memberGiftAllocate(Request $request): \Illuminate\Http\JsonResponse
