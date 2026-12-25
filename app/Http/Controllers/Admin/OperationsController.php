@@ -174,11 +174,18 @@ class OperationsController extends Controller
         if (! $variant) {
             return response()->json(['message' => 'Varian tidak ditemukan.'], 404);
         }
+        if ((int) $program->gift_product_variant_id !== $variant->id) {
+            return response()->json(['message' => 'Varian tidak sesuai dengan program hadiah.'], 422);
+        }
 
         $actor = $request->user(); // admin authenticated user
 
         $service = new \App\Services\Member\MemberBenefitService(app(\App\Services\Inventory\InventoryService::class));
-        $claim = $service->grantGift($program, $customer, $actor, $data['note'] ?? null);
+        try {
+            $claim = $service->grantGift($program, $customer, $actor, $data['note'] ?? null);
+        } catch (\DomainException $exception) {
+            return response()->json(['message' => $exception->getMessage()], 422);
+        }
 
         return response()->json([
             'message' => 'Hadiah diberikan member.',
