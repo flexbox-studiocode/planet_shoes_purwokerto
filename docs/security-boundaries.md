@@ -42,3 +42,16 @@ Local regression probes, PHP 8.4 and a newly initialized disposable MySQL schema
 | Medium, email correction | Two model snapshots loaded before the first change. The service accepted the outdated second save, replacing the first address. | Check the original email under the customer lock and serialize resend cooldown checks. |
 
 The checkout observation concerns lock coverage. Duplicate orders were not demonstrated. The email test uses deterministic stale reads, not parallel HTTP requests.
+
+### Retest and parallel smoke evidence
+
+The original focused command selected SecurityBoundaryTest, stale_customer_snapshot, checkout_recalculates_totals_server_side and ssrf_endpoint_validator. Baseline ecba5dd failed 3 of 8. After the service changes all 8 passed with 50 assertions. The final suite expanded the HTTP check to five clients and checked stale resend behavior.
+
+- Chat HTML and catalog binding stayed green. The synthetic marker was encoded and the catalog search value stayed out of SQL text.
+- All five AI connection checks used fake HTTP with automatic redirects disabled. Reviewed all 15 client call sites. Endpoints should point at the final HTTPS URL. No live DNS, proxy, rebinding, or network egress test.
+- Checkout now locks cart and item rows before validating the cached shipping quote and calculating server totals. The listener saw the cart item lock. The existing test still checks one order, quantity, subtotal and cart cleanup.
+- The second stale email write failed validation. The first address and OTP hash persisted. A later resend with a stale snapshot queued no additional mail. The resend cooldown check now runs under customer and verification locks.
+
+Two-process smoke on the patched services used synthetic committed fixtures outside the PHPUnit rollback transaction. Two independent PHP workers with separate MySQL connections synchronized on a local file barrier before acquiring the cart lock for the same one-line cart, each with mock shipping. One order committed, one domain rejection, one persisted order and zero remaining cart items. Two workers loaded the same pending customer before a barrier and requested distinct addresses with a fake queue. One change committed, one validation rejection, one persisted verification challenge. Both barriers recorded two arrivals. One pair per scenario, without a pre-change parallel run. This covers service transactions, not multiple web nodes, prolonged load, competing voucher redemptions or simultaneous provider callbacks.
+
+Final local runs passed 328 PHPUnit tests with 543792 assertions and 179 frontend tests with zero skipped. The disposable server was stopped. No live payment or production database was used. These results supersede the earlier local counts for the follow-up. XSS and SQL binding checks cover only the named render and query paths.
