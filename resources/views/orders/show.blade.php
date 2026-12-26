@@ -223,9 +223,9 @@
         <article class="order-status-card"><h2>Penerima</h2><p>{{ $order->recipient_name }}<br>{{ $order->recipient_phone }}<br>{{ $order->address }}<br>{{ $order->district }}, {{ $order->city }}, {{ $order->province }} {{ $order->postal_code }}</p></article>
       </section>
       <section class="order-items"><h2>Produk</h2>
-        <table class="admin-table"><thead><tr><th>Produk</th><th>SKU</th><th>Ukuran</th><th>Qty</th><th>Harga</th><th>Total</th></tr></thead><tbody>
+        <div class="order-table-scroll"><table class="admin-table"><thead><tr><th>Produk</th><th>SKU</th><th>Ukuran</th><th>Qty</th><th>Harga</th><th>Total</th></tr></thead><tbody>
           @foreach($order->items as $item)<tr><td>{{ $item->product_name }}</td><td>{{ $item->sku }}</td><td>{{ $item->variant_size }}</td><td>{{ $item->quantity }}</td><td>{{ $money($item->unit_price) }}</td><td>{{ $money($item->line_total) }}</td></tr>@endforeach
-        </tbody></table>
+        </tbody></table></div>
         <dl class="order-totals"><div><dt>Subtotal</dt><dd>{{ $money($order->subtotal) }}</dd></div><div><dt>Diskon</dt><dd>−{{ $money($order->discount_total) }}</dd></div><div><dt>Ongkir</dt><dd>{{ $money($order->shipping_cost) }}</dd></div><div class="cart-grand"><dt>Grand total</dt><dd>{{ $money($order->grand_total) }}</dd></div></dl>
       </section>
       <section><h2>Histori status</h2><ol class="order-timeline">@foreach($order->histories->sortByDesc('created_at') as $history)<li>{{ \App\Enums\OrderStatus::tryFrom($history->to_status)?->label() ?? $history->to_status }} — {{ $history->note }} <small>{{ $history->created_at->format('d/m/Y H:i') }}</small></li>@endforeach</ol></section>

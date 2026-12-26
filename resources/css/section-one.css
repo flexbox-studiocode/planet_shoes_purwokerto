@@ -54,6 +54,7 @@
   border: 1px solid var(--line);
   border-radius: 10px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   align-content: start;
   min-width: 0;
@@ -253,8 +254,8 @@
 .section-one-status > .muted { line-height: 1.65; }
 .section-one-status .button { min-height: 48px; }
 .section-one-status-details { display: grid; gap: 18px; margin: 8px 0; font-size: 14px; }
-.section-one-status-details > div { display: flex; justify-content: space-between; gap: 18px; }
-.section-one-status-details dd { margin: 0; text-align: right; font-weight: 600; }
+.section-one-status-details > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 18px; min-width: 0; }
+.section-one-status-details dd { margin: 0; text-align: right; font-weight: 600; overflow-wrap: anywhere; }
 .section-one-badge { display: inline-flex; width: fit-content; padding: 5px 10px; border-radius: 4px; background: #f0f0ed; font-size: 12px; }
 .section-one-badge-success { color: #325b39; background: #eaf2e9; }
 .section-one-badge-danger { color: #ae2014; background: #fff0ed; }
@@ -265,12 +266,15 @@
   margin-bottom: 0 !important;
   padding-bottom: 2px !important;
 }
-.section-one-order-details { margin-top: 32px; padding: 18px; border: 1px solid var(--line); border-radius: 8px; }
+.section-one-order-details { margin-top: 32px; padding: 18px; border: 1px solid var(--line); border-radius: 8px; min-width: 0; max-width: 100%; }
 .section-one-order-details > summary { font-size: 14px; font-weight: 600; cursor: pointer; }
 .section-one-order-details[open] > summary { margin-bottom: 24px; }
 .section-one-order-note { text-align: center; font-size: 12px; margin-top: 20px; }
 .section-one-tracking-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 36px; align-items: start; }
 .order-tracking-progress{margin-bottom:24px}
+.order-tracking-progress .status-box-head{flex-wrap:wrap;gap:10px 12px;min-width:0}
+.order-tracking-progress .status-box-head>div{min-width:0}
+.order-tracking-progress .status-box-head h2{overflow-wrap:anywhere}
 .order-tracking-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:24px 0;margin:16px 0;list-style:none;border-top:1px solid var(--line);gap:10px}
 .order-tracking-steps li{position:relative;display:grid;justify-items:center;gap:9px;text-align:center;font-size:12px;color:var(--muted)}
 .order-tracking-steps li>span{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#eee;color:#555;font-size:13px;font-weight:700}
