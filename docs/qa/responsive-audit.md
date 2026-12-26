@@ -131,3 +131,34 @@
 | `/katalog` `1180×820` | `before/catalog-1180x820.png` | `after/catalog-1180x820.png` |
 | `/brand` `1180×820` | `before/brand-1180x820.png` | `after/brand-1180x820.png` |
 | Hover check `1280×800` (PR #76) | — | `after/hover-check-1280x800.png` |
+
+---
+
+## 7. Follow-Up Audit — Remaining Customer-Facing Blade Pages (2026-12-26)
+
+> **Branch**: `fix/customer-pages-responsive-audit` (branched off `origin/main` `a14b64a` after PR #78 merge)  
+> **Method**: Rendered authentic HTML from the real Blade templates (`resources/views/**/*.blade.php`) with the compiled Vite production CSS (`public/build/assets/app-*.css` & `profile-*.css`) and extreme stress data (long emails, order numbers, tracking IDs, product titles, high prices, missing image placeholders) via Playwright across Chromium, Firefox, and WebKit.  
+> **Scope Transparency**: Because local PHP CLI is `8.3.33` while Composer requires `>= 8.4.1`, database/session-backed Laravel routes were audited as Blade-derived production-CSS fixtures rather than live PHP runtime responses. Physical iOS/Android hardware (Safari URL bar collapse, virtual keyboard inset) remains outside automated emulation.
+
+### Matrix Tested
+- **Engines**: Chromium (`159.0.8154.113`), Firefox (`162.0.1`), WebKit (`27.2`).
+- **Viewports (15)**: `320×568`, `360×800`, `390×844`, `430×932`, `568×320`, `844×390`, `768×1024`, `820×1180`, `940×900`, `941×800`, `1024×768`, `1180×820`, `1280×800`, `1440×900`, `1920×1080`.
+- **Pages/States (29)**: `/produk/{slug}` (hydrated + SSR sold-out placeholder), `/checkout`, `/checkout/masuk`, `/akun` (all 8 tabs + compact mobile orders/addresses + open ticket dialog + open delete-account modal), `/pesanan/{token}` (choose method, pending w/ open table, paid, failed/expired, tracking, detail), `/asisten-ai` (online + offline banner), `/akun/verifikasi` (OTP + open change-email), `/akun/reset-kata-sandi/{token}`, `/akun/lupa-kata-sandi` (form + confirmation), `/kegiatan/{slug}` (banner+gallery + fallback poster), `/404`, and remaining 5 policy pages (`/syarat-dan-ketentuan`, `/kebijakan-retur`, `/kebijakan-pengiriman`, `/kebijakan-cookie`, `/kebijakan-garansi`).
+
+### Defect Inventory & Resolution Status (118 Failing Combinations → 0)
+
+| ID | Severity | Page(s) | Viewport(s) | Engine(s) | Root Cause & Fix | Before | After |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **DEF-007** | **P0** | `/checkout` | `320×568`, `360×800`, `390×844`, `430×932`, `1024×768`, `1180×820` | Chrome, Firefox, WebKit | `.checkout-promo-box` lacked `grid-template-columns: minmax(0,1fr); min-width: 0` and `.checkout-promo-row` could not wrap (`Terapkan` clipped past right edge by `+13px` Chrome, `+21px` WebKit, `+93px` Firefox). Fixed in `pages.css` (`minmax(0,1fr)`, `flex-wrap: wrap`, `input { flex: 1 1 120px; min-width: 0; width: 100% }`). | FAIL | **PASS** |
+| **DEF-008** | **P2** | `/checkout/masuk` | `320×568` | Chrome | `.checkout-stepper` slightly clipped (`sw=283 > cw=273`) because `section-six.css` `padding: 22px 16px` overrode smaller padding. Fixed in `section-one.css` (`<=375px`) and `section-six.css` (`<=359px`) with compact padding/circles and `flex-wrap: wrap`. | FAIL | **PASS** |
+| **DEF-009** | **P1** | `/pesanan/{token}` (tracking & open details table) | `320×568`, `360×800`, `390×844`, `430×932` | Chrome, Firefox, WebKit | `.section-one-panel` used implicit `auto` grid track pushing tracking badge/notice `+44px` past card; 6-column `.admin-table` sat directly inside `.order-items` scrolling headings/totals with it. Fixed via `grid-template-columns: minmax(0,1fr)` in `section-one.css`, `flex-wrap: wrap` on `.status-box-head`/`.section-one-status-details > div`, and dedicated `.order-table-scroll` wrapper in `orders/show.blade.php` + `pages.css`. | FAIL | **PASS** |
+| **DEF-010** | **P1** | `/akun/verifikasi` | `320–430px`, `768–844px` | Chrome, Firefox, WebKit | Long email strings burst out of `.account-intro` (`+80px` at 320px, `+53px` at 768px) and `.account-layout` used rigid `1fr 1fr` tracks. Fixed in `account.css` (`minmax(0,1fr) minmax(0,1fr)`, `overflow-wrap: anywhere`, `min-width: 0`). | FAIL | **PASS** |
+| **DEF-011** | **P1** | `/akun` (`#pesanan`, `#alamat`, `#pengaduan`, ticket dialog, `#keluar`) | `320–430px` | Chrome, Firefox, WebKit | Long order IDs, tracking numbers, addresses, and emails caused `+55px`–`+96px` horizontal overflow and clipped the open `.account-ticket-dialog` (`sw=374 > cw=286`). Fixed in `account-hub.css` and `phase-four.css` (`min-width: 0`, `flex-wrap: wrap`, `overflow-wrap: anywhere`, `overflow-y: auto` on dialog, full-width stacked dialog buttons `<=480px`). | FAIL | **PASS** |
+| **DEF-012** | **P2** | `/kegiatan/{slug}` (fallback poster) | `320–844px` | Chrome, Firefox, WebKit | `.event-detail-layout .event-poster-title` (`75px` / `58px`) overrode `.event-visual-fallback .event-poster-title` clamp rule due to higher specificity, clipping poster text (`sw=337 > cw=213`). Fixed in `editorial.css` with scoped `.event-detail-layout .event-visual-fallback .event-poster-title` using container-relative `cqw` clamp and `overflow-wrap: anywhere`. | FAIL | **PASS** |
+
+### Post-Fix Multi-Engine Audit Result
+- Chromium `159.0.8154.113`: **0 failing routes** (all 29 fixtures × 15 viewports)
+- Firefox `162.0.1`: **0 failing routes** (all 29 fixtures × 15 viewports)
+- WebKit `27.2`: **0 failing routes** (all 29 fixtures × 15 viewports)
+- Pairwise interactive overlap checks inside `main`: **0 overlaps** across all 3 engines
+
