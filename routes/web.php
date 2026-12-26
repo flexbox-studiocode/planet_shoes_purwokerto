@@ -71,7 +71,7 @@ Route::prefix('akun')->name('customer.')->group(function () {
     // Protected account features require a verified email.
     Route::middleware(['auth:customer', 'customer.active', 'customer.verified'])->group(function () {
         Route::get('/', [CustomerProfileController::class, 'show'])->name('profile');
-        Route::put('/profil', [CustomerProfileController::class, 'update'])->name('profile.update');
+        Route::put('/profil', [CustomerProfileController::class, 'update'])->middleware('throttle:10,1')->name('profile.update');
         Route::post('/profil/member', [CustomerProfileController::class, 'registerMember'])->middleware('throttle:10,1')->name('profile.member.register');
         Route::put('/kata-sandi', [CustomerProfileController::class, 'updatePassword'])->name('password.change');
         Route::post('/keluar', [CustomerAuthController::class, 'logout'])->name('logout');

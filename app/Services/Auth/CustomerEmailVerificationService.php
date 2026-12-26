@@ -29,6 +29,25 @@ class CustomerEmailVerificationService
 
     public const MAX_ATTEMPTS = 5;
 
+    public function changeEmail(Customer $customer, array $attributes, ?string $password = null): void
+    {
+        DB::transaction(function () use ($customer, $attributes, $password) {
+            $locked = Customer::query()->lockForUpdate()->findOrFail($customer->id);
+            if ($locked->hasVerifiedEmail()) {
+                if ($password === null || ! Hash::check($password, $locked->password)) {
+                    throw ValidationException::withMessages([
+                        'email' => 'Masukkan kata sandi saat ini untuk mengganti email.',
+                    ]);
+                }
+            }
+
+            $locked->fill($attributes);
+            $locked->email_verified_at = null;
+            $locked->save();
+            $this->issue($locked);
+        });
+    }
+
     public function issue(Customer $customer): void
     {
         $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
@@ -132,7 +151,12 @@ class CustomerEmailVerificationService
             ]);
         }
 
-        $this->issue($customer);
+        DB::transaction(function () use ($customer) {
+            $locked = Customer::query()->lockForUpdate()->findOrFail($customer->id);
+            if (! $locked->hasVerifiedEmail() && $locked->email === $customer->email) {
+                $this->issue($locked);
+            }
+        });
     }
 
     public function secondsUntilResend(Customer $customer): int

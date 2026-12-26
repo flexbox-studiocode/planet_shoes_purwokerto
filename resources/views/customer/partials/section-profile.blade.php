@@ -19,6 +19,11 @@
         <input id="profile-name" name="name" type="text" value="{{ old('name', $customer->name) }}" autocomplete="name" required>
       </div>
 
+      <div class="account-input-group">
+        <label for="profile-password">Kata sandi saat ini (hanya saat mengganti email)</label>
+        <input id="profile-password" name="current_password" type="password" autocomplete="current-password">
+      </div>
+
       <div class="account-input-row">
         <div class="account-input-group">
           <label for="profile-email">Email</label>

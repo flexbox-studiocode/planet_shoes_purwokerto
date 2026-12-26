@@ -198,8 +198,8 @@ class CustomerAuthController extends Controller
             ]);
         }
 
-        $customer->forceFill(['email' => $data['email']])->save();
-        $verification->issue($customer);
+        abort_if($customer->hasVerifiedEmail(), 403);
+        $verification->changeEmail($customer, $data);
 
         return redirect()
             ->route('customer.verify.show')
