@@ -26,8 +26,8 @@
         <span class="contact-channel-tag">Update koleksi</span>
       </div>
       <h2>Instagram</h2>
-      <p class="muted">@planetshoespwt.id<br>Planet Shoes Purwokerto</p>
-      <a class="button section-one-outline" href="https://www.instagram.com/planetshoespwt.id/" target="_blank" rel="noopener noreferrer">Buka Instagram</a>
+      <p class="muted"><span data-branch-ig-handle>@planetshoespwt.id</span><br><span data-branch-name>Planet Shoes Purwokerto</span></p>
+      <a class="button section-one-outline" href="https://www.instagram.com/planetshoespwt.id/" target="_blank" rel="noopener noreferrer" data-branch-ig-link>Buka Instagram</a>
     </article>
   </section>
   <section class="section-one-banner">

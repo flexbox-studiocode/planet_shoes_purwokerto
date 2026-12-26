@@ -157,17 +157,62 @@ export function initNavigation() {
   };
 
   const triggers = [...document.querySelectorAll('[data-nav-toggle]')];
+  const accountTrigger = document.querySelector('[data-account-toggle]');
+  const accountPanel = accountTrigger ? document.getElementById(accountTrigger.getAttribute('aria-controls')) : null;
+  const accountDropdown = accountTrigger?.closest('[data-account-dropdown]') || null;
   const hoverMenus = matchMedia('(min-width: 941px) and (hover: hover) and (pointer: fine)');
   const hoverOpened = new Set();
   let hoverTimer;
+  function closeAccount() {
+    if (!accountTrigger || !accountPanel) return;
+    accountTrigger.setAttribute('aria-expanded', 'false');
+    accountPanel.hidden = true;
+  }
   function close(except) {
     clearTimeout(hoverTimer);
+    closeAccount();
     for (const button of triggers) {
       if (button === except) continue;
       hoverOpened.delete(button);
       button.setAttribute('aria-expanded', 'false');
       document.getElementById(button.getAttribute('aria-controls')).hidden = true;
     }
+  }
+  if (accountTrigger && accountPanel) {
+    accountTrigger.addEventListener('click', () => {
+      const open = accountTrigger.getAttribute('aria-expanded') !== 'true';
+      close();
+      accountTrigger.setAttribute('aria-expanded', String(open));
+      accountPanel.hidden = !open;
+      if (open) document.dispatchEvent(new CustomEvent('navigation:panel-opened'));
+    });
+    accountTrigger.addEventListener('keydown', event => {
+      if (event.key !== 'ArrowDown') return;
+      event.preventDefault();
+      close();
+      accountTrigger.setAttribute('aria-expanded', 'true');
+      accountPanel.hidden = false;
+      document.dispatchEvent(new CustomEvent('navigation:panel-opened'));
+      accountPanel.querySelector('[role="menuitem"]')?.focus();
+    });
+    accountPanel.addEventListener('keydown', event => {
+      const items = [...accountPanel.querySelectorAll('[role="menuitem"]')];
+      if (!items.length) return;
+      const index = items.indexOf(document.activeElement);
+      let next;
+      if (event.key === 'ArrowDown') next = (index + 1) % items.length;
+      else if (event.key === 'ArrowUp') next = (index + items.length - 1) % items.length;
+      else if (event.key === 'Home') next = 0;
+      else if (event.key === 'End') next = items.length - 1;
+      else return;
+      event.preventDefault();
+      items[next].focus();
+    });
+    accountPanel.addEventListener('click', event => {
+      const link = event.target.closest('a[href]');
+      if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+      setTimeout(() => closeAccount(), 0);
+    });
   }
   for (const button of triggers) {
     const panelId = button.getAttribute('aria-controls');
@@ -225,15 +270,38 @@ export function initNavigation() {
     });
   }
   hoverMenus.addEventListener('change', () => close());
-  document.addEventListener('click', event => { if (!event.target.closest('.nav-dropdown')) close(); });
+  document.addEventListener('click', event => {
+    if (!event.target.closest('.nav-dropdown')) {
+      for (const button of triggers) {
+        hoverOpened.delete(button);
+        button.setAttribute('aria-expanded', 'false');
+        document.getElementById(button.getAttribute('aria-controls')).hidden = true;
+      }
+    }
+    if (accountDropdown && !accountDropdown.contains(event.target)) closeAccount();
+  });
   document.addEventListener('keydown', event => {
     if (event.key !== 'Escape') return;
+    if (accountTrigger?.getAttribute('aria-expanded') === 'true') {
+      closeAccount();
+      accountTrigger.focus();
+      return;
+    }
     const open = triggers.find(button => button.getAttribute('aria-expanded') === 'true');
     close();
     open?.focus();
   });
   document.querySelector('.navigation')?.addEventListener('toggle', event => { if (!event.target.open) close(); });
-  document.addEventListener('focusin', event => { if (!event.target.closest('.nav-dropdown')) close(); });
+  document.addEventListener('focusin', event => {
+    if (!event.target.closest('.nav-dropdown')) {
+      for (const button of triggers) {
+        hoverOpened.delete(button);
+        button.setAttribute('aria-expanded', 'false');
+        document.getElementById(button.getAttribute('aria-controls')).hidden = true;
+      }
+    }
+    if (accountDropdown && !accountDropdown.contains(event.target)) closeAccount();
+  });
   document.addEventListener('navigation:close-panels', () => close());
   addEventListener('pagehide', () => close());
   addEventListener('pageshow', event => { if (event.persisted) close(); });
@@ -339,6 +407,9 @@ export function initBrandRail(rail) {
 export function initRailScrollbar(rail, scrollbar) {
   if (!rail || !scrollbar) return;
   rail.classList.add('has-rail-scrollbar');
+  const bar = scrollbar.closest?.('[data-rail-scrollbar-bar]') || null;
+  const prevBtn = bar?.querySelector?.('[data-rail-prev]') || null;
+  const nextBtn = bar?.querySelector?.('[data-rail-next]') || null;
   let pointerDown = false;
   let scrubbing = false;
   let startX = 0;
@@ -365,13 +436,35 @@ export function initRailScrollbar(rail, scrollbar) {
   };
   function sync() {
     const limit = scrollLimit();
-    scrollbar.hidden = limit < 2;
+    const isHidden = limit < 2;
+    if (bar) bar.hidden = isHidden;
+    scrollbar.hidden = isHidden;
     if (!pointerDown) scrollbar.value = limit ? String(Math.round(rail.scrollLeft / limit * 1000)) : '0';
-    if (!scrollbar.hidden) {
-      const thumb = Math.max(14, scrollbar.clientWidth * rail.clientWidth / rail.scrollWidth);
+    if (!isHidden) {
+      const thumb = Math.min(scrollbar.clientWidth, Math.max(24, scrollbar.clientWidth * rail.clientWidth / rail.scrollWidth));
       scrollbar.style.setProperty('--rail-thumb', thumb + 'px');
+      if (prevBtn) prevBtn.disabled = rail.scrollLeft <= 1;
+      if (nextBtn) nextBtn.disabled = rail.scrollLeft >= limit - 1;
+    } else {
+      if (prevBtn) prevBtn.disabled = true;
+      if (nextBtn) nextBtn.disabled = true;
     }
   }
+  const scrollByArrow = direction => {
+    const limit = scrollLimit();
+    if (limit < 2) return;
+    stopScrub();
+    rail.classList.remove('is-scrubbing');
+    const step = Math.max(220, Math.round(rail.clientWidth * 0.65));
+    let target = rail.scrollLeft + direction * step;
+    if (target <= 32) target = 0;
+    else if (limit - target <= 32) target = limit;
+    else target = Math.max(0, Math.min(limit, target));
+    const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    rail.scrollTo({ left: target, behavior });
+  };
+  prevBtn?.addEventListener('click', () => scrollByArrow(-1));
+  nextBtn?.addEventListener('click', () => scrollByArrow(1));
   const endPointer = () => {
     pointerDown = false;
     scrubbing = false;

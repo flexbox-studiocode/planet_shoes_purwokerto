@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <title>Masuk admin — Planet Shoes</title>
-  <link rel="icon" href="{{ asset('favicon.ico') }}">
+  <link rel="icon" href="{{ asset('favicon.ico') }}?v=2">
   @vite('resources/css/admin.css')
 </head>
 <body class="admin-login">

@@ -44,7 +44,7 @@ export const categoryGroups = [
 
 export const navigationCategories = categoryGroups.flatMap(group => group.categories);
 
-export function categoryContext(value = '') {
+export function categoryContext(value = '', branchName = 'Planet Shoes Purwokerto') {
   const category = navigationCategories.find(item => item.value === value);
   const descriptions = {
     Lifestyle: 'Sepatu hitam untuk pemakaian sehari-hari.',
@@ -65,7 +65,7 @@ export function categoryContext(value = '') {
   return {
     title: category?.value || 'Semua produk',
     category: category?.value || '',
-    description: descriptions[category?.value] || 'Temukan sepatu dan perlengkapan olahraga untuk aktivitasmu di Planet Shoes Purwokerto.',
+    description: descriptions[category?.value] || `Temukan sepatu dan perlengkapan olahraga untuk aktivitasmu di ${branchName}.`,
   };
 }
 
@@ -74,8 +74,8 @@ export function filterBrands(query = '') {
   return brandNames.filter(name => name.toLocaleLowerCase('id').includes(term));
 }
 
-export function catalogContext({ category = '', brand = '' } = {}) {
-  const context = categoryContext(category);
+export function catalogContext({ category = '', brand = '', branchName = 'Planet Shoes Purwokerto' } = {}) {
+  const context = categoryContext(category, branchName);
   const name = brandNames.includes(brand) ? brand : '';
   return {
     ...context,

@@ -26,7 +26,7 @@
         </div>
         <div class="about-stat">
           <strong class="about-stat-value about-stat-hours">9.00 - 21.00</strong>
-          <span class="about-stat-label">Buka Setiap Hari di Purwokerto</span>
+          <span class="about-stat-label" data-branch-daily-label>Buka Setiap Hari di Purwokerto</span>
         </div>
       </div>
     </div>
@@ -115,7 +115,7 @@
         <img class="is-loaded" src="/assets/5b7d0812cdacee5e.svg" data-asset="5b7d0812cdacee5e.svg" alt="" width="22" height="22">
         <h2>Lokasi</h2>
       </div>
-      <p class="about-info-main"><a class="about-inline-link" href="/cabang">Purwokerto</a></p>
+      <p class="about-info-main"><a class="about-inline-link" href="/cabang" data-branch-location-link>Purwokerto</a></p>
       <p class="about-info-note">Alamat lengkap dan peta menunggu konfirmasi pemilik toko.</p>
     </article>
   </section>
@@ -126,10 +126,10 @@
     <span class="about-ig-watermark is-top-right" aria-hidden="true">Planet</span>
     <span class="about-ig-watermark is-bottom-left" aria-hidden="true">Shoes</span>
     <div class="about-ig-copy">
-      <h2>@planetshoespwt.id</h2>
-      <p>Informasi produk dan aktivitas Planet Shoes Purwokerto.</p>
+      <h2 data-branch-ig-handle>@planetshoespwt.id</h2>
+      <p data-branch-ig-desc>Informasi produk dan aktivitas Planet Shoes Purwokerto.</p>
     </div>
-    <a class="button dark about-ig-cta" href="https://www.instagram.com/planetshoespwt.id/" target="_blank" rel="noopener noreferrer">Lihat Instagram</a>
+    <a class="button dark about-ig-cta" href="https://www.instagram.com/planetshoespwt.id/" target="_blank" rel="noopener noreferrer" data-branch-ig-link>Lihat Instagram</a>
   </section>
 
   <section class="about-faq" aria-labelledby="about-faq-title">

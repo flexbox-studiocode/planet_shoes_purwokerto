@@ -51,9 +51,9 @@ final class ServiceCatalogue
 
     /** Courier display identity. Keys are Biteship courier codes. */
     public const COURIERS = [
-        'grab'     => ['code' => 'grab',     'name' => 'Grab',     'logo' => 'courier-grab',     'services' => ['instant', 'same_day', 'instant_car']],
-        'jnt'      => ['code' => 'jnt',      'name' => 'J&T',      'logo' => 'courier-jnt',      'services' => ['ez', 'jnd']],
-        'jne'      => ['code' => 'jne',      'name' => 'JNE',      'logo' => 'courier-jne',      'services' => ['reg', 'yes', 'oke', 'jtr']],
+        'grab'     => ['code' => 'grab',     'name' => 'GrabExpress', 'logo' => 'courier-grab',     'services' => ['instant', 'same_day', 'instant_car']],
+        'jnt'      => ['code' => 'jnt',      'name' => 'J&T Express', 'logo' => 'courier-jnt',      'services' => ['ez', 'jnd']],
+        'jne'      => ['code' => 'jne',      'name' => 'JNE',         'logo' => 'courier-jne',      'services' => ['reg', 'yes', 'oke', 'jtr']],
 
         // Not requested for checkout grouping, but kept so the mapper never
         // mislabels a code that may appear (e.g. GoSend uses `gojek`).

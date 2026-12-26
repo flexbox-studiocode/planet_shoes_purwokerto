@@ -36,7 +36,7 @@
         </section>
         <section>
           <h2>Penyedia layanan</h2>
-          <p>Informasi yang diperlukan dapat dibagikan kepada penyedia pembayaran (Doit apabila diaktifkan, atau pihak yang menangani pembayaran transfer), penyedia ongkir Biteship apabila digunakan, kurir, penyedia infrastruktur atau email, dan pihak berwenang sesuai hukum. Google Analytics hanya digunakan apabila dikonfigurasi dan diizinkan. Tautan WhatsApp dan Instagram membuka layanan pihak ketiga yang memiliki ketentuan privasi sendiri.</p>
+          <p>Informasi yang diperlukan dapat dibagikan kepada penyedia pembayaran (penyedia gerbang pembayaran apabila diaktifkan, atau pihak yang menangani pembayaran transfer), penyedia ongkir Biteship apabila digunakan, kurir, penyedia infrastruktur atau email, dan pihak berwenang sesuai hukum. Google Analytics hanya digunakan apabila dikonfigurasi dan diizinkan. Tautan WhatsApp dan Instagram membuka layanan pihak ketiga yang memiliki ketentuan privasi sendiri.</p>
         </section>
         <section>
           <h2>Penyimpanan dan keamanan</h2>

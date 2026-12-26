@@ -111,7 +111,7 @@ class Customer extends Authenticatable
 
     public function isMember(): bool
     {
-        if (! $this->membership_status) {
+        if ($this->membership_status !== 'active') {
             return false;
         }
 
@@ -120,5 +120,40 @@ class Customer extends Authenticatable
         }
 
         return true;
+    }
+
+    public function membershipStatusLabel(): string
+    {
+        return match ($this->membership_status) {
+            'active' => 'Member aktif',
+            'pending' => 'Menunggu persetujuan admin',
+            'rejected' => 'Permohonan ditolak',
+            'expired' => 'Masa berlaku habis',
+            'suspended' => 'Membership dinonaktifkan',
+            null => 'Bukan member',
+            default => 'Bukan member',
+        };
+    }
+
+    public function membershipRejectionReason(): ?string
+    {
+        if ($this->membership_status !== 'rejected') {
+            return null;
+        }
+
+        return MembershipApplication::query()
+            ->where('customer_id', $this->id)
+            ->latest('submitted_at')
+            ->value('rejection_reason');
+    }
+
+    public function membershipApplications()
+    {
+        return $this->hasMany(MembershipApplication::class);
+    }
+
+    public function membershipHistories()
+    {
+        return $this->hasMany(MembershipHistory::class);
     }
 }

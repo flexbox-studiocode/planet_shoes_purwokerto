@@ -3,6 +3,7 @@
 namespace App\Services\Shipping;
 
 use App\Models\Cart;
+use App\Services\Cart\CartService;
 use Illuminate\Support\Facades\Cache;
 
 class ShippingService
@@ -101,7 +102,8 @@ class ShippingService
      */
     public function cartFingerprint(Cart $cart): string
     {
-        $rows = $cart->items()->orderBy('id')->get()
+        $ids = app(CartService::class)->selectedItemIds($cart);
+        $rows = $cart->items()->whereIn('id', $ids)->orderBy('id')->get()
             ->map(fn ($item) => $item->product_variant_id.':'.$item->quantity)
             ->implode(',');
 
@@ -161,7 +163,12 @@ class ShippingService
      */
     private function packages(Cart $cart): array
     {
-        return $cart->items()->with('variant')->get()->map(function ($item) {
+        $ids = app(CartService::class)->selectedItemIds($cart);
+        $items = $cart->items()->with('variant')->get();
+        if ($ids !== [] && count($ids) !== count($items)) {
+            $items = $items->whereIn('id', $ids)->values();
+        }
+        return $items->map(function ($item) {
             $weight = (int) ($item->variant->weight_grams ?? config('shipping.default_item_weight_grams', 1000));
 
             return [

@@ -67,6 +67,7 @@ test('rendered homepage Instagram gallery uses 12 external anchor tiles and vali
   const interactionsCss = await readFile(path.join(root, 'resources/css/interactions.css'), 'utf8');
   assert.match(interactionsCss, /\.social-tile\{[^}]*cursor:pointer/);
   assert.match(interactionsCss, /\.social-grid \.social-tile img\{[^}]*filter:grayscale\(1\) brightness\(\.58\)/);
+  assert.doesNotMatch(interactionsCss, /\.social-tile:first-child/);
   assert.match(interactionsCss, /@media\(hover:hover\) and \(pointer:fine\)\{[\s\S]*?\.social-grid \.social-tile:hover img\{filter:grayscale\(0\) brightness\(1\)\}[\s\S]*?\.social-tile:hover::after\{opacity:1\}[\s\S]*?\.social-tile:hover\{z-index:1\}/);
   assert.match(interactionsCss, /\.social-grid \.social-tile:focus-visible img\{filter:grayscale\(0\) brightness\(1\)\}/);
   assert.match(interactionsCss, /@media\(prefers-reduced-motion:no-preference\)\{[\s\S]*?\.social-tile img\{transition:filter \.25s ease\}[\s\S]*?\.social-tile::after\{transition:opacity \.25s ease\}/);

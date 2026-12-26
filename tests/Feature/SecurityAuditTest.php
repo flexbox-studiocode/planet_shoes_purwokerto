@@ -263,6 +263,15 @@ class SecurityAuditTest extends TestCase
 
     public function test_sec05_voucher_preview_endpoint_is_rate_limited(): void
     {
+        $customer = Customer::create([
+            'name' => 'Security Test Customer',
+            'email' => 'security-voucher@example.test',
+            'password' => 'Password123!',
+            'is_active' => true,
+            'email_verified_at' => now(),
+        ]);
+        $this->actingAs($customer, 'customer');
+
         $last = null;
         for ($i = 0; $i < 31; $i++) {
             $last = $this->postJson(route('checkout.promotion-quote'), ['code' => 'CHECK'.$i]);

@@ -216,6 +216,28 @@ class CustomerEmailVerificationTest extends TestCase
             && $job->toEmail === $customer->email);
     }
 
+    public function test_email_correction_rejects_a_stale_customer_snapshot(): void
+    {
+        Queue::fake();
+        $this->register();
+        $customer = Customer::firstOrFail();
+        $snapshot = $customer->fresh();
+        $service = app(CustomerEmailVerificationService::class);
+        $service->changeEmail($customer, ['email' => 'first@example.test']);
+        $challenge = CustomerEmailVerification::firstOrFail()->code_hash;
+        try {
+            $service->changeEmail($snapshot, ['email' => 'second@example.test']);
+            $this->fail('Stale update accepted');
+        } catch (\Illuminate\Validation\ValidationException $error) {
+            $this->assertArrayHasKey('email', $error->errors());
+        }
+        $this->assertSame('first@example.test', $customer->fresh()->email);
+        $this->travel(2)->minutes();
+        $service->resend($snapshot);
+        $this->assertSame($challenge, CustomerEmailVerification::firstOrFail()->code_hash);
+        Queue::assertPushed(SendTransactionalEmail::class, 2);
+    }
+
     public function test_customer_can_change_email_before_verifying(): void
     {
         Queue::fake();

@@ -57,6 +57,37 @@
       </div>
     </div>
 
+    <div class="mobile-nav-section mobile-nav-account-section">
+      <p class="mobile-nav-eyebrow">Akun</p>
+      @auth('customer')
+        <div class="mobile-nav-account-card is-authenticated">
+          <div class="mobile-nav-account-top">
+            <span class="mobile-nav-account-avatar" aria-hidden="true">{{ collect(explode(' ', trim((string) auth('customer')->user()->name)))->filter()->take(2)->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))->implode('') ?: 'PS' }}</span>
+            <div class="mobile-nav-account-meta">
+              <p class="mobile-nav-account-name">{{ auth('customer')->user()->name }}</p>
+              <p class="mobile-nav-account-sub">{{ auth('customer')->user()->email }}</p>
+            </div>
+            <a class="mobile-nav-account-profile" href="{{ route('customer.profile') }}">Profil</a>
+          </div>
+          <div class="mobile-nav-account-links">
+            <a class="mobile-nav-account-link" href="{{ route('customer.profile') }}#pesanan">Pesanan Saya</a>
+            <a class="mobile-nav-account-logout" href="{{ route('customer.profile') }}#keluar">@include('partials.iconlogout')<span>Keluar dari akun</span></a>
+          </div>
+        </div>
+      @else
+        <div class="mobile-nav-account-card">
+          <div class="mobile-nav-account-top">
+            <span class="mobile-nav-account-avatar is-guest" aria-hidden="true">@include('partials.iconaccount')</span>
+            <div class="mobile-nav-account-meta">
+              <p class="mobile-nav-account-name">Belum masuk</p>
+              <p class="mobile-nav-account-sub">Masuk untuk pantau pesanan</p>
+            </div>
+            <a class="mobile-nav-account-login" href="{{ route('customer.login') }}">Masuk</a>
+          </div>
+        </div>
+      @endauth
+    </div>
+
     <a class="section-six-layout-link text-link" href="/?tampilan=ringkas" hidden>Tampilan ringkas</a>
     <a class="section-six-layout-link text-link phase-four-secondary-layout" href="/tentang?tampilan=profil" hidden>Profil koleksi</a>
     <a class="section-six-layout-link text-link phase-four-contact-layout" href="/pengaduan?tampilan=kontak" hidden>Pengaduan &amp; kontak resmi</a>

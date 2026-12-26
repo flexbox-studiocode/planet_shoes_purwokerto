@@ -39,8 +39,13 @@ test('address section loads regions and CRUD through Laravel endpoints with casc
   assert.match(blade, /route\('customer\.addresses\.index'\)/);
   assert.match(blade, /route\('customer\.addresses\.store'\)/);
   assert.match(blade, /route\('regions\.provinces'\)/);
-  assert.match(blade, /data-region-search="province"/);
-  assert.match(blade, /data-region-search="village"/);
+  // One select per level; the old duplicate search input must be gone.
+  assert.doesNotMatch(blade, /data-region-search/);
+  assert.doesNotMatch(js, /data-region-search/);
+  assert.equal((blade.match(/data-region-select="province"/g) || []).length, 1);
+  assert.equal((blade.match(/data-region-select="regency"/g) || []).length, 1);
+  assert.equal((blade.match(/data-region-select="district"/g) || []).length, 1);
+  assert.equal((blade.match(/data-region-select="village"/g) || []).length, 1);
   assert.match(blade, /name="province_id"/);
   assert.match(blade, /name="regency_id"/);
   assert.match(blade, /name="district_id"/);

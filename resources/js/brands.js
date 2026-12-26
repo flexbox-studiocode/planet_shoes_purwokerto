@@ -37,7 +37,11 @@ export function initBrands({ image, brands, catalog = [], createProductImage, fo
   const collection = document.getElementById('brand-feature-link');
   collection.href = collectionLink('');
   collection.textContent = 'Lihat koleksi ' + selected;
-  if (selectedParam && names.includes(selectedParam)) document.title = selected + ' — Koleksi Brand di Planet Shoes Purwokerto';
+  const isPurbalingga = document.documentElement.dataset.preferredBranch === 'purbalingga' || (() => {
+    try { return localStorage.getItem('planet_shoes_preferred_branch') === 'purbalingga'; } catch { return false; }
+  })();
+  const branchName = isPurbalingga ? 'Planet Shoes Purbalingga' : 'Planet Shoes Purwokerto';
+  if (selectedParam && names.includes(selectedParam)) document.title = selected + ' — Koleksi Brand di ' + branchName;
   document.getElementById('brand-products').hidden = false;
   document.querySelector('.brand-directory-section').hidden = Boolean(selectedParam && names.includes(selectedParam));
   document.querySelector('.brand-products-toolbar > .text-link').hidden = !selectedParam;

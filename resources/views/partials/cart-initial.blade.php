@@ -63,11 +63,8 @@
           <div class="cart-grand"><dt>Total</dt><dd>{{ $formatCartMoney((int) ($cartTotals['subtotal_cents'] ?? 0)) }}</dd></div>
         </dl>
         @if(!$stockChanged)
-          <a class="button cart-checkout-cta" href="/checkout">Lanjut checkout</a>
-          <p class="muted cart-guest-note">{{ auth('customer')->check() ? 'Periksa kembali ukuran dan jumlah produkmu.' : 'Kamu dapat checkout tanpa membuat akun.' }}</p>
-          @if(!auth('customer')->check())
-            <a class="text-link cart-login-link" href="/checkout/masuk">Masuk untuk checkout</a>
-          @endif
+          <a class="button cart-checkout-cta" href="{{ auth('customer')->check() ? '/checkout' : '/checkout/masuk' }}" @if(!auth('customer')->check()) data-requires-login @endif>Lanjut checkout</a>
+          <p class="muted cart-guest-note">{{ auth('customer')->check() ? 'Periksa kembali ukuran dan jumlah produkmu.' : 'Masuk atau buat akun untuk melanjutkan ke checkout. Keranjangmu tersimpan.' }}</p>
         @else
           <a class="button section-six-stock-review" href="#page-cart-items">Selesaikan perubahan stok</a>
           <p class="cart-reminder">Sesuaikan jumlah atau hapus produk yang stoknya berubah sebelum checkout.</p>

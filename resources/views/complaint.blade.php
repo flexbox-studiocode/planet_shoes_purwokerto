@@ -28,7 +28,7 @@
       <a class="text-link" href="/akun#pengaduan">Cek pengaduan saya</a>
       <hr><h2>Hubungi toko</h2><p>WhatsApp 0898 1103 354</p>
       <a class="text-link" href="https://wa.me/628981103354" target="_blank" rel="noopener noreferrer">Buka WhatsApp</a>
-      <a class="text-link" href="https://www.instagram.com/planetshoespwt.id/" target="_blank" rel="noopener noreferrer">@planetshoespwt.id</a>
+      <a class="text-link" href="https://www.instagram.com/planetshoespwt.id/" target="_blank" rel="noopener noreferrer" data-branch-ig-link data-branch-ig-handle>@planetshoespwt.id</a>
     </aside>
   </div>
   <section id="complaint-result" hidden aria-labelledby="complaint-result-title">

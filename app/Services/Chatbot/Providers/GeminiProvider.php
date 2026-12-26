@@ -3,7 +3,7 @@
 namespace App\Services\Chatbot\Providers;
 
 use App\Models\ChatbotSetting;
-use Illuminate\Support\Facades\Http;
+use App\Services\Chatbot\ChatbotHttp;
 
 class GeminiProvider implements ChatbotProviderInterface
 {
@@ -25,7 +25,7 @@ class GeminiProvider implements ChatbotProviderInterface
             ->values()
             ->all();
 
-        $response = Http::baseUrl($this->baseUrl($endpoint))
+        $response = app(ChatbotHttp::class)->baseUrl($this->baseUrl($endpoint))
             ->withHeaders(['x-goog-api-key' => $apiKey])
             ->acceptJson()
             ->asJson()
@@ -49,7 +49,7 @@ class GeminiProvider implements ChatbotProviderInterface
     public function testConnection(string $apiKey, ?string $model = null, ?string $endpoint = null): bool
     {
         try {
-            return Http::baseUrl($this->baseUrl($endpoint))
+            return app(ChatbotHttp::class)->baseUrl($this->baseUrl($endpoint))
                 ->withHeaders(['x-goog-api-key' => $apiKey])
                 ->acceptJson()
                 ->timeout(15)
@@ -63,7 +63,7 @@ class GeminiProvider implements ChatbotProviderInterface
     public function listModels(string $apiKey, ?string $endpoint = null): array
     {
         try {
-            $response = Http::baseUrl($this->baseUrl($endpoint))
+            $response = app(ChatbotHttp::class)->baseUrl($this->baseUrl($endpoint))
                 ->withHeaders(['x-goog-api-key' => $apiKey])
                 ->acceptJson()
                 ->timeout(15)

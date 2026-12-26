@@ -1,0 +1,85 @@
+<?php
+
+return [
+    'accepted' => 'Atribut :attribute harus diterima.',
+    'active_url' => 'Atribut :attribute harus berupa URL yang aktif.',
+    'after' => 'Atribut :attribute harus setelah :date.',
+    'alpha_dash' => 'Atribut :attribute hanya boleh mengandung huruf, angka, dan garis bawah.',
+    'alpha_num' => 'Atribut :attribute hanya boleh huruf dan angka.',
+    'alpha' => 'Atribut :attribute hanya boleh berisi huruf.',
+    'array' => 'Atribut :attribute harus berupa array.',
+    'between' => 'Nilai :attribute harus antara :min hingga :max.',
+    'boolean' => 'Atribut :attribute harus berupa true atau false.',
+    'confirmed' => 'Konfirmasi :attribute tidak cocok.',
+    'current_password' => 'Kata sandi saat ini salah.',
+    'date' => 'Atribut :attribute harus berupa tanggal yang valid.',
+    'date_equals' => 'Atribut :attribute harus sama dengan :date.',
+    'date_format' => 'Atribut :attribute tidak sesuai format :format.',
+    'different' => ':attribute dan :other harus berbeda.',
+    'digits' => 'Atribut :attribute harus :digit digit.',
+    'digits_between' => 'Nilai :attribute harus antara :min hingga :max digit.',
+    'dimensions' => 'Ukuran :attribute tidak valid.',
+    'distinct' => 'Nilai :attribute harus unik.',
+    'email' => 'Atribut :attribute harus berupa alamat email yang valid.',
+    'exists' => 'Atribut :attribute yang dipilih tidak valid.',
+    'file' => 'Atribut :attribute tidak valid.',
+    'filled' => 'Atribut :attribute wajib diisi.',
+    'image' => 'Atribut :attribute harus berupa gambar yang valid.',
+    'in' => 'Atribut :attribute tidak valid.',
+    'integer' => 'Atribut :attribute harus berupa bilangan bulat.',
+    'ip' => 'Atribut :attribute harus alamat IP yang valid.',
+    'ipv4' => 'Atribut :attribute harus alamat IPv4 yang valid.',
+    'ipv6' => 'Atribut :attribute harus alamat IPv6 yang valid.',
+    'json' => 'Atribut :attribute harus berupa format JSON yang valid.',
+    'max' => 'Nilai :attribute maksimal :max.',
+    'mimetypes' => 'Atribut :attribute harus memiliki tipe MIME yang valid.',
+    'mimes' => 'Atribut :attribute harus memiliki ekstensi file yang valid.',
+    'min' => 'Nilai :attribute minimal :min.',
+    'not_in' => 'Atribut :attribute tidak valid.',
+    'numeric' => 'Atribut :attribute harus berupa angka.',
+    'password' => 'Kata sandi :attribute tidak valid.',
+    'present' => 'Atribut :attribute harus ada.',
+    'regex' => 'Atribut :attribute tidak sesuai pola.',
+    'required' => 'Atribut :attribute wajib diisi.',
+    'required_if' => 'Atribut :attribute wajib diisi jika :other terisi.',
+    'required_unless' => 'Atribut :attribute wajib diisi kecuali :other.',
+    'string' => 'Atribut :attribute harus berupa teks.',
+    'timezone' => 'Atribut :attribute harus zona waktu yang valid.',
+    'unique' => 'Atribut :attribute sudah digunakan.',
+    'uuid' => 'Atribut :attribute harus berupa UUID yang valid.',
+
+    /*
+    |--------------------------------------------------------------------------
+    | Custom Attribute Names
+    |--------------------------------------------------------------------------
+    |
+    | Friendly Indonesian names for the most common product/variant fields so
+    | messages read like "SKU sudah digunakan." instead of "sku sudah ...".
+    |
+    */
+
+    'attributes' => [
+        'sku' => 'SKU',
+        'name' => 'nama',
+        'email' => 'email',
+        'phone' => 'nomor telepon',
+        'password' => 'kata sandi',
+        'price' => 'harga',
+        'compare_at_price' => 'harga retail',
+        'quantity' => 'jumlah',
+        'size' => 'ukuran',
+        'color' => 'warna',
+        'full_name' => 'nama lengkap',
+        'identity_number' => 'nomor identitas',
+        'address' => 'alamat',
+        'note' => 'catatan',
+        'terms' => 'syarat dan ketentuan',
+        'reason' => 'alasan',
+        'months' => 'jumlah bulan',
+        'status' => 'status',
+        'province_id' => 'provinsi',
+        'regency_id' => 'kabupaten/kota',
+        'district_id' => 'kecamatan',
+        'village_id' => 'desa/kelurahan',
+    ],
+];

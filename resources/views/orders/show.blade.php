@@ -98,7 +98,7 @@
       <section class="section-one-panel order-tracking-panel">
         <h2>Ringkasan pesanan</h2><ul class="checkout-summary-items">
           @foreach($order->items as $item)
-            <li class="checkout-summary-item"><div class="checkout-summary-thumb">@if($item->variant?->product?->primary_image)<img class="is-loaded" src="{{ $item->variant->product->storefront_thumbnail }}" alt="">@endif</div><div class="checkout-summary-meta"><strong>{{ $item->product_name }}</strong><span>{{ collect([$item->variant_size, $item->variant_color, $item->quantity . ' item'])->filter(fn ($part) => filled($part))->implode(' · ') }}</span></div><strong class="checkout-summary-price">{{ $money($item->line_total) }}</strong></li>
+            <li class="checkout-summary-item"><div class="checkout-summary-thumb">@if($item->variant?->product?->primary_image)<img class="is-loaded" src="{{ $item->variant->product->storefront_thumbnail }}" alt="">@else @include('partials.product-placeholder', ['compact' => true])@endif</div><div class="checkout-summary-meta"><strong>{{ $item->product_name }}</strong><span>{{ collect([$item->variant_size, $item->variant_color, $item->quantity . ' item'])->filter(fn ($part) => filled($part))->implode(' · ') }}</span></div><strong class="checkout-summary-price">{{ $money($item->line_total) }}</strong></li>
           @endforeach
         </ul><div class="status-total-row"><strong>{{ $paid ? "Total dibayar" : "Total pesanan" }}</strong><strong>{{ $money($order->grand_total) }}</strong></div>
       </section>
@@ -139,7 +139,7 @@
         <ul class="checkout-summary-items">
           @foreach($order->items as $item)
             <li class="checkout-summary-item">
-              <div class="checkout-summary-thumb">@if($item->variant?->product?->primary_image)<img class="is-loaded" src="{{ $item->variant->product->storefront_thumbnail }}" alt="">@endif</div>
+              <div class="checkout-summary-thumb">@if($item->variant?->product?->primary_image)<img class="is-loaded" src="{{ $item->variant->product->storefront_thumbnail }}" alt="">@else @include('partials.product-placeholder', ['compact' => true])@endif</div>
               <div class="checkout-summary-meta"><strong>{{ $item->product_name }}</strong><span>{{ collect([$item->variant_size, $item->variant_color, $item->quantity . ' item'])->filter(fn ($part) => filled($part))->implode(' · ') }}</span></div>
               <strong class="checkout-summary-price">{{ $money($item->line_total) }}</strong>
             </li>
@@ -170,9 +170,24 @@
       <h1>{{ $activePayment?->proof_path ? 'Menunggu verifikasi pembayaran' : 'Menunggu pembayaran' }}</h1><p class="muted">Pesanan {{ $order->order_number }} sudah dibuat.<br>{{ $activePayment?->proof_path ? 'Bukti transfer menunggu pemeriksaan admin.' : 'Selesaikan pembayaran sesuai instruksi sistem.' }}</p>
       @if($activePayment?->expires_at)<p class="status-deadline-note">Bayar sebelum <strong>{{ $activePayment->expires_at->format('d M Y, H:i') }} WIB</strong></p>@endif
       @foreach($order->payments->sortByDesc('id') as $record)
+        @php
+          $methodLabel = preg_replace('/\s*\(DOIT\.id\)/i', '', (string) ($availableMethods[$record->method] ?? $record->method));
+          $displayInstructions = null;
+          if ($record->instructions) {
+            $lines = preg_split('/\r?\n/', (string) $record->instructions) ?: [];
+            $cleanLines = [];
+            foreach ($lines as $line) {
+              if (preg_match('/^Bayar melalui:\s*https?:\/\/[^\s]*doit/i', trim($line))) {
+                continue;
+              }
+              $cleanLines[] = preg_replace('/\s*DOIT\.id\b/i', '', $line);
+            }
+            $displayInstructions = trim(implode("\n", array_filter($cleanLines, fn ($l) => trim($l) !== '')));
+          }
+        @endphp
         <article class="status-box">
-          <div class="status-box-head"><h2>{{ $availableMethods[$record->method] ?? $record->method }}</h2><span class="section-one-badge">{{ $record->status->label() }}</span></div>
-          @if($record->instructions)<pre class="payment-instructions" id="payment-instructions-{{ $record->id }}">{{ $record->instructions }}</pre><button class="text-button" type="button" data-copy-target="payment-instructions-{{ $record->id }}">Salin instruksi pembayaran</button>@endif
+          <div class="status-box-head"><h2>{{ $methodLabel }}</h2><span class="section-one-badge">{{ $record->status->label() }}</span></div>
+          @if($displayInstructions)<pre class="payment-instructions" id="payment-instructions-{{ $record->id }}">{{ $displayInstructions }}</pre><button class="text-button" type="button" data-copy-target="payment-instructions-{{ $record->id }}">Salin instruksi pembayaran</button>@endif
           @if($record->provider === 'doit')
             @php
               $hostedUrl = data_get($record->metadata, 'hosted_url');
@@ -180,7 +195,7 @@
             @endphp
             @if($hostedUrl)<a class="button" href="{{ $hostedUrl }}" target="_blank" rel="noopener">Lanjutkan pembayaran</a>@endif
             @if(data_get($record->metadata, 'va_number'))<p class="status-subnote">Nomor VA: <strong>{{ data_get($record->metadata, 'va_number') }}</strong>@if(data_get($record->metadata, 'va_bank')) · Bank: {{ data_get($record->metadata, 'va_bank') }}@endif</p>@endif
-            @if(data_get($record->metadata, 'qr_content'))<p class="status-subnote">QRIS tersedia pada halaman pembayaran DOIT.id.</p>@endif
+            @if(data_get($record->metadata, 'qr_content'))<p class="status-subnote">QRIS tersedia pada halaman pembayaran resmi.</p>@endif
           @endif
           <div class="status-total-row"><strong>Total pembayaran</strong><strong>{{ $money($record->amount) }}</strong></div>
           @if($record->provider === 'manual' && $record->status === \App\Enums\PaymentStatus::Pending)
@@ -208,9 +223,9 @@
         <article class="order-status-card"><h2>Penerima</h2><p>{{ $order->recipient_name }}<br>{{ $order->recipient_phone }}<br>{{ $order->address }}<br>{{ $order->district }}, {{ $order->city }}, {{ $order->province }} {{ $order->postal_code }}</p></article>
       </section>
       <section class="order-items"><h2>Produk</h2>
-        <table class="admin-table"><thead><tr><th>Produk</th><th>SKU</th><th>Ukuran</th><th>Qty</th><th>Harga</th><th>Total</th></tr></thead><tbody>
+        <div class="order-table-scroll"><table class="admin-table"><thead><tr><th>Produk</th><th>SKU</th><th>Ukuran</th><th>Qty</th><th>Harga</th><th>Total</th></tr></thead><tbody>
           @foreach($order->items as $item)<tr><td>{{ $item->product_name }}</td><td>{{ $item->sku }}</td><td>{{ $item->variant_size }}</td><td>{{ $item->quantity }}</td><td>{{ $money($item->unit_price) }}</td><td>{{ $money($item->line_total) }}</td></tr>@endforeach
-        </tbody></table>
+        </tbody></table></div>
         <dl class="order-totals"><div><dt>Subtotal</dt><dd>{{ $money($order->subtotal) }}</dd></div><div><dt>Diskon</dt><dd>−{{ $money($order->discount_total) }}</dd></div><div><dt>Ongkir</dt><dd>{{ $money($order->shipping_cost) }}</dd></div><div class="cart-grand"><dt>Grand total</dt><dd>{{ $money($order->grand_total) }}</dd></div></dl>
       </section>
       <section><h2>Histori status</h2><ol class="order-timeline">@foreach($order->histories->sortByDesc('created_at') as $history)<li>{{ \App\Enums\OrderStatus::tryFrom($history->to_status)?->label() ?? $history->to_status }} — {{ $history->note }} <small>{{ $history->created_at->format('d/m/Y H:i') }}</small></li>@endforeach</ol></section>

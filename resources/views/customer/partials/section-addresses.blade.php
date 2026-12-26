@@ -63,7 +63,6 @@
 
         <div class="account-input-group">
           <label for="addr-province">Provinsi</label>
-          <input type="search" class="account-region-search" data-region-search="province" placeholder="Cari provinsi..." aria-label="Cari provinsi" autocomplete="off">
           <select id="addr-province" name="province_id" required data-region-select="province" disabled>
             <option value="">Memuat provinsi…</option>
           </select>
@@ -74,7 +73,6 @@
       <div class="account-input-row">
         <div class="account-input-group">
           <label for="addr-city">Kota / kabupaten</label>
-          <input type="search" class="account-region-search" data-region-search="regency" placeholder="Cari kabupaten/kota..." aria-label="Cari kabupaten/kota" autocomplete="off">
           <select id="addr-city" name="regency_id" required data-region-select="regency" disabled>
             <option value="">Pilih provinsi terlebih dahulu</option>
           </select>
@@ -83,7 +81,6 @@
 
         <div class="account-input-group">
           <label for="addr-district">Kecamatan</label>
-          <input type="search" class="account-region-search" data-region-search="district" placeholder="Cari kecamatan..." aria-label="Cari kecamatan" autocomplete="off">
           <select id="addr-district" name="district_id" required data-region-select="district" disabled>
             <option value="">Pilih kabupaten/kota terlebih dahulu</option>
           </select>
@@ -94,7 +91,6 @@
       <div class="account-input-row">
         <div class="account-input-group">
           <label for="addr-subdistrict">Kelurahan</label>
-          <input type="search" class="account-region-search" data-region-search="village" placeholder="Cari desa/kelurahan..." aria-label="Cari desa/kelurahan" autocomplete="off">
           <select id="addr-subdistrict" name="village_id" required data-region-select="village" disabled>
             <option value="">Pilih kecamatan terlebih dahulu</option>
           </select>

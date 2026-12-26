@@ -1,13 +1,14 @@
 @extends('admin.layout')
-@section('title','Atur diskon member')
+@section('title','Atur benefit member')
 @section('content')
-<h1>Atur diskon member</h1><p class="admin-description">Atur nilai diskon, periode, dan batas penggunaan khusus member Planet Shoes.</p>
-<p class="admin-note warning">Penyimpanan dan verifikasi kelayakan member belum tersedia.</p>
-<div class="admin-columns">
-<div><section class="admin-form"><h2>Detail benefit</h2><div class="admin-benefit-switch"><a class="button primary" href="{{ route('admin.members.discount') }}">Diskon member</a><a class="button" href="{{ route('admin.members.accessories') }}">Hadiah aksesoris</a></div><label>Nama benefit<input disabled></label><div class="admin-grid"><label>Jenis diskon<select disabled><option>Persentase</option><option>Nominal</option></select></label><label>Nilai diskon<input disabled></label><label>Maksimum diskon (Rp)<input disabled></label><label>Minimum pembelian (Rp)<input disabled></label></div></section>
-<section class="admin-form"><h2>Penerima &amp; batas penggunaan</h2><label>Penerima benefit<select disabled><option>Member aktif</option></select></label><div class="admin-grid"><label>Kuota penggunaan total<input disabled></label><label>Batas per member<input disabled></label></div></section>
-<section class="admin-form"><h2>Periode &amp; status</h2><div class="admin-grid"><label>Mulai<input type="date" disabled></label><label>Berakhir<input type="date" disabled></label></div><label>Status benefit<select disabled><option>Belum tersedia</option></select></label></section>
-<div class="admin-form-actions"><a class="button" href="{{ route('admin.members.index') }}">Kembali ke member</a><button class="button" disabled>Simpan perubahan</button></div></div>
-<section class="admin-panel"><h2>Pratinjau benefit</h2><span class="admin-badge yellow">Khusus member</span><p class="empty">Belum ada benefit yang dapat dipratinjau.</p></section>
-</div>
+<h1>Atur benefit member</h1><p class="admin-description">Kelola diskon aktif dan program benefit member.</p>
+<form method="post" action="{{ route('admin.members.discount.save') }}" class="admin-benefit-switch">
+ @csrf
+ <label>Program yang diedit<select name="program_id"><option value="">Program baru</option>@foreach($programs as $program)<option value="{{ $program->id }}" @selected(old('program_id') == $program->id)>{{ $program->name }} #{{ $program->id }}</option>@endforeach</select></label>
+ <label>Nama program<input name="name" required maxlength="100" value="{{ old('name','Diskon member') }}"></label>
+ <label>Jenis<select name="type" required><option value="discount_percent">Persentase</option><option value="discount_fixed">Nominal</option><option value="gift">Hadiah</option></select></label>
+ <div class="admin-grid"><label>Nilai<input name="value" inputmode="decimal" required value="{{ old('value') }}"></label><label>Maksimum diskon (Rp)<input name="max_discount" inputmode="decimal" value="{{ old('max_discount') }}"></label><label>Minimum pembelian (Rp)<input name="minimum_purchase" inputmode="decimal" value="{{ old('minimum_purchase') }}"></label></div>
+ <div class="admin-form-actions"><a class="button" href="{{ route('admin.members.index') }}">Kembali</a><button class="button primary" type="submit">Simpan benefit</button></div>
+</form>
+@if($programs->isNotEmpty())<table class="admin-table"><thead><tr><th>ID</th><th>Nama</th><th>Tipe</th><th>Status</th></tr></thead><tbody>@foreach($programs as $program)<tr><td>{{ $program->id }}</td><td>{{ $program->name }}</td><td>{{ $program->type }}</td><td>{{ $program->is_active ? 'Aktif' : 'Nonaktif' }}</td></tr>@endforeach</tbody></table>@endif
 @endsection

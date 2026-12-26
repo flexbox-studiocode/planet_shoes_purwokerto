@@ -22,6 +22,8 @@ class CartController extends Controller
     {
         $cart = $this->cart->current();
         $totals = $this->cart->totals($cart);
+        $selectedIds = $this->cart->selectedItemIds($cart);
+        $selectedTotals = $this->cart->totals($cart, $selectedIds);
         // Retain unavailable rows in the presentation so customers can remove
         // them. Checkout totals and stock validation continue to use CartService.
         $unavailable = $cart?->items()
@@ -38,7 +40,11 @@ class CartController extends Controller
         $products->loadMissing('images')->append('storefront_image');
 
         return $this->renderStorefront('cart', 'cart', $request, [
-            'cartTotals' => $totals + ['unavailable_items' => $unavailable],
+            'cartTotals' => $totals + [
+                'unavailable_items' => $unavailable,
+                'selected_ids' => $selectedIds,
+                'selected' => $selectedTotals,
+            ],
         ]);
     }
 
@@ -54,6 +60,7 @@ class CartController extends Controller
         $data = $request->validate([
             'variant_id' => ['required', 'integer', 'exists:product_variants,id'],
             'quantity' => ['required', 'integer', 'min:1', 'max:99'],
+            'buy_now' => ['nullable', 'boolean'],
         ]);
 
         $variant = ProductVariant::query()->with(['product.category', 'inventory'])->findOrFail($data['variant_id']);
@@ -68,6 +75,12 @@ class CartController extends Controller
             return back()->withErrors(['cart' => $exception->getMessage()])->withInput();
         }
 
+        // Buy Now checks out only the freshly added item; regular add keeps
+        // the existing selection untouched.
+        if ($request->boolean('buy_now')) {
+            $this->cart->setSelection([$item->id]);
+        }
+
         if ($request->expectsJson()) {
             return response()->json([
                 'message' => $variant->product->name.' ditambahkan ke keranjang.',
@@ -77,8 +90,13 @@ class CartController extends Controller
                     'quantity' => $item->quantity,
                 ],
                 'quantity' => $this->cart->totals()['quantity'],
+                'selected_ids' => $this->cart->selectedItemIds(),
                 'totals' => $this->cartPayload(),
             ]);
+        }
+
+        if ($request->boolean('buy_now')) {
+            return redirect()->route('checkout.show');
         }
 
         return redirect()->route('cart')->with('success', $variant->product->name.' ditambahkan ke keranjang.');
@@ -121,6 +139,7 @@ class CartController extends Controller
 
         abort_unless($cartItem, 404);
         $cartItem->delete();
+        $this->cart->pruneSelection($cartItem->id, $cart);
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -133,9 +152,18 @@ class CartController extends Controller
         return redirect()->route('cart')->with('success', 'Produk dihapus dari keranjang.');
     }
 
+    public function select(Request $request): RedirectResponse|JsonResponse
+    {
+        $data = $request->validate(['items' => ['array'], 'items.*' => ['integer']]);
+        $this->cart->setSelection($data['items'] ?? []);
+        $payload = ['message' => 'Pilihan produk diperbarui.', 'items' => $this->cart->selectedItemIds()];
+        return $request->expectsJson() ? response()->json($payload) : back();
+    }
+
     public function clear(Request $request): RedirectResponse|JsonResponse
     {
         $this->cart->clear();
+        $this->cart->clearSelection();
 
         if ($request->expectsJson()) {
             return response()->json([

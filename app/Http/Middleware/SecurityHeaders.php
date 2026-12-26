@@ -36,6 +36,7 @@ class SecurityHeaders
             'checkout/*',
             'masuk',
             'daftar',
+            'asisten-ai',
             'chatbot/message',
             'chatbot/reset'
         );

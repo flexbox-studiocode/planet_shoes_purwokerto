@@ -29,6 +29,8 @@ class CheckoutFlowTest extends TestCase
     {
         parent::setUp();
 
+        $this->seedCheckoutRegions();
+
         config([
             'shipping.provider' => 'mock',
             'payment.manual.bank_name' => 'Bank Uji',
@@ -71,11 +73,13 @@ class CheckoutFlowTest extends TestCase
         $this->assertDatabaseMissing('cart_items', ['id' => $item->id]);
     }
 
-    public function test_checkout_login_preserves_guest_checkout_and_sets_customer_return_path(): void
+    public function test_checkout_login_sets_customer_return_path_and_requires_account(): void
     {
         $this->get(route('checkout.login'))
             ->assertOk()
-            ->assertSee('Lanjut sebagai tamu')
+            // Guest checkout is no longer offered: an account is mandatory.
+            ->assertSee('Wajib masuk untuk membuat pesanan.')
+            ->assertDontSee('Lanjut sebagai tamu')
             ->assertSessionHas('url.intended', route('checkout.show'));
     }
 
@@ -84,6 +88,14 @@ class CheckoutFlowTest extends TestCase
         $cart = Cart::create(['token' => 'cart-token', 'expires_at' => now()->addDay()]);
         CartItem::create(['cart_id' => $cart->id, 'product_variant_id' => $this->variant->id, 'quantity' => 2]);
 
+        $customer = Customer::create([
+            'name' => 'Pembeli Uji',
+            'email' => 'pembeli-uji@example.test',
+            'password' => 'Password123!',
+            'is_active' => true,
+            'email_verified_at' => now(),
+        ]);
+        $this->actingAs($customer, 'customer');
         $this->withSession(['guest_cart_token' => 'cart-token', 'checkout_token' => 'checkout-token']);
 
         $rates = $this->postJson(route('checkout.shipping-rates'), [
@@ -96,6 +108,13 @@ class CheckoutFlowTest extends TestCase
 
         $this->assertNotEmpty($rates);
         $service = $rates[0]['service'];
+
+        $locks = [];
+        DB::listen(function ($query) use (&$locks) {
+            if (str_contains(strtolower($query->sql), 'for update')) {
+                $locks[] = $query->sql;
+            }
+        });
 
         $this->post(route('checkout.store'), [
             'checkout_token' => 'checkout-token',
@@ -113,6 +132,7 @@ class CheckoutFlowTest extends TestCase
         ])->assertRedirect();
 
         $order = Order::query()->sole();
+        $this->assertTrue(collect($locks)->contains(fn ($sql) => str_contains($sql, 'cart_items')));
         $this->assertSame(config('policies.version'), $order->policy_version);
         $this->assertNotNull($order->policy_accepted_at);
 
@@ -129,6 +149,14 @@ class CheckoutFlowTest extends TestCase
         $cart = Cart::create(['token' => 'quote-cart', 'expires_at' => now()->addDay()]);
         CartItem::create(['cart_id' => $cart->id, 'product_variant_id' => $this->variant->id, 'quantity' => 2]);
         $promotion = \App\Models\Promotion::create(['code' => 'LOCAL10', 'name' => 'QA discount', 'type' => 'percent', 'value' => 10, 'is_active' => true, 'usage_limit' => 1]);
+        $customer = Customer::create([
+            'name' => 'Pembeli Voucher',
+            'email' => 'pembeli-voucher@example.test',
+            'password' => 'Password123!',
+            'is_active' => true,
+            'email_verified_at' => now(),
+        ]);
+        $this->actingAs($customer, 'customer');
         $this->withSession(['guest_cart_token' => 'quote-cart']);
 
         $this->postJson(route('checkout.promotion-quote'), ['code' => 'LOCAL10', 'subtotal_cents' => 1])->assertOk()->assertJsonPath('discount_cents', 10000000);
@@ -155,6 +183,14 @@ class CheckoutFlowTest extends TestCase
         $cart = Cart::create(['token' => 'cart-token', 'expires_at' => now()->addDay()]);
         CartItem::create(['cart_id' => $cart->id, 'product_variant_id' => $this->variant->id, 'quantity' => 1]);
 
+        $customer = Customer::create([
+            'name' => 'Pembeli Dua Kali',
+            'email' => 'pembeli-dua-kali@example.test',
+            'password' => 'Password123!',
+            'is_active' => true,
+            'email_verified_at' => now(),
+        ]);
+        $this->actingAs($customer, 'customer');
         $this->withSession(['guest_cart_token' => 'cart-token', 'checkout_token' => 'checkout-token']);
 
         $service = $this->postJson(route('checkout.shipping-rates'), [
@@ -266,6 +302,7 @@ class CheckoutFlowTest extends TestCase
         $cart = Cart::create(['token' => 'cart-token', 'expires_at' => now()->addDay()]);
         CartItem::create(['cart_id' => $cart->id, 'product_variant_id' => $this->variant->id, 'quantity' => 1]);
 
+        $this->actingAs($customer, 'customer');
         $this->withSession(['guest_cart_token' => 'cart-token', 'checkout_token' => 'checkout-token']);
 
         $service = $this->postJson(route('checkout.shipping-rates'), [
@@ -295,7 +332,7 @@ class CheckoutFlowTest extends TestCase
         $this->assertSame($customer->id, $customer->orders()->sole()->customer_id);
     }
 
-    public function test_guest_checkout_keeps_customer_id_null(): void
+    public function test_guest_checkout_redirected_to_login_when_unauthenticated(): void
     {
         $cart = Cart::create(['token' => 'cart-token', 'expires_at' => now()->addDay()]);
         CartItem::create(['cart_id' => $cart->id, 'product_variant_id' => $this->variant->id, 'quantity' => 1]);
@@ -321,9 +358,9 @@ class CheckoutFlowTest extends TestCase
             'district' => 'Baturraden',
             'village' => 'Purwokerto Kulon',
             'shipping_service' => $service,
-        ])->assertRedirect();
+        ])->assertRedirect(route('customer.login'));
 
-        $this->assertNull(Order::query()->sole()->customer_id);
+        $this->assertSame(0, Order::count());
     }
 
     public function test_customer_cannot_open_another_customers_order(): void

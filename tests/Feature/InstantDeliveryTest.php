@@ -7,6 +7,7 @@ use App\Models\Branch;
 use App\Models\Cart;
 use App\Models\CartItem;
 use App\Models\Category;
+use App\Models\Customer;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Services\Inventory\InventoryService;
@@ -37,6 +38,8 @@ class InstantDeliveryTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->seedCheckoutRegions();
 
         config([
             'shipping.provider' => 'biteship',
@@ -120,6 +123,20 @@ class InstantDeliveryTest extends TestCase
             $latitude,
             $longitude,
         );
+    }
+
+    private function actingAsVerifiedCustomer(): Customer
+    {
+        $customer = Customer::create([
+            'name' => 'Pembeli Uji',
+            'email' => 'instant-'.uniqid().'@example.test',
+            'password' => 'Password123!',
+            'is_active' => true,
+            'email_verified_at' => now(),
+        ]);
+        $this->actingAs($customer, 'customer');
+
+        return $customer;
     }
 
     public function test_instant_available_within_15km_radius(): void
@@ -282,6 +299,7 @@ class InstantDeliveryTest extends TestCase
         ]);
 
         $cart = $this->makeCart('cart-endpoint');
+        $this->actingAsVerifiedCustomer();
         $this->withSession(['guest_cart_token' => $cart->token]);
 
         $response = $this->postJson(route('checkout.shipping-rates'), [
@@ -341,6 +359,7 @@ class InstantDeliveryTest extends TestCase
         ]);
 
         $cart = $this->makeCart('cart-far');
+        $this->actingAsVerifiedCustomer();
         $this->withSession(['guest_cart_token' => $cart->token]);
 
         $response = $this->postJson(route('checkout.shipping-rates'), [
@@ -378,6 +397,7 @@ class InstantDeliveryTest extends TestCase
         ]);
 
         $cart = $this->makeCart('cart-stale');
+        $this->actingAsVerifiedCustomer();
         $this->withSession(['guest_cart_token' => $cart->token, 'checkout_token' => 'tok-1']);
 
         $this->postJson(route('checkout.shipping-rates'), [
@@ -391,7 +411,7 @@ class InstantDeliveryTest extends TestCase
             'longitude' => self::ORIGIN_LNG,
         ])->assertOk();
 
-        // Submit with a different district than the one quoted → rejected.
+        // Submit with a different (but valid) destination than the one quoted → rejected.
         $this->post(route('checkout.store'), [
             'checkout_token' => 'tok-1',
             'terms' => '1',
@@ -399,9 +419,9 @@ class InstantDeliveryTest extends TestCase
             'recipient_phone' => '081200000000',
             'address' => 'Jl. Tujuan 1',
             'province' => 'Jawa Tengah',
-            'city' => 'Purwokerto',
-            'district' => 'Baturraden',
-            'village' => 'Purwokerto',
+            'city' => 'Cilacap',
+            'district' => 'Cilacap Selatan',
+            'village' => 'Cilacap',
             'postal_code' => '53111',
             'latitude' => self::ORIGIN_LAT,
             'longitude' => self::ORIGIN_LNG,
@@ -414,6 +434,7 @@ class InstantDeliveryTest extends TestCase
     public function test_checkout_page_renders_shipping_ui_hooks(): void
     {
         $cart = $this->makeCart('cart-page');
+        $this->actingAsVerifiedCustomer();
         $this->withSession(['guest_cart_token' => $cart->token]);
 
         $response = $this->get(route('checkout.show'))->assertOk();

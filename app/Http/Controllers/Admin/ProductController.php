@@ -16,6 +16,7 @@ use App\Services\Admin\BulkArchiveService;
 use App\Services\Inventory\InventoryService;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -199,6 +200,9 @@ class ProductController extends Controller
     public function storeVariant(Request $request, Product $product): RedirectResponse
     {
         $this->normalizeMoneyInput($request, ['price', 'compare_at_price']);
+        // Trim and normalize SKU for consistent uniqueness validation
+        $sku = $request->input('sku');
+        $request->merge(['sku' => $sku !== null ? trim((string) $sku) : null]);
         $request->merge(['color' => $request->input('color') !== null && $request->input('color') !== '' ? trim((string) $request->input('color')) : null]);
         $data = $request->validate([
             'sku' => ['required', 'string', 'max:100', 'unique:product_variants,sku'],
@@ -234,7 +238,7 @@ class ProductController extends Controller
 
                 return $variant;
             });
-        } catch (\Illuminate\Database\QueryException $exception) {
+        } catch (QueryException $exception) {
             return back()
                 ->withInput()
                 ->withErrors(['sku' => 'Varian atau SKU ini sudah tersimpan. Muat ulang halaman untuk melihat data terbaru.']);
@@ -247,6 +251,8 @@ class ProductController extends Controller
     {
         abort_unless($variant->product_id === $product->id, 404);
         $this->normalizeMoneyInput($request, ['price', 'compare_at_price']);
+        $sku = $request->input('sku');
+        $request->merge(['sku' => $sku !== null ? trim((string) $sku) : null]);
         $request->merge(['color' => $request->input('color') !== null && $request->input('color') !== '' ? trim((string) $request->input('color')) : null]);
         $data = $request->validate([
             'sku' => ['required', 'string', 'max:100', 'unique:product_variants,sku,'.$variant->id],
@@ -257,6 +263,20 @@ class ProductController extends Controller
             'is_active' => ['nullable', 'boolean'],
         ]);
         $data['is_active'] = $request->boolean('is_active', true);
+
+        // Guard: no other variant of the same product may share size+color.
+        $duplicate = $product->variants()
+            ->whereKeyNot($variant->id)
+            ->where('size', $data['size'])
+            ->where('color', $data['color'])
+            ->when($data['color'] === null, fn ($q) => $q->whereNull('color'))
+            ->exists();
+
+        if ($duplicate) {
+            return back()
+                ->withInput()
+                ->withErrors(['size' => 'Varian dengan ukuran dan warna yang sama sudah ada untuk produk ini.']);
+        }
 
         DB::transaction(function () use ($variant, $data) {
             $variant->update($data);
@@ -388,7 +408,7 @@ class ProductController extends Controller
             if ($existingId !== null && (int) $value === (int) $existingId) {
                 return; // keep existing relation even if it is now archived
             }
-            $isActive = \Illuminate\Support\Facades\DB::table($table)->where('id', $value)->value('is_active');
+            $isActive = DB::table($table)->where('id', $value)->value('is_active');
             if (! $isActive) {
                 $fail('Pilihan '.($table === 'brands' ? 'brand' : 'kategori').' tidak aktif. Pilih data yang masih aktif.');
             }

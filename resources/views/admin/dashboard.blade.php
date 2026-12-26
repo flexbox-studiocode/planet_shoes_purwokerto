@@ -1,7 +1,7 @@
 @extends('admin.layout')
 @section('title', 'Dashboard')
 @section('content')
-<div class="admin-title-row"><div><h1>Dashboard</h1><p class="admin-description">Ringkasan operasional · {{ now()->translatedFormat('l, d F Y') }}</p></div><span class="button">{{ now()->format('d M Y') }}</span></div>
+<div class="admin-title-row"><div><h1>Dashboard</h1><p class="admin-description">Ringkasan operasional · {{ now()->translatedFormat('l, d F Y') }}</p></div><span class="button">{{ now()->translatedFormat('d M Y') }}</span></div>
 <div class="admin-cards">
   @if($revenueToday !== null)<article><h2>Penjualan dibayar hari ini</h2><p>Rp{{ number_format((float)$revenueToday, 0, ',', '.') }}</p><small>Termasuk ongkir</small></article><article><h2>Pesanan masuk hari ini</h2><p>{{ $ordersToday }}</p><small>{{ $ordersPendingPayment }} menunggu pembayaran</small></article>@endif
   @if($lowStock !== null)<article><h2>Varian stok menipis</h2><p>{{ $lowStock }}</p><small>Stok tersedia di bawah 5</small></article>@endif

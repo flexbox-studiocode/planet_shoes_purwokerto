@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="id"><head>@include('partials.head')</head>
-<body data-page="catalog" class="customer-section-one customer-section-two">@include('partials.header')
+<body data-page="catalog" class="customer-section-one customer-section-two" data-customer-authenticated="{{ auth('customer')->check() ? 'true' : 'false' }}">@include('partials.header')
 <script>window.__PLANET_SHOES_CATALOG__ = @json($catalogProducts);</script>
 <main id="main" tabindex="-1" class="wrap inner-page section-two-page catalog-page">
   <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Beranda</a><span>/</span><a id="catalog-crumb" href="/katalog">Katalog</a><span id="catalog-category-separator" hidden>/</span><span id="catalog-category-breadcrumb" aria-current="page" hidden></span></nav>
