@@ -25,7 +25,7 @@
 .footer-policies button{border:0;background:none;padding:0;text-align:left;color:inherit}
 .footer-policies a:hover,.footer-policies button:hover{text-decoration:underline}
 .policy-check{align-items:flex-start}
-.cookie-banner{position:fixed;inset:auto 20px 20px auto;z-index:90;width:min(590px,calc(100% - 40px));padding:24px;color:#171717;background:#fff;border:1px solid #dedede;border-radius:14px;box-shadow:0 8px 40px #0003;font-size:13px}
+.cookie-banner{position:fixed;inset:auto auto 20px 20px;z-index:90;width:min(520px,calc(100vw - 380px));padding:24px;color:#171717;background:#fff;border:1px solid #dedede;border-radius:14px;box-shadow:0 8px 40px #0003;font-size:13px}
 .cookie-banner h2,.cookie-dialog h2{font-size:20px;line-height:1.35;margin:0 0 8px}
 .cookie-banner p,.cookie-dialog p,.cookie-option-description{line-height:1.65;color:#454545}
 .cookie-banner a,.cookie-dialog a{text-decoration:underline;text-underline-offset:3px}
@@ -44,6 +44,9 @@
 .cookie-required{color:#444;white-space:nowrap;font-size:11px;padding:4px 8px;background:#f3f3f3;border-radius:4px}
 .cookie-option input{flex:none;width:22px;height:22px;accent-color:#171717}
 .cookie-policy-link{font-size:12px;margin-top:16px}
+@media(max-width:980px){
+  .cookie-banner{inset:auto 16px max(16px,env(safe-area-inset-bottom)) 16px;width:auto;max-width:590px;margin-inline:auto}
+}
 @media(max-width:760px){
   .policy-page{padding-block:22px 44px}
   .policy-layout{display:flex;flex-direction:column;gap:24px;margin-top:16px}
