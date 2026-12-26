@@ -203,6 +203,8 @@ export function initAccountHub() {
       if (profileForm.querySelector('#profile-name')) profileForm.querySelector('#profile-name').value = initialSnapshot.name;
       if (profileForm.querySelector('#profile-email')) profileForm.querySelector('#profile-email').value = initialSnapshot.email;
       if (profileForm.querySelector('#profile-phone')) profileForm.querySelector('#profile-phone').value = initialSnapshot.phone;
+      const currentPassword = profileForm.querySelector('input[name="current_password"]');
+      if (currentPassword) currentPassword.value = '';
       if (birthInput) birthInput.value = initialSnapshot.birth_date;
       if (localeSelect) localeSelect.value = initialSnapshot.locale;
       showFeedback('Perubahan formulir profil dibatalkan.');
