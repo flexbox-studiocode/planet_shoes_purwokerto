@@ -9,10 +9,12 @@ use App\Models\Branch;
 use App\Models\Customer;
 use App\Models\Event;
 use App\Models\InventoryMovement;
+use App\Models\MemberBenefitClaim;
 use App\Models\MemberBenefitProgram;
 use App\Models\OrderStatusHistory;
 use App\Models\PaymentNotification;
 use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Models\User;
 use App\Services\Admin\BulkArchiveService;
 use App\Services\Payment\PaymentService;
@@ -148,7 +150,34 @@ class OperationsController extends Controller
         unset($data['program_id']);
         $program->fill($data)->save();
 
+        if ($request->input('redirect_to') === 'accessories') {
+            return redirect()->route('admin.members.accessories')->with('success', 'Program hadiah disimpan.');
+        }
+
         return redirect()->route('admin.members.discount')->with('success', 'Program benefit disimpan.');
+    }
+
+    public function memberAccessories(): View
+    {
+        $programs = MemberBenefitProgram::query()
+            ->where('type', MemberBenefitProgram::TYPE_GIFT)
+            ->withCount('claims')
+            ->latest('id')
+            ->get();
+        $variants = ProductVariant::query()
+            ->with(['product', 'inventory'])
+            ->where('is_active', true)
+            ->orderBy('id')
+            ->limit(100)
+            ->get();
+        $claims = MemberBenefitClaim::query()
+            ->with(['program', 'customer'])
+            ->whereHas('program', fn ($query) => $query->where('type', MemberBenefitProgram::TYPE_GIFT))
+            ->latest('id')
+            ->limit(20)
+            ->get();
+
+        return view('admin.operations.member-accessories', compact('programs', 'variants', 'claims'));
     }
 
     public function memberGiftAllocate(Request $request): \Illuminate\Http\JsonResponse
