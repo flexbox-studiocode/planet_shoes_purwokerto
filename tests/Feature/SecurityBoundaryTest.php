@@ -83,15 +83,47 @@ class SecurityBoundaryTest extends TestCase
     {
         Http::preventStrayRequests();
         Http::fake();
-        $this->app->instance(ChatbotDns::class, new class extends ChatbotDns
+        foreach ([[], ['127.0.0.1'], ['::1'], ['93.184.216.34', '10.0.0.1']] as $answers) {
+            $this->fakeDns($answers);
+            foreach ($this->providers() as $provider) {
+                $this->assertFalse(app($provider)->testConnection('fixture', null, 'https://qa.example.test/v1'), $provider);
+            }
+        }
+        Http::assertNothingSent();
+    }
+
+    private function providers(): array
+    {
+        return [ClaudeProvider::class, DeepSeekProvider::class, GeminiProvider::class, OpenAiCompatibleProvider::class, OpenAiProvider::class];
+    }
+
+    private function fakeDns(array $answers): void
+    {
+        $this->app->instance(ChatbotDns::class, new class($answers) extends ChatbotDns
         {
+            public function __construct(private array $answers) {}
+
             public function addresses(string $host): array
             {
-                return ['127.0.0.1'];
+                return $this->answers;
             }
         });
-        $this->assertFalse(app(OpenAiCompatibleProvider::class)->testConnection('fixture', null, 'https://qa.example.test/v1'));
-        Http::assertNothingSent();
+    }
+
+    public function test_ai_transport_pins_the_checked_address_and_keeps_the_hostname(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake(function ($request, $options) {
+            $this->assertSame('qa.example.test', parse_url($request->url(), PHP_URL_HOST));
+            $this->assertSame(['qa.example.test:8443:[2606:4700:4700::1111]'], $options['curl'][CURLOPT_RESOLVE]);
+            $this->assertSame('', $options['curl'][CURLOPT_PROXY]);
+            $this->assertTrue($options['curl'][CURLOPT_FRESH_CONNECT]);
+
+            return Http::response([]);
+        });
+        $this->fakeDns(['2606:4700:4700::1111']);
+        $this->assertTrue(app(OpenAiCompatibleProvider::class)->testConnection('fixture', null, 'https://qa.example.test:8443/v1'));
+        Http::assertSentCount(1);
     }
 
     public function test_ai_client_disables_automatic_redirects(): void
@@ -103,7 +135,7 @@ class SecurityBoundaryTest extends TestCase
             return Http::response(['data' => []]);
         });
 
-        foreach ([ClaudeProvider::class, DeepSeekProvider::class, GeminiProvider::class, OpenAiCompatibleProvider::class, OpenAiProvider::class] as $provider) {
+        foreach ($this->providers() as $provider) {
             $this->assertTrue(app($provider)->testConnection('fixture', null, 'https://qa.example.test/v1'), $provider);
         }
         Http::assertSentCount(5);

@@ -3,7 +3,7 @@
 namespace App\Services\Chatbot\Providers;
 
 use App\Models\ChatbotSetting;
-use Illuminate\Support\Facades\Http;
+use App\Services\Chatbot\ChatbotHttp;
 
 class ClaudeProvider implements ChatbotProviderInterface
 {
@@ -22,7 +22,7 @@ class ClaudeProvider implements ChatbotProviderInterface
             ->values()
             ->all();
 
-        $response = Http::baseUrl($this->baseUrl($endpoint))->withoutRedirecting()
+        $response = app(ChatbotHttp::class)->baseUrl($this->baseUrl($endpoint))
             ->withHeaders([
                 'x-api-key' => $apiKey,
                 'anthropic-version' => '2023-06-01',
@@ -50,7 +50,7 @@ class ClaudeProvider implements ChatbotProviderInterface
         $resolvedModel = filled($model) ? (string) $model : ChatbotSetting::defaultModel($this->name());
 
         try {
-            return Http::baseUrl($this->baseUrl($endpoint))->withoutRedirecting()
+            return app(ChatbotHttp::class)->baseUrl($this->baseUrl($endpoint))
                 ->withHeaders([
                     'x-api-key' => $apiKey,
                     'anthropic-version' => '2023-06-01',
@@ -72,7 +72,7 @@ class ClaudeProvider implements ChatbotProviderInterface
     public function listModels(string $apiKey, ?string $endpoint = null): array
     {
         try {
-            $response = Http::baseUrl($this->baseUrl($endpoint))->withoutRedirecting()
+            $response = app(ChatbotHttp::class)->baseUrl($this->baseUrl($endpoint))
                 ->withHeaders([
                     'x-api-key' => $apiKey,
                     'anthropic-version' => '2023-06-01',

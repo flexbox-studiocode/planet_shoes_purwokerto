@@ -3,7 +3,7 @@
 namespace App\Services\Chatbot\Providers;
 
 use App\Models\ChatbotSetting;
-use Illuminate\Support\Facades\Http;
+use App\Services\Chatbot\ChatbotHttp;
 
 class OpenAiCompatibleProvider implements ChatbotProviderInterface
 {
@@ -17,7 +17,7 @@ class OpenAiCompatibleProvider implements ChatbotProviderInterface
         $url = $this->chatUrl($endpoint);
         $resolvedModel = filled($model) ? (string) $model : ChatbotSetting::defaultModel($this->name());
 
-        $response = Http::withToken($apiKey)->withoutRedirecting()
+        $response = app(ChatbotHttp::class)->request($url)->withToken($apiKey)
             ->acceptJson()
             ->asJson()
             ->timeout($config['timeout_seconds'] ?? 30)
@@ -41,7 +41,7 @@ class OpenAiCompatibleProvider implements ChatbotProviderInterface
         try {
             $modelsUrl = $this->modelsUrl($endpoint);
 
-            return Http::withToken($apiKey)->withoutRedirecting()
+            return app(ChatbotHttp::class)->request($modelsUrl)->withToken($apiKey)
                 ->acceptJson()
                 ->timeout(15)
                 ->get($modelsUrl)
@@ -54,10 +54,11 @@ class OpenAiCompatibleProvider implements ChatbotProviderInterface
     public function listModels(string $apiKey, ?string $endpoint = null): array
     {
         try {
-            $response = Http::withToken($apiKey)->withoutRedirecting()
+            $modelsUrl = $this->modelsUrl($endpoint);
+            $response = app(ChatbotHttp::class)->request($modelsUrl)->withToken($apiKey)
                 ->acceptJson()
                 ->timeout(15)
-                ->get($this->modelsUrl($endpoint));
+                ->get($modelsUrl);
         } catch (\Throwable) {
             throw new \RuntimeException('Endpoint OpenAI Compatible tidak dapat dihubungi.');
         }
