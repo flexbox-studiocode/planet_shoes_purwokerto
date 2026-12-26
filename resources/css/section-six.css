@@ -269,6 +269,11 @@
   .section-two-page .catalog-topline .sort select { min-width: 125px; }
   .section-two-page .section-six-filter-button { min-width: 92px; padding-inline: 9px; }
   .section-one-status .status-actions { grid-template-columns: 1fr; }
+  .section-one-stepper { padding: 18px 10px; }
+  .section-one-stepper .checkout-stepper { gap: 4px; justify-content: space-between; flex-wrap: wrap; }
+  .section-one-stepper .checkout-step-line { display: none; }
+  .section-one-stepper .checkout-step { font-size: 10.5px; gap: 4px; }
+  .section-one-stepper .checkout-step-circle { width: 20px; height: 20px; font-size: 10px; }
 }
 
 @media (min-width: 761px) and (max-width: 960px) {
