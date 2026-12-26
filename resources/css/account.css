@@ -1,5 +1,5 @@
 /* Customer account views: Figma 315:32921 / 315:32997, mobile 557:2450 / 557:5996. */
-.account-layout{display:grid;grid-template-columns:1fr 1fr;width:100%;max-width:1600px;margin-inline:auto;min-height:808px}
+.account-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);width:100%;max-width:1600px;margin-inline:auto;min-height:808px}
 .account-art{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;background:#111;color:#fff;padding:61px 45px 62px;min-width:0}
 .account-backdrop{position:absolute;z-index:-2;top:-.87%;left:0;width:133.77%;height:153.64%;max-width:none;object-fit:fill;pointer-events:none}
 .account-art::after{content:'';position:absolute;inset:0;z-index:-1;background:#0009;pointer-events:none}
@@ -9,9 +9,9 @@
 .account-art-copy>p{max-width:290px;color:#bfbfbf;font-size:14px;line-height:23.1px}
 .account-art-caption{font-size:12px;line-height:19px;margin-top:50px}
 .account-content{min-width:0;padding:60px clamp(24px,5.4vw,65px) 64px}
-.account-form-shell{max-width:470px;margin-inline:auto}
-.account-content h1{font-size:32px;line-height:37px;letter-spacing:-1px;font-weight:700}
-.account-intro{font-size:14px;line-height:23px;color:#686868;margin-top:14px}
+.account-form-shell{max-width:470px;width:100%;min-width:0;margin-inline:auto}
+.account-content h1{font-size:32px;line-height:37px;letter-spacing:-1px;font-weight:700;overflow-wrap:anywhere}
+.account-intro{font-size:14px;line-height:23px;color:#686868;margin-top:14px;overflow-wrap:anywhere}
 .account-form{display:flex;flex-direction:column;gap:18px;margin-top:27px}
 .account-field{display:flex;flex-direction:column;gap:9px;min-width:0}
 .account-field>label{font-size:13px;line-height:18px;font-weight:500}
@@ -21,7 +21,7 @@
 .account-password input{border:0;outline-offset:-4px;min-width:0;width:100%;background:none;border-radius:10px}
 .account-password button{min-height:44px;padding:8px 12px;border:0;background:none;font-size:11px;line-height:18px;color:#686868;flex:none}
 .account-password:focus-within{outline:2px solid #776900;outline-offset:2px}
-.account-field-hint{font-size:11px;line-height:18px;color:#646464;margin-top:-1px}
+.account-field-hint{font-size:11px;line-height:18px;color:#646464;margin-top:-1px;overflow-wrap:anywhere}
 .account-options{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .account-check{display:flex;align-items:flex-start;gap:10px;font-size:12px;line-height:20px;color:#111;cursor:pointer}
 .account-check input{width:16px;height:16px;flex:none;margin:2px 0 0;accent-color:#171717}
@@ -31,15 +31,17 @@
 .account-divider{display:flex;align-items:center;gap:13px;margin:3px 0;color:#646464;font-size:12px;line-height:18px}
 .account-divider::before,.account-divider::after{content:'';height:1px;background:#ddd;flex:1}
 .account-form .account-guest{background:#fff;border-color:#c9c9c9}
-p.account-switch{text-align:center;font-size:13px;line-height:20px;margin-top:28px}
+p.account-switch{text-align:center;font-size:13px;line-height:20px;margin-top:28px;overflow-wrap:anywhere}
 p.account-switch a{text-decoration:underline;text-underline-offset:3px}
 .account-preview{color:#686868;font-size:13px;line-height:22px;margin-top:30px}
-.account-status{padding:12px 14px;border-left:3px solid #d3bf00;background:#fffce4;font-size:13px;line-height:21px;color:#4f4a24}
+.account-status{padding:12px 14px;border-left:3px solid #d3bf00;background:#fffce4;font-size:13px;line-height:21px;color:#4f4a24;overflow-wrap:anywhere}
+.account-verify-change-email{min-width:0}
+.account-verify-change-email summary{overflow-wrap:anywhere}
 .account-page .site-footer{margin-top:0}
 .account-page .header-actions a[aria-current="page"]{background:#fffbd2;border-radius:6px}
 .header-logout{display:inline-flex;margin:0}
 .header-logout .icon-button{display:inline-flex;align-items:center;justify-content:center}
-.account-field-error{font-size:11px;line-height:18px;color:#b3261e}
+.account-field-error{font-size:11px;line-height:18px;color:#b3261e;overflow-wrap:anywhere}
 .otp-inputs{display:flex;gap:8px;justify-content:space-between}
 .otp-digit{flex:1 1 0;width:100%;min-width:0;height:56px;padding:0;text-align:center;font-size:22px;font-weight:600;line-height:1;border:1px solid #c7c7c7;border-radius:10px;background:#fff;color:#111}
 .otp-digit:focus{outline:2px solid #776900;outline-offset:1px;border-color:#171717}
