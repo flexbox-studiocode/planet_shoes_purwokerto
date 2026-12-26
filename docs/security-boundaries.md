@@ -65,3 +65,33 @@ Local MySQL on loopback, synthetic records and Laravel HTTP fakes. Before changi
 - SQL regression checks passed before changes for storefront catalog name, brand and category filters, admin product and order searches and invalid sort rejection. A synthetic apostrophe-containing label appeared as a bound parameter. The invalid sort returned HTTP 422.
 
 These observations cover the named paths and HTML responses. They do not establish application-wide XSS or SQL injection coverage.
+
+### Follow-up results
+
+The regression tests and sanitized baseline precede the client change in Git. Run vendor/bin/phpunit --filter SecurityBoundaryTest in a disposable test environment only. The resolver simulation uses an in-process test double and fake HTTP responses. No DNS settings on the machine were changed.
+
+| Control | After |
+| --- | --- |
+| Storefront and Admin output | Stored product labels were encoded on both pages, the filter attribute retained its encoded value, and the guest chat assertion passed. |
+| Storefront and Admin SQL | Catalog search, category, brand, product and order filters retained bindings. Unknown sort rejected with 422. |
+| AI outbound requests | Fixed locally. Five clients each rejected empty DNS, IPv4 loopback, IPv6 loopback and mixed public/private answers. All 20 checks stopped before HTTP dispatch. Public fixtures retained the HTTPS hostname, with the IPv6 address and custom port pinned in the captured cURL options. |
+
+The common transport covers connection checks, model listing and completions across five providers. It validates the URL and all returned addresses, selects the first validated address per request, keeps redirects off and requests a fresh direct cURL connection. AI calls require PHP cURL and working A/AAAA resolution. Environments requiring a forward proxy should verify compatibility before rollout. The fake inspected transport options without a live TLS connection, resolver service or provider request.
+
+### Repeated parallel checks
+
+Ten new synthetic fixtures on a separate loopback MySQL instance. Each pair used two PHP processes, separate database connections and a local file barrier. Both workers arrived for every pair. Shipping was mocked, the queue was fake and unexpected HTTP was blocked.
+
+| Scenario | Earlier PR run | Repeat on patched services |
+| --- | --- | --- |
+| Checkout, same cart, one item, barrier before cart lock | One pair, one committed order | 10 pairs, 10 commits and 10 domain rejections. Every fixture ended with one order and zero cart items. |
+| Change pending email, two addresses, barrier after reading account | One pair, one committed change | 10 pairs, 10 commits and 10 validation rejections. Every fixture ended with one verification challenge. |
+
+The repeat exercises the existing service transactions. No duplicate commit was observed. No checkout or email code change was needed for these cases. This is a local service smoke test, not an HTTP load test or a multi-node test. The local worker helper is outside the repository. Payment and production systems were not contacted. The MySQL instance was shut down.
+
+### Final local checks
+
+- SecurityBoundaryTest passed 9 tests and 83 assertions after expanding the DNS matrix.
+- Full Laravel suite passed 332 tests and 543841 assertions.
+- Frontend suite passed 179 tests, zero failures and zero skips.
+- Remaining coverage includes browser DOM execution, other query and HTML contexts, actual staging DNS and TLS behavior, and sustained contention. No new Critical or High issue was confirmed by these checks.
