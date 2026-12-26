@@ -1056,7 +1056,13 @@ if (byId('product-page')) {
       async onAddToCart({ product: item, size, color, quantity, variant: selectedVariant }) {
         const variant = selectedVariant || resolveVariant(item, size, color);
         if (!variant?.id) return toast('Varian produk tidak tersedia.');
-        await completeCartAction(() => postCartItem(variant.id, quantity), '/keranjang');
+        await completeCartAction(() => postCartItem(variant.id, quantity), '/keranjang', {
+          name: item.name,
+          size,
+          color: color || variant.color || '',
+          quantity,
+          price: variant.price ?? item.price,
+        });
       },
       async onBuyNow({ product: item, size, color, quantity, variant: selectedVariant }) {
         // Buy-now uses postBuyNowItem; legacy contract: postCartItem(variant.id, quantity).
@@ -1066,7 +1072,13 @@ if (byId('product-page')) {
         }
         const variant = selectedVariant || resolveVariant(item, size, color);
         if (!variant?.id) return toast('Varian produk tidak tersedia.');
-        await completeCartAction(() => postBuyNowItem(variant.id, quantity), '/checkout');
+        await completeCartAction(() => postBuyNowItem(variant.id, quantity), '/checkout', {
+          name: item.name,
+          size,
+          color: color || variant.color || '',
+          quantity,
+          price: variant.price ?? item.price,
+        });
       },
     });
   }
@@ -1094,7 +1106,15 @@ async function animateCartAction() {
   clone.addEventListener('transitionend', () => clone.remove(), { once: true });
 }
 
-async function completeCartAction(post, target) {
+let successModal = null;
+async function getSuccessModal() {
+  if (!successModal) {
+    successModal = await import('./components/cart/SuccessModal.js');
+  }
+  return successModal;
+}
+
+async function completeCartAction(post, target, productInfo = {}) {
   if (addingProduct) return;
   addingProduct = true;
   const controls = [...document.querySelectorAll('#detail-form [data-action]')];
@@ -1106,8 +1126,19 @@ async function completeCartAction(post, target) {
     }
     updateCartCount(payload.quantity);
     animateCartAction();
-    toast(target === '/checkout' ? 'Menuju checkout…' : 'Produk masuk keranjang.');
-    setTimeout(() => location.assign(target), 180);
+    const modal = await getSuccessModal();
+    const isBuyNow = target === '/checkout';
+    const info = {
+      name: productInfo.name || '',
+      size: productInfo.size || '',
+      color: productInfo.color || '',
+      quantity: productInfo.quantity || payload?.item?.quantity || 1,
+      price: Number(productInfo.price || 0),
+      checkoutUrl: target,
+    };
+    modal.openSuccessModal(isBuyNow ? 'buy-now' : 'cart', info);
+    controls.forEach(control => { control.disabled = false; });
+    addingProduct = false;
   } catch (error) {
     toast(error.message);
     controls.forEach(control => { control.disabled = false; });
@@ -1183,8 +1214,11 @@ function renderCartPage(createCartItemRow, createCartSummary) {
   // Only purchasable rows can be selected for checkout.
   const purchasableLines = activeLines.filter(line => line.maxQuantity > 0 && line.quantity <= line.maxQuantity);
   const selectableIds = purchasableLines.map(line => Number(line.key));
+  const storedSelection = Array.isArray(server.selected_ids) ? server.selected_ids : null;
   const selectedIds = new Set(
-    (server.selected_ids || selectableIds).map(Number).filter(id => selectableIds.includes(id)),
+    (storedSelection && storedSelection.length ? storedSelection : selectableIds)
+      .map(Number)
+      .filter(id => selectableIds.includes(id)),
   );
   const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
 
@@ -1300,7 +1334,12 @@ function renderCartPage(createCartItemRow, createCartSummary) {
     stockChanged,
   };
   const renderSummary = () => {
-    const aside = createCartSummary(selectedTotals(), summaryOptions);
+    const totals = selectedTotals();
+    // Checkout is only possible when at least one line is selected.
+    const aside = createCartSummary(totals, {
+      ...summaryOptions,
+      checkoutEnabled: !stockChanged && totals.quantity > 0,
+    });
     if (summarySlot.firstElementChild) summarySlot.firstElementChild.replaceWith(aside);
     else summarySlot.append(aside);
   };

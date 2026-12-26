@@ -78,4 +78,40 @@
     </button>
   </div>
 </dialog>
+<dialog id="cart-success-dialog" class="info-dialog cart-success-dialog" aria-labelledby="cart-success-title" aria-describedby="cart-success-desc" aria-modal="true">
+  <div class="cart-success-icon cart-success-icon--cart" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 2-1.55L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/></svg>
+  </div>
+  <div class="dialog-head info-dialog-head cart-success-head">
+    <div>
+      <p class="eyebrow dialog-eyebrow">BERHASIL</p>
+      <h2 id="cart-success-title">Produk berhasil ditambahkan ke keranjang.</h2>
+    </div>
+    <form method="dialog"><button class="icon-button" aria-label="Tutup pemberitahuan">&times;</button></form>
+  </div>
+  <p id="cart-success-desc" class="sr-only">Konfirmasi produk masuk keranjang belanja.</p>
+  <div class="cart-success-product" data-success-product></div>
+  <div class="info-dialog-actions cart-success-actions">
+    <a class="button dark cart-success-primary" href="/keranjang" data-success-cart-link>Lihat Keranjang</a>
+    <a class="text-link" href="/katalog" data-success-continue>Lanjut Belanja</a>
+  </div>
+</dialog>
+<dialog id="buy-now-dialog" class="info-dialog buy-now-dialog" aria-labelledby="buy-now-title" aria-describedby="buy-now-desc" aria-modal="true">
+  <div class="cart-success-icon cart-success-icon--checkout" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l1 12H5L6 7Z"/><path d="M9 7a3 3 0 0 1 6 0"/><path d="m9.5 13.5 2 2 3.5-3.8"/></svg>
+  </div>
+  <div class="dialog-head info-dialog-head cart-success-head">
+    <div>
+      <p class="eyebrow dialog-eyebrow">SIAP CHECKOUT</p>
+      <h2 id="buy-now-title">Produk berhasil dipersiapkan. Anda akan diarahkan ke halaman checkout.</h2>
+    </div>
+    <form method="dialog"><button class="icon-button" aria-label="Tutup pemberitahuan">&times;</button></form>
+  </div>
+  <p id="buy-now-desc" class="sr-only">Konfirmasi produk siap untuk checkout.</p>
+  <div class="cart-success-product" data-success-product></div>
+  <div class="info-dialog-actions cart-success-actions">
+    <a class="button dark cart-success-primary" href="/checkout" data-success-checkout-link>Lanjut ke Checkout</a>
+    <button type="button" class="text-link" data-success-cancel>Batal</button>
+  </div>
+</dialog>
 <p class="toast" id="toast" role="status" hidden></p>

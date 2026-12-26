@@ -20,7 +20,8 @@ export function createCartItemRow(line, options = {}) {
 
   const row = document.createElement('article');
   row.className = 'cart-item';
-  row.dataset.cartKey = line.key || `${line.id}:${line.size}`;
+  const lineKey = line.key || `${line.id}:${line.size}`;
+  row.dataset.cartKey = lineKey;
 
   const parts = [];
   if (selectable) {
@@ -28,13 +29,13 @@ export function createCartItemRow(line, options = {}) {
     selectLabel.className = 'cart-item-select';
     const selectInput = document.createElement('input');
     selectInput.type = 'checkbox';
-    selectInput.dataset.id = line.id;
+    selectInput.dataset.id = lineKey;
     selectInput.checked = selected;
     selectInput.setAttribute('aria-label', 'Pilih ' + line.name);
     selectInput.addEventListener('change', () => {
       row.dispatchEvent(new CustomEvent('cart-select-change', {
         bubbles: true,
-        detail: { id: line.id, checked: selectInput.checked },
+        detail: { id: lineKey, checked: selectInput.checked },
       }));
     });
     selectLabel.append(selectInput);

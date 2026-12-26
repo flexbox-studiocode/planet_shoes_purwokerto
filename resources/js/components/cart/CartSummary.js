@@ -42,7 +42,13 @@ export function createCartSummary(totals, options = {}) {
 
   aside.append(title, list);
 
-  if (checkoutEnabled) {
+  if (checkoutEnabled && totals.quantity === 0) {
+    const notice = document.createElement('p');
+    notice.className = 'cart-reminder';
+    notice.setAttribute('role', 'status');
+    notice.textContent = 'Pilih minimal satu produk untuk melanjutkan checkout.';
+    aside.append(notice);
+  } else if (checkoutEnabled) {
     const checkoutLink = document.createElement('a');
     checkoutLink.className = 'button cart-checkout-cta';
     // Guests get the login page as a no-JS fallback; with JS the click is

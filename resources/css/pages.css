@@ -524,3 +524,32 @@ dialog.info-dialog::backdrop{background:#1111119e;backdrop-filter:blur(2px)}
 .detail-thumbnails button .product-placeholder.is-compact{border-radius:4px}
 .sold-out .product-media>.product-placeholder,.detail-gallery.is-sold-out>.product-placeholder{filter:grayscale(1);opacity:.55}
 #photo-preview .product-placeholder{position:static;min-height:260px;width:100%}
+
+/* Success modals: Tambah Keranjang (cart) vs Beli Sekarang (checkout). */
+dialog.cart-success-dialog,
+dialog.buy-now-dialog{text-align:left;overflow:hidden}
+dialog.cart-success-dialog{border-top:5px solid var(--yellow, #ffea00)}
+dialog.buy-now-dialog{border-top:5px solid #171717}
+.cart-success-icon{display:grid;place-items:center;width:56px;height:56px;margin-bottom:14px;border-radius:50%}
+.cart-success-icon--cart{background:var(--yellow, #ffea00);color:#171717}
+.cart-success-icon--checkout{background:#171717;color:var(--yellow, #ffea00)}
+.cart-success-head{margin-bottom:10px}
+.cart-success-head h2{font-size:18px;line-height:1.35;margin:0}
+.cart-success-product{display:flex;flex-direction:column;gap:4px;padding:14px 16px;margin-bottom:6px;border:1px solid #e6e6e0;border-radius:12px;background:#fafaf7}
+.cart-success-name{font-size:14px;font-weight:700;color:var(--ink, #171717)}
+.cart-success-meta{font-size:12px;margin:0}
+.cart-success-price{font-size:14px;font-weight:700;color:var(--ink, #171717);margin:0}
+.cart-success-actions{gap:12px 18px}
+.cart-success-actions .button.dark{min-height:44px;border-radius:10px;font-weight:700}
+dialog.cart-success-dialog[open],
+dialog.buy-now-dialog[open]{animation:success-modal-in .22s cubic-bezier(.2,.8,.2,1)}
+@keyframes success-modal-in{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media (prefers-reduced-motion: reduce){dialog.cart-success-dialog[open],dialog.buy-now-dialog[open]{animation:none}}
+@media (max-width: 560px){
+  dialog.cart-success-dialog,dialog.buy-now-dialog{padding:22px}
+  .cart-success-icon{width:48px;height:48px}
+  .cart-success-head h2{font-size:16px}
+  .cart-success-actions{flex-direction:column;align-items:stretch}
+  .cart-success-actions .button{width:100%;text-align:center}
+  .cart-success-actions .text-link{text-align:center}
+}
