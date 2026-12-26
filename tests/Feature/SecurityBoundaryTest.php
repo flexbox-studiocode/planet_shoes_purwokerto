@@ -3,7 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\Customer;
+use App\Services\Chatbot\Providers\ClaudeProvider;
+use App\Services\Chatbot\Providers\DeepSeekProvider;
+use App\Services\Chatbot\Providers\GeminiProvider;
 use App\Services\Chatbot\Providers\OpenAiCompatibleProvider;
+use App\Services\Chatbot\Providers\OpenAiProvider;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -30,15 +34,17 @@ class SecurityBoundaryTest extends TestCase
 
     public function test_ai_client_disables_automatic_redirects(): void
     {
-        $redirects = null;
         Http::preventStrayRequests();
-        Http::fake(function ($request, $options) use (&$redirects) {
-            $redirects = $options['allow_redirects'] ?? null;
+        Http::fake(function ($request, $options) {
+            $this->assertFalse($options['allow_redirects'] ?? null);
 
             return Http::response(['data' => []]);
         });
-        $this->assertTrue(app(OpenAiCompatibleProvider::class)->testConnection('fixture', null, 'https://qa.example.test/v1'));
-        $this->assertFalse($redirects);
+
+        foreach ([ClaudeProvider::class, DeepSeekProvider::class, GeminiProvider::class, OpenAiCompatibleProvider::class, OpenAiProvider::class] as $provider) {
+            $this->assertTrue(app($provider)->testConnection('fixture', null, 'https://qa.example.test/v1'), $provider);
+        }
+        Http::assertSentCount(5);
     }
 
     public function test_guest_history_belongs_to_one_session(): void

@@ -22,7 +22,7 @@ class ClaudeProvider implements ChatbotProviderInterface
             ->values()
             ->all();
 
-        $response = Http::baseUrl($this->baseUrl($endpoint))
+        $response = Http::baseUrl($this->baseUrl($endpoint))->withoutRedirecting()
             ->withHeaders([
                 'x-api-key' => $apiKey,
                 'anthropic-version' => '2023-06-01',
@@ -50,7 +50,7 @@ class ClaudeProvider implements ChatbotProviderInterface
         $resolvedModel = filled($model) ? (string) $model : ChatbotSetting::defaultModel($this->name());
 
         try {
-            return Http::baseUrl($this->baseUrl($endpoint))
+            return Http::baseUrl($this->baseUrl($endpoint))->withoutRedirecting()
                 ->withHeaders([
                     'x-api-key' => $apiKey,
                     'anthropic-version' => '2023-06-01',
@@ -72,7 +72,7 @@ class ClaudeProvider implements ChatbotProviderInterface
     public function listModels(string $apiKey, ?string $endpoint = null): array
     {
         try {
-            $response = Http::baseUrl($this->baseUrl($endpoint))
+            $response = Http::baseUrl($this->baseUrl($endpoint))->withoutRedirecting()
                 ->withHeaders([
                     'x-api-key' => $apiKey,
                     'anthropic-version' => '2023-06-01',

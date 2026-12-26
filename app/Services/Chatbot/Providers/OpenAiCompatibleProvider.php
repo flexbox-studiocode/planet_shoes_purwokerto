@@ -17,7 +17,7 @@ class OpenAiCompatibleProvider implements ChatbotProviderInterface
         $url = $this->chatUrl($endpoint);
         $resolvedModel = filled($model) ? (string) $model : ChatbotSetting::defaultModel($this->name());
 
-        $response = Http::withToken($apiKey)
+        $response = Http::withToken($apiKey)->withoutRedirecting()
             ->acceptJson()
             ->asJson()
             ->timeout($config['timeout_seconds'] ?? 30)
@@ -41,7 +41,7 @@ class OpenAiCompatibleProvider implements ChatbotProviderInterface
         try {
             $modelsUrl = $this->modelsUrl($endpoint);
 
-            return Http::withToken($apiKey)
+            return Http::withToken($apiKey)->withoutRedirecting()
                 ->acceptJson()
                 ->timeout(15)
                 ->get($modelsUrl)
@@ -54,7 +54,7 @@ class OpenAiCompatibleProvider implements ChatbotProviderInterface
     public function listModels(string $apiKey, ?string $endpoint = null): array
     {
         try {
-            $response = Http::withToken($apiKey)
+            $response = Http::withToken($apiKey)->withoutRedirecting()
                 ->acceptJson()
                 ->timeout(15)
                 ->get($this->modelsUrl($endpoint));

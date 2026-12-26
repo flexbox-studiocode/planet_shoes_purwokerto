@@ -16,7 +16,7 @@ class DeepSeekProvider implements ChatbotProviderInterface
     {
         $resolvedModel = filled($model) ? (string) $model : ChatbotSetting::defaultModel($this->name());
 
-        $response = Http::baseUrl($this->baseUrl($endpoint))
+        $response = Http::baseUrl($this->baseUrl($endpoint))->withoutRedirecting()
             ->withToken($apiKey)
             ->acceptJson()
             ->asJson()
@@ -39,7 +39,7 @@ class DeepSeekProvider implements ChatbotProviderInterface
     public function testConnection(string $apiKey, ?string $model = null, ?string $endpoint = null): bool
     {
         try {
-            return Http::baseUrl($this->baseUrl($endpoint))
+            return Http::baseUrl($this->baseUrl($endpoint))->withoutRedirecting()
                 ->withToken($apiKey)
                 ->acceptJson()
                 ->timeout(15)
@@ -53,7 +53,7 @@ class DeepSeekProvider implements ChatbotProviderInterface
     public function listModels(string $apiKey, ?string $endpoint = null): array
     {
         try {
-            $response = Http::baseUrl($this->baseUrl($endpoint))
+            $response = Http::baseUrl($this->baseUrl($endpoint))->withoutRedirecting()
                 ->withToken($apiKey)
                 ->acceptJson()
                 ->timeout(15)
