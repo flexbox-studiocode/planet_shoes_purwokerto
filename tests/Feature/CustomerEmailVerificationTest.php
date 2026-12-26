@@ -232,7 +232,10 @@ class CustomerEmailVerificationTest extends TestCase
             $this->assertArrayHasKey('email', $error->errors());
         }
         $this->assertSame('first@example.test', $customer->fresh()->email);
+        $this->travel(2)->minutes();
+        $service->resend($snapshot);
         $this->assertSame($challenge, CustomerEmailVerification::firstOrFail()->code_hash);
+        Queue::assertPushed(SendTransactionalEmail::class, 2);
     }
 
     public function test_customer_can_change_email_before_verifying(): void
