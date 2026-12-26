@@ -1,3 +1,4 @@
+import http from 'node:http';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
@@ -374,6 +375,104 @@ test('responsive layout prevents overflow and button clipping across Chromium, F
       }
 
       await ctx.close();
+    } finally {
+      await browser.close();
+    }
+  }
+});
+
+test('remaining customer-facing Blade fixtures prevent overflow and clipping across Chromium, Firefox, and WebKit', { timeout: 180_000 }, async t => {
+  const manifest = JSON.parse(await readFile(path.join(repoRoot, 'public/build/manifest.json'), 'utf8'));
+  const appCss = '/build/' + manifest['resources/css/app.css'].file;
+  const profileCss = '/build/' + manifest['resources/css/profile.css'].file;
+  const LONG_EMAIL = 'rainer.christian.simanjuntak.purwokerto@planetshoes-indonesia.co.id';
+  const LONG_ORDER = 'PS-20261226-SUPERLONGORDER9988';
+  const LONG_RESI = 'JP998877665544332211009988';
+  const wrap = (bodyAttrs, mainHtml, css = appCss, pre = '') =>
+    `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="${css}"></head><body ${bodyAttrs}>${pre}${mainHtml}</body></html>`;
+  const stepper = `<div class="section-one-stepper"><nav class="checkout-stepper"><a class="checkout-step" href="#"><span class="checkout-step-circle">1</span>Keranjang</a><span class="checkout-step-line"></span><span class="checkout-step is-active"><span class="checkout-step-circle">2</span>Pengiriman</span><span class="checkout-step-line"></span><span class="checkout-step"><span class="checkout-step-circle">3</span>Pembayaran</span></nav></div>`;
+  const raw404 = (await readFile(path.join(repoRoot, 'resources/views/errors/404.blade.php'), 'utf8')).replace(/@vite\([^)]+\)/g, '');
+
+  const fixtures = {
+    '/checkout': wrap('data-page="checkout" class="customer-section-one"', `<main id="main" class="wrap inner-page checkout-page section-one-page"><div class="checkout-layout section-one-checkout-grid"><form class="checkout-form section-one-fields"><input value="Rainer"></form><aside class="cart-summary section-one-checkout-summary"><h2>Pesananmu</h2><div class="checkout-promo-box"><label class="checkout-promo-title">Kode voucher</label><div class="checkout-promo-row"><input value="PLANETSHOES2026DISKON"><button type="button" class="button">Terapkan</button></div></div></aside></div></main>`, appCss, stepper),
+    '/checkout-login': wrap('data-page="checkout-login" class="customer-section-one"', `<main id="main" class="section-one-login">${stepper}<section class="wrap checkout-status-card"><h1>Masuk untuk checkout</h1></section></main>`),
+    '/order-pending': wrap('data-page="order-status" class="customer-section-one"', `<main id="main" class="wrap inner-page order-status-page section-one-page"><details class="section-one-order-details" open><summary>Detail pesanan ${LONG_ORDER}</summary><section class="order-items"><h2>Produk</h2><div class="order-table-scroll"><table class="admin-table"><thead><tr><th>Produk</th><th>SKU</th><th>Ukuran</th><th>Qty</th><th>Harga</th><th>Total</th></tr></thead><tbody><tr><td>Sepatu Lari Carbon Plate</td><td>MZN-WRP2-BLK-43</td><td>43</td><td>2</td><td>Rp 3.499.000</td><td>Rp 6.998.000</td></tr></tbody></table></div></section></details></main>`),
+    '/order-tracking': wrap('data-page="order-status" class="customer-section-one"', `<main id="main" class="wrap inner-page order-status-page section-one-page"><section class="section-one-panel order-tracking-progress"><div class="status-box-head"><div><p class="muted">PESANAN</p><h2>${LONG_ORDER}</h2></div><span class="section-one-badge section-one-badge-accent">Dalam Pengiriman</span></div><div class="order-tracking-notice"><strong>Dalam Pengiriman</strong><br>Pantau riwayat pengiriman untuk informasi terbaru.</div></section></main>`),
+    '/verify-email': wrap('class="antialiased account-page" data-page="verify-email"', `<main id="main" class="account-layout"><aside class="account-art"><h2>Akun</h2></aside><section class="account-content"><div class="account-form-shell"><h1>Verifikasi email</h1><p class="account-intro">Kode dikirim ke <strong>${LONG_EMAIL}</strong>.</p><div class="otp-inputs"><input class="otp-digit" value="1"><input class="otp-digit" value="2"><input class="otp-digit" value="3"><input class="otp-digit" value="4"><input class="otp-digit" value="5"><input class="otp-digit" value="6"></div></div></section></main>`),
+    '/akun-pesanan': wrap('class="antialiased account-page customer-section-one customer-section-two" data-page="profile"', `<main id="main" class="account-hub"><div class="account-hub-grid"><div class="account-hub-content"><article class="account-order-card"><div class="account-order-head"><div><p class="account-order-number">${LONG_ORDER}</p></div><span class="account-soft-badge">Menunggu Pembayaran</span></div></article></div></div></main>`, profileCss),
+    '/akun-alamat': wrap('class="antialiased account-page customer-section-one customer-section-two" data-page="profile"', `<main id="main" class="account-hub"><div class="account-hub-grid"><div class="account-hub-content"><article class="account-address-card"><div class="account-address-head"><h2>Rumah Purwokerto Timur Sangat Panjang Sekali</h2><span class="account-soft-badge">Utama</span></div></article></div></div></main>`, profileCss),
+    '/akun-pengaduan': wrap('class="antialiased account-page customer-section-one customer-section-two" data-page="profile"', `<main id="main" class="account-hub"><div class="account-hub-grid"><div class="account-hub-content"><article class="account-ticket-card"><p class="account-ticket-message">Resi JNT9988776655443322110099887766554433221100 belum sampai.</p></article><dialog class="account-ticket-dialog" open><div class="account-ticket-dialog-body"><div class="account-ticket-dialog-head"><div><h2>Salah ukuran</h2></div><span class="account-soft-badge">Draf lokal</span></div><p class="account-ticket-dialog-message">Resi ${LONG_RESI}998877665544</p><div class="account-ticket-dialog-actions"><a href="#" class="account-btn account-btn-outline account-btn-sm">Hubungi via WhatsApp</a><button type="button" class="account-btn account-btn-primary account-btn-sm">Tutup</button></div></div></dialog></div></div></main>`, profileCss),
+    '/akun-keluar': wrap('class="antialiased account-page customer-section-one customer-section-two" data-page="profile"', `<main id="main" class="account-hub"><div class="account-hub-grid"><div class="account-hub-content"><div class="account-card account-logout-card"><div class="account-logout-identity"><p class="account-logout-identity-email">${LONG_EMAIL}</p></div></div></div></div></main>`, profileCss),
+    '/product': wrap('data-page="product" class="customer-section-one"', `<main id="main" class="wrap inner-page section-one-page"><div class="product-detail-layout"><section class="detail-info"><h1>Mizuno Wave Rebellion Pro 2 Carbon Plate Superlong Edition 2026</h1></section></div></main>`),
+    '/ai-chat': wrap('data-page="ai-chat" class="customer-section-one"', `<main id="main" class="wrap inner-page ai-chat-page"><div class="ai-chat-shell"><section class="ai-chat-card"><div class="ai-chat-messages"><article class="ai-chat-msg is-bot"><div class="ai-chat-msg-bubble">https://planetshoes.id/katalog?brand=mizuno&category=sepatu-lari-marathon-carbon-plate-2026</div></article></div></section></div></main>`),
+    '/managed-event-fallback': wrap('data-page="event" class="customer-section-one customer-section-two"', `<main id="main" class="wrap inner-page section-two-page editorial-page event-page"><div class="event-detail-layout"><div class="event-visual event-visual-fallback"><h2 class="event-poster-title">Sunday 5K Run Purwokerto 2026</h2></div></div></main>`),
+    '/404': raw404,
+  };
+
+  const server = http.createServer(async (req, res) => {
+    const urlPath = new URL(req.url, 'http://127.0.0.1').pathname;
+    if (fixtures[urlPath]) {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(fixtures[urlPath]);
+      return;
+    }
+    try {
+      const data = await readFile(path.join(repoRoot, 'public', urlPath.replace(/^\/+/, '')));
+      res.writeHead(200, { 'Content-Type': urlPath.endsWith('.css') ? 'text/css' : 'application/octet-stream' });
+      res.end(data);
+    } catch {
+      res.writeHead(404);
+      res.end('Not found');
+    }
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }));
+  const base = `http://127.0.0.1:${server.address().port}`;
+
+  const vps = [
+    [320, 568], [360, 800], [390, 844], [430, 932],
+    [768, 1024], [820, 1180], [941, 800], [1024, 768],
+    [1280, 800], [1440, 900], [844, 390],
+  ];
+
+  const engines = [
+    ['chromium', launchChromium],
+    ['firefox', () => firefox.launch({ headless: true })],
+    ['webkit', () => webkit.launch({ headless: true })],
+  ];
+
+  for (const [name, start] of engines) {
+    let browser;
+    try { browser = await start(); }
+    catch (err) { t.diagnostic(`Skipping ${name}: ${err.message.split('\n')[0]}`); continue; }
+    try {
+      const page = await browser.newPage();
+      for (const route of Object.keys(fixtures)) {
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await page.goto(`${base}${route}`, { waitUntil: 'load' });
+        for (const [w, h] of vps) {
+          await page.setViewportSize({ width: w, height: h });
+          await page.waitForTimeout(15);
+          const fails = await page.evaluate(() => {
+            const vw = window.innerWidth;
+            const out = [];
+            if (document.documentElement.scrollWidth > vw + 1) {
+              out.push(`doc overflow: ${document.documentElement.scrollWidth} > ${vw}`);
+            }
+            for (const el of document.querySelectorAll('main .checkout-promo-box, main .checkout-promo-row, main .checkout-stepper, main .order-tracking-progress, main .account-order-card, main .account-address-card, main .account-ticket-card, main .account-ticket-dialog, main .account-logout-card, main .account-intro, main .event-poster-title')) {
+              const s = getComputedStyle(el);
+              if (s.display === 'none' || s.visibility === 'hidden') continue;
+              if (el.scrollWidth > el.clientWidth + 3 && s.overflowX !== 'auto' && s.overflowX !== 'scroll') {
+                out.push(`clip ${el.className}: ${el.scrollWidth} > ${el.clientWidth}`);
+              }
+            }
+            return out;
+          });
+          assert.deepEqual(fails, [], `${name} fixture ${route} @ ${w}x${h}: ${fails.join('; ')}`);
+        }
+      }
+      await page.close();
     } finally {
       await browser.close();
     }

@@ -76,3 +76,52 @@ test('cookie banner and chatbot popup avoid overlap and viewport clipping', asyn
   assert.doesNotMatch(policiesCss, /transition\s*:\s*all\b/i);
   assert.doesNotMatch(chatbotCss, /transition\s*:\s*all\b/i);
 });
+
+test('checkout promo box and 320px stepper prevent horizontal overflow and clipping', async () => {
+  const [pagesCss, sectionOneCss, sectionSixCss] = await Promise.all([
+    read('resources/css/pages.css'),
+    read('resources/css/section-one.css'),
+    read('resources/css/section-six.css'),
+  ]);
+  assert.match(pagesCss, /\.checkout-promo-box\{[^}]*grid-template-columns:minmax\(0,1fr\);[^}]*min-width:0\}/);
+  assert.match(pagesCss, /\.checkout-promo-row\{[^}]*flex-wrap:wrap;[^}]*min-width:0;width:100%\}/);
+  assert.match(pagesCss, /\.checkout-promo-row input\{[^}]*flex:1 1 120px;min-width:0;width:100%/);
+  assert.match(sectionOneCss, /@media \(max-width: 375px\) \{[\s\S]*?\.section-one-stepper \{ padding: 18px 10px; \}[\s\S]*?\.section-one-stepper \.checkout-step-circle \{ width: 20px; height: 20px;/);
+  assert.match(sectionSixCss, /@media \(max-width: 359px\) \{[\s\S]*?\.section-one-stepper \{ padding: 18px 10px; \}/);
+});
+
+test('order tracking panel and order items table isolate overflow safely', async () => {
+  const [ordersShow, pagesCss, sectionOneCss] = await Promise.all([
+    read('resources/views/orders/show.blade.php'),
+    read('resources/css/pages.css'),
+    read('resources/css/section-one.css'),
+  ]);
+  assert.match(ordersShow, /<div class="order-table-scroll"><table class="admin-table">/);
+  assert.match(pagesCss, /\.order-table-scroll\{width:100%;max-width:100%;overflow-x:auto;/);
+  assert.match(pagesCss, /\.status-box\{[^}]*grid-template-columns:minmax\(0,1fr\);[^}]*min-width:0\}/);
+  assert.match(pagesCss, /\.status-box-head\{[^}]*flex-wrap:wrap;[^}]*min-width:0\}/);
+  assert.match(sectionOneCss, /\.section-one-panel\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);/);
+  assert.match(sectionOneCss, /\.order-tracking-progress \.status-box-head\{[^}]*flex-wrap:wrap;/);
+  assert.match(sectionOneCss, /\.section-one-status-details > div\s*\{[^}]*flex-wrap:\s*wrap;/);
+});
+
+test('auth layout, account hub panels, and fallback event poster wrap extreme copy cleanly', async () => {
+  const [accountCss, accountHubCss, phaseFourCss, editorialCss] = await Promise.all([
+    read('resources/css/account.css'),
+    read('resources/css/account-hub.css'),
+    read('resources/css/phase-four.css'),
+    read('resources/css/editorial.css'),
+  ]);
+  assert.match(accountCss, /\.account-layout\{display:grid;grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\);/);
+  assert.match(accountCss, /\.account-intro\{[^}]*overflow-wrap:anywhere\}/);
+  assert.match(accountCss, /\.account-verify-change-email\{min-width:0\}/);
+  assert.match(accountHubCss, /\.account-order-head\s*\{[^}]*flex-wrap:\s*wrap;/);
+  assert.match(accountHubCss, /\.account-address-head\s*\{[^}]*flex-wrap:\s*wrap;/);
+  assert.match(accountHubCss, /\.account-ticket-dialog\s*\{[^}]*overflow-y:\s*auto;/);
+  assert.match(accountHubCss, /\.account-logout-identity-email\s*\{[^}]*overflow-wrap:\s*anywhere;/);
+  assert.match(accountHubCss, /@media \(max-width: 480px\) \{[\s\S]*?\.account-ticket-dialog-actions\s*\{[\s\S]*?flex-direction:\s*column;/);
+  assert.doesNotMatch(accountHubCss, /transition\s*:\s*all\b/i);
+  assert.match(phaseFourCss, /\.phase-four-compact-orders \.account-order-head\s*\{\s*flex-wrap:\s*wrap;/);
+  assert.match(editorialCss, /\.event-detail-layout \.event-visual-fallback \.event-poster-title\{[^}]*overflow-wrap:anywhere\}/);
+  assert.doesNotMatch(editorialCss, /transition\s*:\s*all\b/i);
+});
