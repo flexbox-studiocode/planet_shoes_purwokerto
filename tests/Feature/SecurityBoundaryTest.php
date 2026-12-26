@@ -2,7 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\Category;
 use App\Models\Customer;
+use App\Models\Product;
+use App\Models\User;
+use App\Services\Chatbot\ChatbotDns;
 use App\Services\Chatbot\Providers\ClaudeProvider;
 use App\Services\Chatbot\Providers\DeepSeekProvider;
 use App\Services\Chatbot\Providers\GeminiProvider;
@@ -16,20 +20,78 @@ use Tests\TestCase;
 
 class SecurityBoundaryTest extends TestCase
 {
+    private function signInAdmin(): void
+    {
+        $this->actingAs(User::create([
+            'name' => 'QA', 'email' => 'staff@example.test', 'password' => 'FixtureOnly123!',
+            'role' => User::ROLE_ADMIN, 'is_active' => true,
+        ]), 'web');
+    }
+
+    public function test_storefront_and_admin_encode_product_labels(): void
+    {
+        $label = 'QA <label> & "Shoe"';
+        $category = Category::create(['name' => 'QA', 'slug' => 'qa', 'is_active' => true]);
+        $product = Product::create([
+            'category_id' => $category->id, 'name' => $label, 'slug' => 'qa-shoe', 'status' => 'active',
+        ]);
+        $product->variants()->create([
+            'sku' => 'QA-42', 'size' => '42', 'color' => 'Black', 'price' => '500000.00', 'is_active' => true,
+        ]);
+        $this->get(route('product', $product->slug))->assertOk()->assertSee($label)->assertDontSee($label, false);
+
+        $this->signInAdmin();
+        $this->get(route('admin.products.index', ['q' => $label]))->assertOk()
+            ->assertSee('<strong>'.e($label).'</strong>', false)
+            ->assertSee('value="'.e($label).'"', false)
+            ->assertDontSee($label, false);
+    }
+
+    public function test_admin_product_and_order_filters_use_bindings(): void
+    {
+        $this->signInAdmin();
+        foreach (['admin.products.index', 'admin.orders.index'] as $route) {
+            $this->assertSearchBindings($route);
+        }
+    }
+
     public function test_catalog_uses_a_bound_parameter_for_search_text(): void
+    {
+        $this->assertSearchBindings('catalog');
+        $this->assertSearchBindings('catalog', 'category');
+        $this->assertSearchBindings('catalog', 'brand');
+        $this->getJson(route('catalog', ['sort' => 'QA unknown']))->assertUnprocessable()->assertJsonValidationErrors('sort');
+    }
+
+    private function assertSearchBindings(string $route, string $filter = 'q'): void
     {
         $term = "QA O'Neil & Co";
         $queries = [];
-        DB::listen(function (QueryExecuted $query) use (&$queries, $term) {
-            if (in_array('%'.$term.'%', $query->bindings, true)) {
+        DB::listen(function (QueryExecuted $query) use (&$queries, $term, $filter) {
+            if (in_array($filter === 'q' ? '%'.$term.'%' : $term, $query->bindings, true)) {
                 $queries[] = $query->sql;
             }
         });
-        $this->get(route('catalog', ['q' => $term]))->assertOk();
+        $this->get(route($route, [$filter => $term]))->assertOk();
         $this->assertNotEmpty($queries);
         foreach ($queries as $sql) {
             $this->assertStringNotContainsString($term, $sql);
         }
+    }
+
+    public function test_ai_client_rejects_local_dns_answers_before_dispatch(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake();
+        $this->app->instance(ChatbotDns::class, new class extends ChatbotDns
+        {
+            public function addresses(string $host): array
+            {
+                return ['127.0.0.1'];
+            }
+        });
+        $this->assertFalse(app(OpenAiCompatibleProvider::class)->testConnection('fixture', null, 'https://qa.example.test/v1'));
+        Http::assertNothingSent();
     }
 
     public function test_ai_client_disables_automatic_redirects(): void

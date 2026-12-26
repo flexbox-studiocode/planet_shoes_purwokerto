@@ -55,3 +55,13 @@ The original focused command selected SecurityBoundaryTest, stale_customer_snaps
 Two-process smoke on the patched services used synthetic committed fixtures outside the PHPUnit rollback transaction. Two independent PHP workers with separate MySQL connections synchronized on a local file barrier before acquiring the cart lock for the same one-line cart, each with mock shipping. One order committed, one domain rejection, one persisted order and zero remaining cart items. Two workers loaded the same pending customer before a barrier and requested distinct addresses with a fake queue. One change committed, one validation rejection, one persisted verification challenge. Both barriers recorded two arrivals. One pair per scenario, without a pre-change parallel run. This covers service transactions, not multiple web nodes, prolonged load, competing voucher redemptions or simultaneous provider callbacks.
 
 Final local runs passed 328 PHPUnit tests with 543792 assertions and 179 frontend tests with zero skipped. The disposable server was stopped. No live payment or production database was used. These results supersede the earlier local counts for the follow-up. XSS and SQL binding checks cover only the named render and query paths.
+
+## Follow-up on 75ea9a0
+
+Local MySQL on loopback, synthetic records and Laravel HTTP fakes. Before changing HTTP dispatch, SecurityBoundaryTest ran 8 tests, 57 assertions and 1 failure. The DNS adapter was present for injection but the original clients did not consult it.
+
+- Medium, outbound AI clients, OWASP A10. A connection check using a reserved test hostname and a simulated loopback answer returned true from a fake HTTP success response. The control expected false and zero dispatches. Existing checks cover URL syntax and redirects. A configured hostname resolving to a non-public destination could direct traffic outside the intended trust boundary. Validate all answers immediately before dispatch and pin the selected destination while keeping the TLS hostname. No actual internal resource was contacted.
+- Encoding regression checks passed before changes for stored labels on product detail and the admin product table, the reflected admin filter attribute and guest chat text. The synthetic labels contained angle brackets, quotes and ampersands.
+- SQL regression checks passed before changes for storefront catalog name, brand and category filters, admin product and order searches and invalid sort rejection. A synthetic apostrophe-containing label appeared as a bound parameter. The invalid sort returned HTTP 422.
+
+These observations cover the named paths and HTML responses. They do not establish application-wide XSS or SQL injection coverage.
