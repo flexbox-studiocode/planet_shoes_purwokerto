@@ -82,7 +82,7 @@ class AdminRegressionTest extends TestCase
         $this->assertSame(1, $sidebar->query('//aside//a[@data-admin-nav-route="admin.ai.settings.index"]')->length);
         $this->assertSame(0, $sidebar->query('//aside//a[@data-admin-nav-route="admin.ai.knowledge.index"]')->length);
         $this->assertSame(0, $sidebar->query('//aside//a[@data-admin-nav-route="admin.ai.conversations.index"]')->length);
-        $this->assertSame(15, $sidebar->query('//aside//a[@data-admin-nav-route]')->length);
+        $this->assertSame(16, $sidebar->query('//aside//a[@data-admin-nav-route]')->length);
         $this->assertSame('3', trim($sidebar->query('//aside//a[@data-admin-nav-route="admin.orders.index"]//span[@class="admin-nav-badge"]')->item(0)->textContent));
         $this->assertSame('—', trim($sidebar->query('//aside//a[@data-admin-nav-route="admin.complaints.index"]//span[@class="admin-nav-badge"]')->item(0)->textContent));
         $this->get(route('admin.customers.index'))->assertOk()->assertSee(route('admin.members.index'), false);

@@ -1,13 +1,17 @@
 <?php
 
+use App\Http\Controllers\Admin\AiConversationController;
+use App\Http\Controllers\Admin\AiKnowledgeController;
 use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\BannerController;
 use App\Http\Controllers\Admin\BranchController;
 use App\Http\Controllers\Admin\BrandController;
 use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\ChatbotSettingsController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\EventController;
 use App\Http\Controllers\Admin\InventoryController;
+use App\Http\Controllers\Admin\MembershipController;
 use App\Http\Controllers\Admin\OperationsController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\PaymentController;
@@ -115,8 +119,13 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('complaints/editor', [OperationsController::class, 'ticketEditor'])->name('complaints.editor');
         });
         Route::middleware('admin:manage-members')->group(function () {
-            Route::get('members', [OperationsController::class, 'members'])->name('members.index');
-            Route::patch('members/{customer}/membership', [OperationsController::class, 'memberMembershipUpdate'])->name('members.membership.update');
+            Route::get('members', [MembershipController::class, 'index'])->name('members.index');
+            Route::get('members/applications/{application}', [MembershipController::class, 'show'])->name('members.applications.show');
+            Route::post('members/applications/{application}/approve', [MembershipController::class, 'approve'])->name('members.applications.approve');
+            Route::post('members/applications/{application}/reject', [MembershipController::class, 'reject'])->name('members.applications.reject');
+            Route::post('members/{customer}/suspend', [MembershipController::class, 'suspend'])->name('members.suspend');
+            Route::post('members/{customer}/reactivate', [MembershipController::class, 'reactivate'])->name('members.reactivate');
+            Route::post('members/{customer}/extend', [MembershipController::class, 'extend'])->name('members.extend');
             Route::get('members/discount', [OperationsController::class, 'memberDiscount'])->name('members.discount');
             Route::post('members/discount', [OperationsController::class, 'memberDiscountSave'])->name('members.discount.save');
             Route::get('members/accessories', [OperationsController::class, 'memberAccessories'])->name('members.accessories');
@@ -137,31 +146,31 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('settings', [OperationsController::class, 'settings'])->name('settings.index');
             Route::get('settings/integrations', [OperationsController::class, 'integrations'])->name('settings.integrations');
             Route::get('settings/roles', [OperationsController::class, 'roles'])->name('settings.roles');
-            Route::get('settings/chatbot', [\App\Http\Controllers\Admin\ChatbotSettingsController::class, 'index'])->name('settings.chatbot');
-            Route::post('settings/chatbot', [\App\Http\Controllers\Admin\ChatbotSettingsController::class, 'update'])->name('settings.chatbot.update');
-            Route::post('settings/chatbot/test', [\App\Http\Controllers\Admin\ChatbotSettingsController::class, 'testConnection'])->name('settings.chatbot.test');
-            Route::post('settings/chatbot/delete', [\App\Http\Controllers\Admin\ChatbotSettingsController::class, 'destroyKey'])->name('settings.chatbot.delete');
+            Route::get('settings/chatbot', [ChatbotSettingsController::class, 'index'])->name('settings.chatbot');
+            Route::post('settings/chatbot', [ChatbotSettingsController::class, 'update'])->name('settings.chatbot.update');
+            Route::post('settings/chatbot/test', [ChatbotSettingsController::class, 'testConnection'])->name('settings.chatbot.test');
+            Route::post('settings/chatbot/delete', [ChatbotSettingsController::class, 'destroyKey'])->name('settings.chatbot.delete');
         });
         Route::middleware('admin:manage-ai')->prefix('ai')->name('ai.')->group(function () {
-            Route::get('settings', [\App\Http\Controllers\Admin\ChatbotSettingsController::class, 'index'])->name('settings.index');
-            Route::post('settings', [\App\Http\Controllers\Admin\ChatbotSettingsController::class, 'update'])->name('settings.update');
-            Route::post('settings/widget', [\App\Http\Controllers\Admin\ChatbotSettingsController::class, 'updateWidget'])->name('settings.widget');
-            Route::post('settings/toggle', [\App\Http\Controllers\Admin\ChatbotSettingsController::class, 'toggle'])->name('settings.toggle');
-            Route::post('settings/test', [\App\Http\Controllers\Admin\ChatbotSettingsController::class, 'testConnection'])->name('settings.test');
-            Route::post('settings/models', [\App\Http\Controllers\Admin\ChatbotSettingsController::class, 'models'])->name('settings.models');
-            Route::post('settings/simpan-aktifkan', [\App\Http\Controllers\Admin\ChatbotSettingsController::class, 'simpanAktifkan'])->name('settings.simpan_aktifkan');
-            Route::post('settings/delete', [\App\Http\Controllers\Admin\ChatbotSettingsController::class, 'destroyKey'])->name('settings.delete');
+            Route::get('settings', [ChatbotSettingsController::class, 'index'])->name('settings.index');
+            Route::post('settings', [ChatbotSettingsController::class, 'update'])->name('settings.update');
+            Route::post('settings/widget', [ChatbotSettingsController::class, 'updateWidget'])->name('settings.widget');
+            Route::post('settings/toggle', [ChatbotSettingsController::class, 'toggle'])->name('settings.toggle');
+            Route::post('settings/test', [ChatbotSettingsController::class, 'testConnection'])->name('settings.test');
+            Route::post('settings/models', [ChatbotSettingsController::class, 'models'])->name('settings.models');
+            Route::post('settings/simpan-aktifkan', [ChatbotSettingsController::class, 'simpanAktifkan'])->name('settings.simpan_aktifkan');
+            Route::post('settings/delete', [ChatbotSettingsController::class, 'destroyKey'])->name('settings.delete');
 
-            Route::get('knowledge', [\App\Http\Controllers\Admin\AiKnowledgeController::class, 'index'])->name('knowledge.index');
-            Route::get('knowledge/create', [\App\Http\Controllers\Admin\AiKnowledgeController::class, 'create'])->name('knowledge.create');
-            Route::post('knowledge', [\App\Http\Controllers\Admin\AiKnowledgeController::class, 'store'])->name('knowledge.store');
-            Route::get('knowledge/{entry}/edit', [\App\Http\Controllers\Admin\AiKnowledgeController::class, 'edit'])->name('knowledge.edit');
-            Route::put('knowledge/{entry}', [\App\Http\Controllers\Admin\AiKnowledgeController::class, 'update'])->name('knowledge.update');
-            Route::delete('knowledge/{entry}', [\App\Http\Controllers\Admin\AiKnowledgeController::class, 'destroy'])->name('knowledge.destroy');
+            Route::get('knowledge', [AiKnowledgeController::class, 'index'])->name('knowledge.index');
+            Route::get('knowledge/create', [AiKnowledgeController::class, 'create'])->name('knowledge.create');
+            Route::post('knowledge', [AiKnowledgeController::class, 'store'])->name('knowledge.store');
+            Route::get('knowledge/{entry}/edit', [AiKnowledgeController::class, 'edit'])->name('knowledge.edit');
+            Route::put('knowledge/{entry}', [AiKnowledgeController::class, 'update'])->name('knowledge.update');
+            Route::delete('knowledge/{entry}', [AiKnowledgeController::class, 'destroy'])->name('knowledge.destroy');
 
-            Route::get('conversations', [\App\Http\Controllers\Admin\AiConversationController::class, 'index'])->name('conversations.index');
-            Route::get('conversations/{conversation}', [\App\Http\Controllers\Admin\AiConversationController::class, 'show'])->name('conversations.show');
-            Route::delete('conversations/{conversation}', [\App\Http\Controllers\Admin\AiConversationController::class, 'destroy'])->name('conversations.destroy');
+            Route::get('conversations', [AiConversationController::class, 'index'])->name('conversations.index');
+            Route::get('conversations/{conversation}', [AiConversationController::class, 'show'])->name('conversations.show');
+            Route::delete('conversations/{conversation}', [AiConversationController::class, 'destroy'])->name('conversations.destroy');
         });
         Route::resource('branches', BranchController::class)->except(['show'])->middleware('admin:manage-branches');
         Route::get('settings/activity', [OperationsController::class, 'activity'])->middleware('admin:view-order-logs')->name('settings.activity');

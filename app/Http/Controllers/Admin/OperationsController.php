@@ -17,6 +17,8 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\User;
 use App\Services\Admin\BulkArchiveService;
+use App\Services\Inventory\InventoryService;
+use App\Services\Member\MemberBenefitService;
 use App\Services\Payment\PaymentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -63,57 +65,6 @@ class OperationsController extends Controller
         return view('admin.operations.ticket-editor');
     }
 
-    public function members(Request $request): View
-    {
-        $registered = Customer::query()->whereNotNull('membership_status')->whereNotIn('membership_status', ['', '0']);
-        $active = (clone $registered)->where(fn ($query) => $query->whereNull('membership_ends_at')->orWhere('membership_ends_at', '>=', now()));
-        $totalMembers = (clone $registered)->count();
-        $activeMembers = (clone $active)->count();
-        $status = $request->validate(['status' => ['nullable', 'in:active,inactive,all'], 'q' => ['nullable', 'string', 'max:100']])['status'] ?? 'active';
-        $members = ($status === 'all' ? $registered : ($status === 'inactive'
-            ? (clone $registered)->whereNotNull('membership_ends_at')->where('membership_ends_at', '<', now())
-            : $active))->when($request->filled('q'), function ($query) use ($request) {
-                $search = $request->string('q')->trim()->toString();
-                $term = '%'.$search.'%';
-                $id = ltrim($search, '#');
-                $query->where(function ($q) use ($term, $id) {
-                    $q->where('name', 'like', $term)->orWhere('email', 'like', $term)->orWhere('phone', 'like', $term);
-                    if (ctype_digit($id)) {
-                        $q->orWhere('id', $id);
-                    }
-                });
-            })->latest('membership_starts_at')->paginate(20)->withQueryString();
-
-        return view('admin.operations.members', compact('members', 'totalMembers', 'activeMembers', 'status'));
-    }
-
-    public function memberMembershipUpdate(Request $request, Customer $customer): \Illuminate\Http\JsonResponse
-    {
-        $data = $request->validate([
-            'membership_status' => ['required', 'string', 'in:active,inactive'],
-            'membership_starts_at' => ['nullable', 'date'],
-            'membership_ends_at' => ['nullable', 'date'],
-            'membership_points' => ['nullable', 'integer'],
-        ]);
-
-        $program = MemberBenefitProgram::query()->where('is_active', true)->orderByDesc('id')->first();
-
-        $customer->update([
-            'membership_status' => $data['membership_status'],
-            'membership_starts_at' => $data['membership_starts_at'] ? \Carbon\Carbon::parse($data['membership_starts_at']) : null,
-            'membership_ends_at' => $data['membership_status'] === 'active' && isset($data['membership_ends_at']) ? \Carbon\Carbon::parse($data['membership_ends_at']) : ($program?->ends_at ?? null),
-            'membership_points' => $data['membership_points'] ?? $customer->membership_points,
-        ]);
-
-        return response()->json([
-            'message' => 'Status member diperbarui.',
-            'membership_status' => $customer->membership_status,
-            'membership_starts_at' => $customer->membership_starts_at?->locale('id')->translatedFormat('j F Y'),
-            'membership_ends_at' => $customer->membership_ends_at?->locale('id')->translatedFormat('j F Y'),
-            'membership_points' => $customer->membership_points,
-        ]);
-    }
-
     public function memberDiscount(): View
     {
         return view('admin.operations.member-discount', [
@@ -121,7 +72,7 @@ class OperationsController extends Controller
         ]);
     }
 
-    public function memberDiscountSave(Request $request): \Illuminate\Http\RedirectResponse
+    public function memberDiscountSave(Request $request): RedirectResponse
     {
         $data = $request->validate([
             'program_id' => ['nullable', 'integer', 'exists:member_benefit_programs,id'],
@@ -146,7 +97,7 @@ class OperationsController extends Controller
         $data['is_active'] = $request->boolean('is_active', true);
         $program = isset($data['program_id'])
             ? MemberBenefitProgram::query()->findOrFail($data['program_id'])
-            : new MemberBenefitProgram();
+            : new MemberBenefitProgram;
         unset($data['program_id']);
         $program->fill($data)->save();
 
@@ -180,7 +131,7 @@ class OperationsController extends Controller
         return view('admin.operations.member-accessories', compact('programs', 'variants', 'claims'));
     }
 
-    public function memberGiftAllocate(Request $request): \Illuminate\Http\JsonResponse
+    public function memberGiftAllocate(Request $request): JsonResponse
     {
         $data = $request->validate([
             'customer_id' => ['required', 'integer', 'exists:customers,id'],
@@ -199,7 +150,7 @@ class OperationsController extends Controller
             return response()->json(['message' => 'Program hadiah belum dibuat.'], 404);
         }
 
-        $variant = \App\Models\ProductVariant::query()->find($data['product_variant_id']);
+        $variant = ProductVariant::query()->find($data['product_variant_id']);
         if (! $variant) {
             return response()->json(['message' => 'Varian tidak ditemukan.'], 404);
         }
@@ -209,7 +160,7 @@ class OperationsController extends Controller
 
         $actor = $request->user(); // admin authenticated user
 
-        $service = new \App\Services\Member\MemberBenefitService(app(\App\Services\Inventory\InventoryService::class));
+        $service = new MemberBenefitService(app(InventoryService::class));
         try {
             $claim = $service->grantGift($program, $customer, $actor, $data['note'] ?? null);
         } catch (\DomainException $exception) {

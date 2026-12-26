@@ -16,12 +16,12 @@ return [
             ['label' => 'Pesanan', 'route' => 'admin.orders.index', 'ability' => 'view-orders', 'icon' => 'ce3880847a640233.svg', 'matches' => ['admin.orders.*', 'admin.shipments.*'], 'badge' => 'orders'],
             ['label' => 'Pembayaran', 'route' => 'admin.payments.index', 'ability' => 'view-payments', 'icon' => '3950f02efc49b0ce.svg', 'matches' => ['admin.payments.*']],
             ['label' => 'Pelanggan', 'route' => 'admin.customers.index', 'ability' => 'view-customers', 'icon' => 'bb6026095dad04ff.svg', 'matches' => ['admin.customers.*']],
-            ['label' => 'Member', 'route' => 'admin.members.index', 'ability' => 'manage-members', 'icon' => 'bb6026095dad04ff.svg', 'matches' => ['admin.members.*'], 'only' => 'admin.members.*'],
         ],
     ],
     [
         'label' => 'Layanan & Konten',
         'items' => [
+            ['label' => 'Membership', 'route' => 'admin.members.index', 'ability' => 'manage-members', 'icon' => 'bb6026095dad04ff.svg', 'matches' => ['admin.members.*']],
             ['label' => 'Event', 'route' => 'admin.events.index', 'ability' => 'manage-content', 'icon' => '0e800cc7065ba7f6.svg', 'matches' => ['admin.events.*']],
             ['label' => 'Pengaduan', 'route' => 'admin.complaints.index', 'ability' => 'manage-support', 'icon' => 'a869eae8eaaafff6.svg', 'matches' => ['admin.complaints.*', 'admin.reviews.*'], 'badge' => 'complaints'],
             ['label' => 'Promo & voucher', 'route' => 'admin.promotions.index', 'ability' => 'manage-promotions', 'icon' => '3950f02efc49b0ce.svg', 'matches' => ['admin.promotions.*']],
