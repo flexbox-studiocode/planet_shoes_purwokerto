@@ -172,7 +172,7 @@ class OperationsController extends Controller
             ->get();
         $claims = MemberBenefitClaim::query()
             ->with(['program', 'customer'])
-            ->whereHas('program', fn ($query) => $query->where('type', MemberBenefitProgram::TYPE_GIFT))
+            ->whereIn('member_benefit_program_id', $programs->pluck('id'))
             ->latest('id')
             ->limit(20)
             ->get();
