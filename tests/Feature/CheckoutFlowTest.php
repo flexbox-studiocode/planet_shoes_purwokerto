@@ -109,6 +109,13 @@ class CheckoutFlowTest extends TestCase
         $this->assertNotEmpty($rates);
         $service = $rates[0]['service'];
 
+        $locks = [];
+        DB::listen(function ($query) use (&$locks) {
+            if (str_contains(strtolower($query->sql), 'for update')) {
+                $locks[] = $query->sql;
+            }
+        });
+
         $this->post(route('checkout.store'), [
             'checkout_token' => 'checkout-token',
             'terms' => '1',
@@ -125,6 +132,7 @@ class CheckoutFlowTest extends TestCase
         ])->assertRedirect();
 
         $order = Order::query()->sole();
+        $this->assertTrue(collect($locks)->contains(fn ($sql) => str_contains($sql, 'cart_items')));
         $this->assertSame(config('policies.version'), $order->policy_version);
         $this->assertNotNull($order->policy_accepted_at);
 

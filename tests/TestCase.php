@@ -6,12 +6,27 @@ use App\Models\District;
 use App\Models\Province;
 use App\Models\Regency;
 use App\Models\Village;
+use App\Services\Chatbot\ChatbotDns;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 
 abstract class TestCase extends BaseTestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Keep provider tests independent of system DNS, including Http::fake().
+        $this->app->instance(ChatbotDns::class, new class extends ChatbotDns
+        {
+            public function addresses(string $host): array
+            {
+                return ['93.184.216.34'];
+            }
+        });
+    }
 
     /**
      * Seed the region hierarchy used by checkout tests as region NAME payloads

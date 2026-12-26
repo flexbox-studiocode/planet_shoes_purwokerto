@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Rules\StrongPassword;
 use App\Services\Account\CustomerAccountDeletionService;
 use App\Services\AssetManifest;
+use App\Services\Auth\CustomerEmailVerificationService;
 use App\Services\SeoManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -114,7 +115,7 @@ class CustomerProfileController extends Controller
         return back()->with('success', 'Pendaftaran member berhasil.');
     }
 
-    public function update(Request $request): RedirectResponse
+    public function update(Request $request, CustomerEmailVerificationService $verification): RedirectResponse
     {
         $customer = $request->user('customer');
         if ($request->has('email')) {
@@ -125,6 +126,15 @@ class CustomerProfileController extends Controller
             'phone' => ['nullable', 'string', 'max:32'],
             'email' => ['required', 'email', 'max:254', 'unique:customers,email,'.$customer->id],
         ]);
+        if ($data['email'] !== $customer->email) {
+            $request->validate(['current_password' => ['nullable', 'string', 'max:255']]);
+            $verification->changeEmail($customer, $data, $request->input('current_password'));
+
+            return redirect()->route('customer.verify.show')
+                ->with('status', 'Kode verifikasi sudah dikirim ke email baru Anda.');
+        }
+
+        unset($data['email']);
         $customer->update($data);
 
         return back()->with('success', 'Profil diperbarui.');

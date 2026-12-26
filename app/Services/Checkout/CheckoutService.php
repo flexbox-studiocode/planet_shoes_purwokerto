@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Models\Promotion;
 use App\Services\Cart\CartService;
 use App\Services\Promotion\PromotionService;
+use App\Services\Shipping\ShippingAddress;
 use App\Services\Shipping\ShippingService;
 use App\Support\Money;
 use Illuminate\Support\Facades\Auth;
@@ -41,7 +42,7 @@ class CheckoutService
             throw new \DomainException('Keranjang masih kosong.');
         }
 
-        $address = new \App\Services\Shipping\ShippingAddress(
+        $address = new ShippingAddress(
             (string) $data['province'],
             (string) $data['city'],
             (string) $data['district'],
@@ -51,14 +52,8 @@ class CheckoutService
             isset($data['longitude']) && is_numeric($data['longitude']) ? (float) $data['longitude'] : null,
         );
 
-        $rate = $this->shippingService->rateByService($cart, $data['shipping_service'], $address);
-
-        if (! $rate) {
-            throw new \DomainException('Layanan pengiriman tidak valid. Hitung ulang ongkir terlebih dahulu.');
-        }
-
         try {
-            return DB::transaction(fn () => $this->createOrder($cart, $data, $rate));
+            return DB::transaction(fn () => $this->createOrder($cart, $data, $address));
         } catch (Throwable $exception) {
             Log::error('Checkout gagal.', [
                 'message' => app()->environment(['local', 'testing'])
@@ -71,10 +66,19 @@ class CheckoutService
         }
     }
 
-    private function createOrder(Cart $cart, array $data, array $rate): Order
+    private function createOrder(Cart $cart, array $data, ShippingAddress $address): Order
     {
         // Lock the cart row so a double submit cannot create two orders from one cart.
         $cart = Cart::query()->lockForUpdate()->findOrFail($cart->id);
+
+        // Validate the cached shipping quote against the same rows used for totals.
+        $cart->items()->orderBy('id')->lockForUpdate()->pluck('id');
+
+        $rate = $this->shippingService->rateByService($cart, $data['shipping_service'], $address);
+
+        if (! $rate) {
+            throw new \DomainException('Layanan pengiriman tidak valid. Hitung ulang ongkir terlebih dahulu.');
+        }
 
         $selectedIds = $this->cartService->selectedItemIds($cart);
         $totals = $this->cartService->totals($cart, $selectedIds);
