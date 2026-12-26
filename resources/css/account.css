@@ -58,19 +58,19 @@ p.account-switch a{text-decoration:underline;text-underline-offset:3px}
 @media(max-width:940px) and (min-width:651px){
  .account-art{padding:40px 28px}
  .account-art h2{font-size:34px;line-height:39px}
- .account-art .logo{width:150px}
+ .account-art .logo{width:150px;font-size:22px;letter-spacing:-1.5px}
  .account-content{padding:40px 28px}
  .account-content h1{font-size:28px}
 }
 @media(max-width:650px){
  .account-layout{display:block;min-height:0;padding:16px 20px 70px}
  .account-art{border-radius:10px;padding:18px;min-height:230px;gap:18px}
- .account-art .logo{width:145px;aspect-ratio:145/50}
+ .account-art .logo{width:145px;aspect-ratio:145/50;font-size:20px;letter-spacing:-1.2px}
  .account-art h2{font-size:28px;line-height:32px;letter-spacing:-.5px;margin:20px 0 16px}
  .account-art-copy>p{font-size:12px;line-height:19px;max-width:290px}
  .account-art-caption{font-size:10px;line-height:16px;margin:0}
  [data-page="login"] .account-art{min-height:230px}
- [data-page="login"] .account-art .logo{width:105px;aspect-ratio:105/36}
+ [data-page="login"] .account-art .logo{width:105px;aspect-ratio:105/36;font-size:16px;letter-spacing:-1px}
  [data-page="login"] .account-art h2{font-size:26px;line-height:31px;margin:14px 0 10px}
  [data-page="login"] .account-art h2 span{display:inline}
  [data-page="login"] .account-art-caption{position:absolute;top:58px;left:18px;font-size:9px}

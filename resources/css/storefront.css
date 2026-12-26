@@ -8,7 +8,8 @@ button,input,select{font:inherit}
 button{cursor:pointer;color:inherit}
 button:disabled{cursor:default;opacity:.48}
 a{color:inherit;text-decoration:none}
-img{display:block;max-width:100%;visibility:hidden}
+img{display:block;max-width:100%}
+img[data-asset]:not([src]):not(.is-loaded),.hero>img:not(.is-loaded),.logo>img:not([src]):not(.is-loaded){visibility:hidden}
 img.is-loaded{visibility:visible}
 :focus-visible{outline:3px solid #776900;outline-offset:4px}
 [hidden]{display:none!important}

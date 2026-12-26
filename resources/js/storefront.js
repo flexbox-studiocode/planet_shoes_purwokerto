@@ -50,12 +50,12 @@ function markLoadedOnReady(img) {
   }, { once: true });
 }
 
-function image(file, alt = '', className = '') {
+function image(file, alt = '', className = '', { eager = false } = {}) {
   const img = document.createElement('img');
   img.alt = alt;
   img.className = className;
-  img.loading = 'lazy';
-  img.fetchPriority = 'low';
+  img.loading = eager ? 'eager' : 'lazy';
+  img.fetchPriority = eager ? 'auto' : 'low';
   img.decoding = 'async';
   const src = preferredAsset(file);
   if (src) img.src = src;
@@ -607,13 +607,13 @@ if (byId('brand-list') || byId('brand-directory')) {
     const brandList = byId('brand-list');
     if (brandList) {
       const fragment = document.createDocumentFragment();
-      for (const [brand, file] of brands) {
+      for (const [index, [brand, file]] of brands.entries()) {
         const link = document.createElement('a');
         link.href = '/brand?brand=' + encodeURIComponent(brand);
         link.className = 'brand-tile brand-' + brand.toLowerCase().replaceAll(' ', '-');
         link.setAttribute('aria-label', 'Lihat koleksi ' + brand);
         if (file) {
-          const logo = image(file, brand, additionalBrandLogos[brand] ? 'brand-logo' : '');
+          const logo = image(file, brand, additionalBrandLogos[brand] ? 'brand-logo' : '', { eager: index < 12 });
           if (croppedBrandLogos.includes(brand)) {
             const logoWindow = document.createElement('span');
             logoWindow.className = 'brand-logo-window';
