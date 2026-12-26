@@ -173,7 +173,7 @@ input[type=checkbox] { accent-color: var(--ink); width: 15px; height: 15px; }
   .admin-sidebar .admin-logo img { width: 146.75%; height: 313.77%; left: -24.03%; top: -112.96%; }
   .admin-main { padding: 24px 20px 36px; }
   .admin-table-scroll { -webkit-overflow-scrolling: touch; }
-  .admin-table-scroll .admin-table { min-width: 740px; }
+  .admin-table-scroll .admin-table { min-width: 820px; }
   .admin-table td, .admin-table th { padding-left: 9px; padding-right: 9px; }
   .admin-table td:first-child, .admin-table th:first-child { padding-left: 14px; }
   .admin-table td:last-child, .admin-table th:last-child { padding-right: 14px; }
@@ -384,6 +384,12 @@ input[type=checkbox] { accent-color: var(--ink); width: 15px; height: 15px; }
 html.is-webkit .admin-date-wrap[data-empty="true"]:not(:focus-within) .admin-date-placeholder { opacity: 1; }
 .admin-orders-filters .button { flex: 0 0 auto; white-space: nowrap; }
 .admin-table .admin-col-nowrap, .admin-table td:last-child a, .admin-table td:last-child button { white-space: nowrap; }
+.admin-table td { overflow-wrap: break-word; }
+.admin-benefit-switch:has(.admin-accessories-grid) { display: block; margin-bottom: 0; }
+.admin-accessories-grid { display: grid; grid-template-columns: minmax(180px, 1.2fr) minmax(240px, 2fr) minmax(130px, .7fr); gap: 16px; align-items: end; width: 100%; }
+.admin-accessories-grid label { display: grid; gap: 6px; font-size: 12px; min-width: 0; }
+.admin-accessories-grid input, .admin-accessories-grid select { width: 100%; }
+@media (max-width: 900px) { .admin-accessories-grid { grid-template-columns: 1fr; } }
 @media (min-width: 1280px) {
   .admin-orders-filters { flex-wrap: nowrap; }
 }

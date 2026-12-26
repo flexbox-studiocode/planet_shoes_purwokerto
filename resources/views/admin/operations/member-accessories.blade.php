@@ -3,29 +3,33 @@
 @section('content')
 <h1>Hadiah aksesoris member</h1>
 <p class="admin-description">Program hadiah memakai stok aksesoris dan mencatat setiap alokasi.</p>
+<div class="admin-form">
 <form method="post" action="{{ route('admin.members.discount.save') }}" class="admin-benefit-switch">
  @csrf
  <input type="hidden" name="type" value="gift">
  <input type="hidden" name="value" value="0">
  <input type="hidden" name="redirect_to" value="accessories">
- <label>Nama program<input name="name" required maxlength="100" value="{{ old('name','Hadiah aksesoris member') }}"></label>
- <label>Varian aksesoris
-  @if($variants->isNotEmpty())
-   <select name="gift_product_variant_id" required>
-    <option value="">Pilih varian aksesoris</option>
-    @foreach($variants as $variant)
-     <option value="{{ $variant->id }}" @selected(old('gift_product_variant_id') == $variant->id)>
-      #{{ $variant->id }} · {{ $variant->product?->name ?? 'Produk' }} — {{ $variant->sku }} ({{ collect([$variant->size, $variant->color])->filter()->implode('/') }}, stok: {{ $variant->inventory?->quantity_on_hand ?? 0 }})
-     </option>
-    @endforeach
-   </select>
-  @else
-   <input name="gift_product_variant_id" type="number" min="1" value="{{ old('gift_product_variant_id') }}" required>
-  @endif
- </label>
- <label>Jumlah per member<input name="gift_quantity" type="number" min="1" value="{{ old('gift_quantity', 1) }}" required></label>
+ <div class="admin-accessories-grid">
+  <label>Nama program<input name="name" required maxlength="100" value="{{ old('name','Hadiah aksesoris member') }}"></label>
+  <label>Varian aksesoris
+   @if($variants->isNotEmpty())
+    <select name="gift_product_variant_id" required>
+     <option value="">Pilih varian aksesoris</option>
+     @foreach($variants as $variant)
+      <option value="{{ $variant->id }}" @selected(old('gift_product_variant_id') == $variant->id)>
+       #{{ $variant->id }} · {{ $variant->product?->name ?? 'Produk' }} — {{ $variant->sku }} ({{ collect([$variant->size, $variant->color])->filter()->implode('/') }}, stok: {{ $variant->inventory?->quantity_on_hand ?? 0 }})
+      </option>
+     @endforeach
+    </select>
+   @else
+    <input name="gift_product_variant_id" type="number" min="1" value="{{ old('gift_product_variant_id') }}" required>
+   @endif
+  </label>
+  <label>Jumlah per member<input name="gift_quantity" type="number" min="1" value="{{ old('gift_quantity', 1) }}" required></label>
+ </div>
  <div class="admin-form-actions"><a class="button" href="{{ route('admin.members.index') }}">Kembali</a><button class="button primary" type="submit">Simpan program hadiah</button></div>
 </form>
+</div>
 
 <section class="admin-list">
  <div class="admin-list-heading"><h2>Program hadiah terdaftar</h2></div>

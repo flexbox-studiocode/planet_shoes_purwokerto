@@ -409,28 +409,39 @@ body[data-page="checkout-login"] .chatbot-widget {
 
 @media (min-width: 761px) and (max-width: 1360px) {
   .chatbot-widget {
-    right: 14px;
-    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    right: 8px;
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
   }
   .chatbot-fab {
-    width: 48px;
-    height: 48px;
+    width: 42px;
+    height: 42px;
+  }
+  .chatbot-fab svg {
+    width: 21px;
+    height: 21px;
   }
 }
 
 /* Landscape / short-height viewports: keep FAB compact and open panel usable. */
 @media (max-height: 540px) {
   .chatbot-widget {
-    right: 10px;
-    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    right: 8px;
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
     gap: 0;
   }
   .chatbot-launcher-bubble {
     display: none;
   }
   .chatbot-fab {
-    width: 42px;
-    height: 42px;
+    width: 38px;
+    height: 38px;
+  }
+  .chatbot-fab svg {
+    width: 19px;
+    height: 19px;
+  }
+  .hero-carousel .hero-arrow {
+    top: 42%;
   }
   .chatbot-widget:has(.chatbot-panel:not([hidden])),
   .chatbot-widget.is-open {

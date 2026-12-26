@@ -47,7 +47,7 @@ test('admin filter button, tablet tables, and sidebar logo stay bounded (P2-01..
   ]);
 
   assert.match(adminCss, /\.admin-orders-filters \.button \{ flex: 0 0 auto; white-space: nowrap; \}/);
-  assert.match(adminCss, /@media \(max-width: 1100px\)[\s\S]*?\.admin-table-scroll \.admin-table \{ min-width: 740px; \}/);
+  assert.match(adminCss, /@media \(max-width: 1100px\)[\s\S]*?\.admin-table-scroll \.admin-table \{ min-width: (?:740|820)px; \}/);
   assert.match(adminCss, /@media \(max-width: 1100px\)[\s\S]*?\.admin-sidebar \.admin-logo \{[^}]*max-width: 146px/);
   assert.match(orderTable, /class="admin-col-nowrap"/);
 });
