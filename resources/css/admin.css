@@ -375,7 +375,13 @@ input[type=checkbox] { accent-color: var(--ink); width: 15px; height: 15px; }
 .admin-orders-filters .admin-filter-search input { width: 100%; }
 .admin-orders-filters select { flex: 0 1 150px; min-width: 118px; }
 .admin-orders-filters .admin-date-filter { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); white-space: nowrap; }
+.admin-date-wrap { position: relative; display: inline-flex; align-items: center; }
 .admin-orders-filters .admin-date-filter input { width: 124px; padding-inline: 8px; }
+.admin-date-wrap input[type="date"] { padding-right: 28px; }
+.admin-date-wrap input[type="date"]::-webkit-calendar-picker-indicator { opacity: 0; position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+.admin-date-icon { position: absolute; right: 8px; color: var(--muted); pointer-events: none; }
+.admin-date-placeholder { position: absolute; left: 9px; font-size: 11px; color: var(--muted); pointer-events: none; opacity: 0; }
+html.is-webkit .admin-date-wrap[data-empty="true"]:not(:focus-within) .admin-date-placeholder { opacity: 1; }
 .admin-orders-filters .button { flex: 0 0 auto; white-space: nowrap; }
 .admin-table .admin-col-nowrap, .admin-table td:last-child a, .admin-table td:last-child button { white-space: nowrap; }
 @media (min-width: 1280px) {

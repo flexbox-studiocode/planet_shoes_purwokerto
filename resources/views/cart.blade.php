@@ -4,6 +4,7 @@
 <script id="server-cart-data" type="application/json">@json($cartTotals)</script>
 <main id="main" class="wrap inner-page section-one-page">
   <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Beranda</a><span>/</span><span aria-current="page">Keranjang</span></nav>
-  @if($errors->any())<div class="admin-errors" role="alert">{{ $errors->first() }}</div>@endif
+  @php($cartIsEmpty = collect($cartTotals['lines'] ?? [])->isEmpty() && collect($cartTotals['unavailable_items'] ?? [])->isEmpty())
+  @if($errors->any() && !($cartIsEmpty && $errors->count() === 1 && $errors->has('cart')))<div class="admin-errors" role="alert">{{ $errors->first() }}</div>@endif
   @include('partials.cart-initial')
 </main>@include('partials.footer')@include('partials.dialogs')</body></html>

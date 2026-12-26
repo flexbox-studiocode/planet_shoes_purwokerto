@@ -393,6 +393,19 @@
   pointer-events: none;
 }
 
+.account-date-placeholder {
+  position: absolute;
+  left: 14px;
+  font-size: 13px;
+  color: #646464;
+  pointer-events: none;
+  opacity: 0;
+}
+
+html.is-webkit .account-date-wrap[data-empty="true"]:not(:focus-within) .account-date-placeholder {
+  opacity: 1;
+}
+
 .account-pw-field {
   display: flex;
   align-items: center;

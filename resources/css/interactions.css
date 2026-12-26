@@ -367,3 +367,7 @@ dialog.branch-dialog::backdrop{background:#11111180;backdrop-filter:blur(1px)}
 @media(prefers-reduced-motion:no-preference){
  .product-actions .button:active:not(:disabled){transform:translateY(1px) scale(.97)}
 }
+@media(min-width:941px) and (max-width:1100px){
+ .site-header .navigation nav{gap:10px}
+ .site-header .nav-branch-pill{padding:2px 6px;font-size:10.5px;max-width:112px;overflow:hidden;text-overflow:ellipsis}
+}
