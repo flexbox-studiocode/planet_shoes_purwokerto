@@ -169,7 +169,11 @@ input[type=checkbox] { accent-color: var(--ink); width: 15px; height: 15px; }
 @media (max-width: 1100px) {
   .admin-page { grid-template-columns: 170px minmax(0, 1fr); }
   .admin-sidebar { padding: 18px 8px 17px; }
+  .admin-sidebar .admin-logo { width: 100%; max-width: 146px; height: auto; aspect-ratio: 154 / 54; margin: 0 auto; border-left: 0; }
+  .admin-sidebar .admin-logo img { width: 146.75%; height: 313.77%; left: -24.03%; top: -112.96%; }
   .admin-main { padding: 24px 20px 36px; }
+  .admin-table-scroll { -webkit-overflow-scrolling: touch; }
+  .admin-table-scroll .admin-table { min-width: 740px; }
   .admin-table td, .admin-table th { padding-left: 9px; padding-right: 9px; }
   .admin-table td:first-child, .admin-table th:first-child { padding-left: 14px; }
   .admin-table td:last-child, .admin-table th:last-child { padding-right: 14px; }
@@ -367,10 +371,13 @@ input[type=checkbox] { accent-color: var(--ink); width: 15px; height: 15px; }
 .admin-action-list li > div > small { font-size: 11px; color: var(--muted); }
 .admin-action-list a { font-size: 12px; white-space: nowrap; }
 .admin-orders-filters { align-items: center; }
-.admin-orders-filters .admin-filter-search { flex: 1 1 170px; display: block; }
+.admin-orders-filters .admin-filter-search { flex: 1 1 150px; min-width: 140px; display: block; }
 .admin-orders-filters .admin-filter-search input { width: 100%; }
-.admin-orders-filters .admin-date-filter { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); white-space: nowrap; }
-.admin-orders-filters .admin-date-filter input { width: 132px; }
+.admin-orders-filters select { flex: 0 1 150px; min-width: 118px; }
+.admin-orders-filters .admin-date-filter { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); white-space: nowrap; }
+.admin-orders-filters .admin-date-filter input { width: 124px; padding-inline: 8px; }
+.admin-orders-filters .button { flex: 0 0 auto; white-space: nowrap; }
+.admin-table .admin-col-nowrap, .admin-table td:last-child a, .admin-table td:last-child button { white-space: nowrap; }
 @media (min-width: 1280px) {
   .admin-orders-filters { flex-wrap: nowrap; }
 }
