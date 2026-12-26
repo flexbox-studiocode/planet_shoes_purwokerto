@@ -46,3 +46,33 @@ test('category directory groups use minmax tracks and stack cleanly below 940px'
   assert.match(categoriesCss, /\.category-directory-group a\{[^}]*min-width:0;overflow-wrap:anywhere;/);
   assert.match(categoriesCss, /@media\(max-width:940px\)\{[\s\S]*?\.category-directory-groups\{grid-template-columns:minmax\(0,1fr\);gap:18px\}/);
 });
+
+test('selectable cart items reserve explicit checkbox column across desktop, tablet, and mobile', async () => {
+  const [pagesCss, sectionSixCss] = await Promise.all([
+    read('resources/css/pages.css'),
+    read('resources/css/section-six.css'),
+  ]);
+  assert.match(pagesCss, /\.cart-item:has\(> \.cart-item-select\)\{grid-template-columns:auto 86px minmax\(0,1fr\) auto;align-items:start\}/);
+  assert.match(pagesCss, /@media\(max-width:1000px\)\{[\s\S]*?\.cart-item:has\(> \.cart-item-select\)\{grid-template-columns:auto 65px minmax\(0,1fr\);gap:12px\}[\s\S]*?\.cart-item:has\(> \.cart-item-select\) > \.cart-item-price\{grid-column:3;/);
+  assert.match(sectionSixCss, /@media \(max-width: 760px\)[\s\S]*?\[data-page="cart"\] \.cart-item:has\(> \.cart-item-select\) \{ grid-template-columns: auto 66px minmax\(0,1fr\);/);
+  assert.match(sectionSixCss, /\[data-page="cart"\] \.cart-item:has\(> \.cart-item-select\) > \.cart-item-price \{ grid-column: 3; \}/);
+});
+
+test('brand mega-panel stays bounded at 941-1100px', async () => {
+  const navCss = await read('resources/css/navigation.css');
+  assert.match(navCss, /@media\(min-width:941px\) and \(max-width:1100px\)\{\.brand-dropdown \.mega-panel\{left:-220px;width:min\(760px,calc\(100vw - 48px\)\)\}\}/);
+});
+
+test('cookie banner and chatbot popup avoid overlap and viewport clipping', async () => {
+  const [policiesCss, chatbotCss] = await Promise.all([
+    read('resources/css/policies.css'),
+    read('resources/css/ai-chatbot.css'),
+  ]);
+  assert.match(policiesCss, /\.cookie-banner\{[^}]*inset:auto auto 20px 20px;/);
+  assert.match(policiesCss, /@media\(max-width:980px\)\{[\s\S]*?\.cookie-banner\{/);
+  assert.match(chatbotCss, /\.chatbot-panel\s*\{[^}]*height:\s*min\(600px,\s*calc\(100dvh - 216px\)\)/);
+  assert.match(chatbotCss, /@media \(max-width: 760px\)[\s\S]*?\.chatbot-panel\s*\{[^}]*height:\s*min\(620px,\s*calc\(100dvh - 210px\)\)/);
+  assert.match(chatbotCss, /@media \(max-width: 980px\)\s*\{\s*body:has\(#cookie-banner:not\(\[hidden\]\)\)\s+\.chatbot-widget\s*\{/);
+  assert.doesNotMatch(policiesCss, /transition\s*:\s*all\b/i);
+  assert.doesNotMatch(chatbotCss, /transition\s*:\s*all\b/i);
+});

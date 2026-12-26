@@ -1,8 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { chromium, firefox, webkit } from 'playwright';
 import { createPreviewServer } from '../../scripts/preview.mjs';
+
+const repoRoot = fileURLToPath(new URL('../../', import.meta.url));
 
 const VIEWPORTS = [
   { width: 320, height: 568, label: '320x568' },
@@ -174,6 +179,7 @@ async function checkLayout(page) {
 }
 
 test('responsive layout prevents overflow and button clipping across Chromium, Firefox, and WebKit', { timeout: 180_000 }, async t => {
+  const chatbotCss = await readFile(path.join(repoRoot, 'resources', 'css', 'ai-chatbot.css'), 'utf8');
   const server = createPreviewServer();
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -213,6 +219,160 @@ test('responsive layout prevents overflow and button clipping across Chromium, F
           assert.deepEqual(failures, [], `${name} ${route} @ ${vp.label}: ${failures.join('; ')}`);
         }
       }
+
+      // Selectable cart item grid across desktop, tablet, and mobile
+      await page.goto(`${base}/keranjang`, { waitUntil: 'networkidle' });
+      await page.evaluate(() => document.fonts?.ready);
+      await page.evaluate(async () => {
+        const { createCartItemRow } = await import('/resources/js/components/cart/CartItem.js');
+        const cartPage = document.getElementById('cart-page');
+        if (!cartPage) return;
+        const layout = document.createElement('div');
+        layout.className = 'cart-layout';
+        const listCol = document.createElement('section');
+        const itemsWrap = document.createElement('div');
+        itemsWrap.id = 'page-cart-items';
+        const row = createCartItemRow({
+          id: 'qa-item',
+          key: 'qa-item:42',
+          name: 'Ortuseight Catalyst Liberte V3 Special Edition FG Pro',
+          brand: 'Ortuseight',
+          color: 'Solar Yellow',
+          size: '42',
+          price: 1299000,
+          oldPrice: 1499000,
+          quantity: 1,
+        }, {
+          productUrl: '/produk/ortuseight-catalyst-liberte-v3',
+          selectable: true,
+          selected: true,
+        });
+        itemsWrap.append(row);
+        listCol.append(itemsWrap);
+        const summary = document.createElement('aside');
+        summary.className = 'cart-summary';
+        summary.innerHTML = '<h2>Ringkasan belanja</h2>';
+        layout.append(listCol, summary);
+        cartPage.replaceChildren(layout);
+      });
+      for (const vp of [
+        { width: 320, height: 568, label: '320x568' },
+        { width: 390, height: 844, label: '390x844' },
+        { width: 768, height: 1024, label: '768x1024' },
+        { width: 1024, height: 768, label: '1024x768' },
+        { width: 1280, height: 800, label: '1280x800' },
+      ]) {
+        await page.setViewportSize({ width: vp.width, height: vp.height });
+        await page.waitForTimeout(35);
+        const cartFailures = await page.evaluate(() => {
+          const out = [];
+          const ci = document.querySelector('.cart-item');
+          if (!ci) return ['missing .cart-item'];
+          const sel = ci.querySelector('.cart-item-select')?.getBoundingClientRect();
+          const info = ci.querySelector('.cart-item-info')?.getBoundingClientRect();
+          const price = ci.querySelector('.cart-item-price')?.getBoundingClientRect();
+          if (info && info.width < 140) out.push(`.cart-item-info too narrow: ${Math.round(info.width)}px`);
+          if (sel && price && Math.abs(price.left - sel.left) < 10 && price.top > sel.bottom) {
+            out.push('.cart-item-price wrapped under .cart-item-select');
+          }
+          const kids = [...ci.children].filter(el => {
+            const r = el.getBoundingClientRect();
+            return r.width > 0.5 && r.height > 0.5;
+          });
+          for (let i = 0; i < kids.length; i++) {
+            const a = kids[i].getBoundingClientRect();
+            for (let j = i + 1; j < kids.length; j++) {
+              const b = kids[j].getBoundingClientRect();
+              const ox = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+              const oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+              if (ox > 2 && oy > 2) out.push(`cart-item siblings overlap (${Math.round(ox)}x${Math.round(oy)})`);
+            }
+          }
+          return out;
+        });
+        assert.deepEqual(cartFailures, [], `${name} /keranjang @ ${vp.label}: ${cartFailures.join('; ')}`);
+      }
+
+      // Brand mega-panel stays strictly within viewport bounds at 941x800
+      await page.setViewportSize({ width: 941, height: 800 });
+      await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+      await page.evaluate(() => {
+        document.fonts?.ready;
+        const bd = document.getElementById('branch-dialog');
+        if (bd?.open) bd.close();
+      });
+      await page.locator('.brand-dropdown > button').first().click();
+      await page.waitForTimeout(180);
+      const brandRect = await page.evaluate(() => {
+        const p = document.getElementById('nav-brands');
+        if (!p || p.hidden) return null;
+        const r = p.getBoundingClientRect();
+        return { left: Math.round(r.left), right: Math.round(r.right), vw: window.innerWidth };
+      });
+      assert.ok(brandRect, `${name} #nav-brands should open at 941x800`);
+      assert.ok(brandRect.left >= 0 && brandRect.right <= brandRect.vw, `${name} #nav-brands clipped @ 941x800: ${JSON.stringify(brandRect)}`);
+      await page.keyboard.press('Escape');
+
+      // Cookie banner & chatbot widget collision / panel header clearance checks
+      await page.evaluate((css) => {
+        const style = document.createElement('style');
+        style.textContent = css;
+        document.head.append(style);
+        const cb = document.getElementById('cookie-banner');
+        if (cb) cb.hidden = false;
+        const wrap = document.createElement('div');
+        wrap.innerHTML = `<div class="chatbot-widget" data-chatbot-widget>
+          <section class="chatbot-panel" id="chatbot-panel" role="dialog" hidden>
+            <header class="chatbot-panel-head"><strong>Planet AI</strong></header>
+            <div class="chatbot-panel-messages"><div class="chatbot-bubble chatbot-bubble-bot">Halo!</div></div>
+            <form class="chatbot-panel-form"><input type="text"><button type="submit" class="chatbot-panel-send">➤</button></form>
+          </section>
+          <div class="chatbot-launcher-row">
+            <div class="chatbot-launcher-bubble"><button type="button" class="chatbot-launcher-trigger">Tanya Planet AI!</button></div>
+            <button type="button" class="chatbot-fab">AI</button>
+          </div>
+        </div>`;
+        document.body.append(wrap.firstElementChild);
+      }, chatbotCss);
+
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.waitForTimeout(60);
+      const desktopOverlap = await page.evaluate(() => {
+        const a = document.getElementById('cookie-banner')?.getBoundingClientRect();
+        const b = document.querySelector('[data-chatbot-widget]')?.getBoundingClientRect();
+        if (!a || !b) return null;
+        const ox = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        const oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        return ox > 1 && oy > 1 ? { ox: Math.round(ox), oy: Math.round(oy) } : null;
+      });
+      assert.equal(desktopOverlap, null, `${name} cookie-banner overlaps chatbot-widget @ 1280x800: ${JSON.stringify(desktopOverlap)}`);
+
+      await page.evaluate(() => {
+        const cb = document.getElementById('cookie-banner');
+        if (cb) cb.hidden = true;
+        const p = document.getElementById('chatbot-panel');
+        if (p) p.hidden = false;
+      });
+      for (const vp of [
+        { width: 320, height: 568, label: '320x568' },
+        { width: 844, height: 390, label: '844x390' },
+      ]) {
+        await page.setViewportSize({ width: vp.width, height: vp.height });
+        await page.waitForTimeout(60);
+        const panelCheck = await page.evaluate(() => {
+          const panel = document.getElementById('chatbot-panel')?.getBoundingClientRect();
+          const header = document.querySelector('.site-header')?.getBoundingClientRect();
+          return {
+            top: panel ? Math.round(panel.top) : -1,
+            bottom: panel ? Math.round(panel.bottom) : -1,
+            headerBottom: header ? Math.round(header.bottom) : -1,
+            vh: window.innerHeight,
+          };
+        });
+        assert.ok(panelCheck.top >= 0 && panelCheck.bottom <= panelCheck.vh, `${name} #chatbot-panel out of viewport @ ${vp.label}: ${JSON.stringify(panelCheck)}`);
+        assert.ok(panelCheck.top >= panelCheck.headerBottom, `${name} #chatbot-panel overlaps header @ ${vp.label}: ${JSON.stringify(panelCheck)}`);
+      }
+
       await ctx.close();
     } finally {
       await browser.close();

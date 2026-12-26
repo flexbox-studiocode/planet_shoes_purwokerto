@@ -17,7 +17,7 @@
 }
 .chatbot-panel {
   width: min(400px, calc(100vw - 48px));
-  height: min(600px, calc(100dvh - 120px));
+  height: min(600px, calc(100dvh - 216px));
   background: #fff;
   border: 1px solid #171717;
   border-radius: 16px;
@@ -355,9 +355,13 @@
     right: 16px;
     bottom: calc(80px + env(safe-area-inset-bottom, 0px));
   }
+  .chatbot-widget:has(.chatbot-panel:not([hidden])) {
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    z-index: 50;
+  }
   .chatbot-panel {
     width: calc(100vw - 32px);
-    height: min(620px, calc(100dvh - 140px));
+    height: min(620px, calc(100dvh - 210px));
   }
   .chatbot-launcher-bubble {
     display: none;
@@ -365,6 +369,13 @@
   .chatbot-fab {
     width: 54px;
     height: 54px;
+  }
+}
+@media (max-width: 980px) {
+  body:has(#cookie-banner:not([hidden])) .chatbot-widget {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
   }
 }
 
