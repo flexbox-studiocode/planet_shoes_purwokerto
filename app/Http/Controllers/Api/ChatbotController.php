@@ -93,7 +93,7 @@ class ChatbotController extends Controller
     public function reset(Request $request): JsonResponse|RedirectResponse
     {
         if ($request->hasSession()) {
-            $request->session()->put(self::SESSION_KEY, 'session-'.Str::random(16));
+            $request->session()->put(self::SESSION_KEY, 'session-'.Str::random(32));
         }
 
         if ($request->expectsJson()) {
@@ -105,10 +105,9 @@ class ChatbotController extends Controller
 
     public static function resolveSessionId(Request $request): string
     {
-        if ($request->hasSession() && filled($request->session()->get(self::SESSION_KEY))) {
-            return (string) $request->session()->get(self::SESSION_KEY);
-        }
-
-        return 'session-'.substr(hash('sha256', $request->ip().'|'.$request->userAgent()), 0, 16);
+        return $request->session()->remember(
+            self::SESSION_KEY,
+            fn () => 'session-'.Str::random(32),
+        );
     }
 }
