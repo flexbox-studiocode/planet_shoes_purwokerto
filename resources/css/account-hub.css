@@ -208,6 +208,7 @@
   font-weight: 700;
   color: #171717;
   letter-spacing: -0.4px;
+  overflow-wrap: anywhere;
 }
 
 .account-panel-header p {
@@ -215,6 +216,7 @@
   font-size: 14px;
   line-height: 21px;
   color: #646464;
+  overflow-wrap: anywhere;
 }
 
 /* Cards & surfaces */
@@ -261,6 +263,7 @@
   line-height: 30px;
   font-weight: 700;
   color: #171717;
+  overflow-wrap: anywhere;
 }
 
 .account-card-header {
@@ -275,6 +278,7 @@
   font-size: 13px;
   line-height: 20px;
   color: #646464;
+  overflow-wrap: anywhere;
 }
 
 /* Forms & inputs */
@@ -661,6 +665,7 @@
   line-height: 36px;
   font-weight: 700;
   color: #fff;
+  overflow-wrap: anywhere;
 }
 
 .account-member-meta {
@@ -668,6 +673,7 @@
   font-size: 12px;
   line-height: 18px;
   color: #bec3cc;
+  overflow-wrap: anywhere;
 }
 
 .account-member-hero-right {
@@ -753,6 +759,7 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
+  min-width: 0;
 }
 
 .account-order-card[hidden] {
@@ -763,7 +770,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+
+.account-order-head > div {
+  min-width: 0;
+  flex: 1 1 160px;
 }
 
 .account-order-number {
@@ -772,6 +785,7 @@
   line-height: 21px;
   font-weight: 700;
   color: #171717;
+  overflow-wrap: anywhere;
 }
 
 .account-order-date {
@@ -823,6 +837,7 @@
   line-height: 27px;
   font-weight: 700;
   color: #171717;
+  overflow-wrap: anywhere;
 }
 
 .account-order-item-meta {
@@ -830,6 +845,7 @@
   font-size: 13px;
   line-height: 20px;
   color: #646464;
+  overflow-wrap: anywhere;
 }
 
 .account-order-item-extra {
@@ -901,13 +917,15 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
+  min-width: 0;
 }
 
 .account-address-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 10px 12px;
 }
 
 .account-address-head h2 {
@@ -916,6 +934,9 @@
   line-height: 30px;
   font-weight: 700;
   color: #171717;
+  min-width: 0;
+  flex: 1 1 140px;
+  overflow-wrap: anywhere;
 }
 
 .account-address-recipient {
@@ -924,6 +945,7 @@
   line-height: 23px;
   font-weight: 700;
   color: #171717;
+  overflow-wrap: anywhere;
 }
 
 .account-address-line {
@@ -931,6 +953,7 @@
   font-size: 14px;
   line-height: 21px;
   color: #646464;
+  overflow-wrap: anywhere;
 }
 
 .account-address-footer {
@@ -1012,6 +1035,8 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 14px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .account-benefit-card h3 {
@@ -1159,6 +1184,7 @@
   margin: 0;
   font-size: 26px;
   line-height: 39px;
+  overflow-wrap: anywhere;
 }
 
 .account-gift-intro {
@@ -1205,6 +1231,7 @@
   font-weight: 700;
   color: #171717;
   margin-bottom: 4px;
+  overflow-wrap: anywhere;
 }
 
 .account-gift-meta-grid p {
@@ -1339,13 +1366,15 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
+  min-width: 0;
 }
 
 .account-ticket-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px 12px;
 }
 
 .account-ticket-id {
@@ -1354,6 +1383,7 @@
   line-height: 27px;
   font-weight: 700;
   color: #171717;
+  overflow-wrap: anywhere;
 }
 
 .account-ticket-topic {
@@ -1362,6 +1392,7 @@
   line-height: 24px;
   font-weight: 700;
   color: #171717;
+  overflow-wrap: anywhere;
 }
 
 .account-ticket-message {
@@ -1369,6 +1400,7 @@
   font-size: 14px;
   line-height: 21px;
   color: #646464;
+  overflow-wrap: anywhere;
 }
 
 .account-ticket-meta {
@@ -1376,6 +1408,7 @@
   font-size: 12px;
   line-height: 18px;
   color: #646464;
+  overflow-wrap: anywhere;
 }
 
 .account-ticket-update-box {
@@ -1412,6 +1445,7 @@
   font-size: 12px;
   line-height: 18px;
   color: #646464;
+  overflow-wrap: anywhere;
 }
 
 .account-attachment-row {
@@ -1420,6 +1454,11 @@
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
+}
+
+.account-attachment-row > div:first-child {
+  min-width: 0;
+  flex: 1 1 180px;
 }
 
 .account-attachment-label {
@@ -1443,6 +1482,7 @@
   line-height: 18px;
   font-weight: 500;
   color: #171717;
+  overflow-wrap: anywhere;
 }
 
 .account-attachment-actions {
@@ -1453,6 +1493,9 @@
 
 .account-ticket-dialog {
   width: min(560px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
   border: 1px solid #ddd;
   border-radius: 10px;
   padding: 0;
@@ -1469,19 +1512,27 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
+  min-width: 0;
 }
 
 .account-ticket-dialog-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 12px;
+}
+
+.account-ticket-dialog-head > div {
+  min-width: 0;
+  flex: 1 1 160px;
 }
 
 .account-ticket-dialog-head h2 {
   margin: 0;
   font-size: 20px;
   line-height: 28px;
+  overflow-wrap: anywhere;
 }
 
 .account-ticket-dialog-topic {
@@ -1489,6 +1540,7 @@
   font-size: 13px;
   font-weight: 700;
   color: #171717;
+  overflow-wrap: anywhere;
 }
 
 .account-ticket-dialog-message {
@@ -1497,16 +1549,19 @@
   line-height: 22px;
   color: #333;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .account-ticket-dialog-meta {
   margin: 0;
   font-size: 12px;
   color: #646464;
+  overflow-wrap: anywhere;
 }
 
 .account-ticket-dialog-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 10px;
   margin-top: 6px;
@@ -1644,6 +1699,7 @@ button.account-switch {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
 }
 
 .account-logout-identity-label {
@@ -1659,6 +1715,7 @@ button.account-switch {
   line-height: 27px;
   font-weight: 700;
   color: #171717;
+  overflow-wrap: anywhere;
 }
 
 .account-logout-identity-email {
@@ -1666,6 +1723,7 @@ button.account-switch {
   font-size: 13px;
   line-height: 20px;
   color: #646464;
+  overflow-wrap: anywhere;
 }
 
 .account-logout-keep h3 {
@@ -1757,6 +1815,16 @@ button.account-switch {
   .account-member-hero-right {
     align-items: flex-start;
     text-align: left;
+  }
+
+  .account-member-note {
+    white-space: normal;
+  }
+
+  .account-btn {
+    white-space: normal;
+    text-align: center;
+    max-width: 100%;
   }
 
   .account-order-item {
@@ -2062,5 +2130,13 @@ html.has-modal-open {
 @media (max-width: 480px) {
   .policy-checklist {
     grid-template-columns: 1fr;
+  }
+
+  .account-ticket-dialog-actions {
+    flex-direction: column;
+  }
+
+  .account-ticket-dialog-actions .account-btn {
+    width: 100%;
   }
 }
