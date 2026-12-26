@@ -147,6 +147,9 @@
   [data-page="cart"] .cart-item h2 { font-size: 14px; overflow-wrap: anywhere; }
   [data-page="cart"] .cart-item-info .muted { margin: 6px 0 10px; }
   [data-page="cart"] .cart-item-price { grid-column: 2; flex-direction: column; align-items: start; gap: 8px; }
+  [data-page="cart"] .cart-item:has(> .cart-item-select) { grid-template-columns: auto 66px minmax(0,1fr); gap: 10px 12px; }
+  [data-page="cart"] .cart-item:has(> .cart-item-select) > .cart-item-select { margin-top: 21px; }
+  [data-page="cart"] .cart-item:has(> .cart-item-select) > .cart-item-price { grid-column: 3; }
   [data-page="cart"] .cart-item-price-row { justify-content: start; }
   [data-page="cart"] .cart-item-price > button { padding: 8px 20px; min-width: 80px; background: var(--yellow); border: 0; border-radius: 5px; text-decoration: none; align-self: end; font-size: 12px; }
   [data-page="cart"] .cart-guide-button { background: transparent; padding: 0; min-height: 36px; border: 0; text-decoration: underline; font-weight: 500; }
