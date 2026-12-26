@@ -17,7 +17,7 @@
 }
 .chatbot-panel {
   width: min(400px, calc(100vw - 48px));
-  height: min(600px, calc(100dvh - 200px));
+  height: min(600px, calc(100dvh - 216px));
   background: #fff;
   border: 1px solid #171717;
   border-radius: 16px;

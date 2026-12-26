@@ -70,7 +70,7 @@ test('cookie banner and chatbot popup avoid overlap and viewport clipping', asyn
   ]);
   assert.match(policiesCss, /\.cookie-banner\{[^}]*inset:auto auto 20px 20px;/);
   assert.match(policiesCss, /@media\(max-width:980px\)\{[\s\S]*?\.cookie-banner\{/);
-  assert.match(chatbotCss, /\.chatbot-panel\s*\{[^}]*height:\s*min\(600px,\s*calc\(100dvh - 200px\)\)/);
+  assert.match(chatbotCss, /\.chatbot-panel\s*\{[^}]*height:\s*min\(600px,\s*calc\(100dvh - 216px\)\)/);
   assert.match(chatbotCss, /@media \(max-width: 760px\)[\s\S]*?\.chatbot-panel\s*\{[^}]*height:\s*min\(620px,\s*calc\(100dvh - 210px\)\)/);
   assert.match(chatbotCss, /@media \(max-width: 980px\)\s*\{\s*body:has\(#cookie-banner:not\(\[hidden\]\)\)\s+\.chatbot-widget\s*\{/);
   assert.doesNotMatch(policiesCss, /transition\s*:\s*all\b/i);
