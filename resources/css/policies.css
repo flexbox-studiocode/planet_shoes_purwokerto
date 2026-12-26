@@ -60,3 +60,4 @@
   .cookie-actions{gap:6px;margin-top:14px}
   .cookie-actions button{padding:9px 8px;font-size:11px}
 }
+body:has(#branch-dialog[open]) .cookie-banner{display:none!important}
