@@ -124,6 +124,7 @@ export function initAdminBulk(root) {
   const container = root;
   const form = container.querySelector('form.bulk-form');
   const allCheckbox = container.querySelector('[data-bulk-all]');
+  const bulkBar = container.querySelector('[data-bulk-bar]');
   const countEl = container.querySelector('[data-bulk-count]');
   const actionBtn = container.querySelector('[data-bulk-action]');
   const rowCheckboxes = () => Array.from(container.querySelectorAll('[data-bulk-item]'));
@@ -133,6 +134,9 @@ export function initAdminBulk(root) {
   function syncUI() {
     const boxes = rowCheckboxes();
     const checked = boxes.filter(cb => cb.checked).length;
+    if (bulkBar) {
+      bulkBar.hidden = checked === 0 && !bulkBar.querySelector('.admin-flash');
+    }
     if (countEl) {
       countEl.textContent = `${checked} ${resource} dipilih`;
       countEl.hidden = checked === 0;
@@ -268,12 +272,26 @@ function bindAiSettingsControls(root = document) {
   });
 }
 
+function initDateInputs(root = document) {
+  const isWebKit = /AppleWebKit/i.test(navigator.userAgent) && !/Chrome|Chromium|Edg|OPR|Firefox/i.test(navigator.userAgent);
+  if (isWebKit) document.documentElement.classList.add('is-webkit');
+  root.querySelectorAll('.admin-date-wrap input[type="date"]').forEach(input => {
+    const wrap = input.closest('.admin-date-wrap');
+    if (!wrap) return;
+    const sync = () => { wrap.dataset.empty = input.value ? 'false' : 'true'; };
+    sync();
+    input.addEventListener('input', sync);
+    input.addEventListener('change', sync);
+  });
+}
+
 function initAll() {
   document.querySelectorAll('[data-bulk-scope]').forEach(initAdminBulk);
   bindInlineDeleteForms(document);
   bindAiSettingsControls(document);
   initRupiah(document);
   initVoucherTypeToggle(document);
+  initDateInputs(document);
 }
 
 if (document.readyState === 'loading') {

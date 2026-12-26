@@ -172,6 +172,8 @@ export async function renderPreview(view, depth = 0, context = {}) {
     .replace(/@json\(\$product\)/g, '{}')
     .replace(/@json\(\$cartTotals\)/g, '{"lines":[],"quantity":0,"retail_cents":0,"subtotal_cents":0,"discount_cents":0}')
     .replace(/\{\{ auth\('customer'\)->check\(\) \? 'true' : 'false' \}\}/g, context.previewAuth ? 'true' : 'false')
+    .replace(/@php\(\$cartIsEmpty[\s\S]*?->isEmpty\(\)\)\s*/g, '')
+    .replace(/@if\(\$errors->any\(\) && !\([^<]+<div class="admin-errors" role="alert">\{\{ \$errors->first\(\) \}\}<\/div>@endif/g, '')
     .replace(/@if\(\$errors->any\(\)\)<div class="admin-errors" role="alert">\{\{ \$errors->first\(\) \}\}<\/div>@endif/g, '')
     .replace(/@if\(\$products->isNotEmpty\(\)\)\s*hidden\s*@endif/g, ' hidden')
     // A static preview defaults to the guest state; ?preview_auth=1 enables local-only UI inspection.

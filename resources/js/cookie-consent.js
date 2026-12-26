@@ -67,9 +67,22 @@ function applyAnalytics(allowed) {
   document.head.append(script);
 }
 
+const branchDialog = document.getElementById('branch-dialog');
+
+function isBranchModalPending() {
+  if (!branchDialog) return false;
+  if (branchDialog.open) return true;
+  try {
+    const preferred = localStorage.getItem('planet_shoes_preferred_branch');
+    return preferred !== 'purwokerto' && preferred !== 'purbalingga';
+  } catch {
+    return false;
+  }
+}
+
 function updateChoice(choice) {
   currentChoice = choice;
-  banner.hidden = Boolean(choice) || dialog.open;
+  banner.hidden = Boolean(choice) || dialog.open || isBranchModalPending();
   applyAnalytics(choice?.analytics === true);
 }
 
@@ -107,7 +120,15 @@ if (banner && dialog && checkbox) {
   });
 
   dialog.addEventListener('close', () => {
-    banner.hidden = Boolean(currentChoice);
+    banner.hidden = Boolean(currentChoice) || isBranchModalPending();
+  });
+
+  branchDialog?.addEventListener('close', () => {
+    updateChoice(currentChoice);
+  });
+
+  document.addEventListener('storefront:branch-changed', () => {
+    updateChoice(currentChoice);
   });
 
   window.addEventListener('storage', event => {

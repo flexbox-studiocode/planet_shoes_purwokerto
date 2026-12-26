@@ -31,7 +31,7 @@ class MemberBenefitClaim extends Model
 
     public function program(): BelongsTo
     {
-        return $this->belongsTo(MemberBenefitProgram::class);
+        return $this->belongsTo(MemberBenefitProgram::class, 'member_benefit_program_id');
     }
 
     public function customer(): BelongsTo

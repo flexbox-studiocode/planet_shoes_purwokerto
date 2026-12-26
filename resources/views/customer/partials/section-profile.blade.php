@@ -39,8 +39,9 @@
       <div class="account-input-row">
         <div class="account-input-group">
           <label for="profile-birth-date">Tanggal lahir (opsional)</label>
-          <div class="account-date-wrap">
-            <input id="profile-birth-date" name="birth_date" type="date" data-profile-local="birth_date" aria-describedby="profile-local-note">
+          <div class="account-date-wrap" data-empty="true">
+            <input id="profile-birth-date" name="birth_date" type="date" data-profile-local="birth_date" aria-describedby="profile-local-note" title="Format tanggal: TTTT-BB-HH">
+            <span class="account-date-placeholder" aria-hidden="true">HH/BB/TTTT</span>
             <img src="{{ asset('assets/a68bbf7750d2b36c.svg') }}" alt="" width="18" height="18" aria-hidden="true">
           </div>
         </div>

@@ -187,6 +187,17 @@ export function initAccountHub() {
     if (birthInput && savedProfile.birth_date) {
       birthInput.value = savedProfile.birth_date;
     }
+    if (birthInput) {
+      const isWebKit = /AppleWebKit/i.test(navigator.userAgent) && !/Chrome|Chromium|Edg|OPR|Firefox/i.test(navigator.userAgent);
+      if (isWebKit) document.documentElement.classList.add('is-webkit');
+      const dateWrap = birthInput.closest('.account-date-wrap');
+      const syncDateEmpty = () => {
+        if (dateWrap) dateWrap.dataset.empty = birthInput.value ? 'false' : 'true';
+      };
+      syncDateEmpty();
+      birthInput.addEventListener('input', syncDateEmpty);
+      birthInput.addEventListener('change', syncDateEmpty);
+    }
     if (localeSelect) {
       localeSelect.value = currentLang;
     }
@@ -205,7 +216,11 @@ export function initAccountHub() {
       if (profileForm.querySelector('#profile-phone')) profileForm.querySelector('#profile-phone').value = initialSnapshot.phone;
       const currentPassword = profileForm.querySelector('input[name="current_password"]');
       if (currentPassword) currentPassword.value = '';
-      if (birthInput) birthInput.value = initialSnapshot.birth_date;
+      if (birthInput) {
+        birthInput.value = initialSnapshot.birth_date;
+        const dateWrap = birthInput.closest('.account-date-wrap');
+        if (dateWrap) dateWrap.dataset.empty = birthInput.value ? 'false' : 'true';
+      }
       if (localeSelect) localeSelect.value = initialSnapshot.locale;
       showFeedback('Perubahan formulir profil dibatalkan.');
     });

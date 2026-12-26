@@ -52,12 +52,27 @@ export function initChatbot() {
   let aiEnabled = Boolean(dot?.classList.contains('is-online'));
   let busy = false;
 
+  const dismissBubble = () => {
+    if (bubble) bubble.hidden = true;
+    try {
+      sessionStorage.setItem(storageKey, '1');
+    } catch {
+      // Ignore restricted storage contexts.
+    }
+  };
+
   try {
     if (bubble && sessionStorage.getItem(storageKey) === '1') {
       bubble.hidden = true;
     }
   } catch {
     // Ignore restricted storage contexts.
+  }
+
+  if (bubble && !bubble.hidden) {
+    window.addEventListener('scroll', () => {
+      if (bubble && !bubble.hidden) dismissBubble();
+    }, { passive: true, once: true });
   }
 
   const syncAvailability = (enabled) => {
@@ -78,7 +93,7 @@ export function initChatbot() {
     panel.hidden = !open;
     widget.classList.toggle('is-open', open);
     toggleBtn?.setAttribute('aria-expanded', String(open));
-    if (open && bubble) bubble.hidden = true;
+    if (open) dismissBubble();
     if (open && aiEnabled) input?.focus({ preventScroll: true });
     if (open && messagesEl) messagesEl.scrollTop = messagesEl.scrollHeight;
   };
@@ -100,12 +115,7 @@ export function initChatbot() {
   dismissBtn?.addEventListener('click', (event) => {
     event.preventDefault();
     event.stopPropagation();
-    if (bubble) bubble.hidden = true;
-    try {
-      sessionStorage.setItem(storageKey, '1');
-    } catch {
-      // Ignore restricted storage contexts.
-    }
+    dismissBubble();
   });
 
   const appendMessage = (text, who, { isError = false, products = [] } = {}) => {
