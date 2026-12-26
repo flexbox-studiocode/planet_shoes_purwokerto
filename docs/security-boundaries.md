@@ -28,3 +28,17 @@ PHP 8.4.15 with GD, isolated MySQL 8.4.3, synthetic records, simulated payments.
 OWASP Top 10 and ASVS guided review of identity, sessions, access control, validation, business logic, configuration and data protection. Executed coverage includes storefront and admin rendering, customer ownership and admin permissions, CSRF handling, password and OTP flows, API throttling, image uploads, inventory, checkout, vouchers, payment amount and provider checks, shipping webhook authentication and replay, AI endpoint validation, CSV handling and response headers. Reviewed route guards, query bindings, environment examples and staging guidance. Limited tracked-file and credential pattern checks found no matches.
 
 No outstanding High or Critical finding among the reproduced cases. Coverage is partial. No live payments, production access, browser layout comparison, concurrency stress, exhaustive XSS/SQL injection or SSRF testing, full secret history scan, deployed CORS, proxy, cookie, database privilege or provider configuration verification. Review prior email changes and guest history access in an authorized environment. Validate the queue worker and OTP delivery in staging before release. See docs/security-boundaries.md for the baseline and scope.
+
+## Follow-up on 646ed37
+
+Local regression probes, PHP 8.4 and a newly initialized disposable MySQL schema on loopback. No provider traffic in the HTTP client probe. OWASP ASVS categories include encoding, validation, external communication and business logic. These are control observations, not proof of exploitation.
+
+| Control and location | Before implementation, 8 tests / 40 assertions / 3 failures | Intended change |
+| --- | --- | --- |
+| Chat output, ai-chat Blade | Pass. Synthetic size label, ampersand and quotes escaped in HTML. | Keep escaped interpolation and add regression coverage. |
+| Catalog search, HomeController | Pass. A synthetic name containing punctuation was a bound LIKE value and absent from SQL text. | Keep query builder and retain binding test. |
+| Medium, AI HTTP clients | Fake OpenAI-compatible connection saw redirect options enabled. Redirects can change the destination after validation. | Disable automatic redirects for model lists, checks and completions. |
+| Medium, checkout | Existing checkout completed with server totals. SQL listener observed no explicit cart item write lock. The quote check preceded the cart lock. A concurrent edit could leave a quote inconsistent with the purchase. | Acquire cart and item locks before checking the cached quote and reading totals. |
+| Medium, email correction | Two model snapshots loaded before the first change. The service accepted the outdated second save, replacing the first address. | Check the original email under the customer lock and serialize resend cooldown checks. |
+
+The checkout observation concerns lock coverage. Duplicate orders were not demonstrated. The email test uses deterministic stale reads, not parallel HTTP requests.
