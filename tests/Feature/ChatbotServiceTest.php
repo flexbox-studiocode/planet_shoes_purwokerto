@@ -149,14 +149,14 @@ class ChatbotServiceTest extends TestCase
 
         $this->postJson(route('chatbot.message'), ['message' => 'Halo'])
             ->assertOk()
-            ->assertJsonPath('text', 'Saat ini informasi tersebut belum tersedia dalam sistem Planet Shoes. Silakan hubungi customer service.');
+            ->assertJsonPath('text', 'Maaf, asisten AI Planet Shoes sedang tidak dapat dihubungi. Silakan coba beberapa saat lagi atau hubungi customer service melalui WhatsApp 0898 1103 354.');
     }
 
     public function test_no_configured_provider_returns_safe_message(): void
     {
         $this->postJson(route('chatbot.message'), ['message' => 'Halo'])
             ->assertOk()
-            ->assertJsonPath('text', 'Saat ini informasi tersebut belum tersedia dalam sistem Planet Shoes. Silakan hubungi customer service.');
+            ->assertJsonPath('text', 'Asisten AI Planet Shoes belum diaktifkan oleh admin. Silakan hubungi customer service melalui WhatsApp 0898 1103 354 untuk bantuan.');
     }
 
     public function test_conversation_history_is_persisted(): void

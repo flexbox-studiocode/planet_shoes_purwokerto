@@ -107,7 +107,14 @@ class ChatbotService
         $chain = $this->providerChain($setting);
 
         if ($chain === []) {
-            return ['text' => $this->fallbackMessage($setting), 'provider' => null, 'products' => []];
+            // No AI provider is configured at all (admin has not enabled one
+            // or no API key is stored). Tell the customer plainly instead of
+            // the misleading "informasi belum tersedia".
+            return [
+                'text' => 'Asisten AI Planet Shoes belum diaktifkan oleh admin. Silakan hubungi customer service melalui WhatsApp 0898 1103 354 untuk bantuan.',
+                'provider' => null,
+                'products' => [],
+            ];
         }
 
         $widgetConfig = ChatbotSetting::widgetConfig();
@@ -161,7 +168,25 @@ class ChatbotService
             }
         }
 
-        return ['text' => $this->fallbackMessage($setting), 'provider' => null, 'products' => []];
+        return ['text' => $this->serviceUnavailableMessage($setting), 'provider' => null, 'products' => []];
+    }
+
+    /**
+     * Distinct message when every AI provider failed (timeout/401/429). This
+     * is NOT the same as "data not found": it tells the customer the AI
+     * service is down rather than that the product doesn't exist, which was
+     * the source of the misleading "Saat ini informasi tersebut belum
+     * tersedia..." replies.
+     */
+    private function serviceUnavailableMessage(?ChatbotSetting $setting): string
+    {
+        $configured = trim((string) ($setting?->fallback_message ?? ''));
+
+        if ($configured !== '') {
+            return $configured;
+        }
+
+        return 'Maaf, asisten AI Planet Shoes sedang tidak dapat dihubungi. Silakan coba beberapa saat lagi atau hubungi customer service melalui WhatsApp 0898 1103 354.';
     }
 
     /**
@@ -251,6 +276,15 @@ class ChatbotService
 
         $messages = $this->baseMessages($conversation, $userMessage, $toolDefinitions, $customSystemPrompt);
 
+        // Nudge the model to actually call a tool for catalog/product
+        // questions instead of replying "informasi belum tersedia".
+        if ($this->looksLikeCatalogQuestion($userMessage)) {
+            $messages[] = [
+                'role' => 'system',
+                'content' => 'Pertanyaan ini tentang produk/katalog. WAJIB panggil tool yang relevan (mis. search_products) dulu dan jawab berdasarkan hasilnya. Jangan menjawab "belum tersedia" tanpa memanggil tool.',
+            ];
+        }
+
         for ($i = 0; $i < self::MAX_TOOL_ITERATIONS; $i++) {
             $raw = trim($provider->complete($apiKey, $messages, $toolDefinitions, $model, $endpoint, $config));
 
@@ -324,8 +358,16 @@ class ChatbotService
             ->values()
             ->all();
 
-        // Pesan terakhir user yang sedang dijawab (belum tersimpan saat dipanggil
-        // untuk turn ini adalah user message yang baru saja disimpan controller).
+        // The controller saves the current user message BEFORE calling
+        // reply(), so the freshly stored row is already the tail of the
+        // history. Drop it so the current message is sent exactly once.
+        if ($history !== []) {
+            $last = $history[array_key_last($history)];
+            if (($last['role'] ?? null) === 'user' && trim((string) ($last['content'] ?? '')) === trim($userMessage)) {
+                array_pop($history);
+            }
+        }
+
         return array_merge(
             [['role' => 'system', 'content' => $system]],
             $history,
@@ -439,6 +481,30 @@ PROMPT;
         $answer = trim($answer);
 
         return $answer !== '' ? $answer : self::UNAVAILABLE_ANSWER;
+    }
+
+    /**
+     * Heuristic: does the user message ask about products/catalog/stock?
+     * Used only to nudge the model to call a tool first — never a hard
+     * gate; the model can still answer directly for chit-chat.
+     */
+    private function looksLikeCatalogQuestion(string $message): bool
+    {
+        $text = Str::lower($message);
+
+        foreach ([
+            'sepatu', 'produk', 'katalog', 'stok', 'harga', 'ukuran', 'rekomendasi',
+            'tersedia', 'ready', 'ada yang', 'brand', 'merek', 'model', 'warna',
+            'sandal', 'kaos', 'jersey', 'aksesoris', 'promo', 'diskon', 'voucher',
+            'basket', 'running', 'futsal', 'badminton', 'training', 'sneakers',
+            'sneaker', 'shoes', 'list', 'daftar', 'termurah', 'terbaik', 'populer',
+        ] as $keyword) {
+            if (str_contains($text, $keyword)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
