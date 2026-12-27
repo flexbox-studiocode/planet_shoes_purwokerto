@@ -10,17 +10,60 @@
     default => 'Belum dipilih',
   };
   $courierConnected = $shippingProvider === 'biteship' ? $biteshipConfigured : in_array($shippingProvider, ['mock'], true);
+
+  // Map DOIT health into one of the 7 states from the spec.
+  $doitState = $doitHealth['state'] ?? 'not_configured';
+  if (! $doitConfigured && $doitState !== 'connection_failed' && $doitState !== 'config_incomplete') {
+    $doitState = 'not_configured';
+  }
+  $doitStateLabel = match ($doitState) {
+    'connected_live' => 'Terhubung production',
+    'connected_sandbox' => 'Terhubung sandbox',
+    'connection_failed' => 'Koneksi gagal',
+    'config_incomplete' => 'Konfigurasi belum lengkap',
+    'ready_to_test' => 'Siap diuji',
+    default => $doitConfigured ? 'Siap diuji' : 'Belum dikonfigurasi',
+  };
+  $doitTone = match ($doitState) {
+    'connected_live', 'connected_sandbox' => 'green',
+    'connection_failed' => '',
+    'config_incomplete', 'ready_to_test' => 'yellow',
+    default => '',
+  };
+  $doitMethods = $doitHealth['methods'] ?? [];
+  $hasVa = collect($doitMethods)->contains(fn ($m) => stripos($m, 'VA') !== false || stripos($m, 'virtual') !== false || stripos($m, 'mandiri') !== false || stripos($m, 'bni') !== false || stripos($m, 'bri') !== false || stripos($m, 'cimb') !== false || stripos($m, 'permata') !== false || stripos($m, 'maybank') !== false || stripos($m, 'danamon') !== false);
+  $hasQris = collect($doitMethods)->contains(fn ($m) => stripos($m, 'qris') !== false);
+  $doitCheckedAt = isset($doitHealth['checked_at']) ? \Illuminate\Support\Carbon::parse($doitHealth['checked_at']) : null;
 @endphp
 <div class="admin-columns equal">
 <section class="admin-form">
   <h2>Pembayaran</h2>
-  <p class="admin-integration-status"><strong>Payment gateway</strong> <span class="admin-badge {{ $doitConfigured ? 'yellow' : '' }}">{{ $doitConfigured ? 'Dikonfigurasi' : 'Belum terhubung' }}</span></p>
+  <p class="admin-integration-status"><strong>Payment gateway</strong> <span class="admin-badge {{ $doitTone }}">{{ $doitStateLabel }}</span></p>
   <label>Provider<input readonly value="DOIT.id"></label>
-  <label>Konfigurasi kredensial<input readonly value="{{ $doitConfigured ? 'Dikonfigurasi (perlu verifikasi staging/produksi)' : 'Belum lengkap' }}"></label>
-  <p class="admin-note">Kredensial DOIT.id dan verifikasi webhook produksi mengikuti konfigurasi environment server.</p>
-  <label class="check"><input disabled type="checkbox" @checked($doitConfigured)> Virtual Account</label>
-  <label class="check"><input disabled type="checkbox" @checked($doitConfigured)> QRIS</label>
+  <label>Lingkungan<input readonly value="{{ $doitEnvironment === 'live' ? 'Production / live' : ($doitEnvironment === 'sandbox' ? 'Sandbox / test' : 'Belum diketahui') }}"></label>
+  <label>Konfigurasi kredensial<input readonly value="{{ $doitConfigured ? 'Lengkap' : 'Belum lengkap' }}"></label>
+  <label>Webhook secret<input readonly value="{{ $doitWebhookSecret ? 'Tersedia' : 'Belum dikonfigurasi' }}"></label>
+  @if($doitCheckedAt)
+    <label>Pemeriksaan terakhir<input readonly value="{{ $doitCheckedAt->format('d M Y H:i') }} WIB"></label>
+  @endif
+  @if($doitHealth && !empty($doitHealth['message']))
+    <p class="admin-note {{ ($doitHealth['ok'] ?? false) ? '' : 'warning' }}">{{ $doitHealth['message'] }}</p>
+  @endif
+  @if($doitHealth && !($doitHealth['ok'] ?? false) && empty($doitHealth['methods']))
+    <p class="admin-note">Metode belum dapat diverifikasi. Jalankan Tes Koneksi setelah kredensial diisi.</p>
+  @endif
+  <p class="admin-note">Kredensial DOIT.id dikelola melalui environment server (Coolify). Nilai rahasia tidak pernah ditampilkan di sini.</p>
+  <label class="check"><input disabled type="checkbox" @checked($hasVa)> Virtual Account</label>
+  <label class="check"><input disabled type="checkbox" @checked($hasQris)> QRIS</label>
+  @if($doitMethods !== [])
+    <p class="admin-note">Metode aktif dari DOIT: {{ implode(', ', $doitMethods) }}</p>
+  @endif
   <p>Transfer manual: {{ $manualAvailable ? 'Dikonfigurasi' : 'Belum dikonfigurasi' }}</p>
+  <div class="admin-form-actions">
+    <form method="post" action="{{ route('admin.settings.integrations.doit.test') }}">@csrf<button class="button" type="submit">Tes Koneksi</button></form>
+    <form method="post" action="{{ route('admin.settings.integrations.doit.webhook') }}">@csrf<button class="button" type="submit">Verifikasi Konfigurasi Webhook</button></form>
+  </div>
+  <p class="admin-note">URL webhook: <code>{{ route('webhooks.payment', ['provider' => 'doit']) }}</code></p>
 </section>
 <section class="admin-form">
   <h2>Pengiriman</h2>

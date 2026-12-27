@@ -5,11 +5,15 @@
 @php
   $status = $order->payment_status;
   $payment = $order->payments->sortByDesc('id')->first();
-  $activePayment = $order->payments->where('status', \App\Enums\PaymentStatus::Pending)->sortByDesc('id')->first();
+  // A pending attempt whose expires_at is in the past is effectively expired.
+  $activePaymentRaw = $order->payments->where('status', \App\Enums\PaymentStatus::Pending)->sortByDesc('id')->first();
+  $activePayment = $activePaymentRaw && $activePaymentRaw->expires_at && $activePaymentRaw->expires_at->isPast() ? null : $activePaymentRaw;
+  $attemptExpired = $activePaymentRaw !== null && $activePayment === null;
   $paid = $status === \App\Enums\PaymentStatus::Paid;
-  $failed = $status === \App\Enums\PaymentStatus::Failed || ($status === \App\Enums\PaymentStatus::Pending && ! $activePayment && $payment?->status === \App\Enums\PaymentStatus::Failed);
-  $expired = $status === \App\Enums\PaymentStatus::Expired || ($status === \App\Enums\PaymentStatus::Pending && ! $activePayment && $payment?->status === \App\Enums\PaymentStatus::Expired);
+  $failed = $status === \App\Enums\PaymentStatus::Failed || ($status === \App\Enums\PaymentStatus::Pending && ! $activePayment && ! $attemptExpired && $payment?->status === \App\Enums\PaymentStatus::Failed);
+  $expired = $status === \App\Enums\PaymentStatus::Expired || $attemptExpired || ($status === \App\Enums\PaymentStatus::Pending && ! $activePayment && ! $attemptExpired && $payment?->status === \App\Enums\PaymentStatus::Expired);
   $cancelled = $order->order_status === \App\Enums\OrderStatus::Cancelled;
+  $canRetry = ! $paid && ($status === \App\Enums\PaymentStatus::Failed || $expired) && ! $cancelled;
   $tracking = request()->boolean('lacak') && ($paid || $order->shipment?->tracking_number);
   $detail = request()->boolean('detail');
   $chooseMethod = ! $paid && ! $expired && ! $cancelled
