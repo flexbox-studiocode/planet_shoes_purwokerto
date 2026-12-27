@@ -32,6 +32,7 @@ export function initChatbot() {
 
   const panel = widget.querySelector('#chatbot-panel');
   const toggleBtn = widget.querySelector('[data-chatbot-toggle]');
+  const toggleSr = widget.querySelector('[data-chatbot-toggle-sr]');
   const openBtn = widget.querySelector('[data-chatbot-open]');
   const closeBtn = widget.querySelector('[data-chatbot-close]');
   const bubble = widget.querySelector('[data-chatbot-bubble]');
@@ -48,9 +49,50 @@ export function initChatbot() {
   const endpoint = widget.dataset.messageUrl || '/chatbot/message';
   const statusUrl = widget.dataset.statusUrl || '/chatbot/status';
   const storageKey = 'planet_ai_greeting_dismissed';
+  const openLabel = toggleBtn?.dataset.labelOpen || toggleBtn?.getAttribute('aria-label') || 'Butuh bantuan?';
+  const closeLabel = toggleBtn?.dataset.labelClose || 'Tutup chat';
+  const reducedMotionQuery = typeof window.matchMedia === 'function'
+    ? window.matchMedia('(prefers-reduced-motion: reduce)')
+    : null;
+  const ENTER_CLEANUP_MS = 520;
+  const EXIT_FALLBACK_MS = 230;
 
   let aiEnabled = Boolean(dot?.classList.contains('is-online'));
   let busy = false;
+  let isOpen = Boolean(panel && !panel.hidden);
+  let closeTimer = null;
+  let enterCleanupTimer = null;
+  let pendingCloseHandler = null;
+
+  const prefersReducedMotion = () => Boolean(reducedMotionQuery?.matches);
+
+  const clearPanelTransition = () => {
+    if (closeTimer !== null) {
+      window.clearTimeout(closeTimer);
+      closeTimer = null;
+    }
+    if (enterCleanupTimer !== null) {
+      window.clearTimeout(enterCleanupTimer);
+      enterCleanupTimer = null;
+    }
+    if (pendingCloseHandler && panel) {
+      panel.removeEventListener('animationend', pendingCloseHandler);
+      pendingCloseHandler = null;
+    }
+  };
+
+  const syncToggleState = (open) => {
+    const label = open ? closeLabel : openLabel;
+    widget.classList.toggle('is-open', open);
+    if (toggleBtn) {
+      toggleBtn.setAttribute('aria-expanded', String(open));
+      toggleBtn.setAttribute('aria-label', label);
+      toggleBtn.setAttribute('title', label);
+    }
+    if (toggleSr) {
+      toggleSr.textContent = label;
+    }
+  };
 
   const dismissBubble = () => {
     if (bubble) bubble.hidden = true;
@@ -88,27 +130,80 @@ export function initChatbot() {
     quickBtns.forEach(btn => { btn.disabled = !aiEnabled; });
   };
 
-  const setOpen = (open) => {
+  const setOpen = (open, { restoreFocus = false } = {}) => {
     if (!panel) return;
-    panel.hidden = !open;
-    widget.classList.toggle('is-open', open);
-    toggleBtn?.setAttribute('aria-expanded', String(open));
-    if (open) dismissBubble();
-    if (open && aiEnabled) input?.focus({ preventScroll: true });
-    if (open && messagesEl) messagesEl.scrollTop = messagesEl.scrollHeight;
+    const nextOpen = Boolean(open);
+    clearPanelTransition();
+    isOpen = nextOpen;
+    syncToggleState(nextOpen);
+
+    if (nextOpen) {
+      panel.classList.remove('is-leaving', 'is-entering');
+      panel.hidden = false;
+      if (!prefersReducedMotion()) {
+        void panel.offsetWidth;
+        panel.classList.add('is-entering');
+        enterCleanupTimer = window.setTimeout(() => {
+          panel.classList.remove('is-entering');
+          enterCleanupTimer = null;
+        }, ENTER_CLEANUP_MS);
+      }
+      dismissBubble();
+      if (aiEnabled) input?.focus({ preventScroll: true });
+      if (messagesEl) messagesEl.scrollTop = messagesEl.scrollHeight;
+      return;
+    }
+
+    if (panel.hidden) {
+      panel.classList.remove('is-entering', 'is-leaving');
+      if (restoreFocus) toggleBtn?.focus({ preventScroll: true });
+      return;
+    }
+
+    if (prefersReducedMotion()) {
+      panel.classList.remove('is-entering', 'is-leaving');
+      panel.hidden = true;
+      if (restoreFocus) toggleBtn?.focus({ preventScroll: true });
+      return;
+    }
+
+    panel.classList.remove('is-entering');
+    void panel.offsetWidth;
+    panel.classList.add('is-leaving');
+
+    const finishClose = () => {
+      clearPanelTransition();
+      if (!isOpen) {
+        panel.classList.remove('is-leaving', 'is-entering');
+        panel.hidden = true;
+        if (restoreFocus) toggleBtn?.focus({ preventScroll: true });
+      }
+    };
+
+    pendingCloseHandler = (event) => {
+      if (event.target === panel) finishClose();
+    };
+    panel.addEventListener('animationend', pendingCloseHandler);
+    closeTimer = window.setTimeout(finishClose, EXIT_FALLBACK_MS);
   };
 
-  toggleBtn?.addEventListener('click', () => setOpen(Boolean(panel?.hidden)));
+  syncToggleState(isOpen);
+
+  toggleBtn?.addEventListener('click', () => setOpen(!isOpen));
   openBtn?.addEventListener('click', () => setOpen(true));
-  closeBtn?.addEventListener('click', () => {
-    setOpen(false);
-    toggleBtn?.focus({ preventScroll: true });
-  });
+  closeBtn?.addEventListener('click', () => setOpen(false, { restoreFocus: true }));
 
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && panel && !panel.hidden) {
-      setOpen(false);
-      toggleBtn?.focus({ preventScroll: true });
+    if (event.key === 'Escape' && isOpen) {
+      setOpen(false, { restoreFocus: true });
+    }
+  });
+
+  window.addEventListener('pagehide', () => {
+    clearPanelTransition();
+    if (!isOpen && panel) {
+      panel.classList.remove('is-entering', 'is-leaving');
+      panel.hidden = true;
     }
   });
 
@@ -121,7 +216,7 @@ export function initChatbot() {
   const appendMessage = (text, who, { isError = false, products = [] } = {}) => {
     if (!messagesEl) return null;
     const el = document.createElement('div');
-    el.className = `chatbot-bubble chatbot-bubble-${who}${isError ? ' is-error' : ''}`;
+    el.className = `chatbot-bubble chatbot-bubble-${who} is-new${isError ? ' is-error' : ''}`;
     if (who === 'bot' && !isError) {
       appendFormattedText(el, text);
     } else {
@@ -139,7 +234,7 @@ export function initChatbot() {
 
   const buildProductCards = (products) => {
     const list = document.createElement('div');
-    list.className = 'chatbot-product-cards';
+    list.className = 'chatbot-product-cards is-new';
     list.setAttribute('aria-label', 'Rekomendasi produk');
 
     products.forEach(product => {
@@ -201,7 +296,7 @@ export function initChatbot() {
     setBusy(true);
 
     const typing = document.createElement('div');
-    typing.className = 'chatbot-bubble chatbot-bubble-bot chatbot-typing';
+    typing.className = 'chatbot-bubble chatbot-bubble-bot chatbot-typing is-new';
     typing.setAttribute('aria-label', 'Sedang mengetik');
     for (let i = 0; i < 3; i += 1) typing.append(document.createElement('span'));
     messagesEl?.append(typing);
