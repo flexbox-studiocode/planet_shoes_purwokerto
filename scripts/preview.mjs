@@ -281,15 +281,15 @@ export async function handlePreviewRequest(request, response, seoOptions = {}) {
       content = await renderPreview('product', 0, { seo, searchParams: parsedUrl.searchParams, seoOptions, previewAuth });
     } else if (pathname === '/preview.css') {
       type = 'text/css; charset=utf-8';
-      extraHeaders['Cache-Control'] = 'public, max-age=3600';
+      extraHeaders['Cache-Control'] = 'no-store';
       content = await getPreviewCss();
     } else if (pathname === '/preview-app.js') {
       type = 'text/javascript; charset=utf-8';
-      extraHeaders['Cache-Control'] = 'public, max-age=3600';
+      extraHeaders['Cache-Control'] = 'no-store';
       content = PREVIEW_APP_SOURCE;
     } else if (/^\/resources\/js\/(?:storefront|cookie-consent|catalog|motion|about-motion|navigation|taxonomy|home-interactions|brand-logos|account|auth-preview|auth-preview-state|language|error-language|category-rail|brands|branch|components\/(?:product\/(?:ProductCard|ProductGrid|ProductDetail|ProductImageGallery|ProductPlaceholder|ProductVariantSelector|ProductQuantitySelector)|cart\/(?:CartItem|CartSummary)|checkout\/(?:CheckoutFlow|OrderSummary)))\.js$/.test(pathname)) {
       type = 'text/javascript; charset=utf-8';
-      extraHeaders['Cache-Control'] = 'public, max-age=3600';
+      extraHeaders['Cache-Control'] = 'no-store';
       content = await getCachedFile(jsModuleCache, path.join(root, pathname.slice(1)));
     } else if (/^\/fonts\/(?:poppins\/(?:400|500|600|700|800)|bebas-neue\/400|montserrat\/800-italic)\.woff2$/.test(pathname)) {
       type = 'font/woff2';

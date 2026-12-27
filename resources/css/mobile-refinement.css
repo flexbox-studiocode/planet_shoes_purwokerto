@@ -31,14 +31,20 @@
   .mobile-shopping-categories a:first-child { background: var(--yellow); border-color: var(--yellow); }
   .mobile-shopping-categories a > span { font-size: 10px; font-weight: 500; opacity: .55; }
   .mobile-shopping-categories a:active { transform: translateY(1px); }
-  [data-page="home"] .hero-carousel { order: -9; width: calc(100% - 32px); margin: 0 auto; border-radius: 16px; overflow: hidden; isolation: isolate; }
-  [data-page="home"] .hero-carousel .hero-slide { aspect-ratio: 358 / 390; }
-  [data-page="home"] .hero-carousel .hero.hero-slide { aspect-ratio: 390 / 366; }
-  [data-page="home"] .hero-carousel .hero-collection { grid-template-rows: 236px minmax(0,1fr); min-height: 390px; }
+  /* Reserve the same space for every slide, including the outgoing animation. */
+  [data-page="home"] .hero-carousel { order: -9; width: calc(100% - 32px); height: clamp(390px, 109vw, 476px); flex-shrink: 0; margin: 0 auto; border-radius: 16px; overflow: hidden; isolation: isolate; }
+  [data-page="home"] .hero-carousel .hero-slide { height: 100%; min-height: 0; aspect-ratio: auto; }
+  [data-page="home"] .hero-carousel .hero-collection { grid-template-rows: 236px minmax(0,1fr); min-height: 0; }
+  [data-page="home"] .hero-carousel .hero.hero-slide { background: #111; }
+  [data-page="home"] .hero.hero-slide .hero-art img { object-fit: contain; }
+  [data-page="home"] .hero.hero-slide .hero-mobile-cta { top: auto; bottom: 16px; left: 20px; min-height: 44px; }
   [data-page="home"] .hero-collection .collection-copy { display: block; padding: 22px; }
   [data-page="home"] .hero-collection .collection-copy h1 { font-size: 30px; letter-spacing: -.8px; }
   [data-page="home"] .hero-collection .collection-copy > p:not(.eyebrow) { max-width: 250px; font-size: 12px; }
   [data-page="home"] .hero-collection .collection-copy .button { min-height: 44px; font-size: 12px; margin-top: 12px; }
+  [data-page="home"].section-six-compact-home .hero-carousel .hero-collection { grid-template-rows: 236px minmax(0,1fr); }
+  [data-page="home"].section-six-compact-home .hero-collection .collection-copy { padding: 22px; }
+  [data-page="home"].section-six-compact-home .hero-collection .collection-copy h1 { font-size: 30px; line-height: 1.03; margin-block: 6px 10px; }
   [data-page="home"] .hero-arrow { width: 44px; height: 44px; top: 10px; }
   [data-page="home"] .hero-prev { right: 60px; }
   [data-page="home"] .hero-next { right: 12px; }

@@ -27,6 +27,13 @@ test('preview serves shared storefront pages, assets and modules without exposin
   for (const path of ['/resources/js/storefront.js', '/resources/js/catalog.js', '/resources/js/navigation.js', '/resources/js/category-rail.js', '/resources/js/auth-preview.js', '/resources/js/auth-preview-state.js', '/preview.css', '/assets/551d40425f15fd56.png']) {
     assert.equal((await fetch(base + path)).status, 200, path);
   }
+  // Unversioned preview code must refresh after a server restart; only static
+  // assets can be retained across changes to the mobile layout and interactions.
+  for (const path of ['/preview.css', '/preview-app.js', '/resources/js/storefront.js', '/resources/js/language.js']) {
+    const response = await fetch(base + path);
+    assert.equal(response.status, 200, path);
+    assert.equal(response.headers.get('cache-control'), 'no-store', path);
+  }
   for (const path of ['/.env', '/composer.json', '/.git/config', '/.planet_shoes-planning/PRD.md', '/produk/unknown', '/produk/morelia', '/resources/js/../../.env']) {
     assert.equal((await fetch(base + path)).status, 404, path);
   }
