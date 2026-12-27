@@ -18,9 +18,18 @@ class DoitPaymentGateway implements PaymentGateway
      * rejected so a compromised/misconfigured response can never redirect a
      * customer to an arbitrary site.
      *
+     * The hosted payment page is served from pay.doit.id; doit.id is also
+     * accepted because DOIT may link to the main domain for some rails.
+     *
      * @var list<string>
      */
     private const HOSTED_URL_HOSTS = ['pay.doit.id', 'doit.id'];
+
+    /**
+     * PayBridge webhook signature header name (case-insensitive in HTTP, but
+     * this is the canonical spelling documented by DOIT.id).
+     */
+    public const SIGNATURE_HEADER = 'PayBridge-Signature';
 
     /**
      * Detect environment from the API key prefix.
@@ -342,19 +351,52 @@ class DoitPaymentGateway implements PaymentGateway
      *   t=<unix>,v1=<hex hmac>
      * where v1 = HMAC-SHA256(secret, "<t>.<raw body>"). A stale `t` is rejected
      * to stop replays.
+     *
+     * Payload shape (per https://doit.id/docs/):
+     *   { "id": "evt_...", "type": "payment.paid", "data": { "id": "pay_...",
+     *     "status": "paid", "reference": "...", "amount": 500000,
+     *     "currency": "IDR", "paid_at": "...", "metadata": {...} } }
+     *
+     * Because the signing secret may also arrive on the legacy header casing
+     * (Paybridge-Signature) the header lookup is case-insensitive: HTTP header
+     * names are case-insensitive by specification and DOIT's PHP/WordPress
+     * integrations read `HTTP_PAYBRIDGE_SIGNATURE` the same way.
+     *
+     * @return array<string, mixed>
      */
     public function verifyWebhook(Request $request): array
     {
         $raw = $request->getContent();
-        $header = (string) $request->header('PayBridge-Signature');
-        parse_str(str_replace(',', '&', $header), $parts);
-        $timestamp = $parts['t'] ?? '';
-        $provided = $parts['v1'] ?? '';
-        $secret = (string) config('payment.doit.webhook_secret');
+        $header = (string) ($request->header(self::SIGNATURE_HEADER)
+            ?? $request->header(strtolower(self::SIGNATURE_HEADER)) ?? '');
+
+        // parse_str turns `t=<..>,v1=<..>` into an associative array. Be
+        // defensive: some proxies/emulators send `;`-separated values.
+        $parts = [];
+        foreach (explode(',', str_replace(';', ',', $header)) as $chunk) {
+            if (str_contains($chunk, '=')) {
+                [$k, $v] = explode('=', $chunk, 2);
+                $parts[trim($k)] = trim($v);
+            }
+        }
+
+        $timestamp = (string) ($parts['t'] ?? '');
+        $provided = (string) ($parts['v1'] ?? '');
+        $secret = trim((string) config('payment.doit.webhook_secret'));
+
+        if ($secret === '' || $timestamp === '' || $provided === '') {
+            throw new DomainException('Signature webhook DOIT.id tidak valid.');
+        }
+
+        // The timestamp must be a plain unix integer, not something that could
+        // smuggle a different signed string past the comparison.
+        if (! ctype_digit($timestamp)) {
+            throw new DomainException('Signature webhook DOIT.id tidak valid.');
+        }
 
         $expected = hash_hmac('sha256', $timestamp.'.'.$raw, $secret);
 
-        if ($secret === '' || $timestamp === '' || $provided === '' || ! hash_equals($expected, $provided)) {
+        if (! hash_equals($expected, strtolower($provided))) {
             throw new DomainException('Signature webhook DOIT.id tidak valid.');
         }
 
@@ -363,10 +405,20 @@ class DoitPaymentGateway implements PaymentGateway
             throw new DomainException('Timestamp webhook DOIT.id kedaluwarsa.');
         }
 
-        $payload = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
-        $data = $payload['data'] ?? $payload;
+        try {
+            $payload = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            throw new DomainException('Payload webhook DOIT.id bukan JSON yang valid.');
+        }
 
-        $eventType = strtolower((string) ($payload['type'] ?? ''));
+        if (! is_array($payload)) {
+            throw new DomainException('Payload webhook DOIT.id tidak dikenali.');
+        }
+
+        $data = isset($payload['data']) && is_array($payload['data']) ? $payload['data'] : $payload;
+
+        $eventType = strtolower(trim((string) ($payload['type'] ?? '')));
+
         // For payment.* events the status is the suffix. Non-payment events
         // (webhook.test, payment.proof_uploaded, refund.*) are acknowledged
         // but are not treated as a payment status change.
@@ -378,14 +430,40 @@ class DoitPaymentGateway implements PaymentGateway
             default => strtolower((string) ($data['status'] ?? 'pending')),
         };
 
+        // Amount is documented as the integer rupiah amount. Accept the
+        // top-level total_amount only when `amount` is absent so we never
+        // compare a provider fee-inclusive total against the order total.
+        $amountRupiah = $data['amount'] ?? null;
+
+        if ($amountRupiah === null && isset($data['total_amount'])) {
+            $amountRupiah = $data['total_amount'];
+        }
+
+        $amountCents = is_numeric($amountRupiah)
+            ? (int) round((float) $amountRupiah * 100)
+            : 0;
+
+        $reference = (string) ($data['reference']
+            ?? $data['merchant_order_id']
+            ?? ($data['metadata']['order_number'] ?? ''));
+
+        // Unknown/unsupported event types must be acknowledged safely and
+        // never alter an order. When the payload has no `type` field but a
+        // status we can still map (e.g. reconcile-style payloads), keep it.
+        if ($eventType === '' && ! isset($data['status'])) {
+            $status = 'ignored';
+        }
+
         return [
             'event_id' => $payload['id'] ?? null,
             'event_type' => $eventType !== '' ? $eventType : null,
             'provider_payment_id' => $data['id'] ?? null,
-            'reference' => $data['reference'] ?? $data['merchant_order_id'] ?? $data['metadata']['order_number'] ?? '',
+            'reference' => $reference,
             'status' => $status,
-            'amount_cents' => (int) ($data['amount'] ?? 0) * 100,
+            'amount_cents' => $amountCents,
+            'currency' => strtoupper((string) ($data['currency'] ?? 'IDR')),
             'flags' => is_array($data['flags'] ?? null) ? $data['flags'] : [],
+            'timestamp' => (int) $timestamp,
             'payload' => $payload,
         ];
     }

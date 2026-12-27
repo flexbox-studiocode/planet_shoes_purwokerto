@@ -108,7 +108,7 @@ class PaymentService
         });
     }
 
-    private function manualConfigured(): bool
+    public function manualConfigured(): bool
     {
         return filled(config('payment.manual.bank_name'))
             && filled(config('payment.manual.account_number'))
@@ -238,6 +238,33 @@ class PaymentService
         // are acknowledged with 2xx but never change payment state.
         if (($event['status'] ?? '') === 'ignored') {
             $this->recordNotification(null, $event, 'ignored');
+
+            return;
+        }
+
+        // An event type we don't recognise (unknown provider event) is
+        // acknowledged safely and logged without touching order state.
+        $knownStatuses = ['paid', 'success', 'settlement', 'failed', 'deny', 'expired', 'cancelled', 'cancel', 'refunded', 'pending'];
+        if (! in_array(strtolower((string) ($event['status'] ?? '')), $knownStatuses, true)) {
+            Log::warning('Webhook pembayaran: status tidak dikenal diabaikan', [
+                'provider' => $provider,
+                'event_type' => $event['event_type'] ?? null,
+                'status' => $event['status'] ?? null,
+            ]);
+            $this->recordNotification(null, $event, 'unknown_event');
+
+            return;
+        }
+
+        // Currency must match what we charged. DOIT only charges IDR, but a
+        // webhook that reports another currency is a red flag — record it and
+        // never mark paid.
+        if (strtoupper((string) ($event['currency'] ?? 'IDR')) !== 'IDR') {
+            Log::warning('Webhook pembayaran: mata uang tidak sesuai', [
+                'provider' => $provider,
+                'currency' => $event['currency'] ?? null,
+            ]);
+            $this->recordNotification(null, $event, 'currency_mismatch');
 
             return;
         }
