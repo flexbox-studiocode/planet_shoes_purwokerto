@@ -10,7 +10,7 @@
   <div class="wrap header-inner">
     <a class="logo" href="/" aria-label="Planet Shoes, beranda"><span>planet<span>shoes</span></span><img src="/assets/551d40425f15fd56.webp" data-asset="551d40425f15fd56.png" alt="" width="146" height="50" decoding="async"></a>
     <details class="navigation" open>
-      <summary aria-label="Buka menu navigasi"><img src="/assets/f825d6ce4984f221.svg" data-asset="f825d6ce4984f221.svg" alt="" width="22" height="22"><img class="section-six-menu-icon is-loaded" src="/assets/8d92fda6a701962d.svg" alt="" width="44" height="44" data-asset="8d92fda6a701962d.svg"><span class="sr-only">Menu</span></summary>
+      <summary aria-label="Buka menu navigasi"><img src="/assets/f825d6ce4984f221.svg" data-asset="f825d6ce4984f221.svg" alt="" width="22" height="22"><img class="section-six-menu-icon is-loaded" src="/assets/8d92fda6a701962d.svg" alt="" width="44" height="44" data-asset="8d92fda6a701962d.svg"><svg class="mobile-menu-glyph" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="mobile-menu-label">Menu</span></summary>
       <nav aria-label="Navigasi utama">
         <a href="/" class="nav-home"><span class="nav-label">Beranda</span></a>
         <div class="nav-dropdown category-dropdown has-page-link"><a href="/kategori" class="nav-page-link nav-category-link"><span class="nav-label">Kategori</span></a><button type="button" class="nav-trigger nav-category-toggle" data-nav-toggle="nav-categories" aria-label="Buka daftar kategori" aria-expanded="false" aria-controls="nav-categories"><span class="sr-only">Daftar kategori</span><span class="nav-chevron" aria-hidden="true"></span></button>
@@ -70,6 +70,12 @@
       <a class="icon-button" id="open-cart" href="/keranjang" aria-label="Buka keranjang">@include('partials.iconbag')<img class="section-six-header-icon is-loaded" src="/assets/d1031dee73c4eb18.svg" alt="" width="22" height="22" data-asset="d1031dee73c4eb18.svg"><span id="cart-count" class="count" aria-hidden="true">0</span></a>
     </div>
   </div>
+  <form class="mobile-store-search" action="/katalog" method="get" role="search" aria-label="Cari produk di toko">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>
+    <label class="sr-only" for="mobile-store-query">Cari produk atau brand</label>
+    <input id="mobile-store-query" name="q" type="search" maxlength="100" placeholder="Cari sepatu, jersey, atau brand" required>
+    <button type="submit">Cari</button>
+  </form>
   <div class="mobile-header-branch-bar" data-mobile-header-branch hidden>
     <button type="button" class="mobile-header-branch-btn" data-branch-open aria-label="Ganti cabang aktif">
       <span class="mobile-header-branch-meta">

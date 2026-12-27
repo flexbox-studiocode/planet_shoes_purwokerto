@@ -1,0 +1,118 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Complaint extends Model
+{
+    public const STATUSES = [
+        'open' => 'Terbuka',
+        'in_progress' => 'Diproses',
+        'waiting_customer' => 'Menunggu pelanggan',
+        'resolved' => 'Selesai',
+        'closed' => 'Ditutup',
+    ];
+
+    public const PRIORITIES = [
+        'low' => 'Rendah',
+        'normal' => 'Normal',
+        'high' => 'Tinggi',
+        'urgent' => 'Mendesak',
+    ];
+
+    public const CATEGORIES = [
+        'order_shipping' => 'Pesanan dan pengiriman',
+        'payment' => 'Pembayaran dan verifikasi',
+        'product_size' => 'Produk dan ukuran',
+        'membership' => 'Membership',
+        'account' => 'Akun',
+        'other' => 'Lainnya',
+    ];
+
+    protected $fillable = [
+        'ticket_number',
+        'customer_id',
+        'order_id',
+        'category',
+        'subject',
+        'message',
+        'status',
+        'priority',
+        'assigned_to',
+        'closed_at',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'closed_at' => 'datetime',
+        ];
+    }
+
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class);
+    }
+
+    public function order(): BelongsTo
+    {
+        return $this->belongsTo(Order::class);
+    }
+
+    public function assignee(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'assigned_to');
+    }
+
+    public function messages(): HasMany
+    {
+        return $this->hasMany(ComplaintMessage::class)->orderBy('created_at');
+    }
+
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(ComplaintAttachment::class);
+    }
+
+    public function statusLabel(): string
+    {
+        return self::STATUSES[$this->status] ?? $this->status;
+    }
+
+    public function priorityLabel(): string
+    {
+        return self::PRIORITIES[$this->priority] ?? $this->priority;
+    }
+
+    public function categoryLabel(): string
+    {
+        return self::CATEGORIES[$this->category] ?? $this->category;
+    }
+
+    public function isClosed(): bool
+    {
+        return in_array($this->status, ['resolved', 'closed'], true);
+    }
+
+    public function customerCanReply(): bool
+    {
+        return in_array($this->status, ['open', 'in_progress', 'waiting_customer'], true);
+    }
+
+    public static function generateTicketNumber(): string
+    {
+        $prefix = 'PS-CS-'.now()->format('Ymd').'-';
+
+        for ($i = 0; $i < 10; $i++) {
+            $candidate = $prefix.str_pad((string) random_int(0, 99999), 5, '0', STR_PAD_LEFT);
+            if (! static::query()->where('ticket_number', $candidate)->exists()) {
+                return $candidate;
+            }
+        }
+
+        return $prefix.strtoupper(substr(bin2hex(random_bytes(4)), 0, 5));
+    }
+}

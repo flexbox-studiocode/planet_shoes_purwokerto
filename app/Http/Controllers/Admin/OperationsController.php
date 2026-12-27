@@ -19,6 +19,7 @@ use App\Models\User;
 use App\Services\Admin\BulkArchiveService;
 use App\Services\Inventory\InventoryService;
 use App\Services\Member\MemberBenefitService;
+use App\Services\Payment\DoitPaymentGateway;
 use App\Services\Payment\PaymentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -234,6 +235,7 @@ class OperationsController extends Controller
     public function integrations(PaymentService $payments): View
     {
         $provider = config('shipping.provider');
+        $doit = app(DoitPaymentGateway::class);
 
         return view('admin.operations.integrations', [
             'manualAvailable' => array_key_exists('manual', $payments->availableMethods()),
@@ -249,8 +251,55 @@ class OperationsController extends Controller
                 ->whereNotNull('latitude')
                 ->whereNotNull('longitude')
                 ->first(),
-            'doitConfigured' => config('payment.doit.enabled') && collect(['api_key', 'merchant_id', 'base_url', 'webhook_secret'])->every(fn ($key) => filled(config('payment.doit.'.$key))),
+            'doitConfigured' => $doit->isConfigured(),
+            'doitWebhookSecret' => $doit->hasWebhookSecret(),
+            'doitEnvironment' => DoitPaymentGateway::environmentFromKey((string) config('payment.doit.api_key')),
+            'doitHealth' => $this->doitHealth(),
         ]);
+    }
+
+    /**
+     * Run (and cache) a safe DOIT health probe for the CMS. The probe only
+     * calls GET /v1/status + /v1/methods — it never creates a payment.
+     *
+     * @return array{ok: bool, state: string, environment: string, message: string, methods: list<string>, rails_ok: ?bool, checked_at: string}|null
+     */
+    private function doitHealth(bool $refresh = false): ?array
+    {
+        $cacheKey = 'doit.health.'.md5((string) config('payment.doit.api_key'));
+
+        if (! $refresh) {
+            $cached = cache()->get($cacheKey);
+            if (is_array($cached)) {
+                return $cached;
+            }
+        }
+
+        $result = app(DoitPaymentGateway::class)->healthCheck();
+        cache()->put($cacheKey, $result, now()->addMinutes(10));
+
+        return $result;
+    }
+
+    public function testDoitConnection(): RedirectResponse
+    {
+        $result = $this->doitHealth(true);
+
+        return back()->with($result['ok'] ? 'success' : 'error', $result['message']);
+    }
+
+    public function verifyDoitWebhook(): RedirectResponse
+    {
+        $gateway = app(DoitPaymentGateway::class);
+
+        if (! $gateway->hasWebhookSecret()) {
+            return back()->with('error', 'Webhook secret DOIT.id belum dikonfigurasi di environment server.');
+        }
+
+        // We can only confirm the secret is present locally; actual signature
+        // verification happens when DOIT sends real events. Point the URL out
+        // so the admin can paste it into the DOIT developer portal.
+        return back()->with('success', 'Webhook secret tersedia. Pastikan URL webhook di portal DOIT.id mengarah ke '.route('webhooks.payment', ['provider' => 'doit']));
     }
 
     public function roles(): View

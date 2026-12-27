@@ -5,6 +5,7 @@ namespace App\Services\Chatbot;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Branch;
+use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Models\Order;
@@ -186,7 +187,7 @@ class ChatbotToolService
     /** @return array<string, mixed> */
     public function getBrands(): array
     {
-        $brands = \App\Models\Brand::query()
+        $brands = Brand::query()
             ->where('is_active', true)
             ->orderBy('name')
             ->get(['name', 'slug'])

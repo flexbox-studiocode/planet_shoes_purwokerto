@@ -1,8 +1,11 @@
 <?php
 
+use App\Http\Controllers\Api\ChatbotController;
 use App\Http\Controllers\CustomerAddressController;
 use App\Http\Controllers\CustomerAuthController;
+use App\Http\Controllers\CustomerComplaintController;
 use App\Http\Controllers\CustomerProfileController;
+use App\Http\Controllers\Storefront\AiChatController;
 use App\Http\Controllers\Storefront\CartController;
 use App\Http\Controllers\Storefront\CheckoutController;
 use App\Http\Controllers\Storefront\HomeController;
@@ -85,6 +88,13 @@ Route::prefix('akun')->name('customer.')->group(function () {
         Route::put('/alamat/{address}', [CustomerAddressController::class, 'update'])->name('addresses.update');
         Route::delete('/alamat/{address}', [CustomerAddressController::class, 'destroy'])->name('addresses.destroy');
         Route::post('/alamat/{address}/utama', [CustomerAddressController::class, 'setPrimary'])->name('addresses.primary');
+
+        // Customer complaint tickets (server-backed).
+        Route::get('/pengaduan', [CustomerComplaintController::class, 'index'])->name('complaints.index');
+        Route::post('/pengaduan', [CustomerComplaintController::class, 'store'])->middleware('throttle:10,1')->name('complaints.store');
+        Route::get('/pengaduan/{complaint}', [CustomerComplaintController::class, 'show'])->name('complaints.show');
+        Route::post('/pengaduan/{complaint}/balas', [CustomerComplaintController::class, 'reply'])->middleware('throttle:20,1')->name('complaints.reply');
+        Route::get('/pengaduan/{complaint}/lampiran/{attachment}', [CustomerComplaintController::class, 'attachment'])->name('complaints.attachment');
     });
 });
 
@@ -118,11 +128,11 @@ Route::post('/webhooks/payment/{provider}', PaymentWebhookController::class)->na
 Route::post('/webhooks/shipping/biteship', ShippingWebhookController::class)->name('webhooks.shipping.biteship');
 
 // Halaman penuh Chatbot AI & API publik terbatas rate limit.
-Route::get('/asisten-ai', [\App\Http\Controllers\Storefront\AiChatController::class, 'show'])->name('ai.chat');
+Route::get('/asisten-ai', [AiChatController::class, 'show'])->name('ai.chat');
 Route::prefix('chatbot')->name('chatbot.')->group(function () {
-    Route::get('/status', [\App\Http\Controllers\Api\ChatbotController::class, 'status'])->middleware('throttle:60,1')->name('status');
-    Route::post('/message', [\App\Http\Controllers\Api\ChatbotController::class, 'message'])->middleware('throttle:20,1')->name('message');
-    Route::post('/reset', [\App\Http\Controllers\Api\ChatbotController::class, 'reset'])->middleware('throttle:15,1')->name('reset');
+    Route::get('/status', [ChatbotController::class, 'status'])->middleware('throttle:60,1')->name('status');
+    Route::post('/message', [ChatbotController::class, 'message'])->middleware('throttle:20,1')->name('message');
+    Route::post('/reset', [ChatbotController::class, 'reset'])->middleware('throttle:15,1')->name('reset');
 });
 
 Route::get('/robots.txt', [SeoController::class, 'robots'])->withoutMiddleware('web')->name('seo.robots');

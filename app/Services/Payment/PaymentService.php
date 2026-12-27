@@ -13,9 +13,9 @@ use App\Services\Mail\OrderEmailNotifier;
 use App\Services\Shipping\BiteshipShipmentService;
 use App\Support\Money;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Carbon;
 use Throwable;
 
 class PaymentService
@@ -43,7 +43,7 @@ class PaymentService
                         : 'doit_qris';
                     $methods[$key] = (string) ($method['label'] ?? $method['code'] ?? (($method['rail'] ?? '') === 'va' ? 'Virtual Account' : 'QRIS'));
                 }
-            } catch (\Throwable) {
+            } catch (Throwable) {
                 // Hide unavailable provider methods; never invent active methods.
             }
         }
@@ -79,12 +79,23 @@ class PaymentService
             $existing = $locked->payments()
                 ->where('status', PaymentStatus::Pending)
                 ->where('method', $method)
+                ->where(function ($query) {
+                    $query->whereNull('expires_at')->orWhere('expires_at', '>', now());
+                })
                 ->lockForUpdate()
                 ->first();
 
             if ($existing) {
                 return $existing;
             }
+
+            // Any other pending attempt of the same method is now stale (expired
+            // hosted URL, or a fresh method chosen). Mark it expired so it can't
+            // be reused and so the CMS reflects reality. History is preserved.
+            $locked->payments()
+                ->where('status', PaymentStatus::Pending)
+                ->where('method', $method)
+                ->update(['status' => PaymentStatus::Expired]);
 
             return match ($method) {
                 'manual' => $this->createManual($locked),
@@ -222,6 +233,15 @@ class PaymentService
         }
 
         $event = $gateway->verifyWebhook($request);
+
+        // Non-status events (webhook.test, payment.proof_uploaded, refund.*)
+        // are acknowledged with 2xx but never change payment state.
+        if (($event['status'] ?? '') === 'ignored') {
+            $this->recordNotification(null, $event, 'ignored');
+
+            return;
+        }
+
         $reference = $event['reference'] ?: '';
 
         $payment = Payment::query()
@@ -314,6 +334,20 @@ class PaymentService
             if ($status === PaymentStatus::Paid) {
                 $lockedOrder = Order::query()->lockForUpdate()->findOrFail($payment->order_id);
                 if ($lockedOrder->order_status === OrderStatus::Cancelled) {
+                    // Still record the provider truth on the payment so finance can
+                    // refund or fulfil manually, but never auto-fulfil.
+                    $payment->update([
+                        'status' => PaymentStatus::Paid,
+                        'paid_at' => now(),
+                        'metadata' => array_merge($payment->metadata ?? [], array_filter([
+                            'doit_payment_id' => $event['provider_payment_id'] ?? null,
+                            'late_paid' => true,
+                            'late_paid_flags' => $event['flags'] ?? [],
+                            'last_webhook_event' => $event['event_type'] ?? $event['status'] ?? null,
+                            'last_webhook_at' => now()->toIso8601String(),
+                        ])),
+                    ]);
+
                     $notification->update([
                         'processing_status' => 'late_paid_cancelled',
                         'processed_at' => now(),
@@ -323,6 +357,7 @@ class PaymentService
                         'order_id' => $lockedOrder->id,
                         'payment_id' => $payment->id,
                         'provider' => $provider,
+                        'flags' => $event['flags'] ?? [],
                     ]);
 
                     return;
@@ -336,7 +371,8 @@ class PaymentService
                     'doit_payment_id' => $event['provider_payment_id'] ?? null,
                     'last_webhook_event' => $event['event_type'] ?? $event['status'] ?? null,
                     'last_webhook_at' => now()->toIso8601String(),
-                ])),
+                    'last_webhook_flags' => $event['flags'] ?? [],
+                ], fn ($value) => $value !== [] && $value !== null)),
             ]);
 
             if ($status === PaymentStatus::Paid) {
@@ -346,10 +382,19 @@ class PaymentService
                 $order = $payment->order;
                 if ($order) {
                     $failedStatus = $status;
+
+                    // If the order still has another live pending attempt (e.g.
+                    // customer switched methods), don't cancel it — just reflect
+                    // the payment-level state.
+                    $otherPending = $order->payments()
+                        ->where('id', '!=', $payment->id)
+                        ->where('status', PaymentStatus::Pending)
+                        ->exists();
+
                     $before = $order->order_status;
                     $order->update([
                         'payment_status' => $status,
-                        'order_status' => $status === PaymentStatus::Expired
+                        'order_status' => ($status === PaymentStatus::Expired && ! $otherPending)
                             ? OrderStatus::Cancelled
                             : $before,
                     ]);
@@ -392,6 +437,7 @@ class PaymentService
             'failed', 'deny' => PaymentStatus::Failed,
             'expired' => PaymentStatus::Expired,
             'cancelled', 'cancel' => PaymentStatus::Cancelled,
+            'refunded' => PaymentStatus::Refunded,
             default => PaymentStatus::Pending,
         };
     }
@@ -509,7 +555,7 @@ class PaymentService
 
         try {
             $result = app(DoitPaymentGateway::class)->retrieve($doitId);
-        } catch (\Throwable $exception) {
+        } catch (Throwable $exception) {
             Log::warning('Rekonsiliasi DOIT gagal memanggil API', [
                 'payment_id' => $payment->id,
                 'error' => $exception->getMessage(),
@@ -545,8 +591,9 @@ class PaymentService
         $newStatus = $this->mapProviderStatus((string) $result['status']);
         $updated = false;
         $becamePaid = false;
+        $lateCancelled = false;
 
-        DB::transaction(function () use ($payment, $newStatus, $result, &$updated, &$becamePaid) {
+        DB::transaction(function () use ($payment, $newStatus, $result, &$updated, &$becamePaid, &$lateCancelled) {
             $locked = Payment::query()->lockForUpdate()->findOrFail($payment->id);
 
             if ($locked->status === PaymentStatus::Paid) {
@@ -561,20 +608,57 @@ class PaymentService
                 return;
             }
 
+            // A late paid for a cancelled order: record the payment truth but do
+            // not resurrect the order (finance reconciles manually).
+            $order = Order::query()->lockForUpdate()->findOrFail($locked->order_id);
+            if ($newStatus === PaymentStatus::Paid && $order->order_status === OrderStatus::Cancelled) {
+                $lateCancelled = true;
+                $locked->update([
+                    'status' => PaymentStatus::Paid,
+                    'paid_at' => $result['paid_at'] ? Carbon::parse($result['paid_at']) : now(),
+                    'metadata' => array_merge($locked->metadata ?? [], [
+                        'late_paid' => true,
+                        'reconciled_at' => now()->toIso8601String(),
+                    ]),
+                ]);
+                $updated = true;
+
+                return;
+            }
+
             $locked->update([
                 'status' => $newStatus,
                 'paid_at' => $newStatus === PaymentStatus::Paid ? ($result['paid_at'] ? Carbon::parse($result['paid_at']) : now()) : $locked->paid_at,
-                'metadata' => array_merge($locked->metadata ?? [], [
+                'expires_at' => $locked->expires_at,
+                'metadata' => array_merge($locked->metadata ?? [], array_filter([
                     'hosted_url' => $result['hosted_url'] ?? ($locked->metadata['hosted_url'] ?? null),
                     'qr_content' => $result['qr_content'] ?? ($locked->metadata['qr_content'] ?? null),
                     'va_number' => $result['va_number'] ?? ($locked->metadata['va_number'] ?? null),
                     'reconciled_at' => now()->toIso8601String(),
-                ]),
+                ], fn ($value) => $value !== null)),
             ]);
 
             if ($newStatus === PaymentStatus::Paid) {
                 $this->markOrderPaid($locked->order, null, 'Pembayaran terverifikasi via rekonsiliasi DOIT.id.');
                 $becamePaid = true;
+            } elseif (in_array($newStatus, [PaymentStatus::Failed, PaymentStatus::Expired], true)) {
+                $before = $order->order_status;
+                $otherPending = $order->payments()
+                    ->where('id', '!=', $locked->id)
+                    ->where('status', PaymentStatus::Pending)
+                    ->exists();
+                $order->update([
+                    'payment_status' => $newStatus,
+                    'order_status' => ($newStatus === PaymentStatus::Expired && ! $otherPending)
+                        ? OrderStatus::Cancelled
+                        : $before,
+                ]);
+                $order->histories()->create([
+                    'from_status' => $before?->value,
+                    'to_status' => $order->order_status?->value,
+                    'note' => 'Pembayaran '.($newStatus === PaymentStatus::Expired ? 'kedaluwarsa' : 'gagal').' via rekonsiliasi DOIT.id.',
+                    'changed_by' => null,
+                ]);
             }
 
             $updated = true;
@@ -592,6 +676,7 @@ class PaymentService
             'paid_at' => $fresh->paid_at,
             'hosted_url' => $result['hosted_url'] ?? ($fresh->metadata['hosted_url'] ?? null),
             'updated' => $updated,
+            'late_cancelled' => $lateCancelled,
         ];
     }
 }

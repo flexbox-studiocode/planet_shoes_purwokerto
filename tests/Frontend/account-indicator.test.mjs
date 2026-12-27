@@ -80,8 +80,15 @@ test('interactions.css and section-six.css style Concept 4 ring, popover, and mo
 
   assert.match(interactionsCss, /\.account-auth-ring\{[^}]*background:var\(--yellow\);border:2px solid #171717/);
   assert.match(interactionsCss, /\.account-auth-check\{[^}]*background:#171717;color:var\(--yellow\)/);
-  assert.match(interactionsCss, /\.account-popover\{[^}]*border-radius:12px/);
+  assert.match(interactionsCss, /\.account-popover\{[^}]*border-radius:18px/);
+  assert.match(interactionsCss, /\.account-popover\{[^}]*width:min\(340px,calc\(100vw - 24px\)\)/);
+  assert.match(interactionsCss, /\.account-popover\{[^}]*max-width:calc\(100vw - 24px\)/);
+  assert.match(interactionsCss, /\.account-popover-item\{[^}]*min-height:44px/);
+  assert.match(interactionsCss, /\.account-popover-item\{[^}]*gap:12px/);
+  assert.match(interactionsCss, /\.account-popover-item:hover,\.account-popover-item:focus-visible\{background:#fffbd2/);
   assert.match(interactionsCss, /\.account-popover-logout:hover/);
+  assert.doesNotMatch(interactionsCss, /right:-60px/);
+  assert.match(interactionsCss, /@media\(prefers-reduced-motion:no-preference\)\{\s*\.account-auth-ring\{[^}]*\}\s*\.account-popover\.is-open\{animation:account-popover-enter 180ms var\(--ease-enter\) both\}\s*\.account-popover\.is-closing\{animation:account-popover-exit 160ms var\(--ease-exit\) both\}/);
   assert.match(sectionSixCss, /\.mobile-nav-account-card\s*\{/);
   assert.match(sectionSixCss, /\.mobile-nav-account-logout:hover/);
   assert.doesNotMatch(interactionsCss, /transition\s*:\s*all\b/);
@@ -92,6 +99,9 @@ test('navigation.js wires account popover toggle, keyboard navigation, and close
   const navJs = await read('resources/js/navigation.js');
   assert.match(navJs, /querySelector\('\[data-account-toggle\]'\)/);
   assert.match(navJs, /function closeAccount\(\)/);
+  assert.match(navJs, /function positionAccountPanel\(\)/);
+  assert.match(navJs, /function scheduleAccountPosition\(\)/);
+  assert.match(navJs, /addEventListener\('resize', scheduleAccountPosition/);
   assert.match(navJs, /querySelectorAll\('\[role="menuitem"\]'\)/);
   assert.match(navJs, /accountDropdown && !accountDropdown\.contains\(event\.target\)/);
 });

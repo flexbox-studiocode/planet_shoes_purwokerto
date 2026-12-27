@@ -161,12 +161,66 @@ export function initNavigation() {
   const accountPanel = accountTrigger ? document.getElementById(accountTrigger.getAttribute('aria-controls')) : null;
   const accountDropdown = accountTrigger?.closest('[data-account-dropdown]') || null;
   const hoverMenus = matchMedia('(min-width: 941px) and (hover: hover) and (pointer: fine)');
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const hoverOpened = new Set();
   let hoverTimer;
+  let accountCloseTimer;
+  let accountPositionFrame = 0;
+  const ACCOUNT_GAP = 12;
+
+  // Keep the popover right-aligned to the trigger, clamped inside the viewport
+  // so it never causes horizontal scrolling or gets cut off on small screens.
+  function positionAccountPanel() {
+    if (!accountTrigger || !accountPanel || accountPanel.hidden) return;
+    const viewportWidth = document.documentElement.clientWidth;
+    const triggerRect = accountTrigger.getBoundingClientRect();
+    const anchorRect = (accountDropdown || accountTrigger).getBoundingClientRect();
+    const panelWidth = accountPanel.offsetWidth;
+    // Prefer right-aligning to the trigger; when that would overflow the left
+    // edge, shift the panel to hug the viewport's right margin instead.
+    let leftEdge = triggerRect.right - panelWidth;
+    if (leftEdge < ACCOUNT_GAP) leftEdge = viewportWidth - panelWidth - ACCOUNT_GAP;
+    leftEdge = Math.max(ACCOUNT_GAP, leftEdge);
+    accountPanel.style.left = `${Math.round(leftEdge - anchorRect.left)}px`;
+    accountPanel.style.right = 'auto';
+    const availableHeight = window.innerHeight - triggerRect.bottom - 2 * ACCOUNT_GAP;
+    accountPanel.style.maxHeight = `${Math.round(Math.max(120, Math.min(480, availableHeight)))}px`;
+  }
+  function scheduleAccountPosition() {
+    if (accountPositionFrame) return;
+    accountPositionFrame = requestAnimationFrame(() => {
+      accountPositionFrame = 0;
+      positionAccountPanel();
+    });
+  }
+  function hideAccountPanelNow() {
+    if (!accountPanel) return;
+    clearTimeout(accountCloseTimer);
+    accountPanel.classList.remove('is-closing');
+    accountPanel.hidden = true;
+  }
   function closeAccount() {
     if (!accountTrigger || !accountPanel) return;
     accountTrigger.setAttribute('aria-expanded', 'false');
-    accountPanel.hidden = true;
+    clearTimeout(accountCloseTimer);
+    if (accountPanel.hidden) return;
+    if (reduceMotion.matches) {
+      hideAccountPanelNow();
+      return;
+    }
+    accountPanel.classList.remove('is-open');
+    accountPanel.classList.add('is-closing');
+    accountCloseTimer = setTimeout(hideAccountPanelNow, 170);
+  }
+  function openAccount() {
+    if (!accountTrigger || !accountPanel) return;
+    clearTimeout(accountCloseTimer);
+    accountPanel.classList.remove('is-closing');
+    accountPanel.hidden = false;
+    accountPanel.classList.add('is-open');
+    accountTrigger.setAttribute('aria-expanded', 'true');
+    positionAccountPanel();
+    document.dispatchEvent(new CustomEvent('navigation:panel-opened'));
   }
   function close(except) {
     clearTimeout(hoverTimer);
@@ -182,17 +236,13 @@ export function initNavigation() {
     accountTrigger.addEventListener('click', () => {
       const open = accountTrigger.getAttribute('aria-expanded') !== 'true';
       close();
-      accountTrigger.setAttribute('aria-expanded', String(open));
-      accountPanel.hidden = !open;
-      if (open) document.dispatchEvent(new CustomEvent('navigation:panel-opened'));
+      if (open) openAccount();
     });
     accountTrigger.addEventListener('keydown', event => {
       if (event.key !== 'ArrowDown') return;
       event.preventDefault();
       close();
-      accountTrigger.setAttribute('aria-expanded', 'true');
-      accountPanel.hidden = false;
-      document.dispatchEvent(new CustomEvent('navigation:panel-opened'));
+      openAccount();
       accountPanel.querySelector('[role="menuitem"]')?.focus();
     });
     accountPanel.addEventListener('keydown', event => {
@@ -213,6 +263,8 @@ export function initNavigation() {
       if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
       setTimeout(() => closeAccount(), 0);
     });
+    addEventListener('resize', scheduleAccountPosition, { passive: true });
+    addEventListener('scroll', scheduleAccountPosition, { passive: true });
   }
   for (const button of triggers) {
     const panelId = button.getAttribute('aria-controls');

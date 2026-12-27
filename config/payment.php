@@ -4,7 +4,6 @@ return [
     'doit' => [
         'enabled' => (bool) env('DOIT_ENABLED', false),
         'api_key' => env('DOIT_API_KEY', ''),
-        'merchant_id' => env('DOIT_MERCHANT_ID', ''),
         'base_url' => env('DOIT_BASE_URL', 'https://pay.doit.id'),
         /*
          * DOIT webhook signing secret ("Signing secret" in portal → Developer).

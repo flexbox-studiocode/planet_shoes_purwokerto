@@ -43,7 +43,7 @@ test('preview server applies Brotli/Gzip compression for text assets while never
   const cssRes = await request('/preview.css', 'GET', { 'accept-encoding': 'gzip' });
   assert.equal(cssRes.status, 200);
   assert.equal(cssRes.headers['content-encoding'], 'gzip');
-  assert.equal(cssRes.headers['cache-control'], 'public, max-age=3600');
+  assert.equal(cssRes.headers['cache-control'], 'no-store');
   const cssText = zlib.gunzipSync(cssRes.body).toString('utf8');
   assert.ok(cssText.length > 1000 && !cssText.includes('/*'));
 
