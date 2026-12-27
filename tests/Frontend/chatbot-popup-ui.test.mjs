@@ -134,3 +134,38 @@ test('chatbot widget is lazily initialised and makes no AI request on page load'
   // No status poll before the panel is opened; only on explicit open click.
   assert.doesNotMatch(js, /setInterval\([^)]*status/i);
 });
+
+test('chatbot popup uses spring bloom motion, FAB icon morph, and prefers-reduced-motion guards', async () => {
+  const [blade, css, js] = await Promise.all([
+    read('resources/views/partials/chatbot.blade.php'),
+    read('resources/css/ai-chatbot.css'),
+    read('resources/js/chatbot.js'),
+  ]);
+
+  // FAB renders stacked bot + close icons and accessible open/close labels.
+  assert.match(blade, /chatbot-fab-icon-bot/);
+  assert.match(blade, /chatbot-fab-icon-close/);
+  assert.match(blade, /data-label-open="Butuh bantuan\?"/);
+  assert.match(blade, /data-label-close="Tutup chat"/);
+  assert.match(blade, /data-chatbot-toggle-sr/);
+
+  // CSS defines bloom/rise keyframes, transform-origin, and zero transition: all.
+  assert.match(css, /@keyframes chatbot-bloom-in/);
+  assert.match(css, /@keyframes chatbot-bloom-out/);
+  assert.match(css, /@keyframes chatbot-item-rise/);
+  assert.match(css, /transform-origin:\s*calc\(100% - 28px\) calc\(100% \+ 28px\)/);
+  assert.match(css, /@media \(prefers-reduced-motion: no-preference\)/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.chatbot-fab-icon/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.chatbot-panel\.is-entering/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.chatbot-panel\.is-leaving/);
+  assert.doesNotMatch(css, /transition\s*:\s*all\b/i);
+
+  // JS orchestrates enter/exit classes, reduced-motion check, aria-label sync, focus restore, and pagehide cleanup.
+  assert.match(js, /prefers-reduced-motion:\s*reduce/);
+  assert.match(js, /is-entering/);
+  assert.match(js, /is-leaving/);
+  assert.match(js, /animationend/);
+  assert.match(js, /aria-label/);
+  assert.match(js, /restoreFocus/);
+  assert.match(js, /addEventListener\('pagehide'/);
+});
