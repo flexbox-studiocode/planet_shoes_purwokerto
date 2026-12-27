@@ -202,3 +202,22 @@ test('hero carousel arrows stay centered at middle-left and middle-right with ce
   assert.doesNotMatch(mobileCss, /\[data-page="home"\] \.hero-arrow\s*\{[^}]*top:\s*10px/);
   assert.doesNotMatch(mobileCss, /\[data-page="home"\] \.hero-prev\s*\{[^}]*right:\s*60px/);
 });
+
+test('storefront product names use bold font weight (700) across cards, PDP, cart, and chatbot', async () => {
+  const [storefrontCss, homeCss, pagesCss, chatbotCss] = await Promise.all([
+    readFile(path.join(root, 'resources/css/storefront.css'), 'utf8'),
+    readFile(path.join(root, 'resources/css/home.css'), 'utf8'),
+    readFile(path.join(root, 'resources/css/pages.css'), 'utf8'),
+    readFile(path.join(root, 'resources/css/ai-chatbot.css'), 'utf8'),
+  ]);
+  assert.match(storefrontCss, /\.product-body h3\{[^}]*font-weight:700/);
+  const homeH3Rules = homeCss.match(/\[data-page="home"\] \.product-body h3\{[^}]*\}/g) || [];
+  assert.equal(homeH3Rules.length, 2);
+  for (const rule of homeH3Rules) {
+    assert.match(rule, /font-weight:700/);
+    assert.doesNotMatch(rule, /font-weight:600/);
+  }
+  assert.match(pagesCss, /\.page-heading h1,\.detail-info h1\{[^}]*font-weight:700/);
+  assert.match(pagesCss, /\.cart-item h2\{[^}]*font-weight:700/);
+  assert.match(chatbotCss, /\.chatbot-product-name\s*\{[^}]*font-weight:\s*700;/);
+});
