@@ -132,6 +132,9 @@ test('branch modal, navbar switcher, preview JS module, and English translations
     assert.match(res.body, /data-branch-link="purwokerto"/, route);
     assert.match(res.body, /data-branch-link="purbalingga"/, route);
     assert.match(res.body, /data-branch-open/, route);
+    const navBranches = res.body.match(/<div id="nav-branches"[^>]*>[\s\S]*?<\/div>/)?.[0] || '';
+    assert.ok(navBranches, `${route} missing #nav-branches panel`);
+    assert.doesNotMatch(navBranches, /nav-panel-action|data-branch-open|Ganti cabang pilihan/, route);
   }
 
   const branchJs = await request('/resources/js/branch.js');
