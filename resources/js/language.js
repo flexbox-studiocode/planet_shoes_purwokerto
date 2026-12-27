@@ -968,7 +968,6 @@ export const english = {
   'Semua 23': 'All 23',
   'Bantuan WA': 'WhatsApp Help',
   'Ganti': 'Change',
-  'Ganti cabang pilihan': 'Switch preferred store',
   'Ganti cabang aktif': 'Switch active store',
   'CABANG AKTIF': 'ACTIVE STORE',
   'Cabang aktif': 'Active store',
