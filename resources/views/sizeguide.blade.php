@@ -38,11 +38,11 @@
           <line x1="34" y1="115.5" x2="256" y2="115.5" stroke="#171717" stroke-width="1.5"/>
           <circle cx="34" cy="115.5" r="3" fill="#171717"/>
           <circle cx="256" cy="115.5" r="3" fill="#171717"/>
-          <text x="12" y="60" font-family="Poppins, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#55554d" transform="rotate(-90 12 60)" text-anchor="middle">Tumit</text>
-          <text x="256" y="56" font-family="Poppins, Arial, sans-serif" font-size="10" font-weight="600" fill="#55554d" text-anchor="middle">Ujung jari</text>
+          <text x="12" y="60" font-family="Montserrat, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#55554d" transform="rotate(-90 12 60)" text-anchor="middle">Tumit</text>
+          <text x="256" y="56" font-family="Montserrat, Arial, sans-serif" font-size="10" font-weight="600" fill="#55554d" text-anchor="middle">Ujung jari</text>
           <line x1="256" y1="62" x2="256" y2="78" stroke="#171717" stroke-width="1.4" stroke-linecap="round"/>
           <rect x="122" y="124" width="46" height="17" rx="8.5" fill="#171717"/>
-          <text x="145" y="136" text-anchor="middle" font-family="Poppins, Arial, sans-serif" font-size="9.5" font-weight="700" fill="#ffea00">cm</text>
+          <text x="145" y="136" text-anchor="middle" font-family="Montserrat, Arial, sans-serif" font-size="9.5" font-weight="700" fill="#ffea00">cm</text>
         </svg>
       </figure>
       <ol class="size-steps-list"><li>Letakkan kertas di lantai yang rata.</li><li>Berdiri di atas kertas dan tandai tumit serta ujung jari terpanjang.</li><li>Ukur jaraknya dengan penggaris.</li><li>Ukur kedua kaki dan gunakan ukuran yang lebih panjang.</li></ol>

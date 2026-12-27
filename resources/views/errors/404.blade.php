@@ -10,14 +10,14 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=2">
 <meta name="theme-color" content="#111111">
 <style>
-  @font-face{font-family:'Poppins';font-style:normal;font-weight:400;font-display:swap;src:url('/fonts/poppins/400.woff2') format('woff2')}
-  @font-face{font-family:'Poppins';font-style:normal;font-weight:500;font-display:swap;src:url('/fonts/poppins/500.woff2') format('woff2')}
-  @font-face{font-family:'Poppins';font-style:normal;font-weight:600;font-display:swap;src:url('/fonts/poppins/600.woff2') format('woff2')}
-  @font-face{font-family:'Poppins';font-style:normal;font-weight:700;font-display:swap;src:url('/fonts/poppins/700.woff2') format('woff2')}
-  @font-face{font-family:'Poppins';font-style:normal;font-weight:800;font-display:swap;src:url('/fonts/poppins/800.woff2') format('woff2')}
+  @font-face{font-family:'Montserrat';font-style:normal;font-weight:400;font-display:swap;src:url('/fonts/montserrat/400.woff2') format('woff2')}
+  @font-face{font-family:'Montserrat';font-style:normal;font-weight:500;font-display:swap;src:url('/fonts/montserrat/500.woff2') format('woff2')}
+  @font-face{font-family:'Montserrat';font-style:normal;font-weight:600;font-display:swap;src:url('/fonts/montserrat/600.woff2') format('woff2')}
+  @font-face{font-family:'Montserrat';font-style:normal;font-weight:700;font-display:swap;src:url('/fonts/montserrat/700.woff2') format('woff2')}
+  @font-face{font-family:'Montserrat';font-style:normal;font-weight:800;font-display:swap;src:url('/fonts/montserrat/800.woff2') format('woff2')}
 
   *,*::before,*::after{box-sizing:border-box}
-  body{margin:0;font-family:'Poppins',Arial,sans-serif;background:#fafaf7;color:#171717;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}
+  body{margin:0;font-family:'Montserrat',Arial,sans-serif;background:#fafaf7;color:#171717;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}
   a{color:inherit;text-decoration:none}
   .sr-only{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   :focus-visible{outline:3px solid #776900;outline-offset:3px}

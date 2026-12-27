@@ -291,7 +291,7 @@ export async function handlePreviewRequest(request, response, seoOptions = {}) {
       type = 'text/javascript; charset=utf-8';
       extraHeaders['Cache-Control'] = 'no-store';
       content = await getCachedFile(jsModuleCache, path.join(root, pathname.slice(1)));
-    } else if (/^\/fonts\/(?:poppins\/(?:400|500|600|700|800)|bebas-neue\/400|montserrat\/800-italic)\.woff2$/.test(pathname)) {
+    } else if (/^\/fonts\/(?:montserrat\/(?:400|500|600|700|800|800-italic)|bebas-neue\/400)\.woff2$/.test(pathname)) {
       type = 'font/woff2';
       extraHeaders['Cache-Control'] = 'public, max-age=31536000';
       content = await getCachedFile(staticAssetCache, path.join(root, 'public', pathname.slice(1)));

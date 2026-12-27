@@ -294,7 +294,7 @@
 }
 
 .about-statement-text {
-  font-family: 'Bebas Neue', Poppins, Arial, sans-serif;
+  font-family: 'Bebas Neue', Montserrat, Arial, sans-serif;
   font-size: clamp(50px, 10.6vw, 128px);
   font-weight: 400;
   line-height: 0.86;

@@ -1,4 +1,4 @@
-:root{font-family:Poppins,'Poppins Fallback',Arial,sans-serif;color:#171717;background:#fff;--yellow:#ffea00;--ink:#171717;--muted:#646464;--line:#e3e3e3;--gutter:clamp(16px,3.75vw,48px);--motion-instant:0ms;--motion-fast:120ms;--motion-micro:160ms;--motion-standard:220ms;--motion-moderate:300ms;--motion-emphasis:400ms;--ease-standard:cubic-bezier(0.4,0,0.2,1);--ease-enter:cubic-bezier(0,0,0.2,1);--ease-exit:cubic-bezier(0.4,0,1,1);scroll-behavior:smooth}
+:root{font-family:Montserrat,'Montserrat Fallback',Arial,sans-serif;color:#171717;background:#fff;--yellow:#ffea00;--ink:#171717;--muted:#646464;--line:#e3e3e3;--gutter:clamp(16px,3.75vw,48px);--motion-instant:0ms;--motion-fast:120ms;--motion-micro:160ms;--motion-standard:220ms;--motion-moderate:300ms;--motion-emphasis:400ms;--ease-standard:cubic-bezier(0.4,0,0.2,1);--ease-enter:cubic-bezier(0,0,0.2,1);--ease-exit:cubic-bezier(0.4,0,1,1);scroll-behavior:smooth}
 *,*::before,*::after{box-sizing:border-box}
 body,h1,h2,h3,p{margin:0}
 body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
@@ -94,7 +94,7 @@ img.is-loaded{visibility:visible}
 .prices{display:grid;gap:3px;margin-bottom:12px;font-size:14px}
 .product-price-row{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:4px 8px;margin-top:auto;margin-bottom:12px}
 .product-card .product-price-row .prices{margin:0;min-width:0;padding:0}
-.product-metrics{display:flex;align-items:center;gap:8px;margin-left:auto;padding-bottom:2px;font:400 10px/1.2 Inter,Arial,sans-serif;white-space:nowrap}
+.product-metrics{display:flex;align-items:center;gap:8px;margin-left:auto;padding-bottom:2px;font:400 10px/1.2 Montserrat,'Montserrat Fallback',Arial,sans-serif;white-space:nowrap}
 .product-sales{color:#555;text-decoration:underline;text-underline-offset:1px}
 .product-rating{display:inline-flex;align-items:center;gap:2px;padding:1px 3px;border:.75px solid #ffea00;border-radius:3px;background:#ffea0033;color:#000;font-weight:500}
 .product-rating img{display:block;width:9px;height:9px;flex:none;object-fit:contain}
