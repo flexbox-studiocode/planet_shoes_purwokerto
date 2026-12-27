@@ -184,3 +184,21 @@ test('mobile quick category strip renders 4 visual sneaker tiles without 01-04 n
   assert.doesNotMatch(mobileCss, /\.mobile-shopping-categories a > span/);
   assert.doesNotMatch(mobileCss, /transition\s*:\s*all\b/i);
 });
+
+test('hero carousel arrows stay centered at middle-left and middle-right with centered SVG discs', async () => {
+  const [interactionsCss, mobileCss] = await Promise.all([
+    readFile(path.join(root, 'resources/css/interactions.css'), 'utf8'),
+    readFile(path.join(root, 'resources/css/mobile-refinement.css'), 'utf8'),
+  ]);
+  assert.match(interactionsCss, /\.hero-arrow\{[^}]*top:50%;transform:translateY\(-50%\)/);
+  assert.match(interactionsCss, /\.hero-arrow-disc\{[^}]*left:50%;top:50%;[^}]*transform:translate\(-50%,-50%\)/);
+  assert.doesNotMatch(interactionsCss, /\.hero-arrow-disc\{[^}]*(?:left|top):-/);
+  assert.doesNotMatch(interactionsCss, /\.hero-arrow\{[^}]*top:12px/);
+  assert.doesNotMatch(interactionsCss, /\.hero-prev\{[^}]*right:54px/);
+
+  assert.match(mobileCss, /\[data-page="home"\] \.hero-arrow-disc\s*\{\s*width:\s*100%;\s*height:\s*100%;\s*\}/);
+  assert.match(mobileCss, /\[data-page="home"\] \.hero-prev\s*\{\s*left:\s*6px;\s*right:\s*auto;\s*\}/);
+  assert.match(mobileCss, /\[data-page="home"\] \.hero-next\s*\{\s*right:\s*6px;\s*left:\s*auto;\s*\}/);
+  assert.doesNotMatch(mobileCss, /\[data-page="home"\] \.hero-arrow\s*\{[^}]*top:\s*10px/);
+  assert.doesNotMatch(mobileCss, /\[data-page="home"\] \.hero-prev\s*\{[^}]*right:\s*60px/);
+});
