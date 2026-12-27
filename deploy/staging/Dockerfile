@@ -68,6 +68,11 @@ COPY --chown=www-data:www-data . .
 # Composer vendor + built assets from earlier stages.
 COPY --from=vendor --chown=www-data:www-data /app/vendor ./vendor
 COPY --from=assets --chown=www-data:www-data /app/public/build ./public/build
+# Also keep a copy of this release's Vite build outside the volume mount
+# point. The `app-public-build` named volume masks ./public/build on every
+# boot; the entrypoint syncs this fresh copy into the volume so redeploys
+# never serve a stale manifest/assets from a previous release.
+COPY --from=assets --chown=www-data:www-data /app/public/build /opt/planetshoes-build
 
 # Runtime configuration files.
 COPY deploy/staging/nginx.conf /etc/nginx/nginx.conf

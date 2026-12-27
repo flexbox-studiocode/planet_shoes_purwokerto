@@ -21,6 +21,20 @@ mkdir -p \
 
 chown -R www-data:www-data storage bootstrap/cache 2>/dev/null || true
 
+# Sync this release's Vite assets into the persistent public/build volume.
+# The volume masks the image's ./public/build, so without this a redeploy
+# would keep serving the previous release's manifest/assets (stale hashed
+# filenames -> "Unable to locate file in Vite manifest" 500 errors).
+if [ -d /opt/planetshoes-build ]; then
+  mkdir -p public/build
+  if ! cmp -s /opt/planetshoes-build/manifest.json public/build/manifest.json 2>/dev/null; then
+    # Remove stale files from previous releases before copying the new build.
+    find public/build -mindepth 1 -maxdepth 1 -exec rm -rf {} + 2>/dev/null || true
+    cp -a /opt/planetshoes-build/. public/build/ 2>/dev/null || true
+  fi
+  chown -R www-data:www-data public/build 2>/dev/null || true
+fi
+
 # Public storage symlink (idempotent).
 if [ ! -L public/storage ] && [ -d storage/app/public ]; then
   php artisan storage:link --force >/dev/null 2>&1 || true
