@@ -32,8 +32,8 @@
       <line x1="34" y1="106" x2="256" y2="106" stroke="#171717" stroke-width="1.4"/>
       <circle cx="34" cy="106" r="2.8" fill="#171717"/>
       <circle cx="256" cy="106" r="2.8" fill="#171717"/>
-      <text x="12" y="54" font-family="Poppins, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#55554d" transform="rotate(-90 12 54)" text-anchor="middle">Tumit</text>
-      <text x="256" y="48" font-family="Poppins, Arial, sans-serif" font-size="10" font-weight="600" fill="#55554d" text-anchor="middle">Ujung jari</text>
+      <text x="12" y="54" font-family="Montserrat, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#55554d" transform="rotate(-90 12 54)" text-anchor="middle">Tumit</text>
+      <text x="256" y="48" font-family="Montserrat, Arial, sans-serif" font-size="10" font-weight="600" fill="#55554d" text-anchor="middle">Ujung jari</text>
       <line x1="256" y1="54" x2="256" y2="70" stroke="#171717" stroke-width="1.4" stroke-linecap="round"/>
     </svg>
   </div>

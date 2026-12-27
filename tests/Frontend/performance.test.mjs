@@ -59,10 +59,14 @@ test('storefront self-hosts the existing fonts without a third-party stylesheet 
   assert.doesNotMatch(head, /fonts\.(?:googleapis|gstatic)\.com/);
   assert.match(fonts, /font-display:\s*swap/);
   for (const weight of [400, 500, 600, 700, 800]) {
-    assert.match(fonts, new RegExp(`poppins/${weight}\\.woff2`));
-    assert((await stat(path.join(root, `public/fonts/poppins/${weight}.woff2`))).size > 0);
+    assert.match(fonts, new RegExp(`montserrat/${weight}\\.woff2`));
+    assert((await stat(path.join(root, `public/fonts/montserrat/${weight}.woff2`))).size > 0);
+    const response = await request(`/fonts/montserrat/${weight}.woff2`);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers['content-type'], 'font/woff2');
   }
   assert.doesNotMatch(fonts, /font-weight:\s*900/);
+  assert.doesNotMatch(fonts, /poppins|inter\//i);
   for (const [family, file] of [['bebas-neue', '400.woff2'], ['montserrat', '800-italic.woff2']]) {
     assert((await stat(path.join(root, `public/fonts/${family}/${file}`))).size > 0);
     const response = await request(`/fonts/${family}/${file}`);
@@ -155,7 +159,7 @@ test('account profile activates hash section pre-paint and lazily initializes ad
   assert.match(storefrontJs, /setTimeout\(\(\) => \{\s*import\('\.\/branch\.js'\)/);
 });
 
-test('metric-matched Poppins fallback and logo aspect-ratio attributes prevent layout shifts', async () => {
+test('metric-matched Montserrat fallback and logo aspect-ratio attributes prevent layout shifts', async () => {
   const [fontsCss, storefrontCss, homeCss, sectionSixCss, interactionsCss, mobileMenu, brandsBlade] = await Promise.all([
     readFile(path.join(root, 'resources/css/storefront-fonts.css'), 'utf8'),
     readFile(path.join(root, 'resources/css/storefront.css'), 'utf8'),
@@ -166,9 +170,9 @@ test('metric-matched Poppins fallback and logo aspect-ratio attributes prevent l
     readFile(path.join(root, 'resources/views/brands.blade.php'), 'utf8'),
   ]);
 
-  assert.match(fontsCss, /font-family:\s*'Poppins Fallback'/);
+  assert.match(fontsCss, /font-family:\s*'Montserrat Fallback'/);
   assert.match(fontsCss, /size-adjust:/);
-  assert.match(storefrontCss, /font-family:Poppins,'Poppins Fallback',Arial,sans-serif/);
+  assert.match(storefrontCss, /font-family:Montserrat,'Montserrat Fallback',Arial,sans-serif/);
   assert.match(interactionsCss, /html\{scrollbar-gutter:stable\}/);
   assert.match(homeCss, /\.footer-grid \.logo img\{top:-130%;height:360%\}/);
   assert.match(sectionSixCss, /\.site-footer \.footer-grid \.logo img \{ top: -92%; height: 284%; \}/);

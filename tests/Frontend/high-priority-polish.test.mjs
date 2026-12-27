@@ -62,7 +62,7 @@ test('branded 404 error page stays self-contained, noindex, self-hosted fonts, a
   assert.match(err404, /class="err-code-display"/);
   assert.match(err404, /href="\/katalog"/);
   assert.match(err404, /\/assets\/551d40425f15fd56\.webp/);
-  assert.match(err404, /\/fonts\/poppins\/400\.woff2/);
+  assert.match(err404, /\/fonts\/montserrat\/400\.woff2/);
   assert.doesNotMatch(err404, /fonts\.googleapis\.com/);
   assert.doesNotMatch(err404, /transition\s*:\s*all\b/i);
   assert.match(err404, /prefers-reduced-motion/);
