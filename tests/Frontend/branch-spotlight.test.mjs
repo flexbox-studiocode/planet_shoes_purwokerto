@@ -72,3 +72,24 @@ test('language.js provides English translations for Concept 1 badges and header 
     'Active store: Planet Shoes Purbalingga. Switch store',
   );
 });
+
+test('desktop branch nav collapses Cabang label into location pill with morph and ticker animations', async () => {
+  const res = await request('/');
+  assert.equal(res.status, 200);
+  assert.match(res.body, /<span class="nav-branch-city-slot"><span class="nav-branch-city" data-branch-nav-city>/);
+  assert.match(res.body, /\.branch-nav-dropdown'\)\.forEach\(el => \{ el\.classList\.add\('has-branch'\); \}\)/);
+
+  const [interactionsCss, branchJs] = await Promise.all([
+    readFile(path.join(root, 'resources/css/interactions.css'), 'utf8'),
+    readFile(path.join(root, 'resources/js/branch.js'), 'utf8'),
+  ]);
+  assert.match(interactionsCss, /@media\(min-width:941px\)\{[\s\S]*?\.branch-nav-dropdown\.has-branch>\.nav-page-link\{[^}]*max-width:0/);
+  assert.match(interactionsCss, /@keyframes branch-pill-morph-enter/);
+  assert.match(interactionsCss, /@keyframes branch-city-ticker-in/);
+  assert.match(interactionsCss, /@keyframes branch-dot-radar/);
+  assert.doesNotMatch(interactionsCss, /transition:\s*all\b/);
+  assert.match(branchJs, /classList\.toggle\('has-branch', hasBranch\)/);
+  assert.match(branchJs, /is-morph-entering/);
+  assert.match(branchJs, /is-ticker-swapping/);
+  assert.match(branchJs, /is-pulsing/);
+});

@@ -220,9 +220,19 @@ dialog.branch-dialog::backdrop{background:#11111180;backdrop-filter:blur(1px)}
 .branch-nav-panel a[data-branch-link]{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .branch-nav-badge{flex:none;padding:2px 7px;border-radius:999px;background:var(--yellow);color:#171717;font-size:10px;font-weight:700;line-height:1.4}
 .nav-branch-trigger{gap:6px}
-.nav-branch-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:var(--yellow);color:#171717;font-size:11.5px;font-weight:700;line-height:1.3;white-space:nowrap}
+.nav-branch-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 10px 3px 9px;border-radius:999px;background:var(--yellow);color:#171717;font-size:11.5px;font-weight:700;line-height:1.3;white-space:nowrap;box-shadow:inset 0 0 0 1px #17171714}
 .nav-branch-pill[hidden]{display:none}
-.nav-branch-dot{width:6px;height:6px;border-radius:50%;background:#171717;flex:none}
+.nav-branch-trigger.is-active .nav-branch-pill{box-shadow:0 0 0 1.5px #171717}
+.nav-branch-dot{position:relative;width:6px;height:6px;border-radius:50%;background:#171717;flex:none}
+.nav-branch-dot::after{content:'';position:absolute;inset:0;border-radius:50%;background:#171717;opacity:0;pointer-events:none}
+.nav-branch-city-slot{display:inline-block;overflow:hidden;vertical-align:bottom}
+.nav-branch-city{display:inline-block}
+@media(min-width:941px){
+ .branch-nav-dropdown{gap:2px}
+ .branch-nav-dropdown>.nav-page-link{max-width:96px;overflow:hidden;opacity:1;visibility:visible}
+ .branch-nav-dropdown.has-branch{gap:0}
+ .branch-nav-dropdown.has-branch>.nav-page-link{max-width:0;opacity:0;transform:translateX(-6px);visibility:hidden;pointer-events:none;padding-inline:0}
+}
 .mobile-header-branch-bar{display:none}
 .mobile-header-branch-bar[hidden]{display:none}
 @media(min-width:941px) and (max-width:1100px){
@@ -264,6 +274,17 @@ dialog.branch-dialog::backdrop{background:#11111180;backdrop-filter:blur(1px)}
  dialog.branch-dialog[open] .branch-option:nth-child(2){animation-delay:70ms}
  .branch-option-arrow{transition:transform var(--motion-micro) var(--ease-standard)}
  .branch-card{transition:background-color var(--motion-standard) var(--ease-standard),color var(--motion-standard) var(--ease-standard),box-shadow var(--motion-standard) var(--ease-standard),border-color var(--motion-standard) var(--ease-standard)}
+ @keyframes branch-pill-morph-enter{0%{opacity:0;transform:translateX(-8px) scale(.9)}100%{opacity:1;transform:none}}
+ @keyframes branch-city-ticker-in{0%{opacity:0;transform:translateY(105%)}100%{opacity:1;transform:none}}
+ @keyframes branch-dot-radar{0%{opacity:.55;transform:scale(1)}100%{opacity:0;transform:scale(3.2)}}
+ .nav-branch-pill.is-morph-entering{animation:branch-pill-morph-enter 380ms cubic-bezier(.22,1,.36,1) both}
+ .nav-branch-pill.is-pulsing .nav-branch-dot::after{animation:branch-dot-radar 700ms cubic-bezier(.22,1,.36,1) 1}
+ .nav-branch-city.is-ticker-swapping{animation:branch-city-ticker-in 320ms cubic-bezier(.22,1,.36,1) both}
+}
+@media(min-width:941px) and (prefers-reduced-motion:no-preference){
+ .branch-nav-dropdown{transition:gap 340ms cubic-bezier(.22,1,.36,1)}
+ .branch-nav-dropdown>.nav-page-link{transition:max-width 360ms cubic-bezier(.22,1,.36,1),opacity 240ms var(--ease-standard),transform 320ms cubic-bezier(.22,1,.36,1),visibility 0s linear 0s}
+ .branch-nav-dropdown.has-branch>.nav-page-link{transition:max-width 360ms cubic-bezier(.22,1,.36,1),opacity 200ms var(--ease-standard),transform 320ms cubic-bezier(.22,1,.36,1),visibility 0s linear 360ms}
 }
 .branch-option:active{background:#fff3ab}
 @media(hover:hover) and (pointer:fine){
