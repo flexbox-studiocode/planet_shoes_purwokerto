@@ -151,6 +151,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('settings/integrations', [OperationsController::class, 'integrations'])->name('settings.integrations');
             Route::post('settings/integrations/doit/test', [OperationsController::class, 'testDoitConnection'])->name('settings.integrations.doit.test');
             Route::post('settings/integrations/doit/webhook', [OperationsController::class, 'verifyDoitWebhook'])->name('settings.integrations.doit.webhook');
+            Route::post('settings/integrations/doit/webhook-test', [OperationsController::class, 'testDoitWebhook'])->name('settings.integrations.doit.webhook_test');
             Route::get('settings/roles', [OperationsController::class, 'roles'])->name('settings.roles');
             Route::get('settings/chatbot', [ChatbotSettingsController::class, 'index'])->name('settings.chatbot');
             Route::post('settings/chatbot', [ChatbotSettingsController::class, 'update'])->name('settings.chatbot.update');

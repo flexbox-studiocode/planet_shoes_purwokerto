@@ -24,6 +24,7 @@ use App\Services\Payment\PaymentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 
 class OperationsController extends Controller
@@ -236,9 +237,10 @@ class OperationsController extends Controller
     {
         $provider = config('shipping.provider');
         $doit = app(DoitPaymentGateway::class);
+        $doitWebhook = $this->doitWebhookStatus();
 
         return view('admin.operations.integrations', [
-            'manualAvailable' => array_key_exists('manual', $payments->availableMethods()),
+            'manualAvailable' => $payments->manualConfigured(),
             'shippingProvider' => $provider,
             'origin' => config('shipping.origin'),
             'biteshipConfigured' => filled(config('shipping.biteship.api_key'))
@@ -255,7 +257,52 @@ class OperationsController extends Controller
             'doitWebhookSecret' => $doit->hasWebhookSecret(),
             'doitEnvironment' => DoitPaymentGateway::environmentFromKey((string) config('payment.doit.api_key')),
             'doitHealth' => $this->doitHealth(),
+            'doitWebhook' => $doitWebhook,
         ]);
+    }
+
+    /**
+     * Webhook readiness/verification status for the CMS.
+     *
+     * `verified` only becomes true after a REAL signed webhook arrived from
+     * DOIT (not from our own self-test), because we cannot prove the secret
+     * configured here matches the one in the DOIT portal until DOIT sends an
+     * event we accept.
+     *
+     * @return array{verified: bool, last_at: ?string, last_event: ?string, failures: list<array{status: string, at: string, reference: ?string}>}
+     */
+    private function doitWebhookStatus(): array
+    {
+        $rows = PaymentNotification::query()
+            ->where('signature_valid', true)
+            ->where(function ($query) {
+                $query->whereNull('provider_event_id')
+                    ->orWhere('provider_event_id', 'not like', 'evt_selftest_%');
+            })
+            ->orderByDesc('id')
+            ->limit(50)
+            ->get();
+
+        $last = $rows->first();
+
+        $failures = PaymentNotification::query()
+            ->whereIn('processing_status', ['amount_mismatch', 'currency_mismatch', 'unmatched', 'late_paid_cancelled', 'unknown_event'])
+            ->orderByDesc('id')
+            ->limit(5)
+            ->get()
+            ->map(fn (PaymentNotification $n) => [
+                'status' => $n->processing_status,
+                'at' => $n->created_at?->toIso8601String() ?? '',
+                'reference' => $n->provider_reference,
+            ])->all();
+
+        return [
+            'verified' => $rows->contains(fn (PaymentNotification $n) => $n->event_type === 'webhook.test'
+                || in_array($n->processing_status, ['processed', 'ignored', 'duplicate'], true)),
+            'last_at' => $last?->created_at?->toIso8601String(),
+            'last_event' => $last?->event_type,
+            'failures' => $failures,
+        ];
     }
 
     /**
@@ -288,6 +335,76 @@ class OperationsController extends Controller
         return back()->with($result['ok'] ? 'success' : 'error', $result['message']);
     }
 
+    /**
+     * Verify that the POST webhook route is registered and that our own
+     * signature/acknowledgement pipeline accepts a correctly signed
+     * `webhook.test` event. This does NOT prove the configured secret matches
+     * the DOIT portal — only a real webhook from DOIT proves that.
+     */
+    public function testDoitWebhook(): RedirectResponse
+    {
+        $gateway = app(DoitPaymentGateway::class);
+
+        if (! $gateway->hasWebhookSecret()) {
+            return back()->with('error', 'Webhook secret DOIT.id belum dikonfigurasi di environment server.');
+        }
+
+        $url = route('webhooks.payment', ['provider' => 'doit']);
+        $testRequest = \Illuminate\Http\Request::create($url, 'POST');
+
+        try {
+            $route = \Illuminate\Support\Facades\Route::getRoutes()->match($testRequest);
+        } catch (\Throwable) {
+            return back()->with('error', 'Route webhook do-it tidak terdaftar. Periksa routes/web.php.');
+        }
+
+        if (! in_array('POST', $route->methods(), true)) {
+            return back()->with('error', 'Route webhook do-it tidak menerima metode POST (HTTP 405).');
+        }
+
+        $eventId = 'evt_selftest_'.bin2hex(random_bytes(8));
+        $payload = [
+            'id' => $eventId,
+            'type' => 'webhook.test',
+            'data' => ['id' => 'pay_selftest', 'reference' => 'selftest', 'amount' => 0, 'currency' => 'IDR'],
+        ];
+        $body = json_encode($payload, JSON_THROW_ON_ERROR);
+        $timestamp = (string) time();
+        $signature = hash_hmac('sha256', $timestamp.'.'.$body, trim((string) config('payment.doit.webhook_secret')));
+
+        $request = \Illuminate\Http\Request::create(
+            $url,
+            'POST',
+            [],
+            [],
+            [],
+            [
+                'CONTENT_TYPE' => 'application/json',
+                'HTTP_ACCEPT' => 'application/json',
+                'HTTP_PAYBRIDGE_SIGNATURE' => "t={$timestamp},v1={$signature}",
+            ],
+            $body,
+        );
+
+        try {
+            $gateway->verifyWebhook($request);
+            app(PaymentService::class)->handleWebhook('doit', $request);
+        } catch (\Throwable $exception) {
+            $message = $exception instanceof \DomainException ? $exception->getMessage() : 'Self-test webhook gagal diproses.';
+            Log::warning('DOIT webhook self-test gagal', ['error' => class_basename($exception)]);
+
+            return back()->with('error', 'Webhook self-test gagal: '.$message);
+        }
+
+        cache()->put('doit.webhook_test', [
+            'ok' => true,
+            'event_id' => $eventId,
+            'checked_at' => now()->toIso8601String(),
+        ], now()->addHours(24));
+
+        return back()->with('success', 'Route webhook POST aktif dan signature valid diterima. Ingat: status "terverifikasi" baru muncul setelah DOIT mengirim webhook asli atau Anda menekan tes di portal DOIT.');
+    }
+
     public function verifyDoitWebhook(): RedirectResponse
     {
         $gateway = app(DoitPaymentGateway::class);
@@ -296,10 +413,14 @@ class OperationsController extends Controller
             return back()->with('error', 'Webhook secret DOIT.id belum dikonfigurasi di environment server.');
         }
 
-        // We can only confirm the secret is present locally; actual signature
-        // verification happens when DOIT sends real events. Point the URL out
-        // so the admin can paste it into the DOIT developer portal.
-        return back()->with('success', 'Webhook secret tersedia. Pastikan URL webhook di portal DOIT.id mengarah ke '.route('webhooks.payment', ['provider' => 'doit']));
+        $status = $this->doitWebhookStatus();
+        $url = route('webhooks.payment', ['provider' => 'doit']);
+
+        if ($status['verified']) {
+            return back()->with('success', 'Webhook DOIT.id sudah terverifikasi. URL: '.$url);
+        }
+
+        return back()->with('success', 'Webhook secret tersedia, tetapi belum ada webhook asli dari DOIT.id yang diterima. Pastikan URL webhook di portal DOIT.id mengarah ke '.$url);
     }
 
     public function roles(): View
