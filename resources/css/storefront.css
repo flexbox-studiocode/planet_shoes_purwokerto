@@ -90,7 +90,7 @@ img.is-loaded{visibility:visible}
 .product-meta{display:flex;align-items:center;justify-content:space-between;gap:5px;min-height:22px;color:var(--muted);text-transform:uppercase;font-size:10px;letter-spacing:.03em}
 .swatches{display:flex;gap:3px}
 .swatches span{width:12px;height:12px;border:1px solid #0000001f;border-radius:50%;background:var(--swatch)}
-.product-body h3{min-height:43px;font-size:16px;line-height:1.35}
+.product-body h3{min-height:43px;font-size:16px;line-height:1.35;font-weight:700}
 .prices{display:grid;gap:3px;margin-bottom:12px;font-size:14px}
 .product-price-row{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:4px 8px;margin-top:auto;margin-bottom:12px}
 .product-card .product-price-row .prices{margin:0;min-width:0;padding:0}

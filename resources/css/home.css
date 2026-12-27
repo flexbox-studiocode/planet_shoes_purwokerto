@@ -15,7 +15,7 @@
 [data-page="home"] .product-media{aspect-ratio:278/272;flex:none}
 [data-page="home"] .product-body{display:flex;flex-direction:column;flex:1;padding:6px 9px 15px}
 [data-page="home"] .product-meta{min-height:15px;line-height:15px}
-[data-page="home"] .product-body h3{font-size:16px;line-height:23px;min-height:46px;font-weight:600}
+[data-page="home"] .product-body h3{font-size:16px;line-height:23px;min-height:46px;font-weight:700}
 [data-page="home"] .prices{font-size:14px;line-height:17px;gap:0;margin-top:auto;margin-bottom:16px}
 [data-page="home"] .prices strong{line-height:20px}
 [data-page="home"] .product-price-row{margin-bottom:16px}
@@ -111,7 +111,7 @@
  [data-page="home"] .product-body{padding:7px 7px 8px;position:relative}
  [data-page="home"] .product-meta{font-size:10px;line-height:15px;display:contents;letter-spacing:.6px}
  [data-page="home"] .product-meta>p{order:0;min-height:15px}
- [data-page="home"] .product-body h3{order:1;font-size:13px;line-height:18px;min-height:36px;font-weight:600;margin-top:5px}
+ [data-page="home"] .product-body h3{order:1;font-size:13px;line-height:18px;min-height:36px;font-weight:700;margin-top:5px}
  [data-page="home"] .product-card-detail{order:1}
  [data-page="home"] .swatches{order:2;align-self:flex-end;justify-content:flex-end;flex-wrap:wrap;max-width:100%;margin-top:auto;gap:3px}
  [data-page="home"] .swatches span{width:8px;height:8px}
