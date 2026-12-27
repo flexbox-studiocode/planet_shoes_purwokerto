@@ -87,6 +87,7 @@ class ChatbotController extends Controller
             'provider' => $reply['provider'],
             'products' => $reply['products'] ?? [],
             'conversation_id' => $conversation->id,
+            'source' => $reply['source'] ?? 'ai',
         ]);
     }
 

@@ -44,6 +44,7 @@ class ChatbotService
     public function __construct(
         private readonly ChatbotToolService $tools,
         private readonly ChatbotEndpointValidator $endpointValidator,
+        private readonly ChatbotFallbackEngine $fallback,
     ) {}
 
     /** @return array<string, ChatbotProviderInterface> */
@@ -99,25 +100,49 @@ class ChatbotService
     /**
      * Jalankan satu giliran chat. Mengembalikan jawaban final + provider yang dipakai.
      *
-     * @return array{text: string, provider: ?string, products: list<array<string, mixed>>}
+     * Alur:
+     *   1. Bila provider AI tersedia, coba LLM dulu (tool loop-nya menjawab
+     *      dari data DB juga).
+     *   2. Bila SEMUA provider AI gagal / belum ada kunci, jawab deterministik
+     *      dari database lewat ChatbotFallbackEngine — katalog, harga, stok,
+     *      promo, cabang, pengiriman, pembayaran tetap bisa dijawab.
+     *   3. Bila pesan bukan pertanyaan katalog dan AI tidak tersedia, beri
+     *      pesan "layanan AI tidak tersedia" — bukan "data tidak ditemukan".
+     *
+     * @return array{text: string, provider: ?string, products: list<array<string, mixed>>, source?: string, intent?: ?string}
      */
     public function reply(ChatbotConversation $conversation, ?Customer $customer, string $userMessage): array
     {
         $setting = ChatbotSetting::query()->where('is_enabled', true)->first();
         $chain = $this->providerChain($setting);
+        $widgetConfig = ChatbotSetting::widgetConfig();
+
+        // Deterministic, database-backed answer (used only when AI is unavailable).
+        $fallback = $this->fallback->answer($userMessage);
 
         if ($chain === []) {
-            // No AI provider is configured at all (admin has not enabled one
-            // or no API key is stored). Tell the customer plainly instead of
-            // the misleading "informasi belum tersedia".
+            if ($fallback['handled'] === true) {
+                if (blank($conversation->title)) {
+                    $conversation->update(['title' => Str::limit(trim($userMessage), 80)]);
+                }
+
+                return [
+                    'text' => (string) $fallback['text'],
+                    'provider' => null,
+                    'products' => $fallback['products'] ?? [],
+                    'source' => 'catalog',
+                    'intent' => $fallback['intent'] ?? null,
+                ];
+            }
+
+            // No AI provider configured and the message is not a catalog
+            // question (e.g. general chit-chat).
             return [
-                'text' => 'Asisten AI Planet Shoes belum diaktifkan oleh admin. Silakan hubungi customer service melalui WhatsApp 0898 1103 354 untuk bantuan.',
+                'text' => 'Asisten AI Planet Shoes belum diaktifkan oleh admin. Untuk pertanyaan seputar produk, stok, harga, cabang, atau promo, silakan tanyakan langsung.',
                 'provider' => null,
                 'products' => [],
             ];
         }
-
-        $widgetConfig = ChatbotSetting::widgetConfig();
 
         foreach ($chain as $candidate) {
             $provider = $this->providers()[$candidate['provider']] ?? null;
@@ -168,6 +193,19 @@ class ChatbotService
             }
         }
 
+        // Semua provider AI gagal. Bila pesan tadi pertanyaan katalog dan
+        // engine deterministik menghasilkan jawaban (meski error DB tidak),
+        // kembalikan itu agar chatbot tetap berguna.
+        if ($fallback['handled'] === true) {
+            return [
+                'text' => (string) $fallback['text'],
+                'provider' => null,
+                'products' => $fallback['products'] ?? [],
+                'source' => 'catalog',
+                'intent' => $fallback['intent'] ?? null,
+            ];
+        }
+
         return ['text' => $this->serviceUnavailableMessage($setting), 'provider' => null, 'products' => []];
     }
 
@@ -186,7 +224,7 @@ class ChatbotService
             return $configured;
         }
 
-        return 'Maaf, asisten AI Planet Shoes sedang tidak dapat dihubungi. Silakan coba beberapa saat lagi atau hubungi customer service melalui WhatsApp 0898 1103 354.';
+        return 'Maaf, asisten AI Planet Shoes sedang tidak dapat dihubungi. Silakan coba beberapa saat lagi, atau tanyakan langsung kebutuhan produk, stok, harga, promo, dan cabang yang ingin Anda ketahui.';
     }
 
     /**
