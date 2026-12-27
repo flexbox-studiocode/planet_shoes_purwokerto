@@ -151,3 +151,36 @@ test('branch modal, navbar switcher, preview JS module, and English translations
     'Open Planet Shoes Instagram (@planetshoespwt.id) — collection photo 3',
   );
 });
+
+test('mobile quick category strip renders 4 visual sneaker tiles without 01-04 numbering or yellow first-child override', async () => {
+  const res = await request('/');
+  assert.equal(res.status, 200);
+  const section = res.body.match(/<div class="mobile-shopping-categories">[\s\S]*?<\/div>/)?.[0] || '';
+  assert.ok(section, 'Missing .mobile-shopping-categories on /');
+  assert.equal((section.match(/class="mobile-shopping-media"/g) || []).length, 4);
+  assert.equal((section.match(/class="mobile-shopping-label"/g) || []).length, 4);
+  for (const href of [
+    '/katalog?category=Running',
+    '/katalog?category=Futsal',
+    '/katalog?category=Sepak%20Bola',
+    '/katalog?category=Lifestyle',
+  ]) {
+    assert.ok(section.includes(`href="${href}"`), `Missing category link ${href}`);
+  }
+  for (const asset of [
+    '/assets/d29a61c785f8acb7.webp',
+    '/assets/c5e751cc96e980dd.webp',
+    '/assets/533897aa1596aabd.webp',
+    '/assets/75d8fe35848a11ce.webp',
+  ]) {
+    assert.ok(section.includes(`src="${asset}"`), `Missing sneaker thumbnail ${asset}`);
+  }
+  assert.doesNotMatch(section, />0[1-4]</);
+
+  const mobileCss = await readFile(path.join(root, 'resources/css/mobile-refinement.css'), 'utf8');
+  assert.match(mobileCss, /\.mobile-shopping-media\s*\{/);
+  assert.match(mobileCss, /\.mobile-shopping-label\s*\{/);
+  assert.doesNotMatch(mobileCss, /\.mobile-shopping-categories a:first-child/);
+  assert.doesNotMatch(mobileCss, /\.mobile-shopping-categories a > span/);
+  assert.doesNotMatch(mobileCss, /transition\s*:\s*all\b/i);
+});
