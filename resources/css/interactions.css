@@ -3,11 +3,11 @@
 .hero-carousel .hero-slide{width:100%;max-width:none;margin:0;aspect-ratio:1280/474;min-height:0}
 .hero-slide{position:relative}
 .hero-slide.is-leaving{position:absolute;inset:0;z-index:-1;pointer-events:none}
-.hero-arrow{position:absolute;z-index:3;top:46%;transform:translateY(-50%);display:grid;place-items:center;width:47px;height:47px;padding:0;border:0;border-radius:50%;background:transparent;color:#171717}
-.hero-arrow-disc{position:absolute;left:-4px;top:-4px;width:55px;height:55px;max-width:none;pointer-events:none}
-.hero-arrow-icon{position:relative;width:24px;height:24px;max-width:none;pointer-events:none}
+.hero-arrow{position:absolute;z-index:3;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:47px;height:47px;padding:0;border:0;border-radius:50%;background:transparent;color:#171717}
+.hero-arrow-disc{position:absolute;left:50%;top:50%;width:117%;height:117%;max-width:none;transform:translate(-50%,-50%);pointer-events:none}
+.hero-arrow-icon{position:relative;display:block;width:24px;height:24px;max-width:none;pointer-events:none}
 .hero-prev .hero-arrow-icon{transform:rotate(180deg)}
-.hero-prev{left:13px}.hero-next{right:13px}
+.hero-prev{left:13px;right:auto}.hero-next{right:13px;left:auto}
 @media(hover:hover) and (pointer:fine){.hero-arrow:hover{background:#ffffff38}}
 @media(prefers-reduced-motion:no-preference){.hero-arrow:active{transform:translateY(-50%) scale(.95)}}
 .hero-collection{display:grid;grid-template-columns:44% 56%;background:#111;color:#fff}
@@ -157,8 +157,8 @@
 .social-tile:active::after{opacity:1}
 .social-panel .social-link:hover,.social-panel .social-link:focus-visible{text-decoration:underline;text-underline-offset:4px}
 @media(max-width:940px){
- .hero-arrow{width:40px;height:40px;font-size:25px}
- .hero-arrow-disc{left:-7.5px;top:-7.5px;transform:scale(.85)}
+ .hero-arrow{width:42px;height:42px;font-size:25px}
+ .hero-arrow-icon{width:21px;height:21px}
  .collection-copy{padding:24px 48px}
  .collection-copy h2{font-size:clamp(32px,5.6vw,52px);margin:12px 0}
  .collection-copy>p:not(.eyebrow){font-size:11px}
@@ -170,10 +170,9 @@
 @media(max-width:650px){
  .navigation nav{max-height:calc(100dvh - 144px)}
  .hero-carousel .hero-slide{aspect-ratio:390/366}
- .hero-arrow{top:12px;transform:none;width:36px;height:36px;font-size:24px}
- @media(prefers-reduced-motion:no-preference){.hero-arrow:active{transform:scale(.95)}}
- .hero-arrow-disc{left:-9.5px;top:-9.5px;transform:scale(.77)}
- .hero-prev{left:auto;right:54px}.hero-next{right:12px}
+ .hero-arrow{width:40px;height:40px;font-size:24px}
+ .hero-arrow-icon{width:20px;height:20px}
+ .hero-prev{left:8px;right:auto}.hero-next{right:8px;left:auto}
  .hero-collection{grid-template-columns:1fr;grid-template-rows:48% 52%}
  .collection-copy{padding:18px 50px;position:relative;z-index:1}
  .collection-copy h2{font-size:34px;line-height:.95;margin:8px 0}
