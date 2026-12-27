@@ -75,7 +75,6 @@ export function initAccountHub() {
   const customerPhone = root.dataset.customerPhone || '';
 
   const profileKey = `planet-shoes:account-profile:${customerId}`;
-  const complaintKey = `planet-shoes:account-complaints:${customerId}`;
   const prefsKey = `planet-shoes:account-prefs:${customerId}`;
 
   const feedbackEl = root.querySelector('[data-account-feedback]');
@@ -867,45 +866,14 @@ export function initAccountHub() {
     };
   }
 
-  // Local complaint drafts and WhatsApp handoff
-  const complaintListEl = root.querySelector('[data-complaint-list]');
+  // Server-backed complaint tickets (no localStorage drafts).
   const complaintForm = root.querySelector('[data-complaint-form]');
-  const ticketDialog = root.querySelector('[data-ticket-dialog]');
-  if (complaintListEl && complaintForm) {
+  if (complaintForm) {
     const attachmentInput = complaintForm.querySelector('[data-attachment-input]');
     const attachmentTrigger = complaintForm.querySelector('[data-attachment-trigger]');
     const attachmentClear = complaintForm.querySelector('[data-attachment-clear]');
     const attachmentName = complaintForm.querySelector('[data-attachment-name]');
-
-    const savedTickets = readStorage(complaintKey, []);
-    let tickets = Array.isArray(savedTickets) ? savedTickets.filter(ticket =>
-      ticket && !(ticket.id === 'PS-CS-001' &&
-        ticket.message === 'Saya ingin menanyakan perkiraan pengiriman untuk pesanan terbaru saya.' &&
-        ticket.date === '26 November 2026')
-    ) : [];
-    const draftNote = 'Pengaduan belum diterima admin melalui website. Kirim rincian melalui WhatsApp.';
-
-    function renderTickets() {
-      complaintListEl.innerHTML = tickets.length ? tickets.map(ticket => `
-        <article class="account-ticket-card" data-ticket-card="${escapeHtml(ticket.id)}">
-          <div class="account-ticket-head">
-            <p class="account-ticket-id">Draf pengaduan</p>
-            <span class="account-soft-badge">Draf lokal</span>
-          </div>
-          <p class="account-ticket-topic">${escapeHtml(ticket.topic)}</p>
-          <p class="account-ticket-message">${escapeHtml(ticket.message)}</p>
-          <p class="account-ticket-meta">Disimpan oleh ${escapeHtml(ticket.author)} · ${escapeHtml(ticket.date)}${ticket.attachment ? ` · Lampiran: ${escapeHtml(ticket.attachment)}` : ''}</p>
-          <div class="account-ticket-update-box">
-            <strong>Tersimpan di perangkat</strong>
-            <p>${escapeHtml(draftNote)}</p>
-          </div>
-          <div class="account-ticket-footer">
-            <p>${ticket.order_number ? `Pesanan ${escapeHtml(ticket.order_number)}` : 'Pertanyaan umum akun'}</p>
-            <button type="button" class="account-btn account-btn-outline account-btn-sm" data-ticket-detail="${escapeHtml(ticket.id)}">Lihat detail draf</button>
-          </div>
-        </article>
-      `).join('') : '<div class="account-card"><p>Belum ada draf pengaduan.</p></div>';
-    }
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
 
     function resetAttachment() {
       if (attachmentInput) attachmentInput.value = '';
@@ -919,19 +887,19 @@ export function initAccountHub() {
     attachmentTrigger?.addEventListener('click', () => attachmentInput?.click());
     attachmentClear?.addEventListener('click', resetAttachment);
     attachmentInput?.addEventListener('change', () => {
-      const file = attachmentInput.files?.[0];
+      const file = attachmentInput?.files?.[0];
       if (!file) {
         resetAttachment();
         return;
       }
-      if (!['image/jpeg', 'image/png'].includes(file.type)) {
+      if (!['image/jpeg', 'image/png', 'image/webp', 'application/pdf'].includes(file.type)) {
         resetAttachment();
-        showFeedback('Lampiran harus berupa gambar JPG atau PNG.', true);
+        showFeedback('Lampiran harus berupa JPG, PNG, WEBP, atau PDF.', true);
         return;
       }
       if (file.size > 5 * 1024 * 1024) {
         resetAttachment();
-        showFeedback('Ukuran lampiran maksimal 5 MB per gambar.', true);
+        showFeedback('Ukuran lampiran maksimal 5 MB.', true);
         return;
       }
       if (attachmentName) {
@@ -941,84 +909,71 @@ export function initAccountHub() {
       if (attachmentClear) attachmentClear.hidden = false;
     });
 
-    complaintForm.addEventListener('submit', event => {
+    complaintForm.addEventListener('submit', async event => {
       event.preventDefault();
       if (!complaintForm.checkValidity()) {
         complaintForm.reportValidity();
         return;
       }
-      const newTicket = {
-        id: `DRAF-${Date.now()}`,
-        status: 'Draf lokal',
-        topic: complaintForm.querySelector('#complaint-topic').value,
-        subject: complaintForm.querySelector('#complaint-subject').value.trim(),
-        message: complaintForm.querySelector('#complaint-message').value.trim(),
-        order_number: complaintForm.querySelector('#complaint-order').value,
-        author: customerName,
-        date: formatIdDate(),
-        note_title: 'Tersimpan di perangkat',
-        note_body: draftNote,
-        attachment: attachmentInput?.files?.[0]?.name || '',
-      };
 
-      tickets = [newTicket, ...tickets];
-      writeStorage(complaintKey, tickets);
-      renderTickets();
-      complaintForm.reset();
-      resetAttachment();
-      showFeedback('Draf pengaduan disimpan di perangkat ini.');
-    });
+      const formData = new FormData(complaintForm);
+      try {
+        const response = await fetch(complaintForm.dataset.storeUrl || '/akun/pengaduan', {
+          method: 'POST',
+          body: formData,
+          credentials: 'include',
+          headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken, 'X-Requested-With': 'XMLHttpRequest' },
+        });
 
-    function openTicketDialog(ticket) {
-      if (!ticketDialog) return;
-      ticketDialog.querySelector('[data-ticket-dialog-id]').textContent = 'Draf lokal';
-      ticketDialog.querySelector('[data-ticket-dialog-subject]').textContent = ticket.subject || ticket.topic;
-      ticketDialog.querySelector('[data-ticket-dialog-status]').textContent = 'Draf lokal';
-      ticketDialog.querySelector('[data-ticket-dialog-topic]').textContent = `${ticket.topic}${ticket.order_number ? ` · Pesanan ${ticket.order_number}` : ''}`;
-      ticketDialog.querySelector('[data-ticket-dialog-message]').textContent = ticket.message;
-      ticketDialog.querySelector('[data-ticket-dialog-meta]').textContent = `Disimpan oleh ${ticket.author} · ${ticket.date}${ticket.attachment ? ` · Lampiran: ${ticket.attachment}` : ''}`;
-      ticketDialog.querySelector('[data-ticket-dialog-note-title]').textContent = 'Tersimpan di perangkat';
-      ticketDialog.querySelector('[data-ticket-dialog-note-body]').textContent = draftNote;
-      const whatsapp = ticketDialog.querySelector('[data-ticket-whatsapp]');
-      if (whatsapp) {
-        const message = [ticket.topic, ticket.subject, ticket.order_number ? `Pesanan: ${ticket.order_number}` : '', ticket.message].filter(Boolean).join('\n');
-        whatsapp.href = `https://wa.me/628981103354?text=${encodeURIComponent(message)}`;
+        if (!response.ok) {
+          const err = await response.json().catch(() => ({}));
+          const firstError = err.errors ? Object.values(err.errors).flat()[0] : err.message;
+          throw new Error(firstError || 'Gagal mengirim pengaduan.');
+        }
+
+        const data = await response.json();
+        showFeedback(data.message || 'Pengaduan berhasil dikirim.');
+        complaintForm.reset();
+        resetAttachment();
+      } catch (e) {
+        showFeedback(e.message || 'Gagal mengirim pengaduan.', true);
       }
+    });
+  }
+
+  // Server-rendered ticket dialogs: open by ticket id, close, file label.
+  const ticketOpenButtons = [...root.querySelectorAll('[data-ticket-open]')];
+  for (const btn of ticketOpenButtons) {
+    btn.addEventListener('click', () => {
+      const dialog = root.querySelector(`[data-ticket-detail-dialog="${btn.dataset.ticketOpen}"]`);
+      if (!dialog) return;
       document.documentElement.classList.add('has-modal-open');
-      if (typeof ticketDialog.showModal === 'function') {
-        ticketDialog.showModal();
-      } else {
-        ticketDialog.setAttribute('open', '');
-      }
-    }
-
-    function closeTicketDialog() {
-      if (!ticketDialog) return;
-      if (typeof ticketDialog.close === 'function' && ticketDialog.open) {
-        ticketDialog.close();
-      } else {
-        ticketDialog.removeAttribute('open');
-      }
-      if (!document.querySelector('dialog[open]')) {
-        document.documentElement.classList.remove('has-modal-open');
-      }
-    }
-
-    complaintListEl.addEventListener('click', event => {
-      const btn = event.target.closest('[data-ticket-detail]');
-      if (!btn) return;
-      const ticket = tickets.find(item => item.id === btn.dataset.ticketDetail);
-      if (ticket) openTicketDialog(ticket);
+      if (typeof dialog.showModal === 'function') dialog.showModal();
+      else dialog.setAttribute('open', '');
     });
-
-    ticketDialog?.querySelector('[data-ticket-dialog-close]')?.addEventListener('click', closeTicketDialog);
-    ticketDialog?.addEventListener('close', () => {
+  }
+  for (const dialog of root.querySelectorAll('[data-ticket-detail-dialog]')) {
+    dialog.addEventListener('close', () => {
       if (!document.querySelector('dialog[open]')) {
         document.documentElement.classList.remove('has-modal-open');
       }
     });
-
-    renderTickets();
+  }
+  root.addEventListener('click', event => {
+    const closeBtn = event.target.closest('[data-ticket-dialog-close]');
+    if (!closeBtn) return;
+    const dialog = closeBtn.closest('dialog');
+    if (!dialog) return;
+    if (typeof dialog.close === 'function') dialog.close();
+    else dialog.removeAttribute('open');
+  });
+  for (const input of root.querySelectorAll('[data-ticket-reply-form] input[type=file]')) {
+    input.addEventListener('change', () => {
+      const nameEl = root.querySelector(`#${input.id.replace(/^ticket-reply-file-/, 'ticket-reply-file-name-')}`);
+      if (nameEl) {
+        nameEl.textContent = input.files.length ? `Dipilih: ${[...input.files].map(f => f.name).join(', ')}` : '';
+      }
+    });
   }
 
   // 6. Settings preferences switches & language sync

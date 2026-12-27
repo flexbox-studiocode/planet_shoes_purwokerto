@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\BranchController;
 use App\Http\Controllers\Admin\BrandController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\ChatbotSettingsController;
+use App\Http\Controllers\Admin\ComplaintController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\EventController;
 use App\Http\Controllers\Admin\InventoryController;
@@ -115,8 +116,11 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::resource('banners', BannerController::class)->except(['show']);
         });
         Route::middleware('admin:manage-support')->group(function () {
-            Route::get('complaints', [OperationsController::class, 'complaints'])->name('complaints.index');
-            Route::get('complaints/editor', [OperationsController::class, 'ticketEditor'])->name('complaints.editor');
+            Route::get('complaints', [ComplaintController::class, 'index'])->name('complaints.index');
+            Route::get('complaints/{complaint}', [ComplaintController::class, 'show'])->name('complaints.editor');
+            Route::post('complaints/{complaint}/reply', [ComplaintController::class, 'reply'])->name('complaints.reply');
+            Route::post('complaints/{complaint}/update', [ComplaintController::class, 'update'])->name('complaints.update');
+            Route::get('complaints/{complaint}/lampiran/{attachment}', [ComplaintController::class, 'attachment'])->name('complaints.attachment');
         });
         Route::middleware('admin:manage-members')->group(function () {
             Route::get('members', [MembershipController::class, 'index'])->name('members.index');
@@ -145,6 +149,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::middleware('admin:manage-settings')->group(function () {
             Route::get('settings', [OperationsController::class, 'settings'])->name('settings.index');
             Route::get('settings/integrations', [OperationsController::class, 'integrations'])->name('settings.integrations');
+            Route::post('settings/integrations/doit/test', [OperationsController::class, 'testDoitConnection'])->name('settings.integrations.doit.test');
+            Route::post('settings/integrations/doit/webhook', [OperationsController::class, 'verifyDoitWebhook'])->name('settings.integrations.doit.webhook');
             Route::get('settings/roles', [OperationsController::class, 'roles'])->name('settings.roles');
             Route::get('settings/chatbot', [ChatbotSettingsController::class, 'index'])->name('settings.chatbot');
             Route::post('settings/chatbot', [ChatbotSettingsController::class, 'update'])->name('settings.chatbot.update');

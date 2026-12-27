@@ -40,7 +40,7 @@
         <div class="section-two-complaint-timeline"><h3>Pesan disiapkan</h3><p>Rincian tersedia pada perangkat ini sampai halaman ditutup.</p></div>
         <button type="button" class="text-button" id="complaint-edit">Ubah pengaduan</button>
       </div>
-      <aside class="section-one-panel"><h2>Rincian pengaduan</h2><dl class="section-two-complaint-facts"><div><dt>Status</dt><dd>Draf lokal</dd></div><div><dt>Topik</dt><dd id="complaint-result-summary"></dd></div></dl><p class="muted">Nomor tiket dan balasan admin melalui website belum tersedia.</p><a class="button" id="complaint-whatsapp" href="https://wa.me/628981103354" target="_blank" rel="noopener noreferrer">Buka WhatsApp</a></aside>
+      <aside class="section-one-panel"><h2>Rincian pengaduan</h2><dl class="section-two-complaint-facts"><div><dt>Status</dt><dd>Draf lokal</dd></div><div><dt>Topik</dt><dd id="complaint-result-summary"></dd></div></dl><p class="muted">Untuk melihat tiket resmi dan balasan admin, kunjungi halaman <a href="/akun#pengaduan" class="text-link">akun saya</a>.</p><a class="button" id="complaint-whatsapp" href="https://wa.me/628981103354" target="_blank" rel="noopener noreferrer">Buka WhatsApp</a></aside>
     </div>
   </section>
 </main>@include('partials.footer')@include('partials.dialogs')</body></html>

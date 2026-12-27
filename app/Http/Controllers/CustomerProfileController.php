@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Complaint;
 use App\Models\MemberBenefitClaim;
 use App\Models\MembershipHistory;
 use App\Rules\StrongPassword;
@@ -85,6 +86,13 @@ class CustomerProfileController extends Controller
         $benefitService = app(MemberBenefitService::class);
         $membershipService = app(MembershipService::class);
 
+        $complaints = Complaint::query()
+            ->with(['messages.attachments', 'order'])
+            ->where('customer_id', $customer->id)
+            ->latest('id')
+            ->limit(50)
+            ->get();
+
         $response = response()->view('customer.profile', [
             'availableAssets' => (object) app(AssetManifest::class)->all(),
             'seoHead' => $seo->resolveForRequest('profile', $request)['headHtml'],
@@ -102,6 +110,7 @@ class CustomerProfileController extends Controller
                 ->latest('id')
                 ->limit(10)
                 ->get(),
+            'complaints' => $complaints,
         ]);
 
         return $response
