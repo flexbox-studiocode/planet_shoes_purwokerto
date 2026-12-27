@@ -88,15 +88,28 @@ test('editorial branch picker is mandatory, responsive, and persists both choice
     await page.waitForLoadState('networkidle');
     assert.equal(await dialog.isVisible(), false, 'Saved branch bypasses initial picker');
 
-    if (width === 1440) {
-      await page.locator('[aria-controls="nav-branches"]').click();
-      await page.locator('#nav-branches [data-branch-open]').click();
+    if (width === 390) {
+      const mobileBranchBtn = page.locator('[data-mobile-header-branch] [data-branch-open]');
+      await mobileBranchBtn.waitFor({ state: 'visible' });
+      await mobileBranchBtn.tap();
       await dialog.waitFor({ state: 'visible' });
-      assert.equal(await dialog.locator('[data-branch-select="purwokerto"]').getAttribute('aria-pressed'), 'true');
+      assert.equal(await dialog.locator('[data-branch-select="purbalingga"]').getAttribute('aria-pressed'), 'true');
       await page.keyboard.press('Escape');
       assert.equal(await dialog.isVisible(), true);
-      await dialog.locator('[data-branch-select="purbalingga"]').click();
+      await dialog.locator('[data-branch-select="purwokerto"]').tap();
       await dialog.waitFor({ state: 'hidden' });
+      assert.equal(await page.evaluate(key => localStorage.getItem(key), storageKey), 'purwokerto');
+    }
+
+    if (width === 1440) {
+      await page.locator('[aria-controls="nav-branches"]').click();
+      await page.locator('#nav-branches').waitFor({ state: 'visible' });
+      assert.equal(await page.locator('#nav-branches [data-branch-open]').count(), 0);
+      await Promise.all([
+        page.waitForURL(/\/cabang#purbalingga$/),
+        page.locator('#nav-branches [data-branch-link="purbalingga"]').click(),
+      ]);
+      await page.waitForLoadState('domcontentloaded');
       assert.equal(await page.evaluate(key => localStorage.getItem(key), storageKey), 'purbalingga');
     }
     assert.deepEqual(errors, []);

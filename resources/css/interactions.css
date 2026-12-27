@@ -226,8 +226,6 @@ dialog.branch-dialog::backdrop{background:#11111180;backdrop-filter:blur(1px)}
 .nav-branch-dot{width:6px;height:6px;border-radius:50%;background:#171717;flex:none}
 .mobile-header-branch-bar{display:none}
 .mobile-header-branch-bar[hidden]{display:none}
-.nav-panel-action{display:block;width:100%;margin-top:4px;padding:10px 12px 6px;border:0;border-top:1px solid #ecece6;background:none;text-align:left;font-size:12px;font-weight:600;color:#171717;text-decoration:underline;text-underline-offset:3px}
-.nav-panel-action:hover,.nav-panel-action:focus-visible{color:#000;background:#f7f7f2;border-radius:6px}
 @media(min-width:941px) and (max-width:1100px){
  .nav-branch-pill{padding:2px 7px;font-size:11px;gap:4px}
  .nav-branch-dot{width:5px;height:5px}
@@ -267,7 +265,6 @@ dialog.branch-dialog::backdrop{background:#11111180;backdrop-filter:blur(1px)}
  dialog.branch-dialog[open] .branch-option:nth-child(2){animation-delay:70ms}
  .branch-option-arrow{transition:transform var(--motion-micro) var(--ease-standard)}
  .branch-card{transition:background-color var(--motion-standard) var(--ease-standard),color var(--motion-standard) var(--ease-standard),box-shadow var(--motion-standard) var(--ease-standard),border-color var(--motion-standard) var(--ease-standard)}
- .nav-panel-action{transition:background-color var(--motion-micro) var(--ease-standard),color var(--motion-micro) var(--ease-standard)}
 }
 .branch-option:active{background:#fff3ab}
 @media(hover:hover) and (pointer:fine){
