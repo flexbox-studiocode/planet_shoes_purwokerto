@@ -7,6 +7,15 @@
 <script id="home-taxonomy-data" type="application/json">@json(['brandNames' => $homeBrands->pluck('name')->all(), 'categories' => $homeCategories->pluck('name', 'slug')->all()])</script>
 <script id="home-banner-data" type="application/json">@json($banners)</script>
 <main id="main" tabindex="-1">
+    <nav class="mobile-shopping-start wrap" aria-label="Mulai belanja">
+      <div class="mobile-shopping-heading"><div><p>PILIH SESUAI AKTIVITASMU</p><h2>Mau cari apa?</h2></div><a href="/katalog">Semua produk <span aria-hidden="true">↗</span></a></div>
+      <div class="mobile-shopping-categories">
+        <a href="/katalog?category=Running"><span aria-hidden="true">01</span>Running</a>
+        <a href="/katalog?category=Futsal"><span aria-hidden="true">02</span>Futsal</a>
+        <a href="/katalog?category=Sepak%20Bola"><span aria-hidden="true">03</span>Sepak bola</a>
+        <a href="/katalog?category=Lifestyle"><span aria-hidden="true">04</span>Lifestyle</a>
+      </div>
+    </nav>
     <section class="hero-carousel" data-hero-carousel aria-label="Sorotan Planet Shoes" aria-roledescription="carousel">
     <div class="hero-slide hero-collection" data-hero-slide data-title="Koleksi sepatu hitam" role="group" aria-roledescription="slide" aria-label="1 dari 2">
       <div class="collection-copy"><p class="eyebrow">PLANET SHOES / KOLEKSI</p><h1>SEPATU<br>HITAM.</h1><p>Pilihan lifestyle dan running dalam satu katalog. Temukan koleksi untuk langkahmu.</p><a class="button" href="/katalog">Belanja sepatu</a></div>

@@ -32,5 +32,6 @@
   <dialog class="section-six-drawer section-six-filter-drawer" id="mobile-filter-dialog" aria-labelledby="mobile-filter-title">
     <div class="section-six-drawer-head"><h2 id="mobile-filter-title">Filter produk</h2><form method="dialog"><button class="section-six-drawer-close" type="submit" aria-label="Tutup filter"><img class="is-loaded" src="/assets/998d1a66aa00687a.svg" alt="" width="22" height="22"></button></form></div>
     <div id="mobile-filter-content"></div>
+    <form method="dialog" class="mobile-filter-footer"><p>Filter langsung memperbarui hasil.</p><button class="button dark" type="submit">Lihat hasil produk <span aria-hidden="true">→</span></button></form>
   </dialog>
 </main>@include('partials.footer')@include('partials.dialogs')</body></html>
