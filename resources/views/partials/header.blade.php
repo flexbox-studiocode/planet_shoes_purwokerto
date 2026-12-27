@@ -27,7 +27,7 @@
             </div>
           </div>
         </div><a href="/kegiatan"><span class="nav-label">Kegiatan</span></a><a href="/tentang"><span class="nav-label">Tentang Kami</span></a>
-        <div class="nav-dropdown branch-nav-dropdown has-page-link"><a href="/cabang" class="nav-page-link"><span class="nav-label">Cabang</span></a><button type="button" class="nav-trigger nav-branch-trigger" data-nav-toggle="nav-branches" aria-label="Buka daftar cabang" aria-expanded="false" aria-controls="nav-branches"><span class="sr-only">Cabang</span><span class="nav-branch-pill" data-branch-nav-pill hidden><span class="nav-branch-dot" aria-hidden="true"></span><span data-branch-nav-city>Purwokerto</span></span><span class="nav-chevron" aria-hidden="true"></span></button><div id="nav-branches" class="nav-panel branch-nav-panel" hidden><a href="/cabang#purwokerto" data-branch-link="purwokerto"><span>Planet Shoes Purwokerto</span><span class="branch-nav-badge" hidden>Aktif</span></a><a href="/cabang#purbalingga" data-branch-link="purbalingga"><span>Planet Shoes Purbalingga</span><span class="branch-nav-badge" hidden>Aktif</span></a></div></div>
+        <div class="nav-dropdown branch-nav-dropdown has-page-link"><a href="/cabang" class="nav-page-link"><span class="nav-label">Cabang</span></a><button type="button" class="nav-trigger nav-branch-trigger" data-nav-toggle="nav-branches" aria-label="Buka daftar cabang" aria-expanded="false" aria-controls="nav-branches"><span class="sr-only">Cabang</span><span class="nav-branch-pill" data-branch-nav-pill hidden><span class="nav-branch-dot" aria-hidden="true"></span><span class="nav-branch-city-slot"><span class="nav-branch-city" data-branch-nav-city>Purwokerto</span></span></span><span class="nav-chevron" aria-hidden="true"></span></button><div id="nav-branches" class="nav-panel branch-nav-panel" hidden><a href="/cabang#purwokerto" data-branch-link="purwokerto"><span>Planet Shoes Purwokerto</span><span class="branch-nav-badge" hidden>Aktif</span></a><a href="/cabang#purbalingga" data-branch-link="purbalingga"><span>Planet Shoes Purbalingga</span><span class="branch-nav-badge" hidden>Aktif</span></a></div></div>
         @auth('customer')
           <a class="mobile-account-link is-authenticated" href="{{ route('customer.profile') }}"><span class="nav-label">Akun Saya</span><span class="mobile-account-status">Aktif</span></a>
           <a class="mobile-account-link mobile-account-logout" href="{{ route('customer.profile') }}#keluar"><span class="nav-label">Keluar dari akun</span></a>
@@ -94,6 +94,7 @@
         const city = b === 'purbalingga' ? 'Purbalingga' : 'Purwokerto';
         document.querySelectorAll('[data-branch-nav-city]').forEach(el => { el.textContent = city; });
         document.querySelectorAll('[data-branch-nav-pill], [data-mobile-header-branch]').forEach(el => { el.hidden = false; });
+        document.querySelectorAll('.branch-nav-dropdown').forEach(el => { el.classList.add('has-branch'); });
       } catch {}
     })();
   </script>

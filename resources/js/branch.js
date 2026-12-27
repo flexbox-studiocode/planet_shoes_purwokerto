@@ -170,7 +170,15 @@ export function initBranchSelection({ toast, closeOverlays } = {}) {
   let currentBranch = readPreferredBranch();
   let lastFocused = null;
 
-  function syncBranchUi(branchId) {
+  function replayAnimClass(el, className) {
+    if (!el) return;
+    el.classList.remove(className);
+    void el.offsetWidth;
+    el.classList.add(className);
+    el.addEventListener('animationend', () => el.classList.remove(className), { once: true });
+  }
+
+  function syncBranchUi(branchId, { animate = false, previousBranch = null } = {}) {
     if (isValidBranchId(branchId)) {
       document.documentElement.dataset.preferredBranch = branchId;
     } else {
@@ -205,11 +213,35 @@ export function initBranchSelection({ toast, closeOverlays } = {}) {
 
     const hasBranch = isValidBranchId(branchId);
     const city = hasBranch ? BRANCHES[branchId].city : '';
+    for (const el of document.querySelectorAll('.branch-nav-dropdown')) {
+      el.classList.toggle('has-branch', hasBranch);
+    }
     for (const el of document.querySelectorAll('[data-branch-nav-city]')) {
       if (hasBranch) el.textContent = city;
     }
     for (const el of document.querySelectorAll('[data-branch-nav-pill], [data-mobile-header-branch]')) {
       el.hidden = !hasBranch;
+    }
+    for (const trigger of document.querySelectorAll('.nav-branch-trigger')) {
+      trigger.setAttribute(
+        'aria-label',
+        hasBranch ? `Cabang aktif: ${BRANCHES[branchId].name}. Buka daftar cabang` : 'Buka daftar cabang',
+      );
+    }
+    for (const pill of document.querySelectorAll('.nav-branch-trigger [data-branch-nav-pill]')) {
+      const cityEl = pill.querySelector('.nav-branch-city');
+      if (!hasBranch) {
+        pill.classList.remove('is-morph-entering', 'is-pulsing');
+        cityEl?.classList.remove('is-ticker-swapping');
+      } else if (animate) {
+        if (!isValidBranchId(previousBranch)) {
+          replayAnimClass(pill, 'is-morph-entering');
+          replayAnimClass(pill, 'is-pulsing');
+        } else if (previousBranch !== branchId) {
+          replayAnimClass(cityEl, 'is-ticker-swapping');
+          replayAnimClass(pill, 'is-pulsing');
+        }
+      }
     }
     const mobileHeaderBtn = document.querySelector('[data-mobile-header-branch] button');
     if (mobileHeaderBtn) {
@@ -229,8 +261,9 @@ export function initBranchSelection({ toast, closeOverlays } = {}) {
   function applyBranch(branchId, { notify = true, closeModal = false } = {}) {
     const saved = savePreferredBranch(branchId);
     if (!saved.ok) return false;
+    const previousBranch = currentBranch;
     currentBranch = saved.branch;
-    syncBranchUi(currentBranch);
+    syncBranchUi(currentBranch, { animate: true, previousBranch });
     if (closeModal && dialog.open) {
       dialog.close('selected');
     }
@@ -309,8 +342,9 @@ export function initBranchSelection({ toast, closeOverlays } = {}) {
 
   window.addEventListener('storage', event => {
     if (event.key !== null && event.key !== BRANCH_STORAGE_KEY) return;
+    const previousBranch = currentBranch;
     currentBranch = readPreferredBranch();
-    syncBranchUi(currentBranch);
+    syncBranchUi(currentBranch, { animate: true, previousBranch });
     requireBranch();
   });
 
