@@ -10,13 +10,17 @@
 
   @if ($membershipStatus === null || $membershipStatus === '')
     {{-- NON MEMBER: benefits + terms + registration form --}}
-    <div class="account-guide-box">
+    <div class="account-guide-box account-member-vip-card">
+      <div class="account-member-vip-head">
+        <span class="account-member-vip-eyebrow">PLANET SHOES MEMBER</span>
+        <span class="account-member-vip-pill">Belum Aktif</span>
+      </div>
       <h2>Belum jadi member</h2>
       <p>Daftar membership Planet Shoes untuk mendapatkan diskon dan hadiah aksesoris khusus member. Pendaftaran diverifikasi manual oleh admin kami.</p>
       <ul class="account-member-benefits">
-        <li>Diskon khusus member untuk setiap transaksi yang memenuhi syarat.</li>
-        <li>Hadiah aksesoris pilihan dari Planet Shoes.</li>
-        <li>Prioritas informasi promo dan event komunitas.</li>
+        <li><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4L16 6"/></svg><span>Diskon khusus member untuk setiap transaksi yang memenuhi syarat.</span></li>
+        <li><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4L16 6"/></svg><span>Hadiah aksesoris pilihan dari Planet Shoes.</span></li>
+        <li><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4L16 6"/></svg><span>Prioritas informasi promo dan event komunitas.</span></li>
       </ul>
     </div>
     <div class="account-card account-card-spacious">
