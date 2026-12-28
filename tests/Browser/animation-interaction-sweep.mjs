@@ -18,7 +18,7 @@ assert(base && output, 'Set SWEEP_QA_URL and SWEEP_QA_OUTPUT.');
 assert(['127.0.0.1', 'localhost'].includes(new URL(base).hostname), 'Use a local isolated QA instance only.');
 await mkdir(output, { recursive: true });
 
-const fixtureToken = state => createHash('sha256').update('section-one-qa-' + state).digest('hex');
+const fixtureToken = state => process.env['SWEEP_ORDER_' + state.toUpperCase()] || createHash('sha256').update('section-one-qa-' + state).digest('hex');
 const adminOrderToken = 'b'.repeat(64);
 const executablePath = process.env[engineName.toUpperCase() + '_EXE'];
 const browser = await { chromium, firefox, webkit }[engineName].launch({
@@ -83,6 +83,7 @@ async function go(page, route, expectedStatus = 200) {
   await page.waitForLoadState('load', { timeout: 10000 }).catch(() => {});
   await selectDefaultBranch(page, !page._branchSelectedOnce && !route.startsWith('/admin'));
   page._branchSelectedOnce = true;
+  await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
   await page.evaluate(() => document.fonts?.ready).catch(() => {});
   await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
 }
@@ -218,6 +219,7 @@ async function checkScrollReveal(page, route) {
   }
   record('animation', `${route} scroll-reveal settles cleanly`, stuck.problems.length === 0,
     `checked=${stuck.total}, stuck=${JSON.stringify(stuck.problems.slice(0, 5))}`);
+  await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
 }
 
 async function checkHeroCarousel(page, viewportLabel) {
@@ -347,11 +349,11 @@ try {
   if (await nikeBtn.isVisible().catch(() => false)) {
     await nikeBtn.click();
   }
-  const brandAllHref = await page.locator('#brand-menu-all').getAttribute('href').catch(() => '');
+  const brandAllHref = await page.locator('.nav-brand-link').getAttribute('href').catch(() => '');
   await page.keyboard.press('Escape');
   const brandClosedEsc = await page.locator('#nav-brands').isHidden();
   record('interaction', 'header mega-menus & mutual exclusion',
-    catOpen && mutualExclCatClosed && brandOpen && brandClosedEsc && Boolean(brandAllHref),
+    catOpen && mutualExclCatClosed && brandOpen && brandClosedEsc && brandAllHref === '/brand',
     `catOpen=${catOpen} catClosed=${mutualExclCatClosed} brandOpen=${brandOpen} brandEsc=${brandClosedEsc} brandAllHref=${brandAllHref}`);
 
   // Branch dropdown
@@ -377,10 +379,10 @@ try {
   if (await langBtn.isVisible().catch(() => false)) {
     const beforeLang = (await page.locator('#language-code').textContent()).trim();
     await langBtn.click();
-    await page.waitForTimeout(200);
+    await page.waitForFunction(code => document.querySelector('#language-code').textContent.trim() !== code, beforeLang);
     const afterLang = (await page.locator('#language-code').textContent()).trim();
     await langBtn.click();
-    await page.waitForTimeout(200);
+    await page.waitForFunction(code => document.querySelector('#language-code').textContent.trim() === code, beforeLang);
     const backLang = (await page.locator('#language-code').textContent()).trim();
     record('interaction', 'desktop language toggle ID<->EN', beforeLang !== afterLang && backLang === beforeLang, `flow=${beforeLang}->${afterLang}->${backLang}`);
   }
@@ -515,6 +517,7 @@ try {
   await addBtn.click();
   await page.waitForURL(url => url.pathname === '/keranjang', { timeout: 15000 }).catch(() => {});
   await page.waitForLoadState('load', { timeout: 10000 }).catch(() => {});
+  await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
   await page.waitForTimeout(450);
   const badgeState = await page.evaluate(() => {
     const el = document.getElementById('cart-count');
@@ -544,6 +547,7 @@ try {
       const el = document.getElementById('cart-page-count');
       return el && el.textContent !== prev;
     }, cartCountBefore, { timeout: 8000 }).catch(() => {});
+    await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
     await page.waitForTimeout(200);
   }
   const cartCountAfterPlus = await page.locator('#cart-page-count').textContent().catch(() => '');
@@ -573,6 +577,7 @@ try {
       const el = document.getElementById('cart-page-count');
       return el && el.textContent !== prev;
     }, cartCountAfterPlus, { timeout: 8000 }).catch(() => {});
+    await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
     await page.waitForTimeout(200);
   }
 
@@ -612,6 +617,7 @@ try {
     ]);
     await page.waitForLoadState('load', { timeout: 10000 }).catch(() => {});
     await page.locator('.cart-empty-cta').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
+    await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
     await page.waitForTimeout(200);
   }
   const emptyCtaVisible = await page.locator('.cart-empty-cta').isVisible().catch(() => false);
@@ -673,45 +679,51 @@ try {
 
   // Customer login & account hub (desktop) — check lazy #alamat init (PR #34 regression)
   await go(page, '/masuk');
-  await page.locator('#account-email').fill(customerEmail);
-  await page.locator('#account-password').fill(customerPassword);
-  await page.getByRole('button', { name: 'Masuk', exact: true }).click();
-  await page.waitForURL(url => url.pathname.startsWith('/akun'), { timeout: 10000 });
-  await page.waitForLoadState('networkidle').catch(() => {});
+  // Earlier guest redirects set url.intended. Start login with a fresh customer context.
+  const profileContext = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const profile = await profileContext.newPage();
+  attachErrorListeners(profile, 'customer-profile');
+  await go(profile, '/masuk');
+  await profile.locator('#account-email').fill(customerEmail);
+  await profile.locator('#account-password').fill(customerPassword);
+  await profile.getByRole('button', { name: 'Masuk', exact: true }).click();
+  await profile.waitForURL(url => url.pathname.startsWith('/akun'), { timeout: 10000 });
+  await profile.waitForLoadState('networkidle').catch(() => {});
 
   const accountKeys = ['profil', 'pesanan', 'alamat', 'member', 'hadiah', 'pengaduan', 'pengaturan', 'keluar'];
   let allAccountTabsOk = true;
   for (const key of accountKeys) {
-    const btn = page.locator(`.account-hub-nav [data-account-nav="${key}"]`);
+    const btn = profile.locator(`.account-hub-nav [data-account-nav="${key}"]`);
     if (await btn.isVisible().catch(() => false)) {
       await btn.click();
-      await page.waitForTimeout(150);
-      const visible = await page.locator(`[data-account-panel="${key}"]`).isVisible().catch(() => false);
+      await profile.waitForTimeout(150);
+      const visible = await profile.locator(`[data-account-panel="${key}"]`).isVisible().catch(() => false);
       if (!visible) allAccountTabsOk = false;
     }
   }
   record('interaction', 'desktop account hub 8 tabs switch', allAccountTabsOk, accountKeys.join(','));
 
   // Lazy address province options check
-  await page.locator('.account-hub-nav [data-account-nav="alamat"]').click();
-  await page.waitForTimeout(700);
-  const provCount = await page.locator('#address-province option, select[name="province_id"] option, select[data-region-province] option').count();
+  await profile.locator('.account-hub-nav [data-account-nav="alamat"]').click();
+  await profile.waitForTimeout(700);
+  const provCount = await profile.locator('#address-province option, select[name="province_id"] option, select[data-region-province] option').count();
   record('interaction', 'account #alamat lazy region init', provCount >= 1, `provinceOptions=${provCount}`);
-  await auditHitboxesAndLinks(page, '/akun#alamat', 'storefront-desktop');
+  await auditHitboxesAndLinks(profile, '/akun#alamat', 'storefront-desktop');
 
   // Account settings cookie preferences trigger (PR #41)
-  await page.locator('.account-hub-nav [data-account-nav="pengaturan"]').click();
-  await page.waitForTimeout(150);
-  const acctCookieBtn = page.locator('[data-account-panel="pengaturan"] [data-cookie-settings]').first();
+  await profile.locator('.account-hub-nav [data-account-nav="pengaturan"]').click();
+  await profile.waitForTimeout(150);
+  const acctCookieBtn = profile.locator('[data-account-panel="pengaturan"] [data-cookie-settings]').first();
   if (await acctCookieBtn.isVisible().catch(() => false)) {
     await acctCookieBtn.click();
-    const acctCookieOpen = await page.locator('#cookie-dialog[open]').isVisible().catch(() => false);
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(100);
-    const acctCookieClosed = (await page.locator('#cookie-dialog[open]').count()) === 0;
+    const acctCookieOpen = await profile.locator('#cookie-dialog[open]').isVisible().catch(() => false);
+    await profile.keyboard.press('Escape');
+    await profile.waitForTimeout(100);
+    const acctCookieClosed = (await profile.locator('#cookie-dialog[open]').count()) === 0;
     record('interaction', 'account settings cookie preferences dialog', acctCookieOpen && acctCookieClosed, `open=${acctCookieOpen} closed=${acctCookieClosed}`);
   }
 
+  await profileContext.close();
   // Audit /checkout/masuk in its own guest context so url.intended doesn't affect customer login flow above.
   const checkoutLoginCtx = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'no-preference' });
   const clPage = await checkoutLoginCtx.newPage();
@@ -731,7 +743,8 @@ try {
   // =========================================================================
   // 2. STOREFRONT MOBILE 390px (NORMAL MOTION)
   // =========================================================================
-  const mobCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'no-preference', isMobile: true, hasTouch: true });
+  // Firefox exposes touch and viewport emulation but has no Playwright isMobile mode.
+  const mobCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'no-preference', isMobile: engineName !== 'firefox', hasTouch: true });
   const mPage = await mobCtx.newPage();
   attachErrorListeners(mPage, 'storefront-mobile');
 
@@ -748,14 +761,26 @@ try {
   record('interaction', 'mobile cookie consent banner visible & dismissible', mobBannerVisible && mobCookieOk, `visible=${mobBannerVisible} hidden=${mobCookieOk}`);
 
   await checkHeroCarousel(mPage, 'mobile-390');
-  // Mobile hero branch CTA opens mobile menu with branch group expanded (PR #40)
+  // The mobile hero opens the branch section, whose change button opens the picker.
   const heroMobCta = mPage.locator('.hero-mobile-cta');
   if (await heroMobCta.isVisible().catch(() => false)) {
     await heroMobCta.click();
-    await mPage.waitForTimeout(200);
-    const branchOpenMob = await mPage.locator('#mobile-nav-dialog[open] [data-mobile-menu-branch-label]').evaluate(el => Boolean(el.closest('details')?.open)).catch(() => false);
+    const branchGroup = mPage.locator('#mobile-nav-dialog[open] .mobile-nav-branch-block');
+    await branchGroup.waitFor({ state: 'visible' });
+    await branchGroup.locator('[data-branch-open]').click();
+    const picker = mPage.locator('#branch-dialog[open]');
+    await picker.waitFor({ state: 'visible' });
+    const branchOpenMob = await picker.locator('[data-branch-select="purwokerto"]').isVisible()
+      && await picker.locator('[data-branch-select="purbalingga"]').isVisible();
     await mPage.keyboard.press('Escape');
-    await mPage.waitForTimeout(150);
+    assert.equal(await picker.isVisible(), true, 'Branch choice is mandatory even after Escape');
+    await picker.locator('[data-branch-select=purwokerto]').click();
+    await picker.waitFor({ state: 'hidden' });
+    assert.equal(await mPage.locator('html').getAttribute('data-preferred-branch'), 'purwokerto');
+    if (await mPage.locator('#mobile-nav-dialog[open]').isVisible()) {
+      await mPage.keyboard.press('Escape');
+      await mPage.locator('#mobile-nav-dialog[open]').waitFor({ state: 'hidden' });
+    }
     record('interaction', 'mobile hero branch CTA opens branch drawer', branchOpenMob, `branchOpen=${branchOpenMob}`);
   }
   await auditHitboxesAndLinks(mPage, '/', 'storefront-mobile');
@@ -767,12 +792,14 @@ try {
     await mPage.waitForTimeout(250);
     const drawerOpen = await mPage.locator('#mobile-nav-dialog[open]').isVisible().catch(() => false);
     if (drawerOpen) {
-      await mPage.locator('#mobile-nav-dialog .section-six-menu-group > summary').first().click();
+      const category = mPage.locator('#mobile-shopping-categories details').first();
+      await category.locator('summary').click();
+      assert.equal(await category.evaluate(el => el.open), true);
       await mPage.locator('#mobile-nav-dialog [data-mobile-language="en"]').click();
-      await mPage.waitForTimeout(150);
+      await mPage.waitForFunction(() => document.documentElement.lang === 'en');
       const enPressed = await mPage.locator('#mobile-nav-dialog [data-mobile-language="en"]').getAttribute('aria-pressed');
       await mPage.locator('#mobile-nav-dialog [data-mobile-language="id"]').click();
-      await mPage.waitForTimeout(150);
+      await mPage.waitForFunction(() => document.documentElement.lang === 'id');
       await mPage.keyboard.press('Escape');
       await mPage.waitForTimeout(200);
       const drawerClosed = !(await mPage.locator('#mobile-nav-dialog[open]').isVisible().catch(() => false));
@@ -872,7 +899,7 @@ try {
     '/admin/events',
     '/admin/events/editor',
     '/admin/complaints',
-    '/admin/complaints/editor',
+    '/admin/complaints/1',
     '/admin/promotions',
     '/admin/promotions/create',
     '/admin/promotions/1/edit',
@@ -896,7 +923,7 @@ try {
 
   // /admin/products bulk bar + modal (normal motion opacity, cancel, backdrop, Escape, focus restore) + inline delete cancel
   await go(aPage, '/admin/products');
-  const bulkAll = aPage.locator('[data-bulk-all]');
+  const bulkAll = aPage.locator('[data-bulk-all]:visible');
   const bulkCount = aPage.locator('[data-bulk-count]');
   const bulkAction = aPage.locator('[data-bulk-action]');
   const initHiddenOk = await bulkAction.isHidden() && await bulkCount.isHidden();
@@ -904,7 +931,7 @@ try {
   const bulkVisibleAfterAll = await bulkAction.isVisible() && await bulkCount.isVisible();
   await bulkAll.click();
   const bulkHiddenAfterUncheck = await bulkAction.isHidden() && await bulkCount.isHidden();
-  const firstRowCb = aPage.locator('[data-bulk-item]').first();
+  const firstRowCb = aPage.locator('[data-bulk-item]:visible').first();
   await firstRowCb.click();
   await bulkAction.click();
   const modal = aPage.locator('#admin-confirm-modal[open]');
@@ -922,7 +949,7 @@ try {
   await modal.waitFor({ state: 'hidden' });
 
   // Open inline form[data-confirm] & cancel without mutating DB
-  const inlineDeleteBtn = aPage.locator('form[data-confirm] button[type="submit"]').first();
+  const inlineDeleteBtn = aPage.locator('form[data-confirm] button[type="submit"]:visible').first();
   let inlineCancelOk = true;
   if (await inlineDeleteBtn.isVisible().catch(() => false)) {
     await inlineDeleteBtn.click();
@@ -1016,7 +1043,7 @@ try {
   await aRmPage.getByRole('button', { name: 'Masuk sebagai admin' }).click();
   await aRmPage.waitForURL(url => url.pathname.startsWith('/admin') && url.pathname !== '/admin/login');
   await go(aRmPage, '/admin/products');
-  await aRmPage.locator('[data-bulk-item]').first().click();
+  await aRmPage.locator('[data-bulk-item]:visible').first().click();
   await aRmPage.locator('[data-bulk-action]').click();
   await aRmPage.locator('#admin-confirm-modal[open]').waitFor({ state: 'visible' });
   const rmModalAnim = await aRmPage.locator('#admin-confirm-modal .admin-modal-content').evaluate(el => getComputedStyle(el).animationName);

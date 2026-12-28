@@ -30,6 +30,16 @@ if (! $customer->email_verified_at) {
 }
 $variant = ProductVariant::firstOrFail();
 
+// Both browser audits open the complaint detail and a published event from these fixtures.
+App\Models\Complaint::firstOrCreate(['ticket_number' => 'QA-BROWSER-1'], [
+    'customer_id' => $customer->id, 'subject' => 'Pengiriman QA', 'category' => 'order_shipping',
+    'message' => 'Pesanan uji masih menunggu pengiriman.', 'priority' => 'normal', 'status' => 'open',
+]);
+App\Models\Event::firstOrCreate(['slug' => 'qa-audit-event'], [
+    'title_id' => 'QA Audit Event', 'location' => 'Purwokerto', 'starts_at' => now()->addWeek(),
+    'status' => 'published', 'is_active' => true, 'is_published' => true,
+]);
+
 for ($i = 1; $i <= 22; $i++) {
     Product::firstOrCreate(['slug' => 'qa-pagination-'.$i], [
         'name' => 'QA pagination '.$i, 'category_id' => $variant->product->category_id,
