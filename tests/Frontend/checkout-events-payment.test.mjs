@@ -38,6 +38,8 @@ test('all courier and service SVG logos exist, are valid, and match clean displa
     ['courier-grab.svg', 'GrabExpress'],
     ['courier-jnt.svg', 'J&amp;T Express'],
     ['courier-jne.svg', 'JNE'],
+    ['courier-gosend.svg', 'GoSend'],
+    ['courier-pos.svg', 'POS Indonesia'],
     ['courier-instant.svg', 'Instant Planet Shoes'],
     ['service-grab-instant.svg', 'Instant'],
     ['service-grab-same-day.svg', 'Same Day'],
@@ -57,6 +59,33 @@ test('all courier and service SVG logos exist, are valid, and match clean displa
     assert.match(svg, new RegExp(`<title>${expectedLabel}</title>`), `${filename} title must match ${expectedLabel}`);
     assert.doesNotMatch(svg, />same_day</, `${filename} must not expose raw snake_case`);
     assert.doesNotMatch(svg, />Instant-Car</, `${filename} must not use hyphenated Instant-Car`);
+  }
+
+  for (const filename of ['courier-grab.svg', 'courier-jnt.svg', 'courier-jne.svg', 'courier-gosend.svg', 'courier-pos.svg']) {
+    const svg = await read(`public/assets/${filename}`);
+    assert.match(svg, /<path\b/i, `${filename} must use official vector path geometry`);
+    assert.doesNotMatch(svg, /<text\b/i, `${filename} must not use fake <text> placeholders`);
+  }
+
+  for (const filename of ['courier-instant.svg', 'service-instant-planet-shoes.svg']) {
+    const svg = await read(`public/assets/${filename}`);
+    assert.match(svg, /<image\b[^>]*href="data:image\/png;base64,/i, `${filename} must embed the official Planet Shoes artwork`);
+    assert.doesNotMatch(svg, />PS</, `${filename} must not use fake PS text placeholder`);
+  }
+
+  for (const filename of [
+    'service-grab-instant.svg',
+    'service-grab-same-day.svg',
+    'service-grab-instant-car.svg',
+    'service-jnt-ez.svg',
+    'service-jnt-jnd.svg',
+    'service-jne-reg.svg',
+    'service-jne-yes.svg',
+    'service-jne-oke.svg',
+    'service-jne-jtr.svg',
+  ]) {
+    const svg = await read(`public/assets/${filename}`);
+    assert.match(svg, /<path\b/i, `${filename} must embed official courier vector logo geometry`);
   }
 });
 
