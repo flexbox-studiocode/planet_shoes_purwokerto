@@ -76,9 +76,9 @@
     </div>
   </section>
 
-  <section class="about-statement" aria-label="Step Up Your Game">
+  <section class="about-statement" aria-label="Planet Shoes Ngangeni">
     <div class="about-statement-row is-top">
-      <span class="about-statement-text" data-reveal>&ldquo;Step up</span>
+      <span class="about-statement-text" data-reveal>&ldquo;Planet Shoes</span>
       <span class="about-shoe-stage is-black" data-reveal-shoe="right">
         <span class="about-shoe-box" aria-hidden="true"></span>
         <img class="is-loaded about-shoe-img is-black" src="/assets/14d14f2678ff9b79.webp" data-asset="14d14f2678ff9b79.png" alt="Sepatu lari hitam Planet Shoes" width="319" height="132" loading="lazy" decoding="async">
@@ -89,7 +89,7 @@
         <span class="about-shoe-box" aria-hidden="true"></span>
         <img class="is-loaded about-shoe-img is-white" src="/assets/713b9095e664ca42.webp" data-asset="713b9095e664ca42.png" alt="Sepatu lari putih Planet Shoes" width="242" height="103" loading="lazy" decoding="async">
       </span>
-      <span class="about-statement-text" data-reveal>Your Game&rdquo;</span>
+      <span class="about-statement-text" data-reveal>Ngangeni&rdquo;</span>
     </div>
   </section>
 

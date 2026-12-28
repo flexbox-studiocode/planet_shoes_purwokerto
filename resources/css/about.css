@@ -276,7 +276,7 @@
   text-decoration-color: #111;
 }
 
-/* Section 3: Editorial Statement "STEP UP YOUR GAME" */
+/* Section 3: Editorial Statement "PLANET SHOES NGANGENI" */
 .about-statement {
   margin-top: clamp(64px, 8vw, 98px);
   margin-bottom: clamp(56px, 7vw, 84px);
@@ -295,7 +295,7 @@
 
 .about-statement-text {
   font-family: 'Bebas Neue', Montserrat, Arial, sans-serif;
-  font-size: clamp(50px, 10.6vw, 128px);
+  font-size: clamp(46px, 8.8vw, 118px);
   font-weight: 400;
   line-height: 0.86;
   letter-spacing: 0.01em;
@@ -895,15 +895,15 @@
   }
 
   .about-statement-text {
-    font-size: clamp(38px, 12.2vw, 76px);
+    font-size: clamp(30px, 9.2vw, 66px);
   }
 
   .about-shoe-stage.is-black {
-    width: clamp(112px, 34vw, 220px);
+    width: clamp(92px, 27vw, 190px);
   }
 
   .about-shoe-stage.is-white {
-    width: clamp(72px, 21vw, 130px);
+    width: clamp(68px, 19vw, 126px);
     margin-inline: 10px 4px;
   }
 
@@ -1008,15 +1008,15 @@
   }
 
   .about-statement-text {
-    font-size: 34px;
+    font-size: 28px;
   }
 
   .about-shoe-stage.is-black {
-    width: 102px;
+    width: 88px;
   }
 
   .about-shoe-stage.is-white {
-    width: 66px;
+    width: 62px;
   }
 }
 
