@@ -3,7 +3,7 @@
   width: 100%;
   max-width: 1280px;
   margin-inline: auto;
-  padding: 32px 48px 56px;
+  padding: 32px 48px 96px;
   min-width: 0;
   color: #171717;
 }
@@ -480,6 +480,14 @@ html.is-webkit .account-date-wrap[data-empty="true"]:not(:focus-within) .account
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #ecece4;
+  padding-right: 76px;
+}
+@media (max-width: 760px) {
+  .account-action-bar {
+    padding-right: 0;
+  }
 }
 
 .account-action-bar-end {
@@ -1098,6 +1106,67 @@ html.is-webkit .account-date-wrap[data-empty="true"]:not(:focus-within) .account
   font-size: 18px;
   line-height: 27px;
   font-weight: 700;
+}
+
+/* Item 10: Dark VIP Pass Card for non-member state (Konsep A, zero gradients). */
+.account-member-vip-card {
+  background: #111111;
+  color: #ffffff;
+  border-left: 4px solid #ffea00;
+  border-radius: 14px;
+  padding: 24px;
+  gap: 12px;
+}
+.account-member-vip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.account-member-vip-eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #ffea00;
+}
+.account-member-vip-pill {
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: #ffea00;
+  color: #111111;
+  font-size: 12px;
+  font-weight: 700;
+}
+.account-member-vip-card h2 {
+  font-size: 20px;
+  font-weight: 800;
+  color: #ffffff;
+}
+.account-member-vip-card > p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #d6d6ce;
+}
+.account-member-vip-card .account-member-benefits {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  font-size: 13px;
+  color: #f5f5f0;
+}
+.account-member-vip-card .account-member-benefits li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.account-member-vip-card .account-member-benefits svg {
+  flex: none;
+  margin-top: 2px;
+  color: #ffea00;
 }
 
 .account-guide-steps {
