@@ -30,6 +30,11 @@ class QaRemediationTest extends TestCase
 
         $superAdmin = $this->createUser(User::ROLE_ADMIN, 'admin-qa@uji.test');
         $this->actingAs($superAdmin)
+            ->get(route('admin.members.index'))
+            ->assertOk()
+            ->assertSee('href="'.route('admin.members.accessories').'"', false);
+
+        $this->actingAs($superAdmin)
             ->get(route('admin.members.accessories'))
             ->assertOk()
             ->assertSee('Hadiah aksesoris member')
