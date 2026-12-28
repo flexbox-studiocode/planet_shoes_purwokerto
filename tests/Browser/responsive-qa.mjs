@@ -215,6 +215,7 @@ test('responsive layout prevents overflow and button clipping across Chromium, F
         await mountStressCards(page, route);
         for (const vp of VIEWPORTS) {
           await page.setViewportSize({ width: vp.width, height: vp.height });
+          await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
           await page.waitForTimeout(35);
           const failures = await checkLayout(page);
           assert.deepEqual(failures, [], `${name} ${route} @ ${vp.label}: ${failures.join('; ')}`);
