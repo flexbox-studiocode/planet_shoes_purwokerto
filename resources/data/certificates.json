@@ -1,0 +1,46 @@
+[
+  {
+    "slug": "mitra-resmi-produk-original",
+    "name": "Sertifikat Kemitraan Resmi",
+    "issuer": "Mitra Distribusi Brand Resmi",
+    "year": "2024",
+    "type": "Brand / Mitra",
+    "description": "Bukti kemitraan resmi yang menjamin seluruh produk sepatu, apparel, dan perlengkapan olahraga di Planet Shoes Purwokerto & Purbalingga berasal dari jalur distribusi terpercaya dan 100% original. Foto dokumen resmi siap diperbarui oleh admin.",
+    "image_path": null,
+    "sort_order": 1,
+    "is_active": true
+  },
+  {
+    "slug": "legalitas-usaha-operasional",
+    "name": "Dokumen Legalitas Usaha",
+    "issuer": "Instansi Perizinan Terkait",
+    "year": "2023",
+    "type": "Legalitas",
+    "description": "Dokumen legalitas dan perizinan operasional resmi yang mendukung kegiatan usaha Planet Shoes di Purwokerto dan Purbalingga secara transparan dan sesuai ketentuan yang berlaku.",
+    "image_path": null,
+    "sort_order": 2,
+    "is_active": true
+  },
+  {
+    "slug": "apresiasi-komunitas-olahraga",
+    "name": "Piagam Apresiasi Komunitas",
+    "issuer": "Komunitas Olahraga Banyumas Raya",
+    "year": "2025",
+    "type": "Penghargaan",
+    "description": "Apresiasi atas dukungan dan kolaborasi Planet Shoes bersama komunitas lari, sepak bola, dan futsal lokal di kawasan Banyumas Raya dalam berbagai kegiatan positif dan sosial.",
+    "image_path": null,
+    "sort_order": 3,
+    "is_active": true
+  },
+  {
+    "slug": "kepercayaan-pelanggan-toko",
+    "name": "Penghargaan Kepercayaan Pelanggan",
+    "issuer": "Komunitas & Marketplace Planet Shoes",
+    "year": "2025",
+    "type": "Penghargaan",
+    "description": "Pencapaian kepercayaan lebih dari 89K+ komunitas yang mengenal Planet Shoes sebagai Toko Olahraga Ngangeni, baik melalui kunjungan langsung di cabang maupun transaksi online.",
+    "image_path": null,
+    "sort_order": 4,
+    "is_active": true
+  }
+]

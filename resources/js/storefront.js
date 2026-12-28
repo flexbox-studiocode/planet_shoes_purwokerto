@@ -1499,8 +1499,8 @@ if (document.querySelector('[data-hero-carousel]')) {
 }
 const certificateCarousels = document.querySelectorAll('[data-certificate-carousel]');
 if (certificateCarousels.length) {
-  import('./home-interactions.js').then(({ initSlideCarousel }) => {
-    for (const el of certificateCarousels) initSlideCarousel(el);
+  import('./home-interactions.js').then(({ initCertificateCarousel }) => {
+    for (const el of certificateCarousels) initCertificateCarousel(el);
   });
 }
 if (document.querySelector('[data-account-form]')) {

@@ -203,6 +203,84 @@ export function initSlideCarousel(carousel, {
   };
 }
 
+export function initCertificateCarousel(carousel, {
+  viewportSelector = '[data-carousel-viewport]',
+  trackSelector = '[data-carousel-track]',
+  slideSelector = '[data-carousel-slide]',
+  prevSelector = '[data-carousel-prev]',
+  nextSelector = '[data-carousel-next]',
+  statusSelector = '[data-carousel-status]',
+} = {}) {
+  if (!carousel) return null;
+  const viewport = carousel.querySelector(viewportSelector);
+  const track = carousel.querySelector(trackSelector);
+  const slides = [...carousel.querySelectorAll(slideSelector)];
+  if (!viewport || !track || !slides.length) return null;
+  const prevBtn = carousel.querySelector(prevSelector);
+  const nextBtn = carousel.querySelector(nextSelector);
+  const status = carousel.querySelector(statusSelector);
+  const preference = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+
+  const scrollBehavior = () => (preference.matches ? 'auto' : 'smooth');
+  const getStep = () => {
+    const first = slides[0];
+    if (!first) return viewport.clientWidth || 320;
+    const style = typeof getComputedStyle === 'function' ? getComputedStyle(track) : null;
+    const gap = style ? parseFloat(style.columnGap || style.gap || '0') || 0 : 0;
+    return Math.max(1, Math.round((first.getBoundingClientRect?.().width || first.offsetWidth || viewport.clientWidth) + gap));
+  };
+
+  const announce = () => {
+    if (!status) return;
+    const step = getStep();
+    const index = Math.max(0, Math.min(slides.length - 1, Math.round((viewport.scrollLeft || 0) / step)));
+    const slide = slides[index];
+    status.textContent = `${index + 1} dari ${slides.length}: ${slide?.dataset?.title || ''}`;
+  };
+
+  const move = direction => {
+    const maxScroll = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
+    if (maxScroll <= 1) return;
+    const step = getStep();
+    const current = viewport.scrollLeft || 0;
+    let target;
+    if (direction > 0) {
+      target = current >= maxScroll - 4 ? 0 : Math.min(maxScroll, current + step);
+    } else {
+      target = current <= 4 ? maxScroll : Math.max(0, current - step);
+    }
+    if (typeof viewport.scrollTo === 'function') {
+      viewport.scrollTo({ left: target, behavior: scrollBehavior() });
+    } else {
+      viewport.scrollLeft = target;
+    }
+    setTimeout(announce, preference.matches ? 0 : 320);
+  };
+
+  const onPrev = () => move(-1);
+  const onNext = () => move(1);
+  const onKeyDown = event => {
+    if (event.ctrlKey || event.metaKey || event.altKey || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    event.preventDefault();
+    move(event.key === 'ArrowRight' ? 1 : -1);
+  };
+
+  prevBtn?.addEventListener('click', onPrev);
+  nextBtn?.addEventListener('click', onNext);
+  carousel.addEventListener?.('keydown', onKeyDown);
+  viewport.addEventListener?.('scrollend', announce);
+
+  return {
+    move,
+    destroy() {
+      prevBtn?.removeEventListener?.('click', onPrev);
+      nextBtn?.removeEventListener?.('click', onNext);
+      carousel.removeEventListener?.('keydown', onKeyDown);
+      viewport.removeEventListener?.('scrollend', announce);
+    },
+  };
+}
+
 export function initHomeInteractions({ autoplayIntervalMs = HERO_AUTOPLAY_INTERVAL_MS } = {}) {
   const carousel = document.querySelector('[data-hero-carousel]');
   if (!carousel) return undefined;

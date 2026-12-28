@@ -76,6 +76,8 @@
     </div>
   </section>
 
+  @include('partials.about-certificates')
+
   <section class="about-statement" aria-label="Planet Shoes Ngangeni">
     <div class="about-statement-row is-top">
       <span class="about-statement-text" data-reveal>&ldquo;Planet Shoes</span>
@@ -90,91 +92,6 @@
         <img class="is-loaded about-shoe-img is-white" src="/assets/713b9095e664ca42.webp" data-asset="713b9095e664ca42.png" alt="Sepatu lari putih Planet Shoes" width="242" height="103" loading="lazy" decoding="async">
       </span>
       <span class="about-statement-text" data-reveal>Ngangeni&rdquo;</span>
-    </div>
-  </section>
-
-  <section class="about-certificates" aria-labelledby="about-certificates-title" data-reveal>
-    <div class="about-certificates-head">
-      <p class="about-certificates-eyebrow">SERTIFIKAT &amp; PENGHARGAAN</p>
-      <h2 id="about-certificates-title">Sertifikat Resmi Planet Shoes</h2>
-      <p class="about-certificates-desc">Dokumentasi keaslian produk, legalitas toko, dan apresiasi komunitas. Slot di bawah siap diisi foto sertifikat resmi Planet Shoes.</p>
-    </div>
-
-    <div class="about-cert-carousel" data-certificate-carousel aria-roledescription="carousel" aria-label="Galeri sertifikat Planet Shoes">
-      <div class="about-cert-viewport">
-        <div class="about-cert-slide" data-carousel-slide data-title="Sertifikat Keaslian &amp; Mitra Brand Resmi" role="group" aria-roledescription="slide" aria-label="1 dari 3">
-          <div class="about-cert-copy">
-            <p class="about-cert-eyebrow">01 / KEASLIAN PRODUK</p>
-            <h3>Mitra Resmi &amp; Produk 100% Original</h3>
-            <p>Jaminan produk olahraga original dari brand pilihan yang didistribusikan melalui jalur resmi untuk pelanggan Purwokerto &amp; Purbalingga.</p>
-          </div>
-          <figure class="about-cert-frame" aria-label="Slot foto sertifikat 01">
-            <div class="about-cert-paper">
-              <span class="about-cert-seal" aria-hidden="true">
-                <svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="20" r="11"/><path d="m19 20 3.2 3.2L29 16.5"/><path d="m17.5 29.5-2.5 13 9-4.5 9 4.5-2.5-13"/></svg>
-              </span>
-              <strong>Sertifikat Keaslian</strong>
-              <span>Slot foto sertifikat 01</span>
-              <small>Menunggu foto resmi dari Planet Shoes</small>
-            </div>
-          </figure>
-        </div>
-
-        <div class="about-cert-slide" data-carousel-slide data-title="Sertifikat Legalitas Usaha Planet Shoes" role="group" aria-roledescription="slide" aria-label="2 dari 3" hidden inert>
-          <div class="about-cert-copy">
-            <p class="about-cert-eyebrow">02 / LEGALITAS TOKO</p>
-            <h3>Legalitas Usaha &amp; Operasional Resmi</h3>
-            <p>Bukti legalitas dan dokumen pendukung operasional toko Planet Shoes Purwokerto &amp; Purbalingga yang terdaftar resmi.</p>
-          </div>
-          <figure class="about-cert-frame" aria-label="Slot foto sertifikat 02">
-            <div class="about-cert-paper">
-              <span class="about-cert-seal" aria-hidden="true">
-                <svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="7" width="28" height="34" rx="3"/><path d="M17 16h14M17 23h14M17 30h8"/><circle cx="31" cy="31" r="4"/></svg>
-              </span>
-              <strong>Dokumen Legalitas</strong>
-              <span>Slot foto sertifikat 02</span>
-              <small>Menunggu foto resmi dari Planet Shoes</small>
-            </div>
-          </figure>
-        </div>
-
-        <div class="about-cert-slide" data-carousel-slide data-title="Piagam &amp; Apresiasi Komunitas Olahraga" role="group" aria-roledescription="slide" aria-label="3 dari 3" hidden inert>
-          <div class="about-cert-copy">
-            <p class="about-cert-eyebrow">03 / KOMUNITAS</p>
-            <h3>Apresiasi &amp; Dukungan Komunitas</h3>
-            <p>Piagam penghargaan dan kolaborasi bersama komunitas lari, futsal, dan olahraga lokal di kawasan Banyumas Raya.</p>
-          </div>
-          <figure class="about-cert-frame" aria-label="Slot foto sertifikat 03">
-            <div class="about-cert-paper">
-              <span class="about-cert-seal" aria-hidden="true">
-                <svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 10h20v8a10 10 0 0 1-20 0v-8Z"/><path d="M14 13H8v4a6 6 0 0 0 6 6M34 13h6v4a6 6 0 0 1-6 6"/><path d="M24 28v8M17 40h14"/></svg>
-              </span>
-              <strong>Piagam Komunitas</strong>
-              <span>Slot foto sertifikat 03</span>
-              <small>Menunggu foto resmi dari Planet Shoes</small>
-            </div>
-          </figure>
-        </div>
-      </div>
-
-      <button class="hero-arrow hero-prev about-cert-arrow" type="button" data-carousel-prev aria-label="Sertifikat sebelumnya">
-        <img class="hero-arrow-disc is-loaded" src="/assets/a23206a75f43421d.svg" data-asset="a23206a75f43421d.svg" alt="" width="47" height="47" decoding="async">
-        <img class="hero-arrow-icon is-loaded" src="/assets/484f1131466584c9.svg" data-asset="484f1131466584c9.svg" alt="" width="24" height="24" decoding="async">
-      </button>
-      <button class="hero-arrow hero-next about-cert-arrow" type="button" data-carousel-next aria-label="Sertifikat berikutnya">
-        <img class="hero-arrow-disc is-loaded" src="/assets/4e365035d4d7ba50.svg" data-asset="4e365035d4d7ba50.svg" alt="" width="47" height="47" decoding="async">
-        <img class="hero-arrow-icon is-loaded" src="/assets/6e9b461beb92d822.svg" data-asset="6e9b461beb92d822.svg" alt="" width="24" height="24" decoding="async">
-      </button>
-
-      <div class="about-cert-controls">
-        <div class="about-cert-dots" role="group" aria-label="Pilih slide sertifikat">
-          <button type="button" class="about-cert-dot is-active" data-carousel-dot="0" aria-pressed="true" aria-current="true" aria-label="Tampilkan sertifikat 1"></button>
-          <button type="button" class="about-cert-dot" data-carousel-dot="1" aria-pressed="false" aria-label="Tampilkan sertifikat 2"></button>
-          <button type="button" class="about-cert-dot" data-carousel-dot="2" aria-pressed="false" aria-label="Tampilkan sertifikat 3"></button>
-        </div>
-        <span class="about-cert-counter" data-carousel-counter>1 / 3</span>
-      </div>
-      <p class="sr-only" data-carousel-status aria-live="polite" aria-atomic="true"></p>
     </div>
   </section>
 

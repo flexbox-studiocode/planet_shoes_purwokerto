@@ -90,6 +90,25 @@ async function getAssetManifestJson() {
   return assetManifestPromise;
 }
 
+let certificatesCachePromise = null;
+async function getPreviewCertificates() {
+  if (!certificatesCachePromise) {
+    certificatesCachePromise = readFile(path.join(root, 'resources/data/certificates.json'), 'utf8')
+      .then(raw => JSON.parse(raw).filter(item => item && item.is_active !== false).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0)));
+  }
+  return certificatesCachePromise;
+}
+
+function renderAboutCertificatesHtml(certificates) {
+  const cards = certificates.map((cert, index) => {
+    const media = cert.image_path
+      ? `<img class="is-loaded about-cert-photo" src="${escapeHtml(cert.image_path)}" alt="${escapeHtml(cert.name)}" width="312" height="209" loading="lazy" decoding="async">`
+      : '<span class="about-cert-placeholder-label">Foto sertifikat</span>';
+    return `<article class="about-cert-card" data-carousel-slide data-title="${escapeHtml(cert.name)}" role="group" aria-roledescription="slide" aria-label="${index + 1} dari ${certificates.length}"><div class="about-cert-media">${media}</div><div class="about-cert-body"><h3>${escapeHtml(cert.name)}</h3><p class="about-cert-meta">${escapeHtml(cert.issuer)} · ${escapeHtml(cert.year)}</p><a class="about-cert-cta" href="/sertifikat/${escapeHtml(cert.slug)}">Lihat Selengkapnya</a></div></article>`;
+  }).join('');
+  return `<section class="about-certificates" id="sertifikat" aria-labelledby="about-certificates-title" data-reveal><h2 id="about-certificates-title" class="about-certificates-heading"><span>Sertifikat Dan Penghargaan</span></h2><div class="about-cert-carousel" data-certificate-carousel aria-roledescription="carousel" aria-label="Sertifikat dan penghargaan Planet Shoes"><button class="about-cert-arrow is-prev" type="button" data-carousel-prev aria-label="Sertifikat sebelumnya"><img class="is-loaded" src="/assets/0031565c4a10c411.svg" data-asset="0031565c4a10c411.svg" alt="" width="57" height="57" decoding="async"></button><div class="about-cert-viewport" data-carousel-viewport tabindex="0" aria-label="Daftar sertifikat dan penghargaan"><div class="about-cert-track" data-carousel-track>${cards}</div></div><button class="about-cert-arrow is-next" type="button" data-carousel-next aria-label="Sertifikat berikutnya"><img class="is-loaded" src="/assets/11c8b3f9730bd81d.svg" data-asset="11c8b3f9730bd81d.svg" alt="" width="57" height="57" decoding="async"></button><p class="sr-only" data-carousel-status aria-live="polite" aria-atomic="true"></p></div></section>`;
+}
+
 async function getCompiledTemplate(view, depth = 0) {
   if (depth > 8 || !/^[a-z0-9]+(?:\.[a-z0-9]+)*$/i.test(view)) throw new Error('Unsupported view');
   if (templateCache.has(view)) return templateCache.get(view);
@@ -102,7 +121,9 @@ async function getCompiledTemplate(view, depth = 0) {
       ? '<p>Konfirmasi jam operasional melalui kontak resmi toko.</p>'
       : match[1] === 'partials.storelocations'
         ? '<p>Purwokerto dan Purbalingga</p>'
-        : match[1] === 'partials.cart-initial'
+        : match[1] === 'partials.about-certificates'
+          ? renderAboutCertificatesHtml(await getPreviewCertificates())
+          : match[1] === 'partials.cart-initial'
       ? '<div class="page-heading" hidden><div><h1>Keranjang belanja</h1><p id="cart-page-count" class="muted"></p></div><a class="text-link" href="/katalog">Lanjut belanja</a></div><div id="cart-page"><div class="cart-empty"><img class="cart-empty-icon is-loaded" src="/assets/1cad4aecc2d654b0.svg" alt="" width="48" height="48" data-asset="1cad4aecc2d654b0.svg"><h1>Keranjang masih kosong</h1><p>Pilih produk dan ukuran yang kamu perlukan, lalu tambahkan ke keranjang.</p><a class="button cart-empty-cta" href="/katalog">Mulai belanja</a></div></div>'
       : null;
     html = html.replace(match[0], staticPartial !== null ? staticPartial : databasePartials.includes(match[1]) ? '' : await getCompiledTemplate(match[1], depth + 1));

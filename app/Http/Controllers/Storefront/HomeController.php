@@ -10,6 +10,7 @@ use App\Models\Banner;
 use App\Models\Branch;
 use App\Models\Brand;
 use App\Models\Category;
+use App\Models\Certificate;
 use App\Models\Event;
 use App\Models\OrderItem;
 use App\Models\Product;
@@ -130,7 +131,10 @@ class HomeController extends Controller
 
     public function about(Request $request): Response
     {
-        return $this->renderStorefront('about', 'about', $request, ['storeBranches' => $this->activeBranches()]);
+        return $this->renderStorefront('about', 'about', $request, [
+            'storeBranches' => $this->activeBranches(),
+            'certificates' => Certificate::publishedRecords(),
+        ]);
     }
 
     public function contact(Request $request): Response
