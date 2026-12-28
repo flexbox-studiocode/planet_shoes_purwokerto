@@ -9,7 +9,7 @@
   @vite('resources/css/admin.css')
   @vite('resources/js/admin.js')
 </head>
-<body class="admin-page">
+<body class="admin-page{{ request()->routeIs('admin.products.*') ? ' admin-products-workspace' : '' }}">
 @php
   $user = auth()->user();
   $membershipPage = request()->routeIs('admin.members.*');

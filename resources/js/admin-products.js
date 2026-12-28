@@ -26,6 +26,23 @@ export function initProductEditor(root = document) {
   const previewOptions = editor.querySelector('[data-preview-options]');
   const previewImage = editor.querySelector('[data-preview-image]');
   const previewEmpty = editor.querySelector('[data-preview-image-empty]');
+  const status = editor.querySelector('[data-product-status]');
+  const save = editor.querySelector('[data-save-product]');
+  const hint = editor.querySelector('[data-publication-hint]');
+  const saveSummary = editor.querySelector('[data-save-summary]');
+  const syncPublication = () => {
+    const messages = {
+      draft: ['Simpan draft', 'Hanya tersimpan di admin. Pembeli belum dapat melihat produk ini.'],
+      active: ['Simpan & tampilkan', 'Setelah disimpan, produk akan tampil di katalog toko. Periksa harga dan stok terlebih dahulu.'],
+      inactive: ['Simpan ke arsip', 'Produk tidak tampil di toko. Informasi dan riwayatnya tetap tersimpan.'],
+    };
+    const [label, description] = messages[status?.value] || messages.draft;
+    if (save) save.textContent = label;
+    if (hint) hint.textContent = description;
+    if (saveSummary) saveSummary.textContent = status?.value === 'active' ? 'Produk akan terlihat oleh pembeli setelah disimpan.' : 'Perubahan baru tersimpan setelah tombol simpan ditekan.';
+  };
+  status?.addEventListener('change', syncPublication);
+  syncPublication();
   const syncPreview = () => {
     if (previewName) previewName.textContent = name.value.trim() || 'Nama produk';
     const prices = [...editor.querySelectorAll('[data-initial-variants] input[name$="[price]"], [data-variant-update="price"]')].map(input => input.value).filter(value => value !== '' && Number.isFinite(Number(value))).map(Number);
@@ -80,6 +97,7 @@ export function initProductEditor(root = document) {
         const tr = document.createElement('tr');
         for (const key of fields) {
           const td = document.createElement('td'), input = document.createElement('input');
+          td.dataset.label = { color:'Warna', size:'Ukuran *', price:'Harga jual (Rp) *', quantity:'Stok (pcs) *', sku:'Kode varian (opsional)' }[key];
           input.setAttribute('form', 'product-form');
           input.name = `variants[${index}][${key}]`;
           input.value = row[key] ?? '';
