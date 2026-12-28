@@ -94,6 +94,14 @@ class Product extends Model
         return (string) ($this->variants->min('price') ?? '0.00');
     }
 
+    public function scopeWhereLowStock(Builder $query, int $threshold = 5): void
+    {
+        $query->whereRaw(
+            '(select coalesce(sum(inventories.quantity_on_hand), 0) from product_variants left join inventories on inventories.product_variant_id = product_variants.id where product_variants.product_id = products.id and product_variants.is_active = 1) between 1 and ?',
+            [max(1, $threshold)]
+        );
+    }
+
     public function getStartingCompareAtPriceAttribute(): ?string
     {
         return $this->variants->pluck('compare_at_price')->filter()->min();

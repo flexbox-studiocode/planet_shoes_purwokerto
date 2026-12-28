@@ -23,6 +23,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class ProductController extends Controller
@@ -108,11 +109,22 @@ class ProductController extends Controller
                 $query->where(fn ($q) => $q->where('name', 'like', $term)->orWhere('slug', 'like', $term)->orWhereHas('variants', fn ($variants) => $variants->where('sku', 'like', $term)));
             })
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')))
-            ->orderByDesc('id')
-            ->paginate(20)
+            ->when($request->filled('brand_id'), fn ($q) => $q->where('brand_id', $request->integer('brand_id')))
+            ->when($request->filled('category_id'), fn ($q) => $q->where('category_id', $request->integer('category_id')))
+            ->when($request->input('stock') === 'sold_out', fn ($q) => $q->whereSoldOut())
+            ->when($request->input('stock') === 'available', fn ($q) => $q->whereSoldOut(false))
+            ->when($request->input('stock') === 'low', fn ($q) => $q->whereLowStock())
+            ->when($request->input('sort') === 'name', fn ($q) => $q->orderBy('name'), fn ($q) => $q->orderByDesc('id'))
+            ->paginate(in_array($request->integer('per_page'), [20, 50, 100], true) ? $request->integer('per_page') : 20)
             ->withQueryString();
 
-        return view('admin.products.index', ['products' => $products, 'counts' => Product::query()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status')]);
+        return view('admin.products.index', [
+            'products' => $products,
+            'counts' => Product::query()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status'),
+            'soldOutCount' => Product::query()->whereSoldOut()->count(),
+            'categories' => Category::query()->orderBy('name')->get(),
+            'brands' => Brand::query()->orderBy('name')->get(),
+        ]);
     }
 
     public function create(): View
@@ -128,9 +140,88 @@ class ProductController extends Controller
     {
         $data = $this->validated($request);
         $data['slug'] = ($data['slug'] ?? null) ?: Str::slug($data['name']);
-        $product = DB::transaction(fn () => Product::create($data));
+        $rows = $request->input('variants', []);
+        if (is_array($rows)) {
+            foreach ($rows as &$row) {
+                if (! is_array($row)) {
+                    continue;
+                }
+                foreach (['sku', 'color', 'size'] as $field) {
+                    if (! array_key_exists($field, $row)) {
+                        $row[$field] = null;
+                    } elseif (is_string($row[$field])) {
+                        $row[$field] = trim($row[$field]);
+                    }
+                }
+                if ($row['color'] === '') {
+                    $row['color'] = null;
+                }
+            }
+            unset($row);
+            if ($request->input('status') === 'draft') {
+                $rows = array_values(array_filter($rows, static function ($row) {
+                    if (! is_array($row)) {
+                        return true;
+                    }
+                    foreach (['sku', 'color', 'size', 'price'] as $field) {
+                        if (($row[$field] ?? null) !== null && $row[$field] !== '') {
+                            return true;
+                        }
+                    }
 
-        return redirect()->route('admin.products.edit', $product)->with('success', 'Produk berhasil dibuat. Tambahkan varian dan stok.');
+                    return ! in_array($row['quantity'] ?? 0, [0, '0', ''], true);
+                }));
+            }
+            $request->merge(['variants' => $rows]);
+        }
+        $initial = $request->validate([
+            'variants' => ['sometimes', 'array', 'list', 'max:100'],
+            'variants.*' => ['array'],
+            'variants.*.sku' => ['nullable', 'string', 'max:100', 'distinct:ignore_case', 'unique:product_variants,sku'],
+            'variants.*.size' => ['required', 'string', 'max:32'],
+            'variants.*.color' => ['nullable', 'string', 'max:32'],
+            'variants.*.price' => ['required', 'numeric', 'min:0', 'max:999999999'],
+            'variants.*.quantity' => ['required', 'integer', 'min:0', 'max:1000000'],
+            'images' => ['sometimes', 'array', 'list', 'max:9'],
+            'images.*' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ]);
+        $combinations = [];
+        foreach ($initial['variants'] ?? [] as $index => $row) {
+            $key = json_encode([mb_strtolower($row['size']), mb_strtolower($row['color'] ?? '')]);
+            if (in_array($key, $combinations, true)) {
+                throw ValidationException::withMessages(['variants.'.$index.'.size' => 'Kombinasi warna dan ukuran sudah ada. Gunakan satu baris per variasi.']);
+            }
+            $combinations[] = $key;
+        }
+        $paths = [];
+        try {
+            $product = DB::transaction(function () use ($data, $initial, $request, &$paths) {
+                $product = Product::create($data);
+                foreach ($initial['variants'] ?? [] as $index => $row) {
+                    $sku = $row['sku'] ?: 'PS-'.$product->id.'-'.($index + 1).'-'.Str::upper(Str::random(6));
+                    $variant = $product->variants()->create([
+                        'sku' => $sku, 'size' => $row['size'], 'color' => $row['color'],
+                        'price' => $row['price'], 'is_active' => true,
+                    ]);
+                    app(InventoryService::class)->adjust($variant, (int) $row['quantity'], InventoryMovementType::InitialStock, $request->user(), 'Stok awal produk');
+                }
+                foreach ($request->file('images', []) as $index => $image) {
+                    $path = $image->store('products', 'public');
+                    if (! $path) {
+                        throw ValidationException::withMessages(['images' => 'Foto belum tersimpan. Silakan coba lagi.']);
+                    }
+                    $paths[] = $path;
+                    $product->images()->create(['path' => $path, 'alt' => $product->name, 'is_primary' => $index === 0, 'is_active' => true, 'sort_order' => $index + 1]);
+                }
+
+                return $product;
+            });
+        } catch (\Throwable $exception) {
+            Storage::disk('public')->delete($paths);
+            throw $exception;
+        }
+
+        return redirect()->route('admin.products.edit', $product)->with('success', 'Produk berhasil disimpan. Periksa informasi, foto, dan variasinya sebelum ditampilkan.');
     }
 
     public function show(Product $product): View
@@ -157,7 +248,41 @@ class ProductController extends Controller
     {
         $data = $this->validated($request, $product);
         $data['slug'] = ($data['slug'] ?? null) ?: Str::slug($data['name']);
-        DB::transaction(fn () => $product->update($data));
+        $updates = $request->validate([
+            'variant_updates' => ['sometimes', 'array', 'max:100'],
+            'variant_updates.*' => ['array'],
+            'variant_updates.*.price' => ['sometimes', 'required', 'numeric', 'min:0', 'max:999999999'],
+            'variant_updates.*.quantity' => ['sometimes', 'required', 'integer', 'min:0', 'max:1000000'],
+            'variant_updates.*.original_quantity' => ['required_with:variant_updates.*.quantity', 'integer', 'min:0'],
+        ])['variant_updates'] ?? [];
+        foreach ($updates as $row) {
+            if (array_key_exists('quantity', $row)) {
+                abort_unless($request->user()->canManage('manage-inventory'), 403);
+            }
+        }
+        DB::transaction(function () use ($product, $data, $updates, $request) {
+            $product->update($data);
+            foreach ($updates as $id => $row) {
+                $variant = $product->variants()->whereKey($id)->lockForUpdate()->first();
+                if (! $variant) {
+                    throw ValidationException::withMessages(['variant_updates' => 'Variasi tidak ditemukan pada produk ini. Muat ulang halaman.']);
+                }
+                if (array_key_exists('price', $row)) {
+                    $variant->update(['price' => $row['price']]);
+                }
+                if (array_key_exists('quantity', $row)) {
+                    $inventory = $variant->inventory()->lockForUpdate()->first();
+                    $current = (int) ($inventory?->quantity_on_hand ?? 0);
+                    if ($current !== (int) $row['original_quantity']) {
+                        throw ValidationException::withMessages(['variant_updates' => 'Stok telah berubah sejak halaman dibuka. Muat ulang sebelum mengubah stok.']);
+                    }
+                    $delta = (int) $row['quantity'] - $current;
+                    if ($delta !== 0) {
+                        app(InventoryService::class)->adjust($variant, $delta, InventoryMovementType::StockAdjustment, $request->user(), 'Penyesuaian dari editor produk');
+                    }
+                }
+            }
+        });
 
         return redirect()->route('admin.products.edit', $product)->with('success', 'Produk berhasil diperbarui.');
     }

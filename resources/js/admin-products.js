@@ -1,0 +1,130 @@
+const fields = ['color', 'size', 'price', 'quantity', 'sku'];
+const keyFor = row => JSON.stringify([row.size.trim().toLowerCase(), row.color.trim().toLowerCase()]);
+
+export function buildVariantMatrix(colors, sizes, previous = []) {
+  const parse = value => [...new Map(String(value).split(/[,\n]/).map(x => x.trim()).filter(Boolean).map(x => [x.toLowerCase(), x])).values()];
+  const colorValues = parse(colors), sizeValues = parse(sizes);
+  if (!sizeValues.length) throw new Error('Isi ukuran terlebih dahulu, misalnya 39, 40, 41 atau One Size.');
+  if ([...colorValues, ...sizeValues].some(x => x.length > 32)) throw new Error('Nama warna dan ukuran maksimal 32 karakter.');
+  const choices = colorValues.length ? colorValues : [''];
+  if (choices.length * sizeValues.length > 100) throw new Error('Maksimal 100 kombinasi. Kurangi jumlah warna atau ukuran.');
+  const saved = new Map(previous.map(row => [keyFor(row), row]));
+  return choices.flatMap(color => sizeValues.map(size => {
+    const row = { color, size, price: '', quantity: '0', sku: '' };
+    return { ...row, ...saved.get(keyFor(row)), color, size };
+  }));
+}
+
+export function initProductEditor(root = document) {
+  const editor = root.querySelector('[data-product-editor]');
+  if (!editor || editor.dataset.productReady) return;
+  editor.dataset.productReady = '1';
+  const name = editor.querySelector('[data-product-name]');
+  const count = editor.querySelector('[data-product-name-count]');
+  if (name && count) {
+    const sync = () => { count.textContent = `${name.value.length} / 255 karakter`; };
+    name.addEventListener('input', sync); sync();
+  }
+  editor.querySelectorAll('[data-variant-update]').forEach(input => {
+    const sync = () => {
+      const changed = input.value !== input.dataset.original;
+      const prefix = `variant_updates[${input.dataset.variantId}]`;
+      if (changed) input.name = `${prefix}[${input.dataset.variantUpdate}]`;
+      else input.removeAttribute('name');
+      if (input.dataset.variantUpdate === 'quantity') {
+        const original = input.parentElement.querySelector('[data-original-stock]');
+        if (changed) original.name = `${prefix}[original_quantity]`;
+        else original.removeAttribute('name');
+      }
+    };
+    input.addEventListener('input', sync); sync();
+  });
+  const body = editor.querySelector('[data-initial-variants]');
+  const feedback = editor.querySelector('[data-variant-feedback]');
+  if (body) {
+    const read = () => [...body.rows].map(row => Object.fromEntries(fields.map(key => [key, row.querySelector(`input[name$="[${key}]"]`).value])));
+    editor.querySelectorAll('button[form="product-form"][type="submit"]').forEach(button => {
+      button.addEventListener('click', () => {
+        const draft = button.value === 'draft' || (button.name !== 'status' && editor.querySelector('select[name="status"]').value === 'draft');
+        const rows = read();
+        [...body.rows].forEach((row, index) => {
+          const value = rows[index];
+          const empty = ['color','size','price','sku'].every(key => !value[key].trim()) && ['', '0'].includes(value.quantity);
+          for (const key of ['size','price','quantity']) row.querySelector(`input[name$="[${key}]"]`).required = !(draft && empty);
+        });
+      });
+    });
+    const render = rows => {
+      body.replaceChildren(...rows.map((row, index) => {
+        const tr = document.createElement('tr');
+        for (const key of fields) {
+          const td = document.createElement('td'), input = document.createElement('input');
+          input.setAttribute('form', 'product-form');
+          input.name = `variants[${index}][${key}]`;
+          input.value = row[key] ?? '';
+          input.setAttribute('aria-label', `${{ color:'Warna', size:'Ukuran', price:'Harga', quantity:'Stok', sku:'Kode' }[key]} variasi ${index + 1}`);
+          input.required = ['size', 'price', 'quantity'].includes(key);
+          if (['price', 'quantity'].includes(key)) { input.type = 'number'; input.min = '0'; input.max = key === 'price' ? '999999999' : '1000000'; input.step = '1'; }
+          else input.maxLength = key === 'sku' ? 100 : 32;
+          if (key === 'sku') input.placeholder = 'Otomatis';
+          td.append(input); tr.append(td);
+        }
+        const td = document.createElement('td'), remove = document.createElement('button');
+        remove.type = 'button'; remove.className = 'text-button'; remove.dataset.removeVariant = '';
+        remove.setAttribute('aria-label', `Hapus baris variasi ${index + 1}`); remove.textContent = '×'; remove.disabled = rows.length === 1;
+        td.append(remove); tr.append(td); return tr;
+      }));
+      feedback.textContent = `${rows.length} variasi. Periksa harga dan stok setiap baris sebelum menyimpan.`;
+    };
+    editor.querySelector('[data-build-variants]').addEventListener('click', () => {
+      try { render(buildVariantMatrix(editor.querySelector('[data-variant-colors]').value, editor.querySelector('[data-variant-sizes]').value, read())); }
+      catch (error) { feedback.textContent = error.message; }
+    });
+    editor.querySelector('[data-add-variant]').addEventListener('click', () => {
+      const rows = read();
+      if (rows.length >= 100) { feedback.textContent = 'Maksimal 100 variasi.'; return; }
+      render([...rows, { color:'', size:'', price:'', quantity:'0', sku:'' }]);
+      body.lastElementChild.querySelector('input').focus();
+    });
+    body.addEventListener('click', event => {
+      const remove = event.target.closest('[data-remove-variant]');
+      if (!remove || body.rows.length <= 1) return;
+      const index = [...body.rows].indexOf(remove.closest('tr'));
+      render(read().filter((_, i) => i !== index));
+      body.rows[Math.min(index, body.rows.length - 1)].querySelector('input').focus();
+    });
+    editor.querySelector('[data-apply-variants]').addEventListener('click', () => {
+      const price = editor.querySelector('[data-bulk-price]'), stock = editor.querySelector('[data-bulk-stock]');
+      if (!price.reportValidity() || !stock.reportValidity()) return;
+      if (price.value === '' && stock.value === '') { feedback.textContent = 'Isi harga atau stok yang ingin diterapkan.'; return; }
+      render(read().map(row => ({ ...row, ...(price.value !== '' ? { price:price.value } : {}), ...(stock.value !== '' ? { quantity:stock.value } : {}) })));
+    });
+    render(read());
+  }
+  const upload = editor.querySelector('[data-product-images]');
+  if (upload) {
+    const previews = editor.querySelector('[data-product-image-previews]'), message = editor.querySelector('[data-image-feedback]');
+    let selected = [], urls = [];
+    const sync = () => {
+      const transfer = new DataTransfer(); selected.forEach(file => transfer.items.add(file)); upload.files = transfer.files;
+      urls.forEach(url => URL.revokeObjectURL(url)); urls = [];
+      previews.replaceChildren(...selected.map((file, index) => {
+        const figure = document.createElement('figure'), image = document.createElement('img'), caption = document.createElement('figcaption'), remove = document.createElement('button');
+        const url = URL.createObjectURL(file); urls.push(url); image.src = url; image.alt = `Foto produk ${index + 1}`;
+        caption.textContent = index === 0 ? 'Foto utama' : `Foto ${index + 1}`;
+        remove.type = 'button'; remove.textContent = '×'; remove.setAttribute('aria-label', `Hapus foto ${index + 1}`);
+        remove.addEventListener('click', () => { selected.splice(index, 1); sync(); message.textContent = `${selected.length} foto dipilih.`; });
+        figure.append(image, caption, remove); return figure;
+      }));
+    };
+    upload.addEventListener('change', () => {
+      const files = [...upload.files];
+      const next = [...new Map([...selected, ...files].map(file => [`${file.name}:${file.size}:${file.lastModified}`, file])).values()];
+      if (next.length > 9 || next.some(file => file.size > 2 * 1024 * 1024 || !['image/jpeg','image/png','image/webp'].includes(file.type))) {
+        message.textContent = 'Pilihan terakhir tidak ditambahkan. Maksimal 9 foto JPG/PNG/WebP, masing-masing 2 MB.'; sync(); return;
+      }
+      selected = next; sync(); message.textContent = `${selected.length} foto dipilih. Foto pertama menjadi foto utama.`;
+    });
+    window.addEventListener('pagehide', () => urls.forEach(url => URL.revokeObjectURL(url)));
+  }
+}

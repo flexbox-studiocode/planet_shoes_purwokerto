@@ -36,7 +36,7 @@ test('admin layout and login use WebP logo, explicit dimensions, and pre-workspa
   assert.match(layout, /\/assets\/551d40425f15fd56\.webp"[^>]*width="226" height="169" decoding="async"/);
   assert.match(login, /\/assets\/551d40425f15fd56\.webp"[^>]*width="232" height="174" decoding="async"/);
   assert.ok(layout.indexOf('function syncMenu()') < layout.indexOf('class="admin-workspace"'), 'syncMenu must run before .admin-workspace paints');
-  assert.match(productsIdx, /\$product->storefront_thumbnail\s*\}\}"[^>]*width="46" height="46" loading="lazy" decoding="async"/);
+  assert.match(productsIdx, /\$product->storefront_thumbnail\s*\}\}"[^>]*width="64" height="64" loading="lazy" decoding="async"/);
   assert.match(inventoryIdx, /\$variant->product->storefront_thumbnail\s*\}\}"[^>]*width="46" height="46" loading="lazy" decoding="async"/);
   assert.match(adminCss, /@media \(min-width: 1280px\) \{\s*\.admin-orders-filters \{ flex-wrap: nowrap; \}/);
 });

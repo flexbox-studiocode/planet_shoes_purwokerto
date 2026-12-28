@@ -1,40 +1,57 @@
 @extends('admin.layout')
-@section('title', 'Produk')
+@section('title', 'Produk Saya')
 @section('content')
-@php($canEdit = auth()->user()->canManage('manage-catalog'))
-<div class="admin-title-row"><div><h1>Produk</h1><p class="admin-description">Kelola informasi katalog, harga, kategori, dan status tampil.</p></div>@if($canEdit)<a class="button primary" href="{{ route('admin.products.create') }}">Tambah produk</a>@endif</div>
-<section class="admin-list" data-bulk-scope data-bulk-endpoint="{{ route('admin.products.bulk-archive') }}" data-bulk-resource="produk">
-<nav class="admin-tabs" aria-label="Status produk">
-@foreach([''=>'Semua','active'=>'Aktif','draft'=>'Draft','inactive'=>'Nonaktif'] as $value=>$label)
-<a href="{{ route('admin.products.index',array_merge(request()->except(['page','status']),array_filter(['status'=>$value]))) }}" @if(request('status','')===$value) aria-current="page" @endif>{{ $label }} ({{ $value === '' ? $counts->sum() : ($counts[$value] ?? 0) }})</a>
+@php
+$canEdit = auth()->user()->canManage('manage-catalog');
+@endphp
+<div class="seller-products">
+<header class="seller-page-head"><div><p class="seller-eyebrow">PUSAT PRODUK</p><h1>Produk Saya</h1><p class="admin-description">Atur produk, harga, variasi, dan ketersediaan dalam satu tempat.</p></div>@if($canEdit)<a class="button primary" href="{{ route('admin.products.create') }}"><span aria-hidden="true">＋</span> Tambah produk</a>@endif</header>
+<div class="seller-metrics">
+<a href="{{ route('admin.products.index') }}"><span>Total produk</span><strong>{{ $counts->sum() }}</strong><small>Seluruh katalog toko</small></a>
+<a href="{{ route('admin.products.index',['status'=>'active']) }}"><span>Ditampilkan</span><strong>{{ $counts['active'] ?? 0 }}</strong><small>Aktif di katalog</small></a>
+<a href="{{ route('admin.products.index',['status'=>'draft']) }}"><span>Draft</span><strong>{{ $counts['draft'] ?? 0 }}</strong><small>Belum dipublikasikan</small></a>
+<a href="{{ route('admin.products.index',['stock'=>'sold_out']) }}"><span>Stok habis</span><strong>{{ $soldOutCount }}</strong><small>Perlu diperiksa</small></a>
+</div>
+<section class="admin-list seller-product-list" data-bulk-scope data-bulk-endpoint="{{ route('admin.products.bulk-archive') }}" data-bulk-resource="produk">
+<nav class="admin-tabs seller-tabs" aria-label="Status produk">
+@foreach([''=>'Semua produk','active'=>'Ditampilkan','draft'=>'Draft','inactive'=>'Diarsipkan'] as $value=>$label)
+<a href="{{ route('admin.products.index',array_merge(request()->except(['page','status']),array_filter(['status'=>$value]))) }}" @if(request('status','')===$value) aria-current="page" @endif>{{ $label }} <span>{{ $value === '' ? $counts->sum() : ($counts[$value] ?? 0) }}</span></a>
 @endforeach
 </nav>
-<form method="get" class="admin-filters">
-  <input aria-label="Cari produk" name="q" type="search" value="{{ request('q') }}" placeholder="Cari nama produk atau SKU...">
-  <select aria-label="Status produk" name="status"><option value="">Semua status</option>@foreach(['draft'=>'Draft','active'=>'Aktif','inactive'=>'Nonaktif'] as $value=>$label)<option value="{{ $value }}" @selected(request('status')===$value)>{{ $label }}</option>@endforeach</select>
-  <button class="button" type="submit">Filter</button>
+<form method="get" class="seller-product-filters" role="search" aria-label="Cari dan filter produk">
+<input type="hidden" name="status" value="{{ request('status') }}">
+<label class="seller-product-search"><span>Nama produk / kode varian</span><input name="q" type="search" value="{{ request('q') }}" placeholder="Cari nama produk atau SKU" maxlength="255"></label>
+<label><span>Kategori</span><select name="category_id"><option value="">Semua kategori</option>@foreach($categories as $category)<option value="{{ $category->id }}" @selected((string)request('category_id')===(string)$category->id)>{{ $category->name }}</option>@endforeach</select></label>
+<label><span>Brand</span><select name="brand_id"><option value="">Semua brand</option>@foreach($brands as $brand)<option value="{{ $brand->id }}" @selected((string)request('brand_id')===(string)$brand->id)>{{ $brand->name }}</option>@endforeach</select></label>
+<label><span>Ketersediaan</span><select name="stock"><option value="">Semua stok</option><option value="available" @selected(request('stock')==='available')>Stok tersedia</option><option value="low" @selected(request('stock')==='low')>Stok menipis (1–5)</option><option value="sold_out" @selected(request('stock')==='sold_out')>Stok habis</option></select></label>
+<div class="seller-filter-actions"><button class="button primary" type="submit">Cari produk</button><a class="button" href="{{ route('admin.products.index') }}">Reset</a></div>
+<div class="seller-list-controls"><p><strong>{{ $products->total() }}</strong> produk ditemukan</p><label><span>Urutkan</span><select name="sort"><option value="newest" @selected(request('sort','newest')==='newest')>Terbaru</option><option value="name" @selected(request('sort')==='name')>Nama A–Z</option></select></label><label><span>Per halaman</span><select name="per_page">@foreach([20,50,100] as $size)<option value="{{ $size }}" @selected((int)request('per_page',20)===$size)>{{ $size }} produk</option>@endforeach</select></label></div>
 </form>
 @if($canEdit)@include('admin.partials.bulk-bar', ['endpoint' => route('admin.products.bulk-archive'), 'resource' => 'produk'])@endif
-<div class="admin-table-scroll"><table class="admin-table"><thead><tr>
-  @if($canEdit)<th class="admin-check"><input type="checkbox" data-bulk-all aria-label="Pilih semua produk di halaman ini"></th>@endif
-  <th>Produk</th><th>Kategori</th><th>Harga retail</th><th>Harga jual</th><th>Stok</th><th>Status</th><th>Aksi</th></tr></thead><tbody>
+<div class="admin-table-scroll"><table class="admin-table seller-products-table"><thead><tr>
+@if($canEdit)<th class="admin-check"><input type="checkbox" data-bulk-all aria-label="Pilih semua produk di halaman ini"></th>@endif
+<th>Nama produk</th><th>Variasi</th><th>Harga jual</th><th>Stok tersedia</th><th>Status</th><th>Aksi</th></tr></thead><tbody>
 @forelse($products as $product)
+@php
+  $stock = (int)$product->variants->where('is_active',true)->sum(fn($v) => $v->inventory?->quantity_on_hand ?? 0);
+@endphp
 <tr>
-  @if($canEdit)<td class="admin-check"><input type="checkbox" data-bulk-item value="{{ $product->id }}" aria-label="Pilih {{ $product->name }}"></td>@endif
-  <td><div class="admin-product-cell">@if($product->primary_image)<img class="admin-thumb" src="{{ $product->storefront_thumbnail }}" alt="" width="46" height="46" loading="lazy" decoding="async">@endif<div><strong>{{ $product->name }}</strong><small>{{ $product->variants->first()?->sku ?? $product->slug }} · {{ $product->brand?->name }}</small></div></div></td>
-  <td>{{ $product->category?->name }}</td><td>{{ $product->starting_compare_at_price ? 'Rp'.number_format((float)$product->starting_compare_at_price,0,',','.') : '—' }}</td><td>{{ $product->variants->isEmpty() ? '—' : 'Rp'.number_format((float)$product->starting_price,0,',','.') }}</td><td>{{ $product->total_stock }}</td>
-  <td><span class="admin-badge {{ $product->status->value === 'active' ? 'green' : '' }}">{{ ['active'=>'Aktif','draft'=>'Draft','inactive'=>'Nonaktif'][$product->status->value] }}</span></td>
-  <td class="admin-actions"><a href="{{ route($canEdit ? 'admin.products.edit' : 'admin.products.show',$product) }}">{{ $canEdit ? 'Edit' : 'Lihat' }}</a>
-    @if($canEdit && $product->status->value === 'inactive')
-      <form method="post" action="{{ route('admin.products.restore', $product) }}" class="inline-delete" data-confirm="Pulihkan produk ini?" data-confirm-message="Produk akan kembali aktif dan tampil di katalog." data-confirm-label="Ya, Pulihkan">@csrf<button type="submit">Pulihkan</button></form>
-      <form method="post" action="{{ route('admin.products.force-destroy', $product) }}" class="inline-delete" data-confirm="Hapus permanen produk ini?" data-confirm-message="Data akan dihapus dari database dan tidak bisa dikembalikan." data-confirm-label="Ya, Hapus Permanen">@csrf<button type="submit" class="text-danger">Hapus permanen</button></form>
-    @elseif($canEdit)
-      <form method="post" action="{{ route('admin.products.destroy',$product) }}" class="inline-delete" data-confirm="Arsipkan produk ini?" data-confirm-message="Produk tidak akan tampil lagi di katalog, tetapi histori transaksi tetap disimpan." data-confirm-label="Ya, Arsipkan">@csrf @method('delete')<button type="submit">Hapus</button></form>
-    @endif
-  </td>
-</tr>
-@empty<tr><td colspan="{{ $canEdit ? 8 : 7 }}" class="empty">Belum ada produk.</td></tr>@endforelse
+@if($canEdit)<td class="admin-check"><input type="checkbox" data-bulk-item value="{{ $product->id }}" aria-label="Pilih {{ $product->name }}"></td>@endif
+<td><div class="admin-product-cell">@if($product->primary_image)<img class="admin-thumb seller-thumb" src="{{ $product->storefront_thumbnail }}" alt="" width="64" height="64" loading="lazy" decoding="async">@else<span class="seller-product-placeholder" aria-hidden="true">▧</span>@endif<div><a class="seller-product-name" href="{{ route($canEdit ? 'admin.products.edit' : 'admin.products.show',$product) }}"><strong>{{ $product->name }}</strong></a><small>{{ $product->brand?->name ?? 'Tanpa brand' }} · {{ $product->category?->name ?? 'Tanpa kategori' }}</small><small>Kode: {{ $product->variants->first()?->sku ?? 'Belum ada varian' }}</small></div></div></td>
+<td><strong>{{ $product->variants->count() }} variasi</strong><small>{{ $product->variants->pluck('size')->unique()->filter()->take(5)->implode(', ') ?: 'Tambahkan ukuran' }}@if($product->variants->pluck('size')->unique()->count()>5) …@endif</small></td>
+<td><strong>{{ $product->variants->isEmpty() ? 'Belum diatur' : 'Rp'.number_format((float)$product->starting_price,0,',','.') }}</strong>@if($product->variants->count()>1)<small>Harga mulai</small>@endif @if($product->starting_compare_at_price)<small><s>Rp{{ number_format((float)$product->starting_compare_at_price,0,',','.') }}</s></small>@endif</td>
+<td><strong class="{{ $stock <= 5 ? 'seller-stock-warning' : '' }}">{{ number_format($stock,0,',','.') }}</strong><small>{{ $stock === 0 ? 'Stok habis' : ($stock <= 5 ? 'Stok menipis' : 'Tersedia') }}</small></td>
+<td><span class="admin-badge {{ $product->status->value === 'active' ? 'green' : '' }}">{{ ['active'=>'Ditampilkan','draft'=>'Draft','inactive'=>'Diarsipkan'][$product->status->value] }}</span></td>
+<td class="admin-actions"><a class="seller-edit-link" href="{{ route($canEdit ? 'admin.products.edit' : 'admin.products.show',$product) }}">{{ $canEdit ? 'Ubah produk' : 'Lihat produk' }}</a>
+@if($canEdit && $product->status->value === 'inactive')
+<form method="post" action="{{ route('admin.products.restore', $product) }}" class="inline-delete" data-confirm="Pulihkan produk ini?" data-confirm-message="Produk akan kembali aktif dan tampil di katalog." data-confirm-label="Ya, Pulihkan">@csrf<button type="submit">Pulihkan</button></form>
+<details class="seller-danger-menu"><summary>Lainnya</summary><form method="post" action="{{ route('admin.products.force-destroy', $product) }}" data-confirm="Hapus permanen produk ini?" data-confirm-message="Data akan dihapus dari database dan tidak bisa dikembalikan." data-confirm-label="Ya, Hapus Permanen">@csrf<button type="submit" class="text-danger">Hapus permanen</button></form></details>
+@elseif($canEdit)
+<form method="post" action="{{ route('admin.products.destroy',$product) }}" class="inline-delete" data-confirm="Arsipkan produk ini?" data-confirm-message="Produk tidak tampil di katalog. Riwayat transaksi tetap tersimpan." data-confirm-label="Ya, Arsipkan">@csrf @method('delete')<button type="submit">Arsipkan</button></form>
+@endif</td></tr>
+@empty<tr><td colspan="{{ $canEdit ? 7 : 6 }}"><div class="seller-empty"><span aria-hidden="true">▧</span><h2>{{ request()->hasAny(['q','stock','brand_id','category_id','status']) ? 'Tidak ada produk yang sesuai' : 'Mulai isi etalase tokomu' }}</h2><p>{{ request()->hasAny(['q','stock','brand_id','category_id','status']) ? 'Ubah kata kunci atau reset filter untuk melihat produk lainnya.' : 'Tambahkan foto, informasi produk, harga, dan stok untuk mulai berjualan.' }}</p><a class="button" href="{{ route('admin.products.index') }}">Reset filter</a>@if($canEdit)<a class="button primary" href="{{ route('admin.products.create') }}">Tambah produk</a>@endif</div></td></tr>@endforelse
 </tbody></table></div>
 @include('admin.partials.pagination',['records'=>$products])
-</section><p class="admin-note">Stok dihitung dari seluruh varian yang tercatat di inventori global.</p>
+</section><p class="admin-note">Stok tersedia adalah jumlah stok dari seluruh variasi yang aktif. Pengubahan stok tetap tercatat pada riwayat inventori.</p>
+</div>
 @endsection

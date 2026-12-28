@@ -90,7 +90,8 @@ test('JavaScript entrypoint removes unused Alpine runtime and code-splits route/
   const navigationJs = await readFile(path.join(root, 'resources/js/navigation.js'), 'utf8');
   assert.match(navigationJs, /createCategoryMenuInitializer/);
   assert.match(navigationJs, /createBrandMenuInitializer/);
-  assert.match(navigationJs, /brandMenu\.addEventListener\('click'/);
+  assert.match(navigationJs, /link\.href = '\/brand\?brand=' \+ encodeURIComponent\(name\)/);
+  assert.match(navigationJs, /list\.addEventListener\('keydown'/);
 });
 
 test('hero responsive srcset and key WebP payloads meet performance budgets', async () => {

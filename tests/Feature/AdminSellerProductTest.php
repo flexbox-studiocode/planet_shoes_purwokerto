@@ -1,0 +1,129 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Category;
+use App\Models\Product;
+use App\Models\User;
+use App\Services\Inventory\InventoryService;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class AdminSellerProductTest extends TestCase
+{
+    private function payload(): array
+    {
+        $this->actingAs(User::create(['name' => 'Seller QA', 'email' => 'seller-qa@example.test', 'password' => 'test-password', 'role' => User::ROLE_ADMIN, 'is_active' => true]));
+        $category = Category::create(['name' => 'Running', 'slug' => 'running', 'is_active' => true]);
+
+        return ['name' => 'Sepatu QA Seller', 'category_id' => $category->id, 'status' => 'draft', 'variants' => [
+            ['size' => '40', 'color' => 'Hitam', 'price' => 350000, 'quantity' => 7, 'sku' => 'QA-BLK-40'],
+            ['size' => '41', 'color' => 'Hitam', 'price' => 360000, 'quantity' => 3, 'sku' => ''],
+        ]];
+    }
+
+    public function test_product_photos_variants_and_audited_stock_are_created_in_one_save(): void
+    {
+        Storage::fake('public');
+        $data = $this->payload();
+        $data['images'] = [UploadedFile::fake()->image('shoe.jpg'), UploadedFile::fake()->image('side.png')];
+        $this->post(route('admin.products.store'), $data)->assertSessionHasNoErrors()->assertRedirect();
+        $product = Product::where('name', $data['name'])->firstOrFail();
+        $this->assertCount(2, $product->variants);
+        $this->assertCount(2, $product->images);
+        $this->assertEquals(10, $product->total_stock);
+        $this->assertTrue($product->images->first()->is_primary);
+        $this->assertNotEmpty($product->variants->last()->sku);
+        $this->assertDatabaseCount('inventory_movements', 2);
+        Storage::disk('public')->assertExists($product->images->pluck('path')->all());
+    }
+
+    public function test_duplicate_size_color_and_invalid_stock_do_not_create_partial_products(): void
+    {
+        $data = $this->payload();
+        $data['variants'][1]['size'] = '40';
+        $this->post(route('admin.products.store'), $data)->assertSessionHasErrors('variants.1.size');
+        $this->assertDatabaseCount('products', 0);
+        $data['variants'][1]['size'] = '41';
+        $data['variants'][1]['quantity'] = -1;
+        $this->post(route('admin.products.store'), $data)->assertSessionHasErrors('variants.1.quantity');
+        $this->assertDatabaseCount('products', 0);
+    }
+
+    public function test_product_filters_return_the_matching_stock_and_category(): void
+    {
+        $data = $this->payload();
+        $this->post(route('admin.products.store'), $data)->assertSessionHasNoErrors();
+        $this->get(route('admin.products.index', ['stock' => 'available', 'category_id' => $data['category_id']]))->assertOk()->assertSee('Sepatu QA Seller');
+        $this->get(route('admin.products.index', ['stock' => 'sold_out']))->assertOk()->assertDontSee('QA-BLK-40');
+        $this->get(route('admin.products.create'))->assertOk()->assertSee('Buat daftar variasi');
+        $this->get(route('admin.products.edit', Product::first()))->assertOk()->assertSee('QA-BLK-40');
+    }
+
+    public function test_inventory_failure_rolls_back_product_and_variants(): void
+    {
+        $data = $this->payload();
+        $service = $this->createMock(InventoryService::class);
+        $service->expects($this->once())->method('adjust')->willThrowException(new \RuntimeException('Simulated inventory failure'));
+        $this->app->instance(InventoryService::class, $service);
+        $this->post(route('admin.products.store'), $data)->assertStatus(500);
+        $this->assertDatabaseCount('products', 0);
+        $this->assertDatabaseCount('product_variants', 0);
+        $this->assertDatabaseCount('inventories', 0);
+    }
+
+    public function test_malformed_variants_are_rejected_and_create_form_can_render_old_input(): void
+    {
+        $data = $this->payload();
+        $data['variants'] = 'not-an-array';
+        $this->from(route('admin.products.create'))->post(route('admin.products.store'), $data)->assertSessionHasErrors('variants');
+        $this->get(route('admin.products.create'))->assertOk();
+        $this->assertDatabaseCount('products', 0);
+        $data['variants'] = [['size' => '40', 'color' => [], 'price' => 350000, 'quantity' => 1]];
+        $this->post(route('admin.products.store'), $data)->assertSessionHasErrors('variants.0.color');
+        $this->assertDatabaseCount('products', 0);
+    }
+
+    public function test_draft_can_be_saved_before_variants_are_filled(): void
+    {
+        $data = $this->payload();
+        $data['variants'] = [['color' => '', 'size' => '', 'price' => '', 'quantity' => 0, 'sku' => '']];
+        $this->post(route('admin.products.store'), $data)->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertDatabaseCount('products', 1);
+        $this->assertDatabaseCount('product_variants', 0);
+    }
+
+    public function test_inline_price_stock_updates_are_audited_and_reject_stale_inventory(): void
+    {
+        $data = $this->payload();
+        $this->post(route('admin.products.store'), $data)->assertSessionHasNoErrors();
+        $product = Product::firstOrFail();
+        $variant = $product->variants()->firstOrFail();
+        unset($data['variants']);
+        $data['variant_updates'] = [$variant->id => ['price' => 375000, 'quantity' => 12, 'original_quantity' => 7]];
+        $this->put(route('admin.products.update', $product), $data)->assertSessionHasNoErrors();
+        $this->assertEquals('375000.00', $variant->fresh()->price);
+        $this->assertEquals(12, $variant->inventory()->first()->quantity_on_hand);
+        $this->assertDatabaseHas('inventory_movements', ['product_variant_id' => $variant->id, 'quantity_delta' => 5, 'movement_type' => 'stock_adjustment']);
+        $data['name'] = 'Must roll back';
+        $data['variant_updates'][$variant->id]['quantity'] = 15;
+        $this->put(route('admin.products.update', $product), $data)->assertSessionHasErrors('variant_updates');
+        $this->assertSame('Sepatu QA Seller', $product->fresh()->name);
+        $this->assertEquals(12, $variant->inventory()->first()->quantity_on_hand);
+    }
+
+    public function test_a_variant_from_another_product_cannot_be_changed(): void
+    {
+        $data = $this->payload();
+        $this->post(route('admin.products.store'), $data)->assertSessionHasNoErrors();
+        $product = Product::firstOrFail();
+        $other = Product::create(['name' => 'Other product', 'slug' => 'other-product', 'category_id' => $data['category_id'], 'status' => 'draft']);
+        $foreign = $other->variants()->create(['sku' => 'FOREIGN-40', 'size' => '40', 'price' => 450000, 'is_active' => true]);
+        unset($data['variants']);
+        $data['variant_updates'] = [$foreign->id => ['price' => 1]];
+        $this->put(route('admin.products.update', $product), $data)->assertSessionHasErrors('variant_updates');
+        $this->assertEquals('350000.00', $product->variants()->first()->price);
+        $this->assertEquals('450000.00', $foreign->fresh()->price);
+    }
+}

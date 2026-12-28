@@ -2,6 +2,7 @@
 // Replaces native window.confirm() with one accessible <dialog> based modal.
 
 import { initRupiah } from './rupiah-input.js';
+import { initProductEditor } from './admin-products.js';
 
 let activeModal = null;
 let activeResolve = null;
@@ -290,6 +291,7 @@ function initAll() {
   bindInlineDeleteForms(document);
   bindAiSettingsControls(document);
   initRupiah(document);
+  initProductEditor(document);
   initVoucherTypeToggle(document);
   initDateInputs(document);
 }

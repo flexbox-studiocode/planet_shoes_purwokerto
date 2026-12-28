@@ -1,4 +1,4 @@
-import { brandNames, categoryGroups, shoppingCategoryGroups, filterBrands, catalogLink } from './taxonomy.js';
+import { brandNames, shoppingCategoryGroups, filterBrands, catalogLink } from './taxonomy.js';
 
 function categoryIcon(kind) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -75,99 +75,59 @@ function createCategoryMenuInitializer() {
 }
 
 function createBrandMenuInitializer() {
-  const brandMenu = document.getElementById('brand-menu-list');
-  if (!brandMenu) return () => {};
+  const list = document.getElementById('brand-menu-list');
+  if (!list) return () => {};
   let built = false;
   return () => {
     if (built) return;
     built = true;
     const search = document.getElementById('brand-menu-query');
-    const detail = document.getElementById('brand-menu-categories');
-    const title = document.getElementById('brand-menu-title');
-    const hint = document.getElementById('brand-menu-hint');
-    const all = document.getElementById('brand-menu-all');
-    let selected = '';
-    function select(name) {
-      if (selected === name) return;
-      selected = name;
-      for (const button of brandMenu.querySelectorAll('button')) {
-        button.setAttribute('aria-pressed', String(button.dataset.brand === name));
-      }
-      title.textContent = name || 'Mulai dari merekmu.';
-      detail.hidden = !name;
-      hint.hidden = !!name;
-      all.hidden = !name;
-      if (name) {
-        all.href = '/brand?brand=' + encodeURIComponent(name);
-        all.firstChild.textContent = 'Lihat semua ' + name + ' ';
-        detail.replaceChildren(...categoryGroups.map(group => categoryGroup(group, name)));
-        document.dispatchEvent(new CustomEvent('navigation:updated'));
-      } else {
-        detail.replaceChildren();
-      }
-    }
-    function render() {
+    const clear = document.getElementById('brand-menu-clear');
+    const render = () => {
       const names = filterBrands(search.value);
-      if (selected && !names.includes(selected)) select('');
-      const fragment = document.createDocumentFragment();
-      for (const name of names) {
+      list.replaceChildren(...names.map(name => {
         const item = document.createElement('li');
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.dataset.brand = name;
-        button.setAttribute('aria-pressed', String(selected === name));
-        button.setAttribute('aria-controls', 'brand-menu-categories');
+        const link = document.createElement('a');
+        link.href = '/brand?brand=' + encodeURIComponent(name);
+        link.setAttribute('translate', 'no');
+        const mark = document.createElement('span');
+        mark.className = 'brand-choice-mark';
+        mark.setAttribute('aria-hidden', 'true');
+        mark.textContent = name.replace(/[^a-z0-9]/gi, '').slice(0, 2).toUpperCase();
         const label = document.createElement('span');
         label.textContent = name;
         const arrow = document.createElement('span');
-        arrow.className = 'brand-menu-arrow';
+        arrow.className = 'brand-choice-arrow';
         arrow.setAttribute('aria-hidden', 'true');
         arrow.textContent = '›';
-        button.append(label, arrow);
-        item.append(button);
-        fragment.append(item);
-      }
-      brandMenu.replaceChildren(fragment);
+        link.append(mark, label, arrow);
+        item.append(link);
+        return item;
+      }));
+      clear.hidden = !search.value;
       document.getElementById('brand-menu-count').textContent = names.length + ' dari ' + brandNames.length + ' merek';
       document.getElementById('brand-menu-empty').hidden = names.length > 0;
-    }
-    brandMenu.addEventListener('click', event => {
-      const button = event.target.closest('button[data-brand]');
-      if (button) select(button.dataset.brand);
-    });
-    brandMenu.addEventListener('focusin', event => {
-      const button = event.target.closest('button[data-brand]');
-      if (button) select(button.dataset.brand);
-    });
-    brandMenu.addEventListener('pointerover', event => {
-      if (event.pointerType !== 'mouse') return;
-      const button = event.target.closest('button[data-brand]');
-      if (button) select(button.dataset.brand);
-    });
-    brandMenu.addEventListener('keydown', event => {
-      const button = event.target.closest('button[data-brand]');
-      if (!button) return;
-      const buttons = [...brandMenu.querySelectorAll('button[data-brand]')];
-      const index = buttons.indexOf(button);
-      let next;
-      if (event.key === 'ArrowDown') next = (index + 1) % buttons.length;
-      else if (event.key === 'ArrowUp') next = (index + buttons.length - 1) % buttons.length;
-      else if (event.key === 'Home') next = 0;
-      else if (event.key === 'End') next = buttons.length - 1;
-      else if (event.key === 'ArrowRight') { event.preventDefault(); select(button.dataset.brand); detail.querySelector('a')?.focus(); return; }
-      else return;
-      event.preventDefault();
-      buttons[next].focus();
-    });
+      document.dispatchEvent(new CustomEvent('navigation:updated'));
+    };
     search.addEventListener('input', render);
+    clear.addEventListener('click', () => { search.value = ''; render(); search.focus(); });
     search.addEventListener('keydown', event => {
-      if (event.key === 'ArrowDown') { event.preventDefault(); brandMenu.querySelector('button[data-brand]')?.focus(); }
+      if (event.key === 'ArrowDown') { event.preventDefault(); list.querySelector('a')?.focus(); }
     });
-    detail.addEventListener('keydown', event => {
-      if (event.key === 'ArrowLeft') { event.preventDefault(); brandMenu.querySelector('[aria-pressed="true"]')?.focus(); }
+    list.addEventListener('keydown', event => {
+      const link = event.target.closest('a');
+      if (!link) return;
+      const links = [...list.querySelectorAll('a')];
+      const index = links.indexOf(link);
+      let next;
+      if (['ArrowDown', 'ArrowRight'].includes(event.key)) next = (index + 1) % links.length;
+      else if (['ArrowUp', 'ArrowLeft'].includes(event.key)) next = (index + links.length - 1) % links.length;
+      else if (event.key === 'Home') next = 0;
+      else if (event.key === 'End') next = links.length - 1;
+      else return;
+      event.preventDefault(); links[next].focus();
     });
     render();
-    document.dispatchEvent(new CustomEvent('navigation:updated'));
   };
 }
 
