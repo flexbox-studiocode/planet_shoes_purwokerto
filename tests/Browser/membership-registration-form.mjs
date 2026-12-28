@@ -91,6 +91,31 @@ for (const engine of [chromium, firefox, webkit]) {
       assert.ok(overflow <= 0, `${engine.name()} overflows by ${overflow}px at ${width}x${height}`);
     }
 
+    // Verify flush history card headers align cleanly with row content on mobile and desktop
+    for (const [width, height] of [[390, 844], [1280, 900]]) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+      const alignment = await page.evaluate(() => {
+        const cards = [...document.querySelectorAll('[data-account-panel="member"] .account-card-flush')];
+        return cards.map(card => {
+          const heading = card.querySelector('.account-history-header h2');
+          const rowChild = card.querySelector('.account-history-row > *');
+          if (!heading || !rowChild) return { ok: false, reason: 'missing heading or row content' };
+          const hLeft = heading.getBoundingClientRect().left;
+          const rLeft = rowChild.getBoundingClientRect().left;
+          return {
+            title: heading.textContent.trim(),
+            diff: Math.abs(hLeft - rLeft),
+            ok: Math.abs(hLeft - rLeft) <= 1.5,
+          };
+        });
+      });
+      assert.ok(alignment.length >= 2, `${engine.name()} should render both history cards`);
+      for (const item of alignment) {
+        assert.ok(item.ok, `${engine.name()} misaligned "${item.title}" at ${width}x${height} (diff: ${item.diff ?? item.reason})`);
+      }
+    }
+
     await page.setViewportSize({ width: 1280, height: 900 });
     const form = page.locator('[data-member-form]');
     await form.locator('input[name="full_name"]').fill(`Bronets ${engine.name()}`);

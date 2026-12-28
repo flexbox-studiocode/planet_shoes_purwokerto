@@ -173,18 +173,66 @@
       </article>
     </div>
   </div>
-  <div class="account-card account-card-flush"><div class="account-history-header"><h2>Riwayat membership</h2></div>
+  @php
+    $historyActionLabels = [
+      'applied' => 'Diajukan',
+      'approved' => 'Disetujui',
+      'rejected' => 'Ditolak',
+      'suspended' => 'Ditangguhkan',
+      'reactivated' => 'Diaktifkan kembali',
+      'extended' => 'Diperpanjang',
+    ];
+    $historyStatusLabels = [
+      'none' => 'Belum aktif',
+      'pending' => 'Menunggu verifikasi',
+      'active' => 'Aktif',
+      'rejected' => 'Ditolak',
+      'suspended' => 'Ditangguhkan',
+      'expired' => 'Kedaluwarsa',
+    ];
+    $benefitStatusLabels = [
+      'granted' => 'Diberikan',
+      'used' => 'Digunakan',
+      'delivered' => 'Diterima',
+    ];
+  @endphp
+  <div class="account-card account-card-flush">
+    <div class="account-history-header"><h2>Riwayat membership</h2></div>
     @forelse ($membershipHistories as $history)
-      <p class="account-footnote">{{ $history->created_at?->locale('id')->translatedFormat('j F Y') }} · {{ $history->action }}@if($history->from_status && $history->to_status) ({{ $history->from_status }} → {{ $history->to_status }})@endif @if($history->note)· {{ $history->note }}@endif</p>
+      @php
+        $actionLabel = $historyActionLabels[$history->action] ?? ucfirst((string) $history->action);
+        $fromLabel = $history->from_status ? ($historyStatusLabels[$history->from_status] ?? ucfirst((string) $history->from_status)) : null;
+        $toLabel = $history->to_status ? ($historyStatusLabels[$history->to_status] ?? ucfirst((string) $history->to_status)) : null;
+      @endphp
+      <div class="account-history-row">
+        <div class="account-history-body">
+          <p class="account-history-title">{{ $actionLabel }}@if($fromLabel && $toLabel) ({{ $fromLabel }} → {{ $toLabel }})@endif</p>
+          @if ($history->note)
+            <p class="account-history-meta">{{ $history->note }}</p>
+          @endif
+        </div>
+        <span class="account-history-date">{{ $history->created_at?->locale('id')->translatedFormat('j F Y') }}</span>
+      </div>
     @empty
-      <p class="account-footnote">Riwayat membership belum tersedia.</p>
+      <div class="account-history-row">
+        <p class="account-footnote">Riwayat membership belum tersedia.</p>
+      </div>
     @endforelse
   </div>
-  <div class="account-card account-card-flush"><div class="account-history-header"><h2>Riwayat benefit</h2></div>
+  <div class="account-card account-card-flush">
+    <div class="account-history-header"><h2>Riwayat benefit</h2></div>
     @forelse ($giftClaims as $claim)
-      <p class="account-footnote">{{ $claim->program->name }} · {{ $claim->status }} · {{ $claim->created_at->locale('id')->translatedFormat('j F Y') }}</p>
+      <div class="account-history-row">
+        <div class="account-history-body">
+          <p class="account-history-title">{{ $claim->program?->name ?? 'Benefit member' }}</p>
+          <p class="account-history-meta">{{ $benefitStatusLabels[$claim->status] ?? ucfirst((string) $claim->status) }}</p>
+        </div>
+        <span class="account-history-date">{{ $claim->created_at?->locale('id')->translatedFormat('j F Y') }}</span>
+      </div>
     @empty
-      <p class="account-footnote">Riwayat benefit belum tersedia pada sistem.</p>
+      <div class="account-history-row">
+        <p class="account-footnote">Riwayat benefit belum tersedia pada sistem.</p>
+      </div>
     @endforelse
   </div>
 </section>

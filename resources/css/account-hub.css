@@ -1228,6 +1228,23 @@ html.is-webkit .account-date-wrap[data-empty="true"]:not(:focus-within) .account
   color: #646464;
 }
 
+.account-history-body {
+  min-width: 0;
+}
+
+.account-history-date {
+  flex-shrink: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: #646464;
+  white-space: nowrap;
+}
+
+.account-card-flush > .account-footnote {
+  padding: 16px 20px;
+  border-top: 1px solid #eee;
+}
+
 .account-terms-note {
   display: flex;
   flex-direction: column;
@@ -1871,6 +1888,17 @@ button.account-switch {
   .account-ticket-card,
   .account-logout-card {
     padding: 18px;
+  }
+
+  .account-card-flush {
+    padding: 0;
+  }
+
+  .account-history-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 16px 20px;
   }
 
   .account-input-row,
