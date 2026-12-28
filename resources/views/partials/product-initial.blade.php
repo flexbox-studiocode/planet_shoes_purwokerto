@@ -1,5 +1,9 @@
 @php
   $photo = $product->storefront_image;
+  $galleryImages = collect($product->storefront_images ?? []);
+  if ($galleryImages->isEmpty() && $photo) {
+      $galleryImages = collect([$photo + ['alt' => $product->name]]);
+  }
   $price = (float) $product->starting_price;
   $oldPrice = (float) $product->starting_compare_at_price;
   $activeVariants = $product->variants->where('is_active', '!=', false)->values();
@@ -46,7 +50,11 @@
       @if($photo)<img class="detail-main-image is-loaded" src="{{ $photo['src'] }}" @if($photo['srcset']) srcset="{{ $photo['srcset'] }}" sizes="{{ \App\Services\ProductImageDelivery::DETAIL_SIZES }}" @endif alt="{{ $product->name }}" width="600" height="600" fetchpriority="high" decoding="async">@else @include('partials.product-placeholder')@endif
     </div>
     <div class="detail-thumbnails">
-      @if($photo)
+      @if($galleryImages->count() > 1)
+        @foreach($galleryImages as $galleryImage)
+          <a class="initial-thumbnail" href="{{ $galleryImage['original'] }}" aria-label="Lihat foto {{ $loop->iteration }} {{ $product->name }}"><img class="is-loaded" src="{{ $galleryImage['thumbnail'] }}" alt="" width="76" height="76" loading="lazy"></a>
+        @endforeach
+      @elseif($photo)
         <a class="initial-thumbnail" href="{{ $photo['original'] }}" aria-label="Lihat foto {{ $product->name }}"><img class="is-loaded" src="{{ $photo['thumbnail'] }}" alt="" width="76" height="76" loading="lazy"></a>
         <a class="initial-thumbnail" href="{{ $photo['original'] }}" aria-label="Perbesar foto {{ $product->name }}"><img class="is-loaded" src="{{ $photo['thumbnail'] }}" alt="" width="76" height="76" loading="lazy"></a>
       @else

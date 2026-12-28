@@ -127,6 +127,28 @@ class Product extends Model
         return app(ProductImageDelivery::class)->presentation($this->primaryImageRecord());
     }
 
+    public function getStorefrontImagesAttribute(): array
+    {
+        $delivery = app(ProductImageDelivery::class);
+
+        return $this->orderedActiveImageRecords()
+            ->map(function (ProductImage $image) use ($delivery) {
+                $presentation = $delivery->presentation($image);
+                if (! $presentation) {
+                    return null;
+                }
+
+                return $presentation + [
+                    'id' => $image->id,
+                    'alt' => filled($image->alt) ? (string) $image->alt : $this->name,
+                    'is_primary' => (bool) $image->is_primary,
+                ];
+            })
+            ->filter()
+            ->values()
+            ->all();
+    }
+
     public function getStorefrontThumbnailAttribute(): ?string
     {
         $image = $this->primaryImageRecord();
@@ -141,11 +163,21 @@ class Product extends Model
         return $delivery->presentation($image)['thumbnail'];
     }
 
+    private function orderedActiveImageRecords()
+    {
+        return $this->images
+            ->where('is_active', true)
+            ->sortBy([
+                fn (ProductImage $a, ProductImage $b) => ((int) $b->is_primary) <=> ((int) $a->is_primary),
+                ['sort_order', 'asc'],
+                ['id', 'asc'],
+            ])
+            ->values();
+    }
+
     private function primaryImageRecord(): ?ProductImage
     {
-        $active = $this->images->where('is_active', true)->values();
-
-        return $active->firstWhere('is_primary', true) ?? $active->first();
+        return $this->orderedActiveImageRecords()->first();
     }
 
     public function getDiscountPercentAttribute(): ?int

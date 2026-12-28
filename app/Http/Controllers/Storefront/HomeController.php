@@ -222,7 +222,7 @@ class HomeController extends Controller
 
     public function product(string $product, Request $request, ReviewService $reviews): Response
     {
-        $product = $this->catalogQuery()->where('slug', $product)->firstOrFail()->append('storefront_image');
+        $product = $this->catalogQuery()->where('slug', $product)->firstOrFail()->append(['storefront_image', 'storefront_images']);
         $productReviews = $reviews->buildProductReviewPayload($product, $request->user('customer'));
 
         return $this->renderStorefront('product', 'product', $request, [
