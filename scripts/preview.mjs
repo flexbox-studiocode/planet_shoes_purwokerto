@@ -209,6 +209,7 @@ export async function renderPreview(view, depth = 0, context = {}) {
     .replace(/@json\(\$events\)/g, '[]')
     .replace(/@json\(\$hasManagedEvents\)/g, 'false')
     .replace(/@json\(\$banners\)/g, '[]')
+    .replace(/@json\(\$productReviews\s*\?\?\s*null\)/g, 'null')
     .replace(/@json\(\$product\)/g, '{}')
     .replace(/@json\(\$cartTotals\)/g, '{"lines":[],"quantity":0,"retail_cents":0,"subtotal_cents":0,"discount_cents":0}')
     .replace(/\{\{ auth\('customer'\)->check\(\) \? 'true' : 'false' \}\}/g, context.previewAuth ? 'true' : 'false')

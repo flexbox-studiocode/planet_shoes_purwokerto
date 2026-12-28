@@ -1053,10 +1053,44 @@ if (byId('product-page')) {
       return { response, payload };
     }
 
+    const initialTabParam = new URLSearchParams(location.search).get('tab');
+    const initialTab = location.hash === '#ulasan' ? 'ulasan' : (initialTabParam || null);
+
+    async function submitProductReview({ rating, comment, orderId }) {
+      const response = await fetch(`/produk/${encodeURIComponent(product.slug || id)}/ulasan`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+        },
+        credentials: 'same-origin',
+        body: JSON.stringify({
+          rating,
+          comment,
+          ...(orderId ? { order_id: orderId } : {}),
+        }),
+      });
+      let payload = null;
+      try { payload = await response.json(); } catch { /* non-JSON response */ }
+      if (response.ok) {
+        return { ok: true, message: payload?.message, reviews: payload?.reviews };
+      }
+      const firstError = payload?.errors ? Object.values(payload.errors).flat()[0] : null;
+      return {
+        ok: false,
+        status: response.status,
+        message: firstError || payload?.message || 'Ulasan tidak dapat dikirim.',
+      };
+    }
+
     renderProductDetail(page, product, {
       createImage: createProductImage,
       formatPrice: money,
       focusBuyNow,
+      initialTab,
+      reviewsData: window.__PLANET_SHOES_PRODUCT_REVIEWS__ || null,
+      onSubmitReview: submitProductReview,
       onZoom: previewProductPhoto,
       async onAddToCart({ product: item, size, color, quantity, variant: selectedVariant }) {
         const variant = selectedVariant || resolveVariant(item, size, color);
