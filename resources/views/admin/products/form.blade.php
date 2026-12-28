@@ -43,7 +43,7 @@
       <div><dt>Total stok</dt><dd data-stock-total></dd></div>
     </dl>
   </div>
-  @if($record->variants->contains("is_active", true))
+  @if($record->variants->where('is_active', true)->count() > 1)
     @include('admin.products.bulk-values')
   @endif
   <div class="admin-table-scroll" tabindex="0" role="region" aria-label="Tabel variasi produk"><table class="admin-table seller-edit-variants"><thead><tr><th>Ukuran</th><th>Warna / SKU</th><th>Harga jual (Rp)</th><th>Stok (pcs)</th><th></th></tr></thead><tbody>
@@ -86,5 +86,10 @@
 
 </div>
 </div>
-<div class="admin-form-actions seller-editor-actions"><p data-save-summary>Perubahan baru tersimpan setelah tombol simpan ditekan.</p><a class="button" href="{{ route('admin.products.index') }}">Batal</a><button class="button primary" data-save-product type="submit" form="product-form">Simpan produk</button></div></div>
+<div class="admin-form-actions seller-editor-actions">
+  <p data-save-summary role="status"></p>
+  <a class="button" href="{{ route('admin.products.index') }}">Batal</a>
+  <button class="button primary" data-save-product type="submit" form="product-form">Simpan produk</button>
+</div>
+</div>
 @endsection

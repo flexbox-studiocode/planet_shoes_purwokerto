@@ -1,4 +1,4 @@
-<div class="seller-bulk-values" data-bulk-variants>
+<div class="seller-bulk-values" data-bulk-variants hidden>
   <div class="seller-bulk-heading">
     <strong>Atur sekaligus</strong>
     <span data-bulk-scope-label></span>
@@ -13,9 +13,9 @@
       <input type="number" min="0" max="1000000" step="1" data-bulk-stock placeholder="10">
     </label>
   @endif
-  <button class="button primary" type="button" data-apply-variants>Terapkan ke semua</button>
+  <button class="button" type="button" data-apply-variants>Terapkan ke semua</button>
   <div class="seller-bulk-result">
-    <p role="status" data-bulk-message>Kosongkan kolom yang ingin tetap sama.</p>
+    <p role="status" data-bulk-message>Isi harga saja untuk mempertahankan stok tiap ukuran.</p>
     <button type="button" class="text-button" data-undo-variants hidden>Urungkan</button>
   </div>
 </div>

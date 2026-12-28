@@ -11,7 +11,16 @@
       <div><dt>Total stok</dt><dd data-stock-total></dd></div>
     </dl>
   </div>
-  <details class="seller-variation-builder"><summary>Buat beberapa ukuran dan warna sekaligus</summary><div class="admin-grid"><label>Warna<input type="text" data-variant-colors placeholder="Hitam, Putih"><small>Pisahkan dengan koma. Boleh dikosongkan.</small></label><label>Ukuran<input type="text" data-variant-sizes placeholder="39, 40, 41, 42"><small>Contoh pakaian: S, M, L. Tanpa ukuran: One Size.</small></label></div><button class="button" type="button" data-build-variants>Buat daftar variasi</button></details><p data-variant-feedback role="status" class="seller-variant-feedback"></p>
+  <details class="seller-variation-builder">
+    <summary>Tambah banyak ukuran sekaligus</summary>
+    <div class="admin-grid">
+      <label>Ukuran<input type="text" data-variant-sizes placeholder="39, 40, 41, 42"></label>
+      <label>Warna (opsional)<input type="text" data-variant-colors placeholder="Hitam, Putih"></label>
+    </div>
+    <p>Pisahkan dengan koma. Misalnya, 4 ukuran dan 2 warna menghasilkan 8 variasi.</p>
+    <button class="button" type="button" data-build-variants>Buat daftar variasi</button>
+  </details>
+  <p data-variant-feedback role="status" class="seller-variant-feedback"></p>
   @include('admin.products.bulk-values')
   <div class="admin-table-scroll" tabindex="0" role="region" aria-label="Daftar variasi produk"><table class="admin-table seller-variant-table"><thead><tr><th>Ukuran *</th><th>Warna</th><th>Harga jual (Rp) *</th><th>Stok *</th><th>SKU (opsional)</th><th></th></tr></thead><tbody data-initial-variants>
   @php
@@ -27,5 +36,5 @@
     <td><button type="button" class="text-button" data-remove-variant aria-label="Hapus baris variasi {{ $index+1 }}">×</button></td></tr>
   @endforeach
   </tbody></table></div>
-  <button class="button seller-add-row" type="button" data-add-variant>＋ Tambah variasi</button>
+  <button class="button seller-add-row" type="button" data-add-variant>＋ Tambah satu variasi</button>
 </section>

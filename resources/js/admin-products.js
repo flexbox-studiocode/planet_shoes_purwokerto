@@ -63,6 +63,17 @@ function initBulkValues(editor, syncPreview) {
   const help = message.textContent;
   let changes = [];
   formatPriceInput(price);
+  const pending = () => price.value !== '' || Boolean(stock?.value || stock?.validity.badInput);
+  const applyButton = panel.querySelector('[data-apply-variants]');
+  const checkPending = () => {
+    message.textContent = 'Klik Terapkan ke semua dulu, atau kosongkan isian ini.';
+    applyButton.focus();
+  };
+  editor.querySelector('#product-form').addEventListener('submit', event => {
+    if (panel.hidden || !pending()) return;
+    event.preventDefault();
+    checkPending();
+  });
 
   const reset = () => {
     changes = [];
@@ -88,12 +99,19 @@ function initBulkValues(editor, syncPreview) {
     const field = event.target;
     if (!changes.length || !field.closest('#product-variants') || panel.contains(field)) return;
     const raw = field.hasAttribute('data-price-display') ? field.nextElementSibling : field;
+    if (!changes.some(change => change.input === raw)) return;
     changes = changes.filter(change => change.input !== raw);
     markChanges();
     if (!changes.length) reset();
     else message.textContent = 'Urungkan hanya mengembalikan nilai yang diisi sekaligus.';
   });
-  panel.querySelector('[data-apply-variants]').addEventListener('click', () => {
+  panel.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && event.target.matches('input')) {
+      event.preventDefault();
+      applyButton.click();
+    }
+  });
+  applyButton.addEventListener('click', () => {
     if (!price.reportValidity() || (stock && !stock.reportValidity())) return;
     const values = { price: price.value.replaceAll('.', ''), quantity: stock?.value ?? '' };
     const keys = Object.keys(values).filter(key => values[key] !== '');
@@ -114,6 +132,8 @@ function initBulkValues(editor, syncPreview) {
     }
     if (!next.length) {
       message.textContent = 'Semua variasi sudah memakai nilai ini.';
+      price.value = '';
+      if (stock) stock.value = '';
       return;
     }
     changes = next;
@@ -122,7 +142,7 @@ function initBulkValues(editor, syncPreview) {
     undo.hidden = false;
     const label = keys.length === 2 ? 'Harga dan stok' : keys[0] === 'price' ? 'Harga' : 'Stok';
     const changedRows = new Set(changes.map(({ input }) => input.closest('tr'))).size;
-    message.textContent = `${label} diubah pada ${changedRows} variasi. Belum disimpan.`;
+    message.textContent = `${label} diubah pada ${changedRows} variasi.`;
     price.value = '';
     if (stock) stock.value = '';
   });
@@ -140,8 +160,10 @@ function initBulkValues(editor, syncPreview) {
 
 function syncVariantTotals(editor) {
   const rows = [...editor.querySelectorAll('[data-initial-variants] tr, [data-active-variant]')];
-  const scope = editor.querySelector('[data-bulk-scope-label]');
-  if (scope) {
+  const panel = editor.querySelector('[data-bulk-variants]');
+  if (panel) {
+    panel.hidden = rows.length < 2;
+    const scope = panel.querySelector('[data-bulk-scope-label]');
     const active = editor.querySelector('[data-initial-variants]') ? '' : ' aktif';
     scope.textContent = `${rows.length} variasi${active}`;
   }
@@ -168,14 +190,27 @@ export function initProductEditor(root = document) {
   if (!editor || editor.dataset.productReady) return;
   editor.dataset.productReady = '1';
   const links = [...editor.querySelectorAll('.seller-section-nav a')];
+  const sections = links.map(link => editor.querySelector(link.hash));
+  const publication = sections.at(-1);
   const highlightSection = () => {
-    const active = links.find(link => link.hash === location.hash) || links[0];
+    const onSide = publication.getBoundingClientRect().left > sections[0].getBoundingClientRect().left;
+    const threshold = Math.min(window.innerHeight * 0.35, 260);
+    const current = sections.filter(section => section !== publication || !onSide)
+      .filter(section => section.getBoundingClientRect().top < threshold).at(-1);
+    const active = onSide && publication.contains(document.activeElement)
+      ? links.at(-1) : links[sections.indexOf(current)] || links[0];
     for (const link of links) {
-      if (link === active) link.setAttribute('aria-current', 'location');
-      else link.removeAttribute('aria-current');
+      if (link === active && !link.hasAttribute('aria-current')) link.setAttribute('aria-current', 'location');
+      if (link !== active) link.removeAttribute('aria-current');
     }
   };
-  window.addEventListener('hashchange', highlightSection);
+  window.addEventListener('scroll', highlightSection, { passive: true });
+  window.addEventListener('resize', highlightSection);
+  window.addEventListener('pageshow', highlightSection);
+  editor.addEventListener('focusin', highlightSection);
+  links.at(-1).addEventListener('click', () => {
+    requestAnimationFrame(() => publication.querySelector('select').focus({ preventScroll: true }));
+  });
   highlightSection();
   const name = editor.querySelector('[data-product-name]');
   const count = editor.querySelector('[data-product-name-count]');
@@ -190,15 +225,25 @@ export function initProductEditor(root = document) {
   const saveSummary = editor.querySelector('[data-save-summary]');
   const syncPublication = () => {
     const messages = {
-      draft: ['Simpan draft', 'Hanya tersimpan di admin. Pembeli belum dapat melihat produk ini.'],
-      active: ['Simpan & tampilkan', 'Setelah disimpan, produk akan tampil di katalog toko. Periksa harga dan stok terlebih dahulu.'],
-      inactive: ['Simpan ke arsip', 'Produk tidak tampil di toko. Informasi dan riwayatnya tetap tersimpan.'],
+      draft: ['Simpan draft', 'Hanya admin yang bisa melihat draft.'],
+      active: ['Simpan & tampilkan', 'Produk terlihat di katalog toko.'],
+      inactive: ['Simpan ke arsip', 'Produk disembunyikan dari katalog.'],
     };
     const [label, description] = messages[status?.value] || messages.draft;
     if (save) save.textContent = label;
     if (hint) hint.textContent = description;
-    if (saveSummary) saveSummary.textContent = status?.value === 'active' ? 'Produk akan terlihat oleh pembeli setelah disimpan.' : 'Perubahan baru tersimpan setelah tombol simpan ditekan.';
   };
+  const form = editor.querySelector('#product-form');
+  let initial;
+  const snapshot = () => new URLSearchParams(new FormData(form)).toString();
+  const syncChanges = () => {
+    if (initial === undefined) return;
+    const dirty = snapshot() !== initial;
+    saveSummary.textContent = dirty ? 'Perubahan belum disimpan' : '';
+    saveSummary.hidden = !dirty;
+  };
+  editor.addEventListener('input', syncChanges);
+  editor.addEventListener('change', syncChanges);
   status?.addEventListener('change', syncPublication);
   syncPublication();
   const syncPreview = () => {
@@ -246,7 +291,10 @@ export function initProductEditor(root = document) {
   });
   const body = editor.querySelector('[data-initial-variants]');
   const feedback = editor.querySelector('[data-variant-feedback]');
-  const resetBulk = initBulkValues(editor, syncPreview);
+  const resetBulk = initBulkValues(editor, () => {
+    syncPreview();
+    syncChanges();
+  });
   if (body) {
     const read = () => [...body.rows].map(row => Object.fromEntries(fields.map(key => [key, row.querySelector(`input[name$="[${key}]"]`).value])));
     editor.querySelectorAll('button[form="product-form"][type="submit"]').forEach(button => {
@@ -290,9 +338,22 @@ export function initProductEditor(root = document) {
       }));
       feedback.textContent = '';
       syncPreview();
+      syncChanges();
     };
     editor.querySelector('[data-build-variants]').addEventListener('click', () => {
-      try { render(buildVariantMatrix(editor.querySelector('[data-variant-colors]').value, editor.querySelector('[data-variant-sizes]').value, read())); }
+      try {
+        const previous = read();
+        const generated = buildVariantMatrix(editor.querySelector('[data-variant-colors]').value, editor.querySelector('[data-variant-sizes]').value, previous);
+        const keys = new Set(generated.map(keyFor));
+        const retained = previous.filter(row => !keys.has(keyFor(row)) &&
+          (row.size || row.color || row.price || row.sku || Number(row.quantity)));
+        const rows = [...generated, ...retained];
+        if (rows.length > 100) throw new Error('Maksimal 100 variasi. Kurangi jumlah ukuran atau warna.');
+        render(rows);
+        editor.querySelector('.seller-variation-builder').open = false;
+        feedback.textContent = rows.length === 1 ? 'Isi harga dan stok untuk ukuran ini.' : '';
+        editor.querySelector(rows.length > 1 ? '[data-bulk-price]' : '[data-price-display]').focus();
+      }
       catch (error) { feedback.textContent = error.message; }
     });
     editor.querySelector('[data-add-variant]').addEventListener('click', () => {
@@ -338,4 +399,6 @@ export function initProductEditor(root = document) {
     window.addEventListener('pagehide', () => urls.forEach(url => URL.revokeObjectURL(url)));
   }
   syncPreview();
+  initial = snapshot();
+  syncChanges();
 }
