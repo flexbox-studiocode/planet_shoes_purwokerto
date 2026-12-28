@@ -28,7 +28,7 @@ img { display: block; max-width: 100%; }
 .admin-skip { position: fixed; z-index: 10; left: 10px; top: -100px; padding: 10px; background: var(--yellow); }
 .admin-skip:focus { top: 10px; }
 .admin-sidebar { background: #141414; color: #aaa; padding: 20px 14px 24px; min-width: 0; }
-.admin-logo { display: block; position: relative; overflow: hidden; width: 154px; height: 54px; background: #000; margin: 0 auto; }
+.admin-logo { display: block; position: relative; overflow: hidden; width: 154px; height: 54px; margin: 0 auto; }
 .admin-sidebar .admin-logo { margin: 0 0 0 9px; border-left: 1.6px solid transparent; }
 .admin-logo img { position: absolute; width: 226px; max-width: none; height: 169.438px; object-fit: cover; left: -37px; top: -61px; }
 .admin-mobile-nav { margin-top: 36px; }
@@ -149,7 +149,7 @@ input[type=checkbox] { accent-color: var(--ink); width: 15px; height: 15px; }
 .admin-denied-icon img { width: 19px; height: 19px; }
 .admin-login { min-height: 100vh; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); background: white; }
 .admin-login-brand { position: relative; padding: 55px; min-height: 800px; display: flex; flex-direction: column; align-items: flex-start; background: #111; color: #aaa; }
-.admin-login-brand .admin-logo { width: 174px; height: 60px; margin: 0; }
+.admin-login-brand .admin-logo { width: 174px; height: 60px; background: #000; margin: 0; }
 .admin-login-brand .admin-logo img { width: 232px; height: 173.938px; left: -37px; top: -62px; }
 .admin-login-brand h1 { font-size: clamp(37px, 5vw, 60px); line-height: .98; color: var(--yellow); margin: 30px 0; letter-spacing: -1px; }
 .admin-login-brand p { font-size: 14px; line-height: 1.65; }
