@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HERO_AUTOPLAY_INTERVAL_MS, initHomeInteractions } from '../../resources/js/home-interactions.js';
+import { HERO_AUTOPLAY_INTERVAL_MS, initHomeInteractions, initSlideCarousel } from '../../resources/js/home-interactions.js';
 
 class FakeEventTarget {
   constructor() {
@@ -259,4 +259,100 @@ test('returned stop() cleans up the autoplay interval', t => {
 
   t.mock.timers.tick(9000);
   assert.equal(env.activeIndex(), 1);
+});
+
+test('initSlideCarousel supports generic slides, dot indicators, counter, and autoplay', t => {
+  const saved = {
+    document: globalThis.document,
+    matchMedia: globalThis.matchMedia,
+    addEventListener: globalThis.addEventListener,
+    removeEventListener: globalThis.removeEventListener,
+    Element: globalThis.Element,
+  };
+  t.mock.timers.enable({ apis: ['setInterval'] });
+
+  const windowTarget = new FakeEventTarget();
+  const docTarget = new FakeEventTarget();
+  const slide0 = new FakeElement(['about-cert-slide'], { title: 'Sertifikat 1' });
+  const slide1 = new FakeElement(['about-cert-slide'], { title: 'Sertifikat 2' });
+  const slide2 = new FakeElement(['about-cert-slide'], { title: 'Sertifikat 3' });
+  const slides = [slide0, slide1, slide2];
+  const dots = [0, 1, 2].map(i => {
+    const dot = new FakeElement(['about-cert-dot'], { carouselDot: String(i) });
+    dot.removeAttribute = name => dot.attributes.delete(name);
+    dot.classList.toggle = (name, force) => {
+      if (force) dot._classes.add(name);
+      else dot._classes.delete(name);
+    };
+    return dot;
+  });
+  const prevBtn = new FakeElement(['hero-prev']);
+  const nextBtn = new FakeElement(['hero-next']);
+  const statusEl = new FakeElement(['sr-only']);
+  const counterEl = new FakeElement(['about-cert-counter']);
+
+  const carousel = new FakeElement(['about-cert-carousel']);
+  carousel._children = [...slides, ...dots, prevBtn, nextBtn, statusEl, counterEl];
+  carousel.querySelectorAll = selector => {
+    if (selector === '[data-carousel-slide]') return slides;
+    if (selector === '[data-carousel-dot]') return dots;
+    return [];
+  };
+  carousel.querySelector = selector => {
+    if (selector === '[data-carousel-prev]') return prevBtn;
+    if (selector === '[data-carousel-next]') return nextBtn;
+    if (selector === '[data-carousel-status]') return statusEl;
+    if (selector === '[data-carousel-counter]') return counterEl;
+    return null;
+  };
+
+  const reducedQuery = new FakeEventTarget();
+  reducedQuery.matches = false;
+  globalThis.Element = FakeElement;
+  globalThis.document = {
+    hidden: false,
+    activeElement: null,
+    addEventListener: (type, fn) => docTarget.addEventListener(type, fn),
+    removeEventListener: (type, fn) => docTarget.removeEventListener(type, fn),
+  };
+  globalThis.matchMedia = () => reducedQuery;
+  globalThis.addEventListener = (type, fn) => windowTarget.addEventListener(type, fn);
+  globalThis.removeEventListener = (type, fn) => windowTarget.removeEventListener(type, fn);
+
+  const controller = initSlideCarousel(carousel, { autoplayIntervalMs: 4000 });
+  t.after(() => {
+    controller.stop();
+    windowTarget.dispatch('pagehide');
+    globalThis.document = saved.document;
+    globalThis.matchMedia = saved.matchMedia;
+    globalThis.addEventListener = saved.addEventListener;
+    globalThis.removeEventListener = saved.removeEventListener;
+    globalThis.Element = saved.Element;
+  });
+
+  assert.equal(controller.current(), 0);
+  assert.equal(counterEl.textContent, '1 / 3');
+  assert.equal(dots[0].getAttribute('aria-current'), 'true');
+  assert.equal(dots[1].getAttribute('aria-current'), null);
+
+  dots[2].dispatch('click');
+  assert.equal(controller.current(), 2);
+  assert.equal(counterEl.textContent, '3 / 3');
+  assert.equal(dots[2].getAttribute('aria-pressed'), 'true');
+  assert.equal(dots[0].getAttribute('aria-current'), null);
+  assert.equal(statusEl.getAttribute('aria-live'), 'polite');
+
+  t.mock.timers.tick(4000);
+  assert.equal(controller.current(), 0);
+  assert.equal(counterEl.textContent, '1 / 3');
+  assert.equal(statusEl.getAttribute('aria-live'), 'off');
+
+  prevBtn.dispatch('click');
+  assert.equal(controller.current(), 2);
+  nextBtn.dispatch('click');
+  assert.equal(controller.current(), 0);
+
+  controller.stop();
+  t.mock.timers.tick(8000);
+  assert.equal(controller.current(), 0);
 });

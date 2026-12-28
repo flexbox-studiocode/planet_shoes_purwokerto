@@ -1492,6 +1492,12 @@ document.addEventListener('storefront:catalog-updated', syncActiveNav);
 if (document.querySelector('[data-hero-carousel]')) {
   import('./home-interactions.js').then(({ initHomeInteractions }) => initHomeInteractions());
 }
+const certificateCarousels = document.querySelectorAll('[data-certificate-carousel]');
+if (certificateCarousels.length) {
+  import('./home-interactions.js').then(({ initSlideCarousel }) => {
+    for (const el of certificateCarousels) initSlideCarousel(el);
+  });
+}
 if (document.querySelector('[data-account-form]')) {
   import('./account.js').then(({ initAccountForms }) => initAccountForms());
   import('./password-policy.js').then(({ initPasswordPolicy }) => initPasswordPolicy());
