@@ -513,13 +513,65 @@ function createProductImage(product, kind = 'card') {
   return createProductPlaceholder(kind);
 }
 
-function previewProductPhoto(product, trigger) {
+let activePhotoLightboxKeyHandler = null;
+function previewProductPhoto(product, trigger, galleryContext = null) {
   const preview = byId('photo-preview');
-  if (!preview) return;
-  const photo = createProductImage(product, 'zoom');
-  photo.loading = 'eager';
-  preview.replaceChildren(photo);
-  openDialog(byId('photo-dialog'), trigger);
+  const dialog = byId('photo-dialog');
+  if (!preview || !dialog) return;
+  if (activePhotoLightboxKeyHandler) {
+    window.removeEventListener('keydown', activePhotoLightboxKeyHandler);
+    activePhotoLightboxKeyHandler = null;
+  }
+  const slides = Array.isArray(galleryContext?.slides) && galleryContext.slides.length > 1
+    ? galleryContext.slides
+    : null;
+  if (!slides) {
+    const photo = createProductImage(product, 'zoom');
+    photo.loading = 'eager';
+    preview.replaceChildren(photo);
+    openDialog(dialog, trigger);
+    return;
+  }
+  let currentIndex = Math.max(0, Math.min(slides.length - 1, Number(galleryContext.index) || 0));
+  const counter = document.createElement('span');
+  counter.className = 'photo-lightbox-counter';
+  counter.setAttribute('aria-live', 'polite');
+  const prevBtn = document.createElement('button');
+  prevBtn.type = 'button';
+  prevBtn.className = 'photo-lightbox-nav is-prev';
+  prevBtn.setAttribute('aria-label', 'Foto sebelumnya');
+  prevBtn.textContent = '‹';
+  const nextBtn = document.createElement('button');
+  nextBtn.type = 'button';
+  nextBtn.className = 'photo-lightbox-nav is-next';
+  nextBtn.setAttribute('aria-label', 'Foto berikutnya');
+  nextBtn.textContent = '›';
+  const renderCurrent = () => {
+    const photo = createProductImage(slides[currentIndex], 'zoom');
+    photo.loading = 'eager';
+    counter.textContent = `${currentIndex + 1} / ${slides.length}`;
+    preview.replaceChildren(photo, prevBtn, nextBtn, counter);
+  };
+  const step = delta => {
+    currentIndex = (currentIndex + delta + slides.length) % slides.length;
+    renderCurrent();
+  };
+  prevBtn.addEventListener('click', () => step(-1));
+  nextBtn.addEventListener('click', () => step(1));
+  activePhotoLightboxKeyHandler = event => {
+    if (!dialog.open) return;
+    if (event.key === 'ArrowLeft') { event.preventDefault(); step(-1); }
+    else if (event.key === 'ArrowRight') { event.preventDefault(); step(1); }
+  };
+  window.addEventListener('keydown', activePhotoLightboxKeyHandler);
+  dialog.addEventListener('close', () => {
+    if (activePhotoLightboxKeyHandler) {
+      window.removeEventListener('keydown', activePhotoLightboxKeyHandler);
+      activePhotoLightboxKeyHandler = null;
+    }
+  }, { once: true });
+  renderCurrent();
+  openDialog(dialog, trigger);
 }
 
 function readRealCatalogProducts() {
