@@ -14,14 +14,41 @@
     <section class="admin-panel">
       <h2>Identitas pelanggan</h2>
       <dl class="admin-totals">
-        <div><dt>Nama pengguna</dt><dd>{{ $application->applicant_name }}</dd></div>
+        <div><dt>Nama lengkap</dt><dd>{{ $application->full_name ?? $application->applicant_name }}</dd></div>
+        <div><dt>Gender</dt><dd>{{ $application->genderLabel() }}</dd></div>
+        <div><dt>Tanggal lahir</dt><dd>{{ $application->birth_date?->locale('id')->translatedFormat('j F Y') ?? '—' }}</dd></div>
         <div><dt>Email</dt><dd>{{ $application->applicant_email }}</dd></div>
-        <div><dt>Nomor telepon</dt><dd>{{ $application->applicant_phone ?? '—' }}</dd></div>
-        <div><dt>Nama lengkap</dt><dd>{{ $application->full_name ?? '—' }}</dd></div>
-        <div><dt>Nomor identitas</dt><dd>{{ $application->identity_number ?? '—' }}</dd></div>
+        <div><dt>No HP</dt><dd>{{ $application->applicant_phone ?? '—' }}</dd></div>
+        <div><dt>Provinsi</dt><dd>{{ $application->province ?? '—' }}</dd></div>
+        <div><dt>Kabupaten / Kota</dt><dd>{{ $application->regency ?? '—' }}</dd></div>
+        <div><dt>Kecamatan</dt><dd>{{ $application->district ?? '—' }}</dd></div>
         <div><dt>Alamat</dt><dd>{{ $application->address ?? '—' }}</dd></div>
-        <div><dt>Catatan</dt><dd>{{ $application->note ?? '—' }}</dd></div>
+        <div><dt>Kode pos</dt><dd>{{ $application->postal_code ?? '—' }}</dd></div>
+        <div><dt>Biaya pendaftaran</dt><dd>Rp {{ number_format((int) ($application->registration_fee ?? 15000), 0, ',', '.') }}</dd></div>
+        @if($application->identity_number)<div><dt>Nomor identitas</dt><dd>{{ $application->identity_number }}</dd></div>@endif
+        @if($application->note)<div><dt>Catatan</dt><dd>{{ $application->note }}</dd></div>@endif
       </dl>
+    </section>
+
+    <section class="admin-panel">
+      <h2>Bukti pembayaran Rp 15.000</h2>
+      @if($application->hasPaymentProof())
+        <div class="admin-member-proof">
+          <a href="{{ route('admin.members.applications.proof', $application) }}" target="_blank" rel="noopener">
+            <img src="{{ route('admin.members.applications.proof', $application) }}" alt="Bukti pembayaran {{ $application->application_number }}" style="max-width: 100%; max-height: 360px; object-fit: contain; border: 1px solid #ddd; border-radius: 8px; background: #fafafa;">
+          </a>
+          <p class="muted" style="margin-top: 10px;">
+            {{ $application->payment_proof_original_name ?: 'bukti-pembayaran' }}
+            @if($application->payment_proof_size) · {{ number_format($application->payment_proof_size / 1024, 0, ',', '.') }} KB @endif
+          </p>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px;">
+            <a class="button" href="{{ route('admin.members.applications.proof', $application) }}" target="_blank" rel="noopener">Buka gambar penuh</a>
+            <a class="button" href="{{ route('admin.members.applications.proof', ['application' => $application, 'download' => 1]) }}">Unduh bukti</a>
+          </div>
+        </div>
+      @else
+        <p class="muted">Belum ada bukti pembayaran yang diunggah.</p>
+      @endif
     </section>
 
     <section class="admin-panel">
@@ -81,7 +108,7 @@
           <label>Catatan admin (opsional)<input name="note" maxlength="500" value="{{ old('note') }}"></label>
           <button class="button primary" type="submit">Setujui permohonan</button>
         </form>
-        <p class="muted">Menyetujui akan mengaktifkan membership pelanggan selama {{ \App\Services\Member\MembershipService::DEFAULT_DURATION_MONTHS }} bulan.</p>
+        <p class="muted">Menyetujui akan mengaktifkan membership pelanggan selama {{ \App\Services\Member\MembershipService::DEFAULT_DURATION_MONTHS }} bulan (3 tahun).</p>
       </section>
       <section class="admin-panel">
         <h2>Tolak permohonan</h2>
@@ -111,7 +138,7 @@
         @endif
         <form method="post" action="{{ route('admin.members.extend', $application->customer) }}" class="admin-form">
           @csrf
-          <label>Perpanjang (bulan)<input type="number" name="months" min="1" max="120" value="12" required></label>
+          <label>Perpanjang (bulan)<input type="number" name="months" min="1" max="120" value="{{ \App\Services\Member\MembershipService::DEFAULT_DURATION_MONTHS }}" required></label>
           <label>Catatan (opsional)<input name="note" maxlength="500" value="{{ old('note') }}"></label>
           <button class="button" type="submit">Perpanjang masa berlaku</button>
         </form>
