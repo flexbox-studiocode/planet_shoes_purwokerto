@@ -1,4 +1,8 @@
 <div class="seller-bulk-values" data-bulk-variants>
+  <div class="seller-bulk-heading">
+    <strong>Atur sekaligus</strong>
+    <span data-bulk-scope-label></span>
+  </div>
   <label>Harga jual
     <span class="seller-amount"><span aria-hidden="true">Rp</span>
       <input type="text" inputmode="numeric" placeholder="350.000" data-bulk-price>
@@ -11,7 +15,7 @@
   @endif
   <button class="button primary" type="button" data-apply-variants>Terapkan ke semua</button>
   <div class="seller-bulk-result">
-    <p role="status" data-bulk-message>Isi harga, stok, atau keduanya. Kolom kosong tidak diubah.</p>
+    <p role="status" data-bulk-message>Kosongkan kolom yang ingin tetap sama.</p>
     <button type="button" class="text-button" data-undo-variants hidden>Urungkan</button>
   </div>
 </div>
