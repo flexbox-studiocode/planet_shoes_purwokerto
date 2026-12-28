@@ -54,6 +54,7 @@
 </section>
 
 <section class="admin-list">
+  <div class="admin-table-scroll">
   <table class="admin-table">
     <thead>
       <tr>
@@ -95,6 +96,7 @@
       @endforelse
     </tbody>
   </table>
+  </div>
   {{ $complaints->links() }}
 </section>
 @endsection
