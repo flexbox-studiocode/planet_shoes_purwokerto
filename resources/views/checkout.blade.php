@@ -18,8 +18,8 @@
   @if($errors->any())
     <div class="cart-reminder" role="alert"><strong>Periksa kembali pesananmu</strong><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul><a class="text-link" href="{{ route('cart') }}">Periksa keranjang</a></div>
   @endif
-  <div class="checkout-layout section-one-checkout-grid">
-    <form method="post" action="{{ route('checkout.store') }}" class="checkout-form section-one-fields" id="checkout-form" data-has-old-address="{{ old('address') !== null ? '1' : '0' }}" data-region-endpoints='@json($addressEndpoints)' data-cart-fingerprint="{{ $cartFingerprint ?? '' }}">
+  <form method="post" action="{{ route('checkout.store') }}" class="checkout-layout section-one-checkout-grid" id="checkout-form" data-has-old-address="{{ old('address') !== null ? '1' : '0' }}" data-region-endpoints='@json($addressEndpoints)' data-cart-fingerprint="{{ $cartFingerprint ?? '' }}">
+    <div class="checkout-form section-one-fields">
       @csrf
       <input type="hidden" name="checkout_token" value="{{ $checkoutToken }}">
       @auth('customer')
@@ -132,9 +132,7 @@
           @endforeach
         </div>
       </fieldset>
-      <label class="checkout-confirm-check policy-check"><input name="terms" type="checkbox" value="1" @checked(old('terms')) required><span>Saya menyetujui <a href="/syarat-dan-ketentuan" target="_blank" rel="noopener">Syarat dan Ketentuan</a> dan telah membaca <a href="/kebijakan-privasi" target="_blank" rel="noopener">Kebijakan Privasi</a>, <a href="/kebijakan-pengiriman" target="_blank" rel="noopener">Pengiriman</a>, serta <a href="/kebijakan-retur" target="_blank" rel="noopener">Retur dan Refund</a>.</span></label>
-      <button class="button checkout-primary-btn" type="submit" @disabled($cartTotals['lines']->isEmpty())>Lanjut ke pembayaran</button>
-    </form>
+    </div>
     <aside class="cart-summary section-one-checkout-summary">
       <h2>Pesananmu</h2>
       <ul class="checkout-summary-items">@foreach($cartTotals['lines'] as $line)
@@ -153,9 +151,11 @@
         <div class="cart-discount"><dt>Diskon voucher</dt><dd id="checkout-voucher-total">−Rp 0</dd></div>
         <div class="cart-grand"><dt>Total</dt><dd id="checkout-estimate" data-subtotal="{{ $cartTotals['subtotal_cents'] }}" data-discount="{{ $cartTotals['discount_cents'] }}">{{ \App\Support\Money::rupiah($cartTotals['subtotal_cents']) }}</dd></div>
       </dl>
-      <p class="muted">Ongkir dan voucher dihitung ulang server saat membuat pesanan.</p>
+      <label class="checkout-confirm-check policy-check"><input name="terms" type="checkbox" value="1" @checked(old('terms')) required><span>Saya menyetujui <a href="/syarat-dan-ketentuan" target="_blank" rel="noopener">Syarat dan Ketentuan</a> dan telah membaca <a href="/kebijakan-privasi" target="_blank" rel="noopener">Kebijakan Privasi</a>, <a href="/kebijakan-pengiriman" target="_blank" rel="noopener">Pengiriman</a>, serta <a href="/kebijakan-retur" target="_blank" rel="noopener">Retur dan Refund</a>.</span></label>
+      <button class="button checkout-primary-btn" type="submit" @disabled($cartTotals['lines']->isEmpty())>Lanjut ke pembayaran</button>
+      <p class="muted checkout-disclaimer">Ongkir dan voucher dihitung ulang server saat membuat pesanan.</p>
     </aside>
-  </div>
+  </form>
 </main>@include('partials.footer')@include('partials.dialogs')
 <script>
 (async () => {
@@ -745,7 +745,16 @@
     }
 
     const hasInstant = !!result.instant?.available;
-    if (!hasInstant && couriers.length === 0) {
+    const flatRates = !hasInstant && couriers.length === 0 && Array.isArray(result.rates) ? result.rates : [];
+    if (flatRates.length > 0) {
+      flatRates.forEach(rate => {
+        const card = document.createElement('label');
+        card.className = 'checkout-option-card checkout-shipping-card';
+        const checked = selectedOption?.service === rate.service ? 'checked' : '';
+        card.innerHTML = `<input type="radio" name="shipping_service" value="${esc(rate.service)}" data-cost="${Number(rate.cost_cents || 0)}" data-provider="${esc(rate.provider || '')}" ${checked}><span class="checkout-option-copy"><strong>${esc(rate.label || rate.service)}</strong>${rate.is_mock ? '<span>(MOCK DEVELOPMENT)</span>' : ''}</span><strong class="checkout-option-price">${esc(rate.cost || currencyFromCents(Number(rate.cost_cents || 0)))}</strong>`;
+        rates.append(card);
+      });
+    } else if (!hasInstant && couriers.length === 0) {
       const noCourier = document.createElement('p');
       noCourier.className = 'muted';
       noCourier.textContent = 'Tidak ada layanan tersedia untuk alamat tujuan.';
@@ -813,7 +822,7 @@
       lastRateCacheKey = key;
       renderTieredRates(result);
 
-      const hasService = !!result.instant?.available || (result.grouped?.couriers || []).some(c => c.available);
+      const hasService = !!result.instant?.available || (result.grouped?.couriers || []).some(c => c.available) || (Array.isArray(result.rates) && result.rates.length > 0);
       message.textContent = hasService ? 'Pilih layanan pengiriman.' : 'Tidak ada layanan tersedia untuk alamat tujuan.';
     } catch (error) {
       if (error.name === 'AbortError') return;
@@ -851,8 +860,8 @@
   // that selection so the form is consistent on load.
   async function hydrateRegionsFromPrefill() {
     const provinceName = regionSelects.province?.value || '';
-    if (!provinceName) return;
     await ensureProvinces(true);
+    if (!provinceName) return;
     if (!regionSelects.province.value) regionSelects.province.value = provinceName;
     const already = regionSelects.city?.value || '';
     if (already) {
