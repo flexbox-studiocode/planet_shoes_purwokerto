@@ -1,3 +1,5 @@
+import { formatDigits } from './rupiah-input.js';
+
 const fields = ['color', 'size', 'price', 'quantity', 'sku'];
 const keyFor = row => JSON.stringify([row.size.trim().toLowerCase(), row.color.trim().toLowerCase()]);
 
@@ -13,6 +15,108 @@ export function buildVariantMatrix(colors, sizes, previous = []) {
     const row = { color, size, price: '', quantity: '0', sku: '' };
     return { ...row, ...saved.get(keyFor(row)), color, size };
   }));
+}
+
+function formatPriceInput(input) {
+  input.addEventListener('input', () => {
+    const before = input.value.slice(0, input.selectionStart);
+    const amount = input.value.trim().replace(/,00$/, '');
+    if (/[-,]/.test(amount)) {
+      input.setCustomValidity('Masukkan harga dalam rupiah utuh.');
+      return;
+    }
+    input.value = formatDigits(amount);
+    const position = formatDigits(before).length;
+    input.setSelectionRange(position, position);
+    input.setCustomValidity(input.value.replaceAll('.', '').length > 9 ? 'Harga maksimal Rp999.999.999.' : '');
+  });
+}
+
+function displayRupiah(raw) {
+  if (raw.value && !Number.isInteger(Number(raw.value))) return;
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.inputMode = 'numeric';
+  input.required = raw.required;
+  input.setAttribute('form', 'product-form');
+  input.setAttribute('aria-label', raw.getAttribute('aria-label'));
+  input.className = raw.className;
+  input.dataset.priceDisplay = '';
+  raw.type = 'hidden';
+  raw.removeAttribute('aria-label');
+  raw.before(input);
+  input.value = raw.value === '' ? '' : formatDigits(Number(raw.value));
+  formatPriceInput(input);
+  input.addEventListener('input', () => {
+    raw.value = input.validity.customError ? '' : input.value.replaceAll('.', '');
+    raw.dispatchEvent(new Event('input'));
+  });
+}
+
+function initBulkValues(editor) {
+  const panel = editor.querySelector('[data-bulk-variants]');
+  if (!panel) return;
+  const price = panel.querySelector('[data-bulk-price]');
+  const stock = panel.querySelector('[data-bulk-stock]');
+  const message = panel.querySelector('[data-bulk-message]');
+  const undo = panel.querySelector('[data-undo-variants]');
+  const help = message.textContent;
+  let changes = [];
+  formatPriceInput(price);
+
+  const reset = () => {
+    changes = [];
+    undo.hidden = true;
+    message.textContent = help;
+  };
+  const apply = (input, value) => {
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+    if (input.type === 'hidden') {
+      input.previousElementSibling.value = value === '' ? '' : formatDigits(Number(value));
+      input.previousElementSibling.setCustomValidity('');
+    }
+  };
+  editor.addEventListener('input', event => {
+    if (event.target.closest('#product-variants') && !panel.contains(event.target)) reset();
+  });
+  panel.querySelector('[data-apply-variants]').addEventListener('click', () => {
+    if (!price.reportValidity() || (stock && !stock.reportValidity())) return;
+    const values = { price: price.value.replaceAll('.', ''), quantity: stock?.value ?? '' };
+    const keys = Object.keys(values).filter(key => values[key] !== '');
+    if (!keys.length) {
+      message.textContent = 'Isi harga atau stok terlebih dahulu.';
+      price.focus();
+      return;
+    }
+    const rows = editor.querySelectorAll('[data-initial-variants] tr, [data-active-variant]');
+    changes = [];
+    for (const row of rows) {
+      for (const key of keys) {
+        const input = row.querySelector(`[data-variant-update="${key}"], input[name$="[${key}]"]`);
+        if (!input || (input.value !== '' && Number(input.value) === Number(values[key]))) continue;
+        changes.push({ input, previous: input.value });
+        apply(input, values[key]);
+      }
+    }
+    undo.hidden = !changes.length;
+    const label = keys.length === 2 ? 'Harga dan stok' : keys[0] === 'price' ? 'Harga' : 'Stok';
+    message.textContent = changes.length
+      ? `${label} diterapkan ke ${rows.length} variasi. Simpan perubahan di bagian bawah.`
+      : `${label} sudah sama di semua variasi.`;
+    if (changes.length) {
+      price.value = '';
+      if (stock) stock.value = '';
+    }
+  });
+  undo.addEventListener('click', () => {
+    for (const { input, previous } of changes) {
+      apply(input, previous);
+    }
+    reset();
+    message.textContent = 'Nilai sebelumnya dikembalikan.';
+  });
+  return reset;
 }
 
 export function initProductEditor(root = document) {
@@ -63,9 +167,18 @@ export function initProductEditor(root = document) {
     const sync = () => { count.textContent = `${name.value.length} / 255 karakter`; };
     name.addEventListener('input', sync); sync();
   }
+  editor.querySelectorAll('[data-variant-update="price"]').forEach(input => {
+    displayRupiah(input);
+    const detailPrice = input.closest('tr').querySelector('input[data-rupiah-display="price"]');
+    if (!detailPrice) return;
+    input.addEventListener('input', () => {
+      detailPrice.value = input.value === '' ? '' : String(Number(input.value));
+      detailPrice.dispatchEvent(new Event('input'));
+    });
+  });
   editor.querySelectorAll('[data-variant-update]').forEach(input => {
     const sync = () => {
-      const changed = input.value !== input.dataset.original;
+      const changed = input.value === '' || Number(input.value) !== Number(input.dataset.original);
       const prefix = `variant_updates[${input.dataset.variantId}]`;
       if (changed) input.name = `${prefix}[${input.dataset.variantUpdate}]`;
       else input.removeAttribute('name');
@@ -79,6 +192,7 @@ export function initProductEditor(root = document) {
   });
   const body = editor.querySelector('[data-initial-variants]');
   const feedback = editor.querySelector('[data-variant-feedback]');
+  const resetBulk = initBulkValues(editor);
   if (body) {
     const read = () => [...body.rows].map(row => Object.fromEntries(fields.map(key => [key, row.querySelector(`input[name$="[${key}]"]`).value])));
     editor.querySelectorAll('button[form="product-form"][type="submit"]').forEach(button => {
@@ -88,11 +202,15 @@ export function initProductEditor(root = document) {
         [...body.rows].forEach((row, index) => {
           const value = rows[index];
           const empty = ['color','size','price','sku'].every(key => !value[key].trim()) && ['', '0'].includes(value.quantity);
-          for (const key of ['size','price','quantity']) row.querySelector(`input[name$="[${key}]"]`).required = !(draft && empty);
+          for (const key of ['size','price','quantity']) {
+            const field = row.querySelector(`input[name$="[${key}]"]`);
+            (field.type === 'hidden' ? field.previousElementSibling : field).required = !(draft && empty);
+          }
         });
       });
     });
     const render = rows => {
+      resetBulk();
       body.replaceChildren(...rows.map((row, index) => {
         const tr = document.createElement('tr');
         for (const key of fields) {
@@ -106,14 +224,16 @@ export function initProductEditor(root = document) {
           if (['price', 'quantity'].includes(key)) { input.type = 'number'; input.min = '0'; input.max = key === 'price' ? '999999999' : '1000000'; input.step = '1'; }
           else input.maxLength = key === 'sku' ? 100 : 32;
           if (key === 'sku') input.placeholder = 'Otomatis';
-          td.append(input); tr.append(td);
+          td.append(input);
+          if (key === 'price') displayRupiah(input);
+          tr.append(td);
         }
         const td = document.createElement('td'), remove = document.createElement('button');
         remove.type = 'button'; remove.className = 'text-button'; remove.dataset.removeVariant = '';
         remove.setAttribute('aria-label', `Hapus baris variasi ${index + 1}`); remove.textContent = '×'; remove.disabled = rows.length === 1;
         td.append(remove); tr.append(td); return tr;
       }));
-      feedback.textContent = `${rows.length} variasi. Periksa harga dan stok setiap baris sebelum menyimpan.`;
+      feedback.textContent = rows.length > 1 ? `${rows.length} variasi` : '';
       syncPreview();
     };
     editor.querySelector('[data-build-variants]').addEventListener('click', () => {
@@ -132,12 +252,6 @@ export function initProductEditor(root = document) {
       const index = [...body.rows].indexOf(remove.closest('tr'));
       render(read().filter((_, i) => i !== index));
       body.rows[Math.min(index, body.rows.length - 1)].querySelector('input').focus();
-    });
-    editor.querySelector('[data-apply-variants]').addEventListener('click', () => {
-      const price = editor.querySelector('[data-bulk-price]'), stock = editor.querySelector('[data-bulk-stock]');
-      if (!price.reportValidity() || !stock.reportValidity()) return;
-      if (price.value === '' && stock.value === '') { feedback.textContent = 'Isi harga atau stok yang ingin diterapkan.'; return; }
-      render(read().map(row => ({ ...row, ...(price.value !== '' ? { price:price.value } : {}), ...(stock.value !== '' ? { quantity:stock.value } : {}) })));
     });
     render(read());
   }

@@ -73,9 +73,9 @@ function initRupiah(root = document) {
   root.querySelectorAll('input[data-rupiah]').forEach(enhance);
 }
 
-if (document.readyState === 'loading') {
+if (typeof document !== 'undefined' && document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', () => initRupiah());
-} else {
+} else if (typeof document !== 'undefined') {
   initRupiah();
 }
 
