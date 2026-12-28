@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Brand;
 use App\Models\Category;
+use App\Models\Certificate;
 use App\Models\Event;
 use App\Models\Product;
 use Illuminate\Database\Eloquent\Collection;
@@ -181,6 +182,16 @@ class SeoManager
                 ['name' => 'Event', 'path' => '/kegiatan'],
                 ['name' => $name, 'path' => $canonicalPath],
             ];
+        } elseif ($page === 'certificate' && $product !== []) {
+            $name = (string) ($product['name'] ?? 'Sertifikat & Penghargaan');
+            $title = $name.' — Sertifikat Planet Shoes Purwokerto';
+            $description = trim(strip_tags((string) ($product['description'] ?? ''))) ?: 'Dokumentasi sertifikat dan penghargaan resmi Planet Shoes Purwokerto.';
+            $canonicalPath = '/sertifikat/'.rawurlencode((string) $product['slug']);
+            $breadcrumbItems = [
+                ['name' => 'Beranda', 'path' => '/'],
+                ['name' => 'Tentang Kami', 'path' => '/tentang'],
+                ['name' => $name, 'path' => $canonicalPath],
+            ];
         } elseif ($page === 'product' && $product !== []) {
             $name = (string) ($product['name'] ?? 'Detail Produk');
             $slug = (string) ($product['slug'] ?? $product['id'] ?? '');
@@ -295,6 +306,9 @@ class SeoManager
         }
         foreach (Event::query()->public()->select('id', 'slug')->lazyById() as $event) {
             $paths[] = '/kegiatan/'.rawurlencode($event->slug);
+        }
+        foreach (Certificate::publishedRecords() as $certificate) {
+            $paths[] = '/sertifikat/'.rawurlencode($certificate->slug);
         }
 
         $entries = array_map(static function (string $path) use ($siteUrl): string {
@@ -652,7 +666,7 @@ class SeoManager
             ];
         }
 
-        if ($page === 'event' || $page === 'managed-event') {
+        if ($page === 'event' || $page === 'managed-event' || $page === 'certificate') {
             $graph[] = [
                 '@type' => 'WebPage',
                 'name' => $title,

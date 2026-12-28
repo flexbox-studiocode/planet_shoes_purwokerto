@@ -120,11 +120,50 @@
     <noscript><p>Aktifkan JavaScript untuk memilih varian dan menambahkan produk ke keranjang.</p></noscript>
   </section>
 </div>
+<section class="detail-review-strip" aria-label="Ringkasan ulasan pelanggan">
+  @php
+    $reviewPayload = is_array($productReviews ?? null) ? $productReviews : [];
+    $approvedReviews = collect($reviewPayload['items'] ?? []);
+    $reviewCount = (int) ($reviewPayload['summary']['count'] ?? $approvedReviews->count());
+  @endphp
+  @if($approvedReviews->isNotEmpty())
+    <div class="review-strip-grid">
+      @foreach($approvedReviews->take(3) as $review)
+        <article class="review-card">
+          <div class="review-card-head">
+            <span class="review-avatar" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 19.5c0-3.5 3.4-6 7.5-6s7.5 2.5 7.5 6"/></svg>
+            </span>
+            <div class="review-card-author">
+              <strong>{{ $review['author_name'] ?? 'Pelanggan' }}</strong>
+              <span>{{ $review['created_label'] ?? '' }}</span>
+            </div>
+            <span class="review-card-dots" aria-hidden="true">
+              <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor"><circle cx="8" cy="3" r="1.4"/><circle cx="8" cy="8" r="1.4"/><circle cx="8" cy="13" r="1.4"/></svg>
+            </span>
+          </div>
+          <div class="review-stars" aria-label="Rating {{ (int) ($review['rating'] ?? 0) }} dari 5">
+            @for($star = 1; $star <= 5; $star++)
+              <svg viewBox="0 0 20 20" width="13" height="13" class="{{ $star <= (int) ($review['rating'] ?? 0) ? 'is-filled' : '' }}" aria-hidden="true"><path d="M10 1.8l2.5 5.1 5.6.8-4.05 3.95.95 5.6L10 14.6l-5 2.65.95-5.6L1.9 7.7l5.6-.8L10 1.8z"/></svg>
+            @endfor
+          </div>
+          <p class="review-card-comment">{{ $review['comment'] ?? '' }}</p>
+        </article>
+      @endforeach
+    </div>
+  @else
+    <div class="review-strip-empty">
+      <p>Belum ada ulasan yang dipublikasikan untuk produk ini.</p>
+      <a class="text-link" href="#ulasan">Tulis atau lihat ulasan</a>
+    </div>
+  @endif
+</section>
 <section class="detail-description">
   <div class="detail-tabs" role="tablist" aria-label="Informasi produk">
     <button type="button" role="tab" id="tab-description" aria-controls="panel-description" aria-selected="true" tabindex="0">Deskripsi</button>
     <button type="button" role="tab" id="tab-details" aria-controls="panel-details" aria-selected="false" tabindex="-1">Detail produk</button>
     <button type="button" role="tab" id="tab-shipping" aria-controls="panel-shipping" aria-selected="false" tabindex="-1">Pengiriman &amp; retur</button>
+    <button type="button" role="tab" id="tab-reviews" aria-controls="panel-reviews" aria-selected="false" tabindex="-1">Ulasan{{ $reviewCount > 0 ? ' ('.$reviewCount.')' : '' }}</button>
   </div>
   <div id="panel-description" class="detail-tab-panel" role="tabpanel" aria-labelledby="tab-description" tabindex="0">
     <div>
@@ -137,5 +176,37 @@
       @if($product->sku)<div><dt>Kode produk</dt><dd>{{ $product->sku }}</dd></div>@endif
       <div><dt>Warna</dt><dd>{{ $firstColor ?: '-' }}</dd></div>
     </dl>
+  </div>
+  <div id="panel-details" class="detail-tab-panel" role="tabpanel" aria-labelledby="tab-details" tabindex="0" hidden>
+    <div>
+      <h2>Spesifikasi produk</h2>
+      <p>Pilihan ukuran tersedia: {{ $sizes->isNotEmpty() ? $sizes->implode(', ') : 'Hubungi admin' }}. Hubungi layanan pelanggan Planet Shoes untuk detail bahan dan kecocokan ukuran.</p>
+    </div>
+    <dl>
+      <div><dt>Brand</dt><dd>{{ $product->brand?->name ?: '-' }}</dd></div>
+      <div><dt>Kategori</dt><dd>{{ $product->category?->name ?: '-' }}</dd></div>
+      <div><dt>Varian warna</dt><dd>{{ $colors->isNotEmpty() ? $colors->pluck('name')->implode(', ') : '-' }}</dd></div>
+      <div><dt>Ukuran</dt><dd>{{ $sizes->isNotEmpty() ? $sizes->implode(', ') : '-' }}</dd></div>
+    </dl>
+  </div>
+  <div id="panel-shipping" class="detail-tab-panel" role="tabpanel" aria-labelledby="tab-shipping" tabindex="0" hidden>
+    <div>
+      <h2>Pengiriman &amp; retur</h2>
+      <p>Ongkos kirim dihitung berdasarkan alamat dan layanan pengiriman pada halaman checkout. Pengajuan retur atau pengembalian dana diproses manual oleh admin melalui halaman pengaduan dan WhatsApp resmi.</p>
+    </div>
+    <dl>
+      <div><dt>Pengiriman</dt><dd><a class="text-link" href="/kebijakan-pengiriman">Kebijakan pengiriman</a></dd></div>
+      <div><dt>Retur &amp; refund</dt><dd><a class="text-link" href="/kebijakan-retur">Kebijakan retur</a></dd></div>
+      <div><dt>Garansi</dt><dd><a class="text-link" href="/kebijakan-garansi">Kebijakan garansi</a></dd></div>
+      <div><dt>Bantuan admin</dt><dd><a class="text-link" href="/pengaduan?topik=refund">Ajukan pengaduan</a></dd></div>
+    </dl>
+  </div>
+  <div id="panel-reviews" class="detail-tab-panel detail-reviews-panel" role="tabpanel" aria-labelledby="tab-reviews" tabindex="0" hidden>
+    <h2>Ulasan pelanggan</h2>
+    @if($approvedReviews->isEmpty())
+      <p class="muted">Belum ada ulasan yang dipublikasikan untuk produk ini.</p>
+    @else
+      <p class="muted">Menampilkan {{ $reviewCount }} ulasan terverifikasi dari pembeli.</p>
+    @endif
   </div>
 </section>

@@ -102,7 +102,20 @@
         <h2 id="about-title"><mark>Kenali Planet Shoes.</mark></h2>
         <p>Planet Shoes menyediakan pilihan sepatu, apparel, dan perlengkapan olahraga dari beragam brand. Temukan kategori untuk kebutuhan olahraga dan aktivitas sehari-hari.</p>
         <a href="/tentang">Kenali Planet Shoes</a>
-        <div class="about-motto" aria-label="Step up your game"><span class="about-motto-first">“STEP UP</span><img class="about-motto-black" data-asset="14d14f2678ff9b79.png" alt="" loading="lazy" decoding="async"><img class="about-motto-white" data-asset="713b9095e664ca42.png" alt="" loading="lazy" decoding="async"><span class="about-motto-last">YOUR GAME”</span></div>
+        <div class="about-motto" aria-label="Planet Shoes Ngangeni">
+          <div class="about-motto-row is-top">
+            <span class="about-motto-text"><span class="about-motto-quote">&ldquo;</span>PLANET SHOES</span>
+            <span class="about-motto-stage is-black" aria-hidden="true">
+              <img class="about-motto-black is-loaded" src="/assets/14d14f2678ff9b79.webp" data-asset="14d14f2678ff9b79.png" alt="" width="319" height="132" loading="lazy" decoding="async">
+            </span>
+          </div>
+          <div class="about-motto-row is-bottom">
+            <span class="about-motto-stage is-white" aria-hidden="true">
+              <img class="about-motto-white is-loaded" src="/assets/713b9095e664ca42.webp" data-asset="713b9095e664ca42.png" alt="" width="242" height="103" loading="lazy" decoding="async">
+            </span>
+            <span class="about-motto-text is-bottom">NGANGENI<span class="about-motto-quote">&rdquo;</span></span>
+          </div>
+        </div>
       </div>
       <figure class="about-storefront"><img src="/assets/04d1f2180453be51.webp" data-asset="04d1f2180453be51.png" alt="Bagian depan toko Planet Shoes dengan papan nama hitam dan kuning" loading="lazy" decoding="async" width="598" height="380"></figure>
     </section>

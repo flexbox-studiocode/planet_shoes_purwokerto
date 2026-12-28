@@ -10,9 +10,11 @@ use App\Models\Banner;
 use App\Models\Branch;
 use App\Models\Brand;
 use App\Models\Category;
+use App\Models\Certificate;
 use App\Models\Event;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Services\ReviewService;
 use App\Services\SeoManager;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -130,7 +132,34 @@ class HomeController extends Controller
 
     public function about(Request $request): Response
     {
-        return $this->renderStorefront('about', 'about', $request, ['storeBranches' => $this->activeBranches()]);
+        return $this->renderStorefront('about', 'about', $request, [
+            'storeBranches' => $this->activeBranches(),
+            'certificates' => Certificate::publishedRecords(),
+        ]);
+    }
+
+    public function certificate(string $slug, Request $request): Response
+    {
+        $certificates = Certificate::publishedRecords()->values();
+        $index = $certificates->search(fn (Certificate $item) => $item->slug === $slug);
+        abort_if($index === false, 404);
+
+        /** @var Certificate $certificate */
+        $certificate = $certificates->get($index);
+        $count = $certificates->count();
+        $previousCertificate = $count > 1 ? $certificates->get(($index - 1 + $count) % $count) : null;
+        $nextCertificate = $count > 1 ? $certificates->get(($index + 1) % $count) : null;
+
+        return $this->renderStorefront('certificate', 'certificate', $request, [
+            'certificate' => $certificate,
+            'certificates' => $certificates,
+            'previousCertificate' => $previousCertificate,
+            'nextCertificate' => $nextCertificate,
+        ], [
+            'name' => $certificate->name,
+            'slug' => $certificate->slug,
+            'description' => $certificate->description,
+        ]);
     }
 
     public function contact(Request $request): Response
@@ -191,11 +220,15 @@ class HomeController extends Controller
         ]);
     }
 
-    public function product(string $product, Request $request): Response
+    public function product(string $product, Request $request, ReviewService $reviews): Response
     {
         $product = $this->catalogQuery()->where('slug', $product)->firstOrFail()->append('storefront_image');
+        $productReviews = $reviews->buildProductReviewPayload($product, $request->user('customer'));
 
-        return $this->renderStorefront('product', 'product', $request, ['product' => $product], [
+        return $this->renderStorefront('product', 'product', $request, [
+            'product' => $product,
+            'productReviews' => $productReviews,
+        ], [
             'name' => $product->name,
             'slug' => $product->slug,
             'brand' => $product->brand?->name,

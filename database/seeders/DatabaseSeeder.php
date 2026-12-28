@@ -11,6 +11,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             AdminUserSeeder::class,
             BranchSeeder::class,
+            CertificateSeeder::class,
             CatalogSeeder::class,
             SampleDataSeeder::class,
             IndonesiaRegionSeeder::class,

@@ -90,8 +90,27 @@ async function getAssetManifestJson() {
   return assetManifestPromise;
 }
 
+let certificatesCachePromise = null;
+async function getPreviewCertificates() {
+  if (!certificatesCachePromise) {
+    certificatesCachePromise = readFile(path.join(root, 'resources/data/certificates.json'), 'utf8')
+      .then(raw => JSON.parse(raw).filter(item => item && item.is_active !== false).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0)));
+  }
+  return certificatesCachePromise;
+}
+
+function renderAboutCertificatesHtml(certificates) {
+  const cards = certificates.map((cert, index) => {
+    const media = cert.image_path
+      ? `<img class="is-loaded about-cert-photo" src="${escapeHtml(cert.image_path)}" alt="${escapeHtml(cert.name)}" width="312" height="209" loading="lazy" decoding="async">`
+      : '<span class="about-cert-placeholder-label">Foto sertifikat</span>';
+    return `<article class="about-cert-card" data-carousel-slide data-title="${escapeHtml(cert.name)}" role="group" aria-roledescription="slide" aria-label="${index + 1} dari ${certificates.length}"><div class="about-cert-media">${media}</div><div class="about-cert-body"><h3>${escapeHtml(cert.name)}</h3><p class="about-cert-meta">${escapeHtml(cert.issuer)} · ${escapeHtml(cert.year)}</p><a class="about-cert-cta" href="/sertifikat/${escapeHtml(cert.slug)}">Lihat Selengkapnya</a></div></article>`;
+  }).join('');
+  return `<section class="about-certificates" id="sertifikat" aria-labelledby="about-certificates-title" data-reveal><h2 id="about-certificates-title" class="about-certificates-heading"><span>Sertifikat Dan Penghargaan</span></h2><div class="about-cert-carousel" data-certificate-carousel aria-roledescription="carousel" aria-label="Sertifikat dan penghargaan Planet Shoes"><button class="about-cert-arrow is-prev" type="button" data-carousel-prev aria-label="Sertifikat sebelumnya"><img class="is-loaded" src="/assets/0031565c4a10c411.svg" data-asset="0031565c4a10c411.svg" alt="" width="57" height="57" decoding="async"></button><div class="about-cert-viewport" data-carousel-viewport tabindex="0" aria-label="Daftar sertifikat dan penghargaan"><div class="about-cert-track" data-carousel-track>${cards}</div></div><button class="about-cert-arrow is-next" type="button" data-carousel-next aria-label="Sertifikat berikutnya"><img class="is-loaded" src="/assets/11c8b3f9730bd81d.svg" data-asset="11c8b3f9730bd81d.svg" alt="" width="57" height="57" decoding="async"></button><p class="sr-only" data-carousel-status aria-live="polite" aria-atomic="true"></p></div></section>`;
+}
+
 async function getCompiledTemplate(view, depth = 0) {
-  if (depth > 8 || !/^[a-z0-9]+(?:\.[a-z0-9]+)*$/i.test(view)) throw new Error('Unsupported view');
+  if (depth > 8 || !/^[a-z0-9-]+(?:\.[a-z0-9-]+)*$/i.test(view)) throw new Error('Unsupported view');
   if (templateCache.has(view)) return templateCache.get(view);
   let html = await readFile(path.join(views, ...view.split('.')) + '.blade.php', 'utf8');
   const includes = [...html.matchAll(/@include\('([a-z0-9.-]+)'\)/gi)];
@@ -102,7 +121,9 @@ async function getCompiledTemplate(view, depth = 0) {
       ? '<p>Konfirmasi jam operasional melalui kontak resmi toko.</p>'
       : match[1] === 'partials.storelocations'
         ? '<p>Purwokerto dan Purbalingga</p>'
-        : match[1] === 'partials.cart-initial'
+        : match[1] === 'partials.about-certificates'
+          ? renderAboutCertificatesHtml(await getPreviewCertificates())
+          : match[1] === 'partials.cart-initial'
       ? '<div class="page-heading" hidden><div><h1>Keranjang belanja</h1><p id="cart-page-count" class="muted"></p></div><a class="text-link" href="/katalog">Lanjut belanja</a></div><div id="cart-page"><div class="cart-empty"><img class="cart-empty-icon is-loaded" src="/assets/1cad4aecc2d654b0.svg" alt="" width="48" height="48" data-asset="1cad4aecc2d654b0.svg"><h1>Keranjang masih kosong</h1><p>Pilih produk dan ukuran yang kamu perlukan, lalu tambahkan ke keranjang.</p><a class="button cart-empty-cta" href="/katalog">Mulai belanja</a></div></div>'
       : null;
     html = html.replace(match[0], staticPartial !== null ? staticPartial : databasePartials.includes(match[1]) ? '' : await getCompiledTemplate(match[1], depth + 1));
@@ -152,8 +173,27 @@ const ROUTE_STUBS = {
   'customer.password.update': '/akun/reset-kata-sandi',
 };
 
+function renderCertificateDetailHtml(certificate, certificates) {
+  const index = certificates.findIndex(item => item.slug === certificate.slug);
+  const count = certificates.length;
+  const prev = count > 1 ? certificates[(index - 1 + count) % count] : null;
+  const next = count > 1 ? certificates[(index + 1) % count] : null;
+  const media = certificate.image_path
+    ? `<img class="is-loaded cert-detail-photo" src="${escapeHtml(certificate.image_path)}" alt="${escapeHtml(certificate.name)}" width="480" height="250" decoding="async">`
+    : '<div class="cert-detail-placeholder"><strong>Foto sertifikat</strong><span>Dokumentasi resmi Planet Shoes</span></div>';
+  const pagerPrev = prev ? `<a class="cert-detail-pager-link is-prev" href="/sertifikat/${escapeHtml(prev.slug)}" rel="prev"><span class="cert-detail-pager-label">&larr; Sebelumnya</span><strong>${escapeHtml(prev.name)}</strong></a>` : '';
+  const pagerNext = next ? `<a class="cert-detail-pager-link is-next" href="/sertifikat/${escapeHtml(next.slug)}" rel="next"><span class="cert-detail-pager-label">Berikutnya &rarr;</span><strong>${escapeHtml(next.name)}</strong></a>` : '';
+  const listItems = certificates.map(item => `<li><a href="/sertifikat/${escapeHtml(item.slug)}"${item.slug === certificate.slug ? ' aria-current="page" class="is-current"' : ''}><strong>${escapeHtml(item.name)}</strong><span>${escapeHtml(item.issuer)} · ${escapeHtml(item.year)}</span></a></li>`).join('');
+  return `<section class="cert-detail" aria-labelledby="cert-detail-title"><p class="cert-detail-section-title">Sertifikat &amp; Penghargaan</p><article class="cert-detail-card"><div class="cert-detail-media">${media}</div><div class="cert-detail-copy"><h1 id="cert-detail-title" class="cert-detail-title"><span>${escapeHtml(certificate.name)}</span></h1><p class="cert-detail-desc">${escapeHtml(certificate.description)}</p><hr class="cert-detail-divider"><dl class="cert-detail-meta"><div><dd>${escapeHtml(certificate.issuer)}</dd><dt>Penerbit</dt></div><div><dd>${escapeHtml(certificate.year)}</dd><dt>Tahun</dt></div><div><dd>${escapeHtml(certificate.type || 'Sertifikat')}</dd><dt>Jenis</dt></div></dl></div></article><nav class="cert-detail-nav" aria-label="Navigasi sertifikat"><a class="cert-detail-back" href="/tentang#sertifikat">&larr; Kembali ke Tentang Kami</a><div class="cert-detail-pager">${pagerPrev}${pagerNext}</div></nav><section class="cert-detail-more" aria-labelledby="cert-detail-more-title"><h2 id="cert-detail-more-title">Sertifikat &amp; penghargaan lainnya</h2><ul class="cert-detail-list">${listItems}</ul></section></section>`;
+}
+
 export async function renderPreview(view, depth = 0, context = {}) {
   let html = await getCompiledTemplate(view, depth);
+  if (context.certificate && context.certificates) {
+    html = html
+      .replace('{{ $certificate->name }}', escapeHtml(context.certificate.name))
+      .replace(await getCompiledTemplate('partials.certificate-detail-content'), renderCertificateDetailHtml(context.certificate, context.certificates));
+  }
   const assetsJson = await getAssetManifestJson();
   const seo = context.seo || resolvePageSeo(view, context.searchParams || new URLSearchParams(), context.seoOptions || {});
   html = html
@@ -169,6 +209,7 @@ export async function renderPreview(view, depth = 0, context = {}) {
     .replace(/@json\(\$events\)/g, '[]')
     .replace(/@json\(\$hasManagedEvents\)/g, 'false')
     .replace(/@json\(\$banners\)/g, '[]')
+    .replace(/@json\(\$productReviews\s*\?\?\s*null\)/g, 'null')
     .replace(/@json\(\$product\)/g, '{}')
     .replace(/@json\(\$cartTotals\)/g, '{"lines":[],"quantity":0,"retail_cents":0,"subtotal_cents":0,"discount_cents":0}')
     .replace(/\{\{ auth\('customer'\)->check\(\) \? 'true' : 'false' \}\}/g, context.previewAuth ? 'true' : 'false')
@@ -267,6 +308,7 @@ export async function handlePreviewRequest(request, response, seoOptions = {}) {
     let type = 'text/html; charset=utf-8';
     const extraHeaders = {};
     const product = pathname.match(/^\/produk\/([a-z0-9-]+)$/i);
+    const certMatch = pathname.match(/^\/sertifikat\/([a-z0-9-]+)$/i);
 
     const previewAuth = !seoOptions.indexable && parsedUrl.searchParams.get('preview_auth') === '1';
 
@@ -275,6 +317,17 @@ export async function handlePreviewRequest(request, response, seoOptions = {}) {
       const seo = resolvePageSeo(view, parsedUrl.searchParams, seoOptions);
       if (!seo.indexable) extraHeaders['X-Robots-Tag'] = seo.robots;
       content = await renderPreview(view, 0, { seo, searchParams: parsedUrl.searchParams, seoOptions, previewAuth });
+    } else if (certMatch) {
+      const certificates = await getPreviewCertificates();
+      const certificate = certificates.find(item => item.slug === certMatch[1]);
+      if (!certificate) {
+        const notFoundHtml = await renderPreview('errors.404');
+        await sendResponse(request, response, 404, { 'Content-Type': type, 'X-Robots-Tag': 'noindex, nofollow' }, notFoundHtml);
+        return;
+      }
+      const seo = resolvePageSeo('certificate', parsedUrl.searchParams, seoOptions);
+      if (!seo.indexable) extraHeaders['X-Robots-Tag'] = seo.robots;
+      content = await renderPreview('certificate', 0, { seo, searchParams: parsedUrl.searchParams, seoOptions, previewAuth, certificate, certificates });
     } else if (product && productIds.has(product[1])) {
       const seo = resolvePageSeo('product', parsedUrl.searchParams, seoOptions);
       if (!seo.indexable) extraHeaders['X-Robots-Tag'] = seo.robots;

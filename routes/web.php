@@ -11,6 +11,7 @@ use App\Http\Controllers\Storefront\CheckoutController;
 use App\Http\Controllers\Storefront\HomeController;
 use App\Http\Controllers\Storefront\OrderStatusController;
 use App\Http\Controllers\Storefront\ProductImageController;
+use App\Http\Controllers\Storefront\ProductReviewController;
 use App\Http\Controllers\Storefront\RegionController;
 use App\Http\Controllers\Storefront\SeoController;
 use App\Http\Controllers\Webhooks\PaymentWebhookController;
@@ -21,6 +22,9 @@ Route::get('/', HomeController::class)->name('home');
 Route::get('/kategori', [HomeController::class, 'categories'])->name('categories');
 Route::get('/brand', [HomeController::class, 'brands'])->name('brands');
 Route::get('/tentang', [HomeController::class, 'about'])->name('about');
+Route::get('/sertifikat/{slug}', [HomeController::class, 'certificate'])
+    ->where('slug', '[a-z0-9-]+')
+    ->name('certificates.show');
 Route::get('/kontak', [HomeController::class, 'contact'])->name('contact');
 Route::get('/pengaduan', [HomeController::class, 'complaint'])->name('complaint');
 Route::get('/kebijakan-privasi', [HomeController::class, 'policy'])->defaults('policy', 'privacy')->name('policy.privacy');
@@ -38,6 +42,12 @@ Route::get('/media/product-images/{image}/{version}/{width}', ProductImageContro
     ->whereNumber('image')->where('version', '[a-f0-9]{24}')->whereNumber('width')
     ->withoutMiddleware('web')->name('product.image');
 Route::get('/produk/{product}', [HomeController::class, 'product'])->name('product');
+Route::get('/produk/{product}/ulasan', [ProductReviewController::class, 'index'])
+    ->middleware('throttle:60,1')
+    ->name('product.reviews.index');
+Route::post('/produk/{product}/ulasan', [ProductReviewController::class, 'store'])
+    ->middleware(['auth:customer', 'customer.active', 'customer.verified', 'throttle:10,1'])
+    ->name('product.reviews.store');
 Route::get('/cabang', [HomeController::class, 'branches'])->name('branches');
 
 // Canonical customer auth URLs (Bahasa Indonesia). Named routes point here so

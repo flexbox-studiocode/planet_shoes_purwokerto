@@ -249,6 +249,15 @@
       "indexable": true,
       "sitemap": false
     },
+    "certificate": {
+      "path": "/tentang#sertifikat",
+      "title": "Sertifikat & Penghargaan — Planet Shoes Purwokerto",
+      "description": "Dokumentasi sertifikat kemitraan resmi, legalitas usaha, dan penghargaan Planet Shoes Purwokerto & Purbalingga.",
+      "robots": "index, follow, max-image-preview:large",
+      "ogType": "website",
+      "indexable": true,
+      "sitemap": false
+    },
     "product": {
       "path": "/produk",
       "title": "Detail Produk — Planet Shoes Purwokerto",

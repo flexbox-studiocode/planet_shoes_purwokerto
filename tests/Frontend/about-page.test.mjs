@@ -21,7 +21,7 @@ async function request(url, method = 'GET') {
   return result;
 }
 
-test('/tentang renders redesigned Figma sections with interactive links and counter targets', async () => {
+test('/tentang renders redesigned Figma sections including certificate cards and detail links', async () => {
   const res = await request('/tentang');
   assert.equal(res.status, 200);
 
@@ -47,12 +47,14 @@ test('/tentang renders redesigned Figma sections with interactive links and coun
     '&ldquo;Planet Shoes',
     'Ngangeni&rdquo;',
     'data-certificate-carousel',
-    'Sertifikat Resmi Planet Shoes',
+    'Sertifikat Dan Penghargaan',
+    'about-cert-card',
+    'Lihat Selengkapnya',
+    'href="/sertifikat/mitra-resmi-produk-original"',
     'data-carousel-prev',
     'data-carousel-next',
-    'data-carousel-dot="0"',
-    'data-carousel-dot="1"',
-    'data-carousel-dot="2"',
+    '0031565c4a10c411.svg',
+    '11c8b3f9730bd81d.svg',
     'Jam buka',
     'Hubungi toko',
     'Lokasi',
@@ -72,28 +74,51 @@ test('/tentang renders redesigned Figma sections with interactive links and coun
   }
 });
 
-test('all static assets referenced by about.blade.php and about.css exist locally with no Figma temp URLs', async () => {
-  const [blade, css] = await Promise.all([
+test('/sertifikat/{slug} renders detail page and unknown slug returns 404', async () => {
+  const res = await request('/sertifikat/mitra-resmi-produk-original');
+  assert.equal(res.status, 200);
+  for (const snippet of [
+    'cert-detail-card',
+    'Sertifikat Kemitraan Resmi',
+    'Mitra Distribusi Brand Resmi',
+    '2024',
+    'Brand / Mitra',
+    'href="/tentang#sertifikat"',
+    'rel="next"',
+  ]) {
+    assert.ok(res.body.includes(snippet), `Missing expected certificate detail content: ${snippet}`);
+  }
+
+  const missing = await request('/sertifikat/tidak-ada');
+  assert.equal(missing.status, 404);
+});
+
+test('all static assets referenced by about templates and about.css exist locally with no Figma temp URLs', async () => {
+  const [blade, certPartial, css] = await Promise.all([
     readFile(path.join(root, 'resources/views/about.blade.php'), 'utf8'),
+    readFile(path.join(root, 'resources/views/partials/about-certificates.blade.php'), 'utf8'),
     readFile(path.join(root, 'resources/css/about.css'), 'utf8'),
   ]);
 
   assert.doesNotMatch(blade, /figma\.com\/api\/mcp\/asset/);
+  assert.doesNotMatch(certPartial, /figma\.com\/api\/mcp\/asset/);
   assert.doesNotMatch(css, /figma\.com\/api\/mcp\/asset/);
 
   const assetRefs = new Set([
     ...[...blade.matchAll(/\/assets\/([a-f0-9]{16}\.(?:png|webp|svg))/g)].map(m => m[1]),
     ...[...blade.matchAll(/data-asset="([a-f0-9]{16}\.(?:png|webp|svg))"/g)].map(m => m[1]),
+    ...[...certPartial.matchAll(/\/assets\/([a-f0-9]{16}\.(?:png|webp|svg))/g)].map(m => m[1]),
+    ...[...certPartial.matchAll(/data-asset="([a-f0-9]{16}\.(?:png|webp|svg))"/g)].map(m => m[1]),
     ...[...css.matchAll(/\/assets\/([a-f0-9]{16}\.(?:png|webp|svg))/g)].map(m => m[1]),
   ]);
 
-  assert.ok(assetRefs.size >= 7, 'Expected all redesigned About assets to be referenced');
+  assert.ok(assetRefs.size >= 9, 'Expected all redesigned About and certificate arrow assets to be referenced');
   for (const filename of assetRefs) {
     const info = await stat(path.join(root, 'public/assets', filename));
     assert.ok(info.size > 0, `Asset ${filename} must be non-empty`);
   }
 
-  for (const imgTag of blade.match(/<img\b[^>]*>/g) || []) {
+  for (const imgTag of `${blade}\n${certPartial}`.match(/<img\b[^>]*>/g) || []) {
     assert.match(imgTag, /\bis-loaded\b/, `Image must carry .is-loaded class: ${imgTag}`);
   }
 });
@@ -105,13 +130,11 @@ test('about-motion.js is served cleanly and new English translations are defined
   assert.match(res.body, /export function initAboutMotion/);
 
   assert.equal(translate('Produk Original & Bergaransi', 'en'), 'Original & Guaranteed Products');
-  assert.equal(translate('Brand Olahraga & Lifestyle', 'en'), 'Sports & Lifestyle Brands');
-  assert.equal(translate('Buka Setiap Hari di Purwokerto', 'en'), 'Open Daily in Purwokerto');
-  assert.equal(translate('Era Digital', 'en'), 'Digital Era');
-  assert.equal(translate('Sertifikat Resmi Planet Shoes', 'en'), 'Official Planet Shoes Certificates');
-  assert.equal(translate('Sertifikat sebelumnya', 'en'), 'Previous certificate');
-  assert.equal(translate('Sertifikat berikutnya', 'en'), 'Next certificate');
-  assert.equal(translate('Bagaimana mengecek pesanan?', 'en'), 'How do I check my order?');
+  assert.equal(translate('Sertifikat Dan Penghargaan', 'en'), 'Certificates And Awards');
+  assert.equal(translate('Lihat Selengkapnya', 'en'), 'View Details');
+  assert.equal(translate('Penerbit', 'en'), 'Issuer');
+  assert.equal(translate('Tahun', 'en'), 'Year');
+  assert.equal(translate('Jenis', 'en'), 'Type');
 });
 
 test('mobile timeline uses Konsep B vertical split ribbon layout with four wrapped bodies', async () => {
@@ -125,4 +148,18 @@ test('mobile timeline uses Konsep B vertical split ribbon layout with four wrapp
   assert.match(css, /\.about-milestone-body\s*\{\s*display:\s*contents;/);
   assert.match(css, /grid-template-columns:\s*108px minmax\(0, 1fr\);/);
   assert.match(css, /rotate\(-90deg\)/);
+});
+
+test('/ home About section motto matches Planet Shoes Ngangeni and stays visible on mobile', async () => {
+  const [res, homeCss] = await Promise.all([
+    request('/'),
+    readFile(path.join(root, 'resources/css/home.css'), 'utf8'),
+  ]);
+  assert.equal(res.status, 200);
+  assert.ok(res.body.includes('aria-label="Planet Shoes Ngangeni"'));
+  assert.ok(res.body.includes('PLANET SHOES'));
+  assert.ok(res.body.includes('NGANGENI'));
+  assert.doesNotMatch(res.body, /STEP UP/);
+  assert.doesNotMatch(res.body, /YOUR GAME/);
+  assert.doesNotMatch(homeCss, /\.about-motto\s*,\s*\[data-page="home"\]\s*\.about-storefront\s*\{\s*display:\s*none/);
 });
