@@ -376,14 +376,25 @@ class PriorityBugfixTest extends TestCase
 
     public function test_customer_application_creates_pending_and_does_not_activate(): void
     {
+        \Illuminate\Support\Facades\Storage::fake('local');
         $customer = $this->customer('pending-applicant@uji.test');
 
         $this->actingAs($customer, 'customer')
             ->post(route('customer.profile.member.register'), [
                 'full_name' => 'Budi Pelangan',
+                'gender' => 'male',
+                'birth_date' => '1998-05-14',
+                'applicant_email' => 'pending-applicant@uji.test',
+                'applicant_phone' => '081234567890',
+                'province' => 'JAWA TENGAH',
+                'regency' => 'KAB. BANYUMAS',
+                'district' => 'PURWOKERTO TIMUR',
+                'address' => 'Jl. Jenderal Soedirman No. 10',
+                'postal_code' => '53111',
+                'payment_proof' => \Illuminate\Http\UploadedFile::fake()->image('bukti-15000.jpg', 600, 800),
                 'terms' => '1',
             ])
-            ->assertRedirect();
+            ->assertRedirect(route('customer.profile').'#member');
 
         $customer->refresh();
         $this->assertSame('pending', $customer->membership_status);
@@ -391,6 +402,8 @@ class PriorityBugfixTest extends TestCase
         $this->assertDatabaseHas('membership_applications', [
             'customer_id' => $customer->id,
             'status' => MembershipApplication::STATUS_PENDING,
+            'gender' => 'male',
+            'registration_fee' => 15000,
         ]);
         $this->assertDatabaseHas('membership_histories', [
             'customer_id' => $customer->id,
@@ -510,17 +523,27 @@ class PriorityBugfixTest extends TestCase
 
     public function test_customer_cannot_set_membership_status_through_request_payload(): void
     {
+        \Illuminate\Support\Facades\Storage::fake('local');
         $customer = $this->customer('tamper@uji.test');
 
         // A malicious payload trying to force activation.
         $this->actingAs($customer, 'customer')
             ->post(route('customer.profile.member.register'), [
                 'full_name' => 'Tamper Attempt',
+                'gender' => 'female',
+                'birth_date' => '2000-01-01',
+                'applicant_email' => 'tamper@uji.test',
+                'applicant_phone' => '081298765432',
+                'province' => 'JAWA TENGAH',
+                'regency' => 'KAB. BANYUMAS',
+                'district' => 'PURWOKERTO SELATAN',
+                'address' => 'Jl. Test Tamper No. 1',
+                'payment_proof' => \Illuminate\Http\UploadedFile::fake()->image('bukti.png', 400, 400),
                 'terms' => '1',
                 'membership_status' => 'active',
                 'membership_ends_at' => now()->addYear()->toDateString(),
             ])
-            ->assertRedirect();
+            ->assertRedirect(route('customer.profile').'#member');
 
         $customer->refresh();
         $this->assertSame('pending', $customer->membership_status, 'Customer must never self-activate membership.');
