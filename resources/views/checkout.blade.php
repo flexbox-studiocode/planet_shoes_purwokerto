@@ -609,6 +609,8 @@
     grab: '/assets/courier-grab.svg',
     jnt: '/assets/courier-jnt.svg',
     jne: '/assets/courier-jne.svg',
+    gojek: '/assets/courier-gosend.svg',
+    pos: '/assets/courier-pos.svg',
     instant: '/assets/courier-instant.svg',
   };
   const FALLBACK_LOGO = '/assets/courier-instant.svg';
@@ -618,7 +620,7 @@
     // never leaves a broken image in the card.
     const safeSrc = src ? esc(src) : '';
     const safeAlt = esc(alt || '');
-    return `<img class="is-loaded" src="${safeSrc}" alt="${safeAlt}" width="40" height="40" loading="lazy" decoding="async" data-logo onerror="this.onerror=null;this.src='${FALLBACK_LOGO}'">`;
+    return `<img class="is-loaded" src="${safeSrc}" alt="${safeAlt}" width="88" height="40" loading="lazy" decoding="async" data-logo onerror="this.onerror=null;this.src='${FALLBACK_LOGO}'">`;
   }
 
   function renderInstantCard(instant) {
@@ -655,7 +657,7 @@
       return `<div class="service-badge${isSelected ? ' selected' : ''}" data-service="${esc(svc.service)}" data-provider="${esc(courier.code)}" data-cost="${Number(svc.price || 0)}">
           <label class="service-badge-hit">
             <input type="radio" name="shipping_service_tier" value="${esc(svc.service)}" ${isSelected ? 'checked' : ''}>
-            <span class="service-badge-icon"><img class="is-loaded" src="${esc(iconSrc)}" alt="${esc(svc.service_name || '')}" width="28" height="28" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${esc(logo || FALLBACK_LOGO)}'"></span>
+            <span class="service-badge-icon"><img class="is-loaded" src="${esc(iconSrc)}" alt="${esc(svc.service_name || '')}" width="64" height="40" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${esc(logo || FALLBACK_LOGO)}'"></span>
             <span class="service-badge-info">
               <span class="svc-name">${esc(svc.service_name)}</span>
             </span>
