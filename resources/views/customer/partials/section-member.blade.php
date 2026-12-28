@@ -9,55 +9,39 @@
   <header class="account-panel-header"><h1 id="heading-member">Member Planet Shoes</h1><p>Informasi keanggotaan dan benefit dari Planet Shoes.</p></header>
 
   @if ($membershipStatus === null || $membershipStatus === '')
-    {{-- NON MEMBER: benefits + terms + registration form --}}
+    {{-- NON MEMBER: benefits + price strip + registration form --}}
     <div class="account-guide-box account-member-vip-card">
       <div class="account-member-vip-head">
-        <span class="account-member-vip-eyebrow">PLANET SHOES MEMBER</span>
+        <span class="account-member-vip-eyebrow">PENDAFTARAN MEMBERSHIP PLANET SHOES PURWOKERTO</span>
         <span class="account-member-vip-pill">Belum Aktif</span>
       </div>
       <h2>Belum jadi member</h2>
-      <p>Daftar membership Planet Shoes untuk mendapatkan diskon dan hadiah aksesoris khusus member. Pendaftaran diverifikasi manual oleh admin kami.</p>
+      <p class="account-member-tagline">Gabung Jadi Member &amp; Nikmati Keuntungannya, yuk Bronets!</p>
+      <div class="account-member-price-strip">
+        <strong>HANYA RP 15.000</strong>
+        <span>•</span>
+        <span>Berlaku 3 Tahun</span>
+      </div>
       <ul class="account-member-benefits">
-        <li><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4L16 6"/></svg><span>Diskon khusus member untuk setiap transaksi yang memenuhi syarat.</span></li>
-        <li><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4L16 6"/></svg><span>Hadiah aksesoris pilihan dari Planet Shoes.</span></li>
-        <li><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4L16 6"/></svg><span>Prioritas informasi promo dan event komunitas.</span></li>
+        <li>
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4L16 6"/></svg>
+          <div><strong>Kumpulkan Poin</strong><br><span>Dapatkan poin di setiap pembelian di seluruh cabang Planet Shoes.</span></div>
+        </li>
+        <li>
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4L16 6"/></svg>
+          <div><strong>Promo &amp; Diskon Eksklusif</strong><br><span>Nikmati berbagai promo ekstra dan diskon menarik khusus member.</span></div>
+        </li>
+        <li>
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4L16 6"/></svg>
+          <div><strong>Lebih Banyak Keuntungan</strong><br><span>Semakin sering belanja, semakin banyak kesempatan untuk mendapatkan berbagai penawaran spesial dari Planet Shoes.</span></div>
+        </li>
       </ul>
     </div>
-    <div class="account-card account-card-spacious">
-      <div class="account-card-header">
-        <h2>Daftar membership</h2>
-        <p>Isi data di bawah untuk mengajukan permohonan membership. Admin akan memverifikasi dan menyetujui permohonanmu.</p>
-      </div>
-      <form method="post" action="{{ route('customer.profile.member.register') }}" class="account-card-fields">
-        @csrf
-        <div class="account-input-group">
-          <label for="member-full-name">Nama lengkap</label>
-          <input id="member-full-name" name="full_name" type="text" value="{{ old('full_name', $customer->name) }}" required maxlength="255">
-          @if ($errors->has('full_name'))<p class="account-field-status" role="alert">{{ $errors->first('full_name') }}</p>@endif
-        </div>
-        <div class="account-input-group">
-          <label for="member-identity">Nomor identitas (KTP/SIM) — opsional</label>
-          <input id="member-identity" name="identity_number" type="text" value="{{ old('identity_number') }}" maxlength="64">
-        </div>
-        <div class="account-input-group">
-          <label for="member-address">Alamat domisili — opsional</label>
-          <textarea id="member-address" name="address" rows="2" maxlength="500">{{ old('address') }}</textarea>
-        </div>
-        <div class="account-input-group">
-          <label for="member-note">Catatan tambahan — opsional</label>
-          <textarea id="member-note" name="note" rows="2" maxlength="1000">{{ old('note') }}</textarea>
-        </div>
-        <label class="account-inline-check">
-          <input type="checkbox" name="terms" value="1" @checked(old('terms')) required>
-          <span>Saya menyetujui syarat dan ketentuan membership Planet Shoes.</span>
-        </label>
-        @if ($errors->has('terms'))<p class="account-field-status" role="alert">{{ $errors->first('terms') }}</p>@endif
-        @if ($errors->has('membership'))<p class="account-field-status" role="alert">{{ $errors->first('membership') }}</p>@endif
-        <div class="account-action-bar account-action-bar-end">
-          <button class="account-btn account-btn-primary" type="submit">Kirim permohonan</button>
-        </div>
-      </form>
-    </div>
+    @include('customer.partials.member-registration-form', [
+      'formIdPrefix' => 'member-new',
+      'formHeading' => 'Daftar membership',
+      'formSubtitle' => 'Isi data diri, alamat, dan unggah bukti pembayaran Rp 15.000. Admin akan memverifikasi dan mengaktifkan membership selama 3 tahun.',
+    ])
   @elseif ($membershipStatus === 'pending')
     {{-- PENDING: waiting admin approval --}}
     <div class="account-card account-card-spacious">
@@ -68,7 +52,33 @@
       <div class="account-gift-meta-grid">
         <div><span>Nomor permohonan</span><strong>{{ $pendingApplication?->application_number ?? '—' }}</strong></div>
         <div><span>Tanggal pengajuan</span><strong>{{ $pendingApplication?->submitted_at?->locale('id')->translatedFormat('j F Y') ?? '—' }}</strong></div>
+        <div><span>Biaya pendaftaran</span><strong>Rp {{ number_format((int) ($pendingApplication?->registration_fee ?? 15000), 0, ',', '.') }} · 3 Tahun</strong></div>
       </div>
+      @if ($pendingApplication)
+        <dl class="member-summary-list">
+          <div><dt>Nama</dt><dd>{{ $pendingApplication->full_name ?? $pendingApplication->applicant_name }}</dd></div>
+          @if ($pendingApplication->gender)<div><dt>Gender</dt><dd>{{ $pendingApplication->genderLabel() }}</dd></div>@endif
+          @if ($pendingApplication->birth_date)<div><dt>Tanggal lahir</dt><dd>{{ $pendingApplication->birth_date->locale('id')->translatedFormat('j F Y') }}</dd></div>@endif
+          <div><dt>Email</dt><dd>{{ $pendingApplication->applicant_email }}</dd></div>
+          @if ($pendingApplication->applicant_phone)<div><dt>No HP</dt><dd>{{ $pendingApplication->applicant_phone }}</dd></div>@endif
+          @if ($pendingApplication->address || $pendingApplication->province)
+            <div>
+              <dt>Alamat</dt>
+              <dd>{{ collect([$pendingApplication->address, $pendingApplication->district, $pendingApplication->regency, $pendingApplication->province, $pendingApplication->postal_code])->filter()->implode(', ') }}</dd>
+            </div>
+          @endif
+        </dl>
+        @if ($pendingApplication->hasPaymentProof())
+          <div class="member-submitted-proof">
+            <img src="{{ route('customer.profile.member.proof', $pendingApplication) }}" alt="Bukti pembayaran membership">
+            <div>
+              <strong>Bukti pembayaran terunggah</strong>
+              <p>{{ $pendingApplication->payment_proof_original_name ?: 'Bukti pembayaran Rp 15.000' }}</p>
+              <a class="account-btn account-btn-outline member-proof-btn" href="{{ route('customer.profile.member.proof', $pendingApplication) }}" target="_blank" rel="noopener">Lihat ukuran penuh</a>
+            </div>
+          </div>
+        @endif
+      @endif
       <p class="account-footnote">Kami akan memberi tahu kamu begitu permohonan disetujui. Kamu tidak perlu mengajukan permohonan ulang.</p>
     </div>
   @elseif ($membershipStatus === 'rejected')
@@ -86,46 +96,13 @@
         <div class="account-info-box"><h3>Alasan penolakan</h3><p>{{ $rejectedApplication->rejection_reason }}</p></div>
       @endif
       <p class="account-footnote">Kamu dapat mengajukan ulang permohonan membership kapan saja.</p>
-      <div class="account-action-bar account-action-bar-end">
-        <a class="account-btn account-btn-outline" href="{{ route('customer.profile') }}#member" data-account-nav="member">Ajukan ulang permohonan</a>
-      </div>
     </div>
-    {{-- Reapplication uses the same form as a fresh registration. --}}
-    <div class="account-card account-card-spacious">
-      <div class="account-card-header">
-        <h2>Ajukan ulang membership</h2>
-        <p>Isi data di bawah untuk mengirim permohonan baru.</p>
-      </div>
-      <form method="post" action="{{ route('customer.profile.member.register') }}" class="account-card-fields">
-        @csrf
-        <div class="account-input-group">
-          <label for="member-full-name">Nama lengkap</label>
-          <input id="member-full-name" name="full_name" type="text" value="{{ old('full_name', $customer->name) }}" required maxlength="255">
-          @if ($errors->has('full_name'))<p class="account-field-status" role="alert">{{ $errors->first('full_name') }}</p>@endif
-        </div>
-        <div class="account-input-group">
-          <label for="member-identity">Nomor identitas (KTP/SIM) — opsional</label>
-          <input id="member-identity" name="identity_number" type="text" value="{{ old('identity_number') }}" maxlength="64">
-        </div>
-        <div class="account-input-group">
-          <label for="member-address">Alamat domisili — opsional</label>
-          <textarea id="member-address" name="address" rows="2" maxlength="500">{{ old('address') }}</textarea>
-        </div>
-        <div class="account-input-group">
-          <label for="member-note">Catatan tambahan — opsional</label>
-          <textarea id="member-note" name="note" rows="2" maxlength="1000">{{ old('note') }}</textarea>
-        </div>
-        <label class="account-inline-check">
-          <input type="checkbox" name="terms" value="1" @checked(old('terms')) required>
-          <span>Saya menyetujui syarat dan ketentuan membership Planet Shoes.</span>
-        </label>
-        @if ($errors->has('terms'))<p class="account-field-status" role="alert">{{ $errors->first('terms') }}</p>@endif
-        @if ($errors->has('membership'))<p class="account-field-status" role="alert">{{ $errors->first('membership') }}</p>@endif
-        <div class="account-action-bar account-action-bar-end">
-          <button class="account-btn account-btn-primary" type="submit">Kirim permohonan</button>
-        </div>
-      </form>
-    </div>
+    {{-- Reapplication uses the same form partial as a fresh registration. --}}
+    @include('customer.partials.member-registration-form', [
+      'formIdPrefix' => 'member-reapply',
+      'formHeading' => 'Ajukan ulang membership',
+      'formSubtitle' => 'Perbaiki data dan unggah kembali bukti pembayaran Rp 15.000 untuk mengirim permohonan baru.',
+    ])
   @elseif ($membershipStatus === 'expired')
     {{-- EXPIRED --}}
     <div class="account-card account-card-spacious">
