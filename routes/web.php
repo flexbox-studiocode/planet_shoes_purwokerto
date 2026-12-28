@@ -21,6 +21,9 @@ Route::get('/', HomeController::class)->name('home');
 Route::get('/kategori', [HomeController::class, 'categories'])->name('categories');
 Route::get('/brand', [HomeController::class, 'brands'])->name('brands');
 Route::get('/tentang', [HomeController::class, 'about'])->name('about');
+Route::get('/sertifikat/{slug}', [HomeController::class, 'certificate'])
+    ->where('slug', '[a-z0-9-]+')
+    ->name('certificates.show');
 Route::get('/kontak', [HomeController::class, 'contact'])->name('contact');
 Route::get('/pengaduan', [HomeController::class, 'complaint'])->name('complaint');
 Route::get('/kebijakan-privasi', [HomeController::class, 'policy'])->defaults('policy', 'privacy')->name('policy.privacy');

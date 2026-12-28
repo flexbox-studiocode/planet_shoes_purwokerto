@@ -79,6 +79,7 @@ function defaultBreadcrumbs(page, pageMeta) {
     catalog: 'Katalog',
     branches: 'Cabang',
     about: 'Tentang Kami',
+    certificate: 'Sertifikat & Penghargaan',
     contact: 'Kontak',
     sizeguide: 'Panduan Ukuran',
     'policies.privacy': 'Kebijakan Privasi',
@@ -386,7 +387,7 @@ function buildSchemas(page, siteUrl, canonicalUrl, title, description, breadcrum
     });
   }
 
-  if (page === 'sizeguide' || page.startsWith('policies.')) {
+  if (page === 'sizeguide' || page === 'certificate' || page.startsWith('policies.')) {
     graph.push({
       '@type': 'WebPage',
       name: title,

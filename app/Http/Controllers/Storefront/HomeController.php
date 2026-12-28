@@ -137,6 +137,30 @@ class HomeController extends Controller
         ]);
     }
 
+    public function certificate(string $slug, Request $request): Response
+    {
+        $certificates = Certificate::publishedRecords()->values();
+        $index = $certificates->search(fn (Certificate $item) => $item->slug === $slug);
+        abort_if($index === false, 404);
+
+        /** @var Certificate $certificate */
+        $certificate = $certificates->get($index);
+        $count = $certificates->count();
+        $previousCertificate = $count > 1 ? $certificates->get(($index - 1 + $count) % $count) : null;
+        $nextCertificate = $count > 1 ? $certificates->get(($index + 1) % $count) : null;
+
+        return $this->renderStorefront('certificate', 'certificate', $request, [
+            'certificate' => $certificate,
+            'certificates' => $certificates,
+            'previousCertificate' => $previousCertificate,
+            'nextCertificate' => $nextCertificate,
+        ], [
+            'name' => $certificate->name,
+            'slug' => $certificate->slug,
+            'description' => $certificate->description,
+        ]);
+    }
+
     public function contact(Request $request): Response
     {
         return $this->renderStorefront('contact', 'contact', $request, ['storeBranches' => $this->activeBranches()]);
