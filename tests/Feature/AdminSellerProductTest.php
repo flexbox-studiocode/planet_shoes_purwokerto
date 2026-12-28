@@ -39,6 +39,48 @@ class AdminSellerProductTest extends TestCase
         Storage::disk('public')->assertExists($product->images->pluck('path')->all());
     }
 
+    public function test_nine_photos_and_discount_survive_edit_and_duplicate_rejections(): void
+    {
+        Storage::fake('public');
+        $data = $this->payload();
+        $data['images'] = array_map(fn ($i) => UploadedFile::fake()->image("photo-$i.jpg", 100 + $i, 120), range(1, 9));
+        $data['primary_photo'] = 'new:3';
+        $data['variants'][0]['compare_at_price'] = 500000;
+        $this->post(route('admin.products.store'), $data)->assertSessionHasNoErrors();
+        $product = Product::firstOrFail();
+        $photos = $product->activeImages()->get();
+        $this->assertCount(9, $photos);
+        $this->assertTrue($photos[3]->is_primary);
+        $this->get(route('admin.products.edit', $product))->assertOk()->assertSee('9 / 9');
+        $this->get(route('admin.products.index'))->assertSee('−30%')->assertSee('Rp500.000');
+        $variant = $product->variants()->firstOrFail();
+        $this->put(route('admin.products.variants.update', [$product, $variant]), [
+            'sku' => $variant->sku, 'size' => '42', 'color' => 'Hitam', 'is_active' => 1,
+        ])->assertSessionHasNoErrors();
+        $this->assertSame('350000.00', $variant->fresh()->price);
+        $this->assertSame('500000.00', $variant->fresh()->compare_at_price);
+        unset($data['variants'], $data['images'], $data['primary_photo']);
+        $edit = route('admin.products.update', $product);
+        $this->put($edit, $data + ['images' => [UploadedFile::fake()->image('extra.jpg')]])->assertSessionHasErrors('images');
+        $this->put($edit, $data + [
+            'remove_images' => [$photos[3]->id],
+            'images' => [UploadedFile::fake()->image('duplicate.jpg', 101, 120)],
+        ])->assertSessionHasErrors('images');
+        $this->assertTrue($photos[3]->fresh()->is_primary);
+        $this->put($edit, $data + [
+            'remove_images' => [$photos[3]->id],
+            'images' => [UploadedFile::fake()->image('replacement.jpg', 225, 120)],
+            'primary_photo' => 'saved:'.$photos[1]->id,
+            'variant_updates' => [$product->variants()->first()->id => ['compare_at_price' => null]],
+        ])->assertSessionHasNoErrors();
+        $this->assertSame(9, $product->activeImages()->count());
+        $this->assertSame(1, $product->activeImages()->where('is_primary', true)->count());
+        $this->assertSame($photos[1]->id, $product->activeImages()->where('is_primary', true)->firstOrFail()->id);
+        $this->assertFalse($photos[3]->fresh()->is_active);
+        $this->assertNull($product->variants()->first()->compare_at_price);
+        $this->get(route('admin.products.index'))->assertDontSee('−30%');
+    }
+
     public function test_duplicate_size_color_and_invalid_stock_do_not_create_partial_products(): void
     {
         $data = $this->payload();

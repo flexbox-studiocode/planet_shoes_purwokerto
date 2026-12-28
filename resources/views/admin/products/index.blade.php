@@ -67,7 +67,7 @@ $filterCount = collect(['category_id','brand_id','stock'])->filter(fn($key) => f
         <span class="seller-card-no-photo">Tanpa foto</span>
       @endif
     </a>
-    <span class="seller-card-status">{{ ['active'=>'Ditampilkan','draft'=>'Draft','inactive'=>'Diarsipkan'][$product->status->value] }}</span>
+    <span class="seller-card-status" data-status="{{ $product->status->value }}">{{ ['active'=>'Ditampilkan','draft'=>'Draft','inactive'=>'Diarsipkan'][$product->status->value] }}</span>
   </div>
   <div class="seller-card-content">
     @if($description)<small>{{ $description }}</small>@endif
@@ -75,7 +75,7 @@ $filterCount = collect(['category_id','brand_id','stock'])->filter(fn($key) => f
     @if($activeVariants->isEmpty())
       <p class="seller-card-stock">{{ $product->variants->isEmpty() ? 'Belum ada variasi' : 'Semua variasi nonaktif' }}</p>
     @else
-      <p class="seller-card-price">Rp{{ number_format((float)$activeVariants->min('price'),0,',','.') }}</p>
+      <div class="seller-card-price">@include('admin.products.price', ['variant' => $activeVariants->sortBy('price')->first()])</div>
       <div class="seller-card-stock">
         <span class="{{ $stock === 0 ? 'seller-stock-warning' : '' }}">{{ $stock === 0 ? 'Stok habis' : 'Stok '.$stock }}</span>
         <span>{{ $activeVariants->count() }} variasi</span>
@@ -117,14 +117,12 @@ $filterCount = collect(['category_id','brand_id','stock'])->filter(fn($key) => f
   @if($activeVariants->isEmpty())
     <strong>—</strong>
   @else
-    @php $lowest = $activeVariants->sortBy('price')->first(); @endphp
-    <strong>Rp{{ number_format((float)$lowest->price,0,',','.') }}</strong>
+    @include('admin.products.price', ['variant' => $activeVariants->sortBy('price')->first()])
     @if($activeVariants->min('price') !== $activeVariants->max('price'))<small>Harga mulai</small>@endif
-    @if($lowest->compare_at_price > $lowest->price)<small><s>Rp{{ number_format((float)$lowest->compare_at_price,0,',','.') }}</s></small>@endif
   @endif
 </td>
 <td><strong class="{{ $stock <= 5 ? 'seller-stock-warning' : '' }}">{{ number_format($stock,0,',','.') }}</strong><small>{{ $stock === 0 ? 'Stok habis' : ($stock <= 5 ? 'Stok menipis' : 'Tersedia') }}</small></td>
-<td><span class="admin-badge {{ $product->status->value === 'active' ? 'green' : '' }}">{{ ['active'=>'Ditampilkan','draft'=>'Draft','inactive'=>'Diarsipkan'][$product->status->value] }}</span></td>
+<td><span class="admin-badge" data-status="{{ $product->status->value }}">{{ ['active'=>'Ditampilkan','draft'=>'Draft','inactive'=>'Diarsipkan'][$product->status->value] }}</span></td>
 <td class="admin-actions"><a class="seller-edit-link" href="{{ route($canEdit ? 'admin.products.edit' : 'admin.products.show',$product) }}">{{ $canEdit ? 'Ubah produk' : 'Lihat produk' }}</a>
 @if($canEdit && $product->status->value === 'inactive')
 <form method="post" action="{{ route('admin.products.restore', $product) }}" class="inline-delete" data-confirm="Pulihkan produk ini?" data-confirm-message="Produk akan kembali aktif dan tampil di katalog." data-confirm-label="Ya, Pulihkan">@csrf<button type="submit">Pulihkan</button></form>

@@ -13,6 +13,7 @@ use App\Models\Product;
 use App\Models\ProductImage;
 use App\Models\ProductVariant;
 use App\Services\Admin\BulkArchiveService;
+use App\Services\Admin\ProductGallery;
 use App\Services\Inventory\InventoryService;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Model;
@@ -168,7 +169,7 @@ class ProductController extends Controller
                     if (! is_array($row)) {
                         return true;
                     }
-                    foreach (['sku', 'color', 'size', 'price'] as $field) {
+                    foreach (['sku', 'color', 'size', 'price', 'compare_at_price'] as $field) {
                         if (($row[$field] ?? null) !== null && $row[$field] !== '') {
                             return true;
                         }
@@ -186,10 +187,10 @@ class ProductController extends Controller
             'variants.*.size' => ['required', 'string', 'max:32'],
             'variants.*.color' => ['nullable', 'string', 'max:32'],
             'variants.*.price' => ['required', 'numeric', 'min:0', 'max:999999999'],
+            'variants.*.compare_at_price' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
             'variants.*.quantity' => ['required', 'integer', 'min:0', 'max:1000000'],
-            'images' => ['sometimes', 'array', 'list', 'max:9'],
-            'images.*' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
+        $gallery = app(ProductGallery::class)->validate($request);
         $combinations = [];
         foreach ($initial['variants'] ?? [] as $index => $row) {
             $key = json_encode([mb_strtolower($row['size']), mb_strtolower($row['color'] ?? '')]);
@@ -200,24 +201,17 @@ class ProductController extends Controller
         }
         $paths = [];
         try {
-            $product = DB::transaction(function () use ($data, $initial, $request, &$paths) {
+            $product = DB::transaction(function () use ($data, $initial, $request, $gallery, &$paths) {
                 $product = Product::create($data);
                 foreach ($initial['variants'] ?? [] as $index => $row) {
                     $sku = $row['sku'] ?: 'PS-'.$product->id.'-'.($index + 1).'-'.Str::upper(Str::random(6));
                     $variant = $product->variants()->create([
                         'sku' => $sku, 'size' => $row['size'], 'color' => $row['color'],
-                        'price' => $row['price'], 'is_active' => true,
+                        'price' => $row['price'], 'compare_at_price' => $row['compare_at_price'] ?? null, 'is_active' => true,
                     ]);
                     app(InventoryService::class)->adjust($variant, (int) $row['quantity'], InventoryMovementType::InitialStock, $request->user(), 'Stok awal produk');
                 }
-                foreach ($request->file('images', []) as $index => $image) {
-                    $path = $image->store('products', 'public');
-                    if (! $path) {
-                        throw ValidationException::withMessages(['images' => 'Foto belum tersimpan. Silakan coba lagi.']);
-                    }
-                    $paths[] = $path;
-                    $product->images()->create(['path' => $path, 'alt' => $product->name, 'is_primary' => $index === 0, 'is_active' => true, 'sort_order' => $index + 1]);
-                }
+                app(ProductGallery::class)->save($product, $gallery, $paths);
 
                 return $product;
             });
@@ -257,6 +251,7 @@ class ProductController extends Controller
             'variant_updates' => ['sometimes', 'array', 'max:100'],
             'variant_updates.*' => ['array'],
             'variant_updates.*.price' => ['sometimes', 'required', 'numeric', 'min:0', 'max:999999999'],
+            'variant_updates.*.compare_at_price' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:999999999'],
             'variant_updates.*.quantity' => ['sometimes', 'required', 'integer', 'min:0', 'max:1000000'],
             'variant_updates.*.original_quantity' => ['required_with:variant_updates.*.quantity', 'integer', 'min:0'],
         ])['variant_updates'] ?? [];
@@ -265,29 +260,35 @@ class ProductController extends Controller
                 abort_unless($request->user()->canManage('manage-inventory'), 403);
             }
         }
-        DB::transaction(function () use ($product, $data, $updates, $request) {
-            $product->update($data);
-            foreach ($updates as $id => $row) {
-                $variant = $product->variants()->whereKey($id)->lockForUpdate()->first();
-                if (! $variant) {
-                    throw ValidationException::withMessages(['variant_updates' => 'Variasi tidak ditemukan pada produk ini. Muat ulang halaman.']);
-                }
-                if (array_key_exists('price', $row)) {
-                    $variant->update(['price' => $row['price']]);
-                }
-                if (array_key_exists('quantity', $row)) {
-                    $inventory = $variant->inventory()->lockForUpdate()->first();
-                    $current = (int) ($inventory?->quantity_on_hand ?? 0);
-                    if ($current !== (int) $row['original_quantity']) {
-                        throw ValidationException::withMessages(['variant_updates' => 'Stok telah berubah sejak halaman dibuka. Muat ulang sebelum mengubah stok.']);
+        $gallery = app(ProductGallery::class)->validate($request);
+        $paths = [];
+        try {
+            DB::transaction(function () use ($product, $data, $updates, $request, $gallery, &$paths) {
+                $product->update($data);
+                foreach ($updates as $id => $row) {
+                    $variant = $product->variants()->whereKey($id)->lockForUpdate()->first();
+                    if (! $variant) {
+                        throw ValidationException::withMessages(['variant_updates' => 'Variasi tidak ditemukan pada produk ini. Muat ulang halaman.']);
                     }
-                    $delta = (int) $row['quantity'] - $current;
-                    if ($delta !== 0) {
-                        app(InventoryService::class)->adjust($variant, $delta, InventoryMovementType::StockAdjustment, $request->user(), 'Penyesuaian dari editor produk');
+                    $variant->update(array_intersect_key($row, array_flip(['price', 'compare_at_price'])));
+                    if (array_key_exists('quantity', $row)) {
+                        $inventory = $variant->inventory()->lockForUpdate()->first();
+                        $current = (int) ($inventory?->quantity_on_hand ?? 0);
+                        if ($current !== (int) $row['original_quantity']) {
+                            throw ValidationException::withMessages(['variant_updates' => 'Stok telah berubah sejak halaman dibuka. Muat ulang sebelum mengubah stok.']);
+                        }
+                        $delta = (int) $row['quantity'] - $current;
+                        if ($delta !== 0) {
+                            app(InventoryService::class)->adjust($variant, $delta, InventoryMovementType::StockAdjustment, $request->user(), 'Penyesuaian dari editor produk');
+                        }
                     }
                 }
-            }
-        });
+                app(ProductGallery::class)->save($product, $gallery, $paths);
+            });
+        } catch (\Throwable $exception) {
+            Storage::disk('public')->delete($paths);
+            throw $exception;
+        }
 
         return redirect()->route('admin.products.edit', $product)->with('success', 'Produk berhasil diperbarui.');
     }
@@ -388,7 +389,7 @@ class ProductController extends Controller
             'sku' => ['required', 'string', 'max:100', 'unique:product_variants,sku,'.$variant->id],
             'size' => ['required', 'string', 'max:32'],
             'color' => ['nullable', 'string', 'max:32'],
-            'price' => ['required', 'numeric', 'min:0', 'max:999999999'],
+            'price' => ['sometimes', 'required', 'numeric', 'min:0', 'max:999999999'],
             'compare_at_price' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
             'is_active' => ['nullable', 'boolean'],
         ]);
@@ -444,7 +445,12 @@ class ProductController extends Controller
 
         try {
             DB::transaction(function () use ($product, $request, $path) {
-                $isPrimary = $request->boolean('is_primary');
+                $product->newQuery()->whereKey($product->id)->lockForUpdate()->firstOrFail();
+                $count = $product->activeImages()->count();
+                if ($count >= ProductGallery::LIMIT) {
+                    throw ValidationException::withMessages(['image' => 'Maksimal 9 foto aktif.']);
+                }
+                $isPrimary = $count === 0 || $request->boolean('is_primary');
                 if ($isPrimary) {
                     $product->images()->where('is_active', true)->update(['is_primary' => false]);
                 }
@@ -460,6 +466,9 @@ class ProductController extends Controller
             // Roll back the file if the DB row could not be created.
             Storage::disk('public')->delete($path);
 
+            if ($exception instanceof ValidationException) {
+                throw $exception;
+            }
             return back()->withInput()->withErrors(['image' => 'Gagal menyimpan data gambar.']);
         }
 
@@ -469,7 +478,13 @@ class ProductController extends Controller
     public function destroyImage(Product $product, ProductImage $image): RedirectResponse
     {
         abort_unless($image->product_id === $product->id, 404);
-        $image->update(['is_active' => false, 'is_primary' => false]);
+        DB::transaction(function () use ($product, $image) {
+            $product->newQuery()->whereKey($product->id)->lockForUpdate()->firstOrFail();
+            $image->update(['is_active' => false, 'is_primary' => false]);
+            if (!$product->activeImages()->where('is_primary', true)->exists()) {
+                $product->activeImages()->first()?->update(['is_primary' => true]);
+            }
+        });
 
         return redirect()->route('admin.products.edit', $product)->with('success', 'Gambar dinonaktifkan (arsip).');
     }
