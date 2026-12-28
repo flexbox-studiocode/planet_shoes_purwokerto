@@ -110,7 +110,7 @@ function renderAboutCertificatesHtml(certificates) {
 }
 
 async function getCompiledTemplate(view, depth = 0) {
-  if (depth > 8 || !/^[a-z0-9]+(?:\.[a-z0-9]+)*$/i.test(view)) throw new Error('Unsupported view');
+  if (depth > 8 || !/^[a-z0-9-]+(?:\.[a-z0-9-]+)*$/i.test(view)) throw new Error('Unsupported view');
   if (templateCache.has(view)) return templateCache.get(view);
   let html = await readFile(path.join(views, ...view.split('.')) + '.blade.php', 'utf8');
   const includes = [...html.matchAll(/@include\('([a-z0-9.-]+)'\)/gi)];
