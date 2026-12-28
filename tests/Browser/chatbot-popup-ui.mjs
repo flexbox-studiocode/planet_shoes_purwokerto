@@ -48,7 +48,9 @@ for (const viewport of viewports) {
     const page = await openPage({ width: viewport.width, height: viewport.height });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
+    const status = page.waitForResponse(response => new URL(response.url()).pathname === '/chatbot/status');
     await page.goto(base + '/', { waitUntil: 'domcontentloaded' });
+    const config = await (await status).json();
 
     // No layout shift on load; no AI request is fired before opening the panel.
     const widget = page.locator('[data-chatbot-widget]');
@@ -69,17 +71,26 @@ for (const viewport of viewports) {
     // The greeting chip is hidden on mobile, the FAB is always available.
     await widget.locator('[data-chatbot-toggle]').click();
     await panel.waitFor({ state: 'visible' });
+    await panel.evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)));
     const panelBox = await panel.boundingBox();
     assert.ok(panelBox.width <= viewport.width, 'panel never overflows the viewport');
     assert.ok(panelBox.height <= viewport.height, 'panel never overflows the viewport');
     if (viewport.width >= 760) {
       assert.ok(panelBox.width >= 380 && panelBox.width <= 420, 'desktop panel is 390–420px wide');
-      assert.ok(panelBox.height >= 540 && panelBox.height <= 640, 'desktop panel is 560–640px tall');
+      if (config.enabled) {
+        assert.ok(panelBox.height >= 540 && panelBox.height <= 640, 'active panel is 540–640px tall');
+      }
     }
 
     const text = await panel.innerText();
-    assert.match(text, /Ada yang bisa saya bantu/, 'welcome message from admin config is shown');
-    assert.ok(await panel.locator('.chatbot-quick-chip').count() >= 3, 'quick prompts render');
+    if (config.enabled) {
+      assert.match(text, /Ada yang bisa saya bantu/, 'welcome message from admin config is shown');
+      assert.ok(await panel.locator('.chatbot-quick-chip').count() >= 3, 'quick prompts render');
+    } else {
+      assert.match(text, /Sedang offline/);
+      assert.ok(await panel.locator('[data-chatbot-offline] a[href^="https://wa.me/"]').isVisible());
+      assert.ok(await panel.locator('[data-chatbot-form]').isHidden());
+    }
 
     // Focus trap-free escape close and keyboard access to the launcher.
     await page.keyboard.press('Escape');

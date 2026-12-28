@@ -295,6 +295,9 @@
 }
 
 .about-statement-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: center;
   font-family: 'Bebas Neue', Montserrat, Arial, sans-serif;
   font-size: clamp(46px, 8.6vw, 115px);
   font-weight: 400;
@@ -302,7 +305,7 @@
   letter-spacing: 0.01em;
   color: #171717;
   text-transform: uppercase;
-  white-space: nowrap;
+  white-space: normal;
 }
 
 .about-statement-row.is-bottom .about-statement-text {

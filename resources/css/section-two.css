@@ -105,6 +105,10 @@
 .customer-section-two .event-card { border-radius: 10px; overflow: hidden; }
 .customer-section-two .event-help > section { background: var(--yellow); border-radius: 10px; }
 .customer-section-two .event-help p { color: #333; }
+@media (min-width: 761px) {
+  .section-two-page .catalog-layout > .catalog-sidebar { grid-column: 1; }
+  .section-two-page .catalog-layout > .catalog-results { grid-column: 2; }
+}
 @media (max-width: 960px) {
   .section-two-page .catalog-layout { grid-template-columns: 180px minmax(0,1fr); }
   .brand-products .product-grid, .catalog-page.is-search-results .catalog-results .product-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }

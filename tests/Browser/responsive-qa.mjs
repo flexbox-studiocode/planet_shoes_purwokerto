@@ -215,6 +215,7 @@ test('responsive layout prevents overflow and button clipping across Chromium, F
         await mountStressCards(page, route);
         for (const vp of VIEWPORTS) {
           await page.setViewportSize({ width: vp.width, height: vp.height });
+          await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
           await page.waitForTimeout(35);
           const failures = await checkLayout(page);
           assert.deepEqual(failures, [], `${name} ${route} @ ${vp.label}: ${failures.join('; ')}`);
@@ -338,15 +339,10 @@ test('responsive layout prevents overflow and button clipping across Chromium, F
 
       await page.setViewportSize({ width: 1280, height: 800 });
       await page.waitForTimeout(60);
-      const desktopOverlap = await page.evaluate(() => {
-        const a = document.getElementById('cookie-banner')?.getBoundingClientRect();
-        const b = document.querySelector('[data-chatbot-widget]')?.getBoundingClientRect();
-        if (!a || !b) return null;
-        const ox = Math.min(a.right, b.right) - Math.max(a.left, b.left);
-        const oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
-        return ox > 1 && oy > 1 ? { ox: Math.round(ox), oy: Math.round(oy) } : null;
-      });
-      assert.equal(desktopOverlap, null, `${name} cookie-banner overlaps chatbot-widget @ 1280x800: ${JSON.stringify(desktopOverlap)}`);
+      await page.locator('#cookie-banner').waitFor({ state: 'visible' });
+      const widget = page.locator('[data-chatbot-widget]');
+      await widget.waitFor({ state: 'hidden' });
+      assert.equal(await widget.evaluate(el => getComputedStyle(el).pointerEvents), 'none');
 
       await page.evaluate(() => {
         const cb = document.getElementById('cookie-banner');

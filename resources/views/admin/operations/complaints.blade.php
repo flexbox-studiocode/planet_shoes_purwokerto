@@ -6,6 +6,9 @@
     <h1>Pengaduan</h1>
     <p class="admin-description">Tindak lanjuti kendala pelanggan. {{ $openCount }} tiket aktif.</p>
   </div>
+  @if(auth()->user()?->canManage('manage-reviews'))
+    <a class="button" href="{{ route('admin.reviews.index') }}">Kelola ulasan produk</a>
+  @endif
 </div>
 
 <section class="admin-form">
@@ -54,6 +57,7 @@
 </section>
 
 <section class="admin-list">
+  <div class="admin-table-scroll">
   <table class="admin-table">
     <thead>
       <tr>
@@ -95,6 +99,7 @@
       @endforelse
     </tbody>
   </table>
+  </div>
   {{ $complaints->links() }}
 </section>
 @endsection

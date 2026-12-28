@@ -20,7 +20,7 @@ const frames = [
   ['11', '/admin/orders/' + 'b'.repeat(64), 1207], ['12', '/admin/payments', 977],
   ['13', '/admin/customers', 977], ['14', '/admin/customers/1', 977],
   ['15', '/admin/events', 977], ['16', '/admin/events/editor', 1074],
-  ['17', '/admin/complaints', 977], ['18', '/admin/complaints/editor', 977],
+  ['17', '/admin/complaints', 977], ['18', '/admin/complaints/1', 977],
   ['19', '/admin/promotions', 977], ['20', '/admin/promotions/1/edit', 977],
   ['21', '/admin/content', 1242], ['22', '/admin/reports', 977],
   ['23', '/admin/settings', 977], ['24', '/admin/settings/integrations', 977],
@@ -57,7 +57,7 @@ async function assertLayout(page, width) {
     const workspace = document.querySelector('.admin-workspace')?.getBoundingClientRect();
     return {
       width: innerWidth, documentWidth: document.documentElement.scrollWidth,
-      brokenImages: [...document.images].filter(i => i.complete && !i.naturalWidth).map(i => i.src),
+      brokenImages: [...document.images].filter(i => i.complete && !i.naturalWidth && !(i.hidden && i.hasAttribute('data-preview-image') && !i.hasAttribute('src'))).map(i => i.src),
       sidebar: sidebar?.toJSON(), workspace: workspace?.toJSON(),
       position: aside && getComputedStyle(aside).position,
       groups: [...document.querySelectorAll('.admin-nav-link')].map(el => getComputedStyle(el).display),
@@ -91,8 +91,8 @@ async function runEngine(name, engine) {
     results.errors.push('Browser unavailable: ' + error.message);
     return results;
   }
-  const context = await browser.newContext({ viewport: { width: 1200, height: 650 }, reducedMotion: 'reduce', acceptDownloads: true, ...(name === 'chromium' ? {recordVideo: {dir: output}} : {}) });
-  if (name === 'chromium') await context.tracing.start({ screenshots: true, snapshots: true });
+  const context = await browser.newContext({ viewport: { width: 1200, height: 650 }, reducedMotion: 'reduce', acceptDownloads: true, ...(name === 'chromium' && process.env.ADMIN_QA_RECORD_VIDEO !== '0' ? { recordVideo: { dir: output } } : {}) });
+  if (name === 'chromium' && process.env.ADMIN_QA_TRACE !== '0') await context.tracing.start({ screenshots: true, snapshots: true });
   const page = await context.newPage();
   page.setDefaultTimeout(30000);
   page.on('pageerror', error => results.errors.push(page.url() + ': ' + error.message));
@@ -116,7 +116,7 @@ async function runEngine(name, engine) {
     await go(page, '/admin');
     if (name === 'chromium') await page.screenshot({ path: path.join(output, 'after-dashboard.png') });
     await check('Figma menu order, dimensions, badges, keyboard and independent scroll', async () => {
-      const expected = ['Dashboard', 'Produk', 'Kategori', 'Brand', 'Stok', 'Pesanan', 'Pembayaran', 'Pelanggan', 'Event', 'Pengaduan', 'Promo & voucher', 'Konten website', 'Laporan', 'Pengaturan'];
+      const expected = ['Dashboard', 'Produk', 'Kategori', 'Brand', 'Stok', 'Pesanan', 'Pembayaran', 'Pelanggan', 'Membership', 'Event', 'Pengaduan', 'Promo & voucher', 'Konten website', 'Pengaturan AI', 'Laporan', 'Pengaturan'];
       for (const width of [1200, 1024]) {
         await page.setViewportSize({ width, height: width === 1200 ? 995 : 973 });
         await go(page, width === 1200 ? '/admin/products' : '/admin/orders');
@@ -124,6 +124,8 @@ async function runEngine(name, engine) {
         const geometry = await page.locator('.admin-sidebar').evaluate(aside => {
           const rect = el => el.getBoundingClientRect().toJSON();
           return {
+            offsetWidth: aside.offsetWidth,
+            clientWidth: aside.clientWidth,
             labels: [...aside.querySelectorAll('.admin-nav-label')].map(el => ({ text: el.textContent.trim(), ...rect(el) })),
             rows: [...aside.querySelectorAll('.admin-nav-link')].map(el => ({
               text: el.querySelector('.admin-nav-text').textContent.trim(), ...rect(el),
@@ -132,27 +134,36 @@ async function runEngine(name, engine) {
             logo: rect(aside.querySelector('.admin-logo')), account: rect(aside.querySelector('.admin-sidebar-user')),
           };
         });
-        assert.deepEqual(geometry.labels.map(el => el.text), ['Operasional Toko', 'Layanan & Konten', 'Pengelolaan']);
+        assert.deepEqual(geometry.labels.map(el => el.text), ['Operasional Toko', 'Layanan & Konten', 'Menu AI', 'Pengelolaan']);
         assert.deepEqual(geometry.rows.map(row => row.text), expected);
         const near = (actual, target) => assert(Math.abs(actual - target) <= 1, 'Geometry ' + actual + ' differs from Figma ' + target);
-        const offset = width === 1200 ? 0 : -2;
         const sidebarWidth = width === 1200 ? 205 : 170;
         const inset = width === 1200 ? 14 : 8;
         near(layout.sidebar.width, sidebarWidth);
-        near(geometry.logo.x, inset + 9);
-        near(geometry.logo.y, 20 + offset);
-        for (const [index, target] of [110, 502, 718].entries()) near(geometry.labels[index].y, target + offset);
-        for (const [index, target] of [134,178,222,266,310,354,398,442,526,570,614,658,742,786].entries()) {
+        near(geometry.offsetWidth, sidebarWidth);
+        assert(geometry.clientWidth >= sidebarWidth - 6 && geometry.clientWidth <= sidebarWidth, 'Unexpected sidebar scrollbar gutter: ' + geometry.clientWidth);
+        const innerWidth = geometry.clientWidth - inset * 2;
+        const logoWidth = width === 1200 ? 154 : 146;
+        const logoHeight = width === 1200 ? 54 : (146 * 54) / 154;
+        const logoTop = width === 1200 ? 20 : 18;
+        const logoLeft = width === 1200 ? inset + 9 : inset + (innerWidth - logoWidth) / 2;
+        const navOffset = (logoTop - 20) + (logoHeight - 54);
+        near(geometry.logo.x, logoLeft);
+        near(geometry.logo.y, logoTop);
+        near(geometry.logo.width, logoWidth);
+        near(geometry.logo.height, logoHeight);
+        for (const [index, target] of [110, 502, 762, 846].entries()) near(geometry.labels[index].y, target + navOffset);
+        for (const [index, target] of [134,178,222,266,310,354,398,442,526,570,614,658,702,786,870,914].entries()) {
           const row = geometry.rows[index];
-          near(row.y, target + offset);
+          near(row.y, target + navOffset);
           near(row.x, inset);
-          near(row.width, sidebarWidth - inset * 2);
+          near(row.width, innerWidth);
           near(row.height, 39);
           near(row.icon.width, 17);
           near(row.icon.height, 17);
         }
-        near(geometry.account.y, 855 + offset);
-        for (const row of [geometry.rows[5], geometry.rows[9]]) {
+        near(geometry.account.y, 983 + navOffset);
+        for (const row of [geometry.rows[5], geometry.rows[10]]) {
           assert(row.badge, 'Badge is missing');
           near(row.badge.height, 17);
           assert(row.badge.width >= 18);
@@ -173,6 +184,7 @@ async function runEngine(name, engine) {
     });
     for (const route of ['/admin', '/admin/products', '/admin/products/1/edit', '/admin/orders', '/admin/inventory', '/admin/settings']) {
       await check('Scroll viewport: ' + route, async () => {
+        await page.setViewportSize({ width: 1200, height: 650 });
         await go(page, route);
         await page.mouse.move(900, 500);
         await page.mouse.wheel(0, 2600);
@@ -282,10 +294,10 @@ async function runEngine(name, engine) {
       await go(page, '/admin/products');
       await page.getByRole('link', { name: 'Berikutnya' }).click();
       assert.match(page.url(), /page=2/);
-      await page.getByRole('searchbox', { name: 'Cari produk' }).fill('QA pagination');
-      await page.getByRole('button', { name: 'Filter' }).click();
-      assert.match(await page.locator('tbody').innerText(), /QA pagination/);
-      await page.getByRole('link', { name: /^Draft/ }).click();
+      await page.getByRole('searchbox', { name: 'Nama produk / kode varian' }).fill('QA pagination');
+      await page.getByRole('button', { name: 'Cari produk' }).click();
+      assert.match(await page.locator('.seller-product-list').innerText(), /QA pagination/);
+      await page.locator('.seller-product-list').getByRole('link', { name: /^Draft/ }).click();
       assert.match(page.url(), /status=draft/);
     });
     await check('Logout and unauthenticated access', async () => {
@@ -306,7 +318,8 @@ async function runEngine(name, engine) {
     });
   } catch (error) { results.errors.push(error.stack); }
   finally {
-    if (name === 'chromium') await context.tracing.stop({ path: path.join(output, 'after-trace.zip') });
+    await writeFile(path.join(output, name + '-results.json'), JSON.stringify(results, null, 2));
+    if (name === 'chromium' && process.env.ADMIN_QA_TRACE !== '0') await context.tracing.stop({ path: path.join(output, 'after-trace.zip') });
     await context.close();
     await browser.close();
   }
