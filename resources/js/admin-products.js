@@ -17,18 +17,28 @@ export function buildVariantMatrix(colors, sizes, previous = []) {
   }));
 }
 
+export function parseVariantPrice(value) {
+  const amount = value.trim().replace(/^rp\s*/i, '').replace(/(?:,00|\.00)$/, '');
+  if (amount === '') return '';
+  if (!/^(?:\d+|\d{1,3}(?:\.\d{3})+)$/.test(amount)) return null;
+  const digits = amount.replaceAll('.', '');
+  return digits.length <= 9 ? digits : null;
+}
+
 function formatPriceInput(input) {
-  input.addEventListener('input', () => {
-    const before = input.value.slice(0, input.selectionStart);
-    const amount = input.value.trim().replace(/,00$/, '');
-    if (/[-,]/.test(amount)) {
-      input.setCustomValidity('Masukkan harga dalam rupiah utuh.');
+  input.addEventListener('input', event => {
+    const typing = (event.inputType === 'insertText' && /^\d$/.test(event.data)) || event.inputType?.startsWith('delete');
+    const amount = typing && /^[\d.]*$/.test(input.value) ? input.value.replaceAll('.', '') : input.value;
+    const digits = parseVariantPrice(amount);
+    if (digits === null) {
+      input.setCustomValidity('Masukkan harga Rp0–Rp999.999.999 tanpa pecahan.');
       return;
     }
-    input.value = formatDigits(amount);
+    const before = input.value.slice(0, input.selectionStart);
     const position = formatDigits(before).length;
+    input.value = formatDigits(digits);
     input.setSelectionRange(position, position);
-    input.setCustomValidity(input.value.replaceAll('.', '').length > 9 ? 'Harga maksimal Rp999.999.999.' : '');
+    input.setCustomValidity('');
   });
 }
 
@@ -69,11 +79,13 @@ function initBulkValues(editor, syncPreview) {
     message.textContent = 'Klik Terapkan ke semua dulu, atau kosongkan isian ini.';
     applyButton.focus();
   };
-  editor.querySelector('#product-form').addEventListener('submit', event => {
+  const preventPendingSave = event => {
     if (panel.hidden || !pending()) return;
     event.preventDefault();
     checkPending();
-  });
+  };
+  editor.querySelector('#product-form').addEventListener('submit', preventPendingSave);
+  editor.querySelector('[data-save-product]').addEventListener('click', preventPendingSave);
 
   const reset = () => {
     changes = [];
@@ -163,6 +175,12 @@ function syncVariantTotals(editor) {
   const panel = editor.querySelector('[data-bulk-variants]');
   if (panel) {
     panel.hidden = rows.length < 2;
+    if (panel.hidden) {
+      for (const field of panel.querySelectorAll('input')) {
+        field.value = '';
+        field.setCustomValidity('');
+      }
+    }
     const scope = panel.querySelector('[data-bulk-scope-label]');
     const active = editor.querySelector('[data-initial-variants]') ? '' : ' aktif';
     scope.textContent = `${rows.length} variasi${active}`;
@@ -352,7 +370,7 @@ export function initProductEditor(root = document) {
         render(rows);
         editor.querySelector('.seller-variation-builder').open = false;
         feedback.textContent = rows.length === 1 ? 'Isi harga dan stok untuk ukuran ini.' : '';
-        editor.querySelector(rows.length > 1 ? '[data-bulk-price]' : '[data-price-display]').focus();
+        editor.querySelector(rows.length > 1 ? '[data-bulk-price]' : '[data-price-display], [name$="[price]"]')?.focus();
       }
       catch (error) { feedback.textContent = error.message; }
     });
@@ -387,6 +405,7 @@ export function initProductEditor(root = document) {
         figure.append(image, caption, remove); return figure;
       }));
       showPreviewImage(urls[0] || previewImage?.dataset.savedImage || '');
+      syncChanges();
     };
     upload.addEventListener('change', () => {
       const files = [...upload.files];

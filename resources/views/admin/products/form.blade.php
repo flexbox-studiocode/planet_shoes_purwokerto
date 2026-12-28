@@ -54,7 +54,31 @@
       {{ $variant->color ?: 'Tanpa warna' }}
       <small>{{ $variant->sku }} @unless($variant->is_active) · Nonaktif @endunless</small>
     </td>
-    <td data-label="Harga jual (Rp)"><input class="seller-inline-number" form="product-form" type="number" min="0" max="999999999" step="1" value="{{ old('variant_updates.'.$variant->id.'.price',$variant->price) }}" data-variant-update="price" data-variant-id="{{ $variant->id }}" data-original="{{ $variant->price }}" aria-label="Harga jual varian {{ $variant->sku }}" required></td><td data-label="Stok (pcs)">@if(auth()->user()->canManage('manage-inventory'))<input class="seller-inline-number" form="product-form" type="number" min="0" max="1000000" step="1" value="{{ old('variant_updates.'.$variant->id.'.quantity',$variant->inventory?->quantity_on_hand ?? 0) }}" data-variant-update="quantity" data-variant-id="{{ $variant->id }}" data-original="{{ $variant->inventory?->quantity_on_hand ?? 0 }}" aria-label="Stok varian {{ $variant->sku }}" required><input form="product-form" type="hidden" data-original-stock value="{{ $variant->inventory?->quantity_on_hand ?? 0 }}">@else<span data-stock-value="{{ $variant->inventory?->quantity_on_hand ?? 0 }}">{{ $variant->inventory?->quantity_on_hand ?? 0 }}</span>@endif</td><td data-label="Pengaturan variasi">
+    <td data-label="Harga jual (Rp)">
+      <input class="seller-inline-number" form="product-form" type="number" min="0" max="999999999" step="1"
+        value="{{ old('variant_updates.'.$variant->id.'.price',$variant->price) }}"
+        data-variant-update="price" data-variant-id="{{ $variant->id }}" data-original="{{ $variant->price }}"
+        aria-label="Harga jual varian {{ $variant->sku }}" required>
+    </td>
+    <td data-label="Stok (pcs)">
+      @php
+        $currentStock = $variant->inventory?->quantity_on_hand ?? 0;
+        $originalStock = old('variant_updates.'.$variant->id.'.original_quantity', $currentStock);
+      @endphp
+      @if(auth()->user()->canManage('manage-inventory'))
+        <input class="seller-inline-number" form="product-form" type="number" min="0" max="1000000" step="1"
+          value="{{ old('variant_updates.'.$variant->id.'.quantity', $currentStock) }}"
+          data-variant-update="quantity" data-variant-id="{{ $variant->id }}" data-original="{{ $currentStock }}"
+          aria-label="Stok varian {{ $variant->sku }}" required>
+        <input form="product-form" type="hidden" data-original-stock value="{{ $originalStock }}">
+        @if((int) $originalStock !== $currentStock)
+          <small>Stok terbaru {{ $currentStock }}. Muat ulang sebelum mengubah stok.</small>
+        @endif
+      @else
+        <span data-stock-value="{{ $currentStock }}">{{ $currentStock }}</span>
+      @endif
+    </td>
+    <td data-label="Pengaturan variasi">
   <details class="seller-variant-detail"><summary>Detail</summary><form method="post" action="{{ route('admin.products.variants.update',[$record,$variant]) }}" class="admin-variant-form">@csrf @method('put')
       <label>Kode varian (SKU)<input name="sku" value="{{ $variant->sku }}" required maxlength="100"></label><label>Ukuran<input name="size" value="{{ $variant->size }}" required maxlength="32"></label><label>Warna<input name="color" value="{{ $variant->color }}"></label>
       @include('admin.partials.rupiah-field', ['name' => 'price', 'label' => 'Harga jual', 'value' => $variant->price, 'required' => true, 'id' => 'variant-price-'.$variant->id])

@@ -62,6 +62,27 @@ class AdminSellerProductTest extends TestCase
         $this->get(route('admin.products.edit', Product::first()))->assertOk()->assertSee('QA-BLK-40');
     }
 
+    public function test_catalog_counts_and_prices_respect_filters_and_inactive_variants(): void
+    {
+        $data = $this->payload();
+        $this->post(route('admin.products.store'), $data)->assertSessionHasNoErrors();
+        $product = Product::firstOrFail();
+        $product->variants()->where('size', '40')->update(['is_active' => false]);
+        Product::create(['name' => 'Produk lain', 'slug' => 'produk-lain', 'category_id' => $data['category_id'], 'status' => 'active']);
+
+        $filters = ['status' => 'draft', 'q' => 'Sepatu QA', 'category_id' => $data['category_id']];
+        foreach (['grid', 'table'] as $view) {
+            $this->get(route('admin.products.index', $filters + ['view' => $view]))
+                ->assertOk()->assertSee('Rp360.000')->assertDontSee('Rp350.000')
+                ->assertViewHas('soldOutCount', 0)
+                ->assertViewHas('counts', fn ($counts) => $counts->sum() === 1);
+        }
+        $product->variants()->update(['is_active' => false]);
+        $this->get(route('admin.products.index', $filters))->assertOk()->assertViewHas('soldOutCount', 1)
+            ->assertSee('Semua variasi nonaktif')
+            ->assertSee(route('admin.products.index', $filters + ['stock' => 'sold_out']));
+    }
+
     public function test_inventory_failure_rolls_back_product_and_variants(): void
     {
         $data = $this->payload();
@@ -109,7 +130,10 @@ class AdminSellerProductTest extends TestCase
         $this->assertDatabaseHas('inventory_movements', ['product_variant_id' => $variant->id, 'quantity_delta' => 5, 'movement_type' => 'stock_adjustment']);
         $data['name'] = 'Must roll back';
         $data['variant_updates'][$variant->id]['quantity'] = 15;
-        $this->put(route('admin.products.update', $product), $data)->assertSessionHasErrors('variant_updates');
+        $edit = route('admin.products.edit', $product);
+        $this->from($edit)->put(route('admin.products.update', $product), $data)->assertSessionHasErrors('variant_updates');
+        $this->get($edit)->assertOk()->assertSee('Stok terbaru 12')
+            ->assertSee('data-original-stock value="7"', false);
         $this->assertSame('Sepatu QA Seller', $product->fresh()->name);
         $this->assertEquals(12, $variant->inventory()->first()->quantity_on_hand);
     }

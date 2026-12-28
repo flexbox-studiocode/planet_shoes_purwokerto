@@ -42,16 +42,15 @@ $filterCount = collect(['category_id','brand_id','stock'])->filter(fn($key) => f
 <div class="seller-list-tools">
 @if($canEdit && $products->isNotEmpty())<label class="seller-card-select-all"><input type="checkbox" data-bulk-all aria-label="Pilih semua produk di halaman ini"> Pilih semua</label>@endif
 @if($soldOutCount > 0)
-  <a class="seller-stock-link" href="{{ route('admin.products.index', ['stock'=>'sold_out', 'view'=>request('view','grid')]) }}"
+  <a class="seller-stock-link" href="{{ route('admin.products.index', array_merge(request()->except('page'), ['stock'=>'sold_out'])) }}"
     @if(request('stock')==='sold_out') aria-current="page" @endif>Stok habis ({{ $soldOutCount }})</a>
 @endif
 </div>
 <div class="seller-product-grid">
 @forelse($products as $product)
 @php
- $stock = (int)$product->variants->where('is_active',true)->sum(fn($v) => $v->inventory?->quantity_on_hand ?? 0);
-@endphp
-@php
+  $activeVariants = $product->variants->where('is_active', true);
+  $stock = (int)$activeVariants->sum(fn($v) => $v->inventory?->quantity_on_hand ?? 0);
   $productUrl = route($canEdit ? 'admin.products.edit' : 'admin.products.show', $product);
   $description = collect([$product->brand?->name, $product->category?->name])->filter()->implode(' · ');
   $archived = $product->status->value === 'inactive';
@@ -73,13 +72,13 @@ $filterCount = collect(['category_id','brand_id','stock'])->filter(fn($key) => f
   <div class="seller-card-content">
     @if($description)<small>{{ $description }}</small>@endif
     <a class="seller-product-name" href="{{ $productUrl }}"><strong>{{ $product->name }}</strong></a>
-    @if($product->variants->isEmpty())
-      <p class="seller-card-stock">Belum ada variasi</p>
+    @if($activeVariants->isEmpty())
+      <p class="seller-card-stock">{{ $product->variants->isEmpty() ? 'Belum ada variasi' : 'Semua variasi nonaktif' }}</p>
     @else
-      <p class="seller-card-price">Rp{{ number_format((float)$product->starting_price,0,',','.') }}</p>
+      <p class="seller-card-price">Rp{{ number_format((float)$activeVariants->min('price'),0,',','.') }}</p>
       <div class="seller-card-stock">
         <span class="{{ $stock === 0 ? 'seller-stock-warning' : '' }}">{{ $stock === 0 ? 'Stok habis' : 'Stok '.$stock }}</span>
-        <span>{{ $product->variants->count() }} variasi</span>
+        <span>{{ $activeVariants->count() }} variasi</span>
       </div>
     @endif
   </div>
@@ -107,13 +106,23 @@ $filterCount = collect(['category_id','brand_id','stock'])->filter(fn($key) => f
 <th>Nama produk</th><th>Variasi</th><th>Harga jual</th><th>Stok tersedia</th><th>Status</th><th>Aksi</th></tr></thead><tbody>
 @forelse($products as $product)
 @php
-  $stock = (int)$product->variants->where('is_active',true)->sum(fn($v) => $v->inventory?->quantity_on_hand ?? 0);
+  $activeVariants = $product->variants->where('is_active', true);
+  $stock = (int)$activeVariants->sum(fn($v) => $v->inventory?->quantity_on_hand ?? 0);
 @endphp
 <tr>
 @if($canEdit)<td class="admin-check"><input type="checkbox" data-bulk-item value="{{ $product->id }}" aria-label="Pilih {{ $product->name }}"></td>@endif
 <td><div class="admin-product-cell">@if($product->primary_image)<img class="admin-thumb seller-thumb" src="{{ $product->storefront_thumbnail }}" alt="" width="64" height="64" loading="lazy" decoding="async">@else<span class="seller-product-placeholder">Tanpa foto</span>@endif<div><a class="seller-product-name" href="{{ route($canEdit ? 'admin.products.edit' : 'admin.products.show',$product) }}"><strong>{{ $product->name }}</strong></a><small>{{ collect([$product->brand?->name, $product->category?->name])->filter()->implode(' · ') }}</small><small>Kode: {{ $product->variants->first()?->sku ?? 'Belum ada varian' }}</small></div></div></td>
-<td><strong>{{ $product->variants->count() }} variasi</strong><small>{{ $product->variants->pluck('size')->unique()->filter()->take(5)->implode(', ') ?: 'Tambahkan ukuran' }}@if($product->variants->pluck('size')->unique()->count()>5) …@endif</small></td>
-<td><strong>{{ $product->variants->isEmpty() ? 'Belum diatur' : 'Rp'.number_format((float)$product->starting_price,0,',','.') }}</strong>@if($product->variants->count()>1)<small>Harga mulai</small>@endif @if($product->starting_compare_at_price)<small><s>Rp{{ number_format((float)$product->starting_compare_at_price,0,',','.') }}</s></small>@endif</td>
+<td><strong>{{ $activeVariants->count() }} variasi aktif</strong><small>{{ $activeVariants->pluck('size')->unique()->filter()->take(5)->implode(', ') }}@if($activeVariants->pluck('size')->unique()->count()>5) …@endif</small></td>
+<td>
+  @if($activeVariants->isEmpty())
+    <strong>—</strong>
+  @else
+    @php $lowest = $activeVariants->sortBy('price')->first(); @endphp
+    <strong>Rp{{ number_format((float)$lowest->price,0,',','.') }}</strong>
+    @if($activeVariants->min('price') !== $activeVariants->max('price'))<small>Harga mulai</small>@endif
+    @if($lowest->compare_at_price > $lowest->price)<small><s>Rp{{ number_format((float)$lowest->compare_at_price,0,',','.') }}</s></small>@endif
+  @endif
+</td>
 <td><strong class="{{ $stock <= 5 ? 'seller-stock-warning' : '' }}">{{ number_format($stock,0,',','.') }}</strong><small>{{ $stock === 0 ? 'Stok habis' : ($stock <= 5 ? 'Stok menipis' : 'Tersedia') }}</small></td>
 <td><span class="admin-badge {{ $product->status->value === 'active' ? 'green' : '' }}">{{ ['active'=>'Ditampilkan','draft'=>'Draft','inactive'=>'Diarsipkan'][$product->status->value] }}</span></td>
 <td class="admin-actions"><a class="seller-edit-link" href="{{ route($canEdit ? 'admin.products.edit' : 'admin.products.show',$product) }}">{{ $canEdit ? 'Ubah produk' : 'Lihat produk' }}</a>

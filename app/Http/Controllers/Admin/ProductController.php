@@ -102,26 +102,31 @@ class ProductController extends Controller
 
     public function index(Request $request): View
     {
-        $products = Product::query()
+        $catalog = Product::query()
             ->with(['category', 'brand', 'variants.inventory', 'images'])
             ->when($request->filled('q'), function ($query) use ($request) {
                 $term = '%'.$request->string('q')->trim().'%';
                 $query->where(fn ($q) => $q->where('name', 'like', $term)->orWhere('slug', 'like', $term)->orWhereHas('variants', fn ($variants) => $variants->where('sku', 'like', $term)));
             })
-            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')))
             ->when($request->filled('brand_id'), fn ($q) => $q->where('brand_id', $request->integer('brand_id')))
-            ->when($request->filled('category_id'), fn ($q) => $q->where('category_id', $request->integer('category_id')))
+            ->when($request->filled('category_id'), fn ($q) => $q->where('category_id', $request->integer('category_id')));
+
+        $filtered = (clone $catalog)
             ->when($request->input('stock') === 'sold_out', fn ($q) => $q->whereSoldOut())
             ->when($request->input('stock') === 'available', fn ($q) => $q->whereSoldOut(false))
-            ->when($request->input('stock') === 'low', fn ($q) => $q->whereLowStock())
+            ->when($request->input('stock') === 'low', fn ($q) => $q->whereLowStock());
+        $counts = (clone $filtered)->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
+        $status = fn ($q) => $q->where('status', $request->string('status'));
+        $products = $filtered
+            ->when($request->filled('status'), $status)
             ->when($request->input('sort') === 'name', fn ($q) => $q->orderBy('name'), fn ($q) => $q->orderByDesc('id'))
             ->paginate(in_array($request->integer('per_page'), [20, 50, 100], true) ? $request->integer('per_page') : 20)
             ->withQueryString();
 
         return view('admin.products.index', [
             'products' => $products,
-            'counts' => Product::query()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status'),
-            'soldOutCount' => Product::query()->whereSoldOut()->count(),
+            'counts' => $counts,
+            'soldOutCount' => $catalog->when($request->filled('status'), $status)->whereSoldOut()->count(),
             'categories' => Category::query()->orderBy('name')->get(),
             'brands' => Brand::query()->orderBy('name')->get(),
         ]);
