@@ -331,14 +331,24 @@ class PriorityBugfixTest extends TestCase
         $variant = $this->variantFor('Sepatu Popup', 'POP-42', 300000, 3);
         $slug = $variant->product->slug;
 
-        $this->get(route('product', $slug))
-            ->assertOk()
-            ->assertSee('id="cart-success-dialog"', false)
-            ->assertSee('id="buy-now-dialog"', false)
-            ->assertSee('Produk berhasil ditambahkan ke keranjang.', false)
-            ->assertSee('Anda akan diarahkan ke halaman checkout.', false)
-            ->assertSee('data-success-cart-link', false)
-            ->assertSee('data-success-checkout-link', false);
+        $page = $this->get(route('product', $slug))->assertOk();
+        $document = new \DOMDocument();
+        $document->loadHTML($page->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new \DOMXPath($document);
+        $titles = [];
+        foreach ([
+            'cart-success-dialog' => ['data-success-cart-link', '/keranjang'],
+            'buy-now-dialog' => ['data-success-checkout-link', '/checkout'],
+        ] as $id => [$action, $url]) {
+            $dialog = $xpath->query("//dialog[@id='$id']");
+            $this->assertSame(1, $dialog->length);
+            $heading = $dialog->item(0)->getAttribute('aria-labelledby');
+            $title = trim($xpath->evaluate("string(.//*[@id='$heading'])", $dialog->item(0)));
+            $this->assertNotSame('', $title);
+            $titles[] = $title;
+            $this->assertSame(1, $xpath->query(".//a[@$action and @href='$url']", $dialog->item(0))->length);
+        }
+        $this->assertNotSame($titles[0], $titles[1]);
     }
 
     public function test_buy_now_adds_to_cart_and_redirects_to_checkout(): void
