@@ -745,7 +745,16 @@
     }
 
     const hasInstant = !!result.instant?.available;
-    if (!hasInstant && couriers.length === 0) {
+    const flatRates = !hasInstant && couriers.length === 0 && Array.isArray(result.rates) ? result.rates : [];
+    if (flatRates.length > 0) {
+      flatRates.forEach(rate => {
+        const card = document.createElement('label');
+        card.className = 'checkout-option-card checkout-shipping-card';
+        const checked = selectedOption?.service === rate.service ? 'checked' : '';
+        card.innerHTML = `<input type="radio" name="shipping_service" value="${esc(rate.service)}" data-cost="${Number(rate.cost_cents || 0)}" data-provider="${esc(rate.provider || '')}" ${checked}><span class="checkout-option-copy"><strong>${esc(rate.label || rate.service)}</strong>${rate.is_mock ? '<span>(MOCK DEVELOPMENT)</span>' : ''}</span><strong class="checkout-option-price">${esc(rate.cost || currencyFromCents(Number(rate.cost_cents || 0)))}</strong>`;
+        rates.append(card);
+      });
+    } else if (!hasInstant && couriers.length === 0) {
       const noCourier = document.createElement('p');
       noCourier.className = 'muted';
       noCourier.textContent = 'Tidak ada layanan tersedia untuk alamat tujuan.';
@@ -813,7 +822,7 @@
       lastRateCacheKey = key;
       renderTieredRates(result);
 
-      const hasService = !!result.instant?.available || (result.grouped?.couriers || []).some(c => c.available);
+      const hasService = !!result.instant?.available || (result.grouped?.couriers || []).some(c => c.available) || (Array.isArray(result.rates) && result.rates.length > 0);
       message.textContent = hasService ? 'Pilih layanan pengiriman.' : 'Tidak ada layanan tersedia untuk alamat tujuan.';
     } catch (error) {
       if (error.name === 'AbortError') return;
@@ -851,8 +860,8 @@
   // that selection so the form is consistent on load.
   async function hydrateRegionsFromPrefill() {
     const provinceName = regionSelects.province?.value || '';
-    if (!provinceName) return;
     await ensureProvinces(true);
+    if (!provinceName) return;
     if (!regionSelects.province.value) regionSelects.province.value = provinceName;
     const already = regionSelects.city?.value || '';
     if (already) {
