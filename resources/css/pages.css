@@ -71,6 +71,7 @@ body{min-width:280px}
 .detail-media-col{min-width:0}
 .detail-gallery{display:grid;place-items:center;aspect-ratio:1;background:#eaeeef;border-radius:8px;overflow:hidden}
 .detail-gallery img{width:88%;height:88%;object-fit:contain}
+.detail-gallery-slide img{width:88%;height:88%;object-fit:contain;-webkit-user-drag:none}
 .gallery-caption{margin-top:12px;font-size:12px}
 .detail-info{min-width:0;padding-block:8px}
 .detail-info .eyebrow{letter-spacing:1.6px;color:var(--muted)}
