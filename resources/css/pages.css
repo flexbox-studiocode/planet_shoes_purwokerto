@@ -202,6 +202,25 @@ dialog.info-dialog::backdrop{background:#1111119e;backdrop-filter:blur(2px)}
 .info-dialog-callout{padding:14px 16px;border:1px solid #e6e6de;border-radius:10px;background:#fafaf7}
 .info-dialog-note{font-size:12px;line-height:1.6;margin:0 0 18px}
 .info-dialog-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin-top:18px;padding-top:16px;border-top:1px solid #ecece4}
+dialog.login-required-dialog{position:relative;width:min(calc(100% - 32px),420px);padding:34px 26px 24px;border:1px solid #e5e5df;border-radius:18px;background:#ffffff;color:#111111;text-align:center;box-shadow:0 24px 60px rgba(17,17,17,0.24)}
+dialog.login-required-dialog .login-dialog-close-form{position:absolute;top:14px;right:14px;margin:0}
+dialog.login-required-dialog .login-dialog-close{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;min-width:34px;min-height:34px;padding:0;border:1px solid #dc2626;border-radius:999px;background:#dc2626;color:#ffffff;cursor:pointer;transition:background-color .16s ease,border-color .16s ease,transform .14s ease}
+dialog.login-required-dialog .login-dialog-close svg{width:14px;height:14px;stroke:currentColor;stroke-width:2.4}
+dialog.login-required-dialog .login-dialog-close:hover{background:#b91c1c;border-color:#b91c1c;color:#ffffff}
+dialog.login-required-dialog .login-dialog-close:focus-visible{outline:2px solid #dc2626;outline-offset:2px}
+dialog.login-required-dialog .login-dialog-badge{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 14px;border:1.5px solid #111111;border-radius:999px;background:#ffea00;color:#111111}
+dialog.login-required-dialog .login-dialog-eyebrow{display:inline-block;margin:0 auto 8px;padding:4px 10px;border:1px solid #f2dd00;border-radius:6px;background:#fef9c3;color:#111111;font-size:12px;font-weight:700;letter-spacing:0.12em}
+dialog.login-required-dialog .login-dialog-title{margin:0;color:#111111;font-size:20px;font-weight:800;line-height:1.3;letter-spacing:-0.02em}
+dialog.login-required-dialog .login-dialog-desc{margin:10px 0 0;color:#55554d;font-size:14px;line-height:1.55}
+dialog.login-required-dialog .login-dialog-actions{display:flex;flex-direction:column;gap:10px;margin:22px 0 0}
+dialog.login-required-dialog .login-dialog-actions .button{display:inline-flex;align-items:center;justify-content:center;width:100%;min-height:44px;border-radius:10px;font-size:14px;font-weight:700}
+dialog.login-required-dialog .login-dialog-btn-login{border:1.5px solid #111111;background:#111111;color:#ffffff}
+dialog.login-required-dialog .login-dialog-btn-login:hover:not(:disabled){border-color:#2a2a27;background:#2a2a27;filter:none}
+dialog.login-required-dialog .login-dialog-btn-register{border:1.5px solid #111111;background:#ffea00;color:#111111}
+dialog.login-required-dialog .login-dialog-btn-register:hover:not(:disabled){background:#f2dd00;filter:none}
+dialog.login-required-dialog .login-dialog-reassurance{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:16px 0 0;padding:10px 12px;border:1px solid #e5e5df;border-radius:10px;background:#f7f7f5;color:#33332e;font-size:12px;line-height:1.45;text-align:left}
+dialog.login-required-dialog .login-dialog-check{display:inline-grid;place-items:center;flex-shrink:0;width:20px;height:20px;border:1px solid #111111;border-radius:999px;background:#ffea00;color:#111111}
+@media (max-width:420px){dialog.login-required-dialog{padding:32px 20px 20px}}
 #product-empty .catalog-placeholder-icon{display:grid;place-items:center;width:64px;height:64px;margin:0 auto 14px;border:1px solid #e4e4dc;border-radius:50%;background:#fff;color:var(--ink)}
 .cart-layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:40px}
 .cart-item{display:grid;grid-template-columns:86px minmax(0,1fr) auto;gap:18px;padding:24px 0;border-bottom:1px solid var(--line)}

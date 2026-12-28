@@ -45,20 +45,28 @@
   </div>
 </dialog>
 <dialog id="photo-dialog" aria-labelledby="photo-title"><div class="dialog-head"><h2 id="photo-title">Foto produk</h2><form method="dialog"><button class="icon-button" aria-label="Tutup foto">&times;</button></form></div><div id="photo-preview"></div></dialog>
-<dialog id="login-required-dialog" class="info-dialog" aria-labelledby="login-required-title" aria-describedby="login-required-desc">
-  <div class="dialog-head info-dialog-head">
-    <div>
-      <p class="eyebrow dialog-eyebrow">MASUK AKUN</p>
-      <h2 id="login-required-title">Wajib masuk untuk melanjutkan</h2>
-    </div>
-    <form method="dialog"><button class="icon-button" aria-label="Tutup">&times;</button></form>
+<dialog id="login-required-dialog" class="info-dialog login-required-dialog" aria-labelledby="login-required-title" aria-describedby="login-required-desc">
+  <form method="dialog" class="login-dialog-close-form">
+    <button class="icon-button login-dialog-close" aria-label="Tutup">
+      <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>
+    </button>
+  </form>
+  <div class="login-dialog-badge" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l1 12H5L6 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><circle cx="12" cy="14" r="1.2" fill="currentColor"/></svg>
   </div>
-  <p id="login-required-desc">Checkout dan pembuatan pesanan hanya untuk pelanggan yang sudah masuk. Keranjangmu tetap tersimpan setelah masuk atau membuat akun.</p>
-  <div class="info-dialog-actions">
-    <a class="button dark" href="/checkout/masuk" data-login-required-login>Masuk</a>
-    <a class="button" href="/daftar" data-login-required-register>Buat akun</a>
+  <p class="eyebrow login-dialog-eyebrow">MASUK AKUN</p>
+  <h2 id="login-required-title" class="login-dialog-title">Wajib masuk untuk melanjutkan</h2>
+  <p id="login-required-desc" class="login-dialog-desc">Masuk ke akun Planet Shoes atau buat akun baru untuk menyelesaikan pesananmu.</p>
+  <div class="login-dialog-actions">
+    <a class="button dark login-dialog-btn-login" href="/checkout/masuk" data-login-required-login>Masuk</a>
+    <a class="button login-dialog-btn-register" href="/daftar" data-login-required-register>Buat akun</a>
   </div>
-  <p class="info-dialog-note muted">Sudah punya akun? Masuk saja — keranjang otomatis menyusul.</p>
+  <p class="login-dialog-reassurance">
+    <span class="login-dialog-check" aria-hidden="true">
+      <svg viewBox="0 0 20 20" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5l4 4L16 6"/></svg>
+    </span>
+    <span>Keranjang &amp; pilihan ukuranmu tetap tersimpan otomatis.</span>
+  </p>
 </dialog>
 <dialog id="branch-dialog" class="branch-dialog" aria-labelledby="branch-dialog-title" aria-describedby="branch-dialog-desc">
   <div class="branch-dialog-intro">

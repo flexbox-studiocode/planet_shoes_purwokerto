@@ -595,6 +595,8 @@ export const english = {
   // Customer account and recovery.
   'Masuk untuk melihat status pembayaran dan riwayat pesanan melalui akunmu.': 'Sign in to view your payment status and order history in your account.',
   'Keranjangmu tetap tersimpan saat masuk atau membuat akun.': 'Your bag stays saved when you sign in or create an account.',
+  'Masuk ke akun Planet Shoes atau buat akun baru untuk menyelesaikan pesananmu.': 'Sign in to your Planet Shoes account or create a new one to complete your order.',
+  'Keranjang & pilihan ukuranmu tetap tersimpan otomatis.': 'Your bag and size selection stay saved automatically.',
   'Belum punya akun? Daftar': 'New to Planet Shoes? Create an account',
   'Jika email terdaftar, tautan pengaturan ulang kata sandi akan dikirim ke alamat tersebut.': 'If the email is registered, a password reset link will be sent to that address.',
   'Belum menerima email? Periksa folder spam sebelum mencoba lagi.': 'Did not receive an email? Check your spam folder before trying again.',
