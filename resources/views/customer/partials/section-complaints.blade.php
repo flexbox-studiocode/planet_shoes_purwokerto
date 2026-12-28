@@ -1,7 +1,7 @@
 <section class="account-panel" data-account-panel="pengaduan" aria-labelledby="heading-pengaduan" @if ($initialSection !== 'pengaduan') hidden @endif>
   <header class="account-panel-header">
     <h1 id="heading-pengaduan">Pengaduan saya</h1>
-    <p>Buat pengaduan resmi dan pantau balasan admin di sini.</p>
+    <p>Buat pengaduan resmi—termasuk pengajuan retur atau refund—dan pantau balasan admin di sini atau via WhatsApp.</p>
   </header>
 
   <div class="account-complaint-list" data-complaint-list>
@@ -103,7 +103,7 @@
     </div>
   </form>
 
-  <p class="account-footnote">Butuh respons cepat? Hubungi juga WhatsApp resmi toko: <a href="https://wa.me/628981103354" target="_blank" rel="noopener noreferrer">wa.me/628981103354</a>.</p>
+  <p class="account-footnote">Pengajuan retur atau refund diproses manual oleh admin. Butuh respons cepat? Hubungi juga WhatsApp resmi toko: <a href="https://wa.me/628981103354" target="_blank" rel="noopener noreferrer">wa.me/628981103354</a>.</p>
 
   @foreach ($complaints as $complaint)
     <dialog class="account-ticket-dialog" data-ticket-detail-dialog="{{ $complaint->id }}" aria-labelledby="ticket-dialog-title-{{ $complaint->id }}">

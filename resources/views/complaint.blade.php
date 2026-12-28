@@ -3,13 +3,13 @@
 <body data-page="complaint" class="customer-section-one customer-section-two">@include('partials.header')
 <main id="main" class="wrap inner-page section-one-page">
   <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Beranda</a><span>/</span><a href="/kontak">Bantuan</a><span>/</span><span aria-current="page">Pengaduan</span></nav>
-  <div class="page-heading" id="complaint-heading"><div><h1>Bantuan &amp; pengaduan</h1><p class="muted">Ceritakan kendalamu agar tim toko dapat memeriksanya.</p></div></div>
+  <div class="page-heading" id="complaint-heading"><div><h1>Bantuan &amp; pengaduan</h1><p class="muted">Ceritakan kendalamu—termasuk pengajuan retur atau pengembalian dana (refund)—agar tim admin dapat memeriksanya dan membalas melalui WhatsApp.</p></div></div>
   <div class="section-one-support-grid" id="complaint-form-region">
     <form id="complaint-draft" class="checkout-form section-one-fields" method="post">
       <label>Nama lengkap<input name="name" autocomplete="name" maxlength="100" required></label>
       <label>Email<input type="email" name="email" autocomplete="email" maxlength="254" required></label>
       <div class="checkout-grid">
-        <label>Topik pengaduan<select name="topic" required><option>Pesanan &amp; pengiriman</option><option>Produk &amp; ukuran</option><option>Pembayaran</option><option>Lainnya</option></select></label>
+        <label>Topik pengaduan<select name="topic" required><option>Pesanan &amp; pengiriman</option><option value="Pengembalian dana (Refund) &amp; retur">Pengembalian dana (Refund) &amp; retur</option><option>Produk &amp; ukuran</option><option>Pembayaran</option><option>Lainnya</option></select></label>
         <label>Nomor pesanan (opsional)<input name="order" maxlength="64"></label>
       </div>
       <label>Rincian kendala<textarea name="message" placeholder="Jelaskan kendala yang kamu alami…" maxlength="1500" required></textarea><span class="checkout-field-note">Sertakan produk dan kejadian yang perlu kami periksa.</span></label>

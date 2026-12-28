@@ -19,8 +19,12 @@
 <div class="admin-columns equal">
   <section class="admin-form">
     <h2>Percakapan</h2>
+    @php
+      $customerPhone = $complaint->order?->recipient_phone ?: $complaint->customer?->phone;
+      $whatsappReplyUrl = $complaint->customerWhatsAppUrl();
+    @endphp
     <p class="admin-note">
-      Pelanggan: <strong>{{ $complaint->customer?->name }}</strong> ({{ $complaint->customer?->email }})
+      Pelanggan: <strong>{{ $complaint->customer?->name }}</strong> ({{ $complaint->customer?->email }})@if($customerPhone) · WA/Telp {{ $customerPhone }}@endif
       · Masuk {{ $complaint->created_at?->format('d M Y H:i') }}
       @if($complaint->order)
         · Pesanan {{ $complaint->order->order_number }}
@@ -74,7 +78,13 @@
       </label>
       <div class="admin-form-actions">
         <button type="submit" class="button">Kirim</button>
+        @if($whatsappReplyUrl)
+          <a class="button" href="{{ $whatsappReplyUrl }}" target="_blank" rel="noopener noreferrer" style="background:#15803d;border-color:#15803d;color:#fff;">Balas via WhatsApp ↗</a>
+        @endif
       </div>
+      @unless($whatsappReplyUrl)
+        <p class="admin-note">Nomor WhatsApp pelanggan belum tercatat pada akun atau pesanan.</p>
+      @endunless
     </form>
   </section>
 

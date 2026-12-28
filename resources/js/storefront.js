@@ -90,7 +90,12 @@ hydrateImages();
 
 const complaintDraft = byId('complaint-draft');
 if (complaintDraft) {
-  complaintDraft.elements.order.value = (new URLSearchParams(location.search).get('pesanan') || '').slice(0, 64);
+  const params = new URLSearchParams(location.search);
+  complaintDraft.elements.order.value = (params.get('pesanan') || '').slice(0, 64);
+  if ((params.get('topik') || '').trim().toLowerCase() === 'refund' && complaintDraft.elements.topic) {
+    const refundOption = [...complaintDraft.elements.topic.options].find(opt => /refund/i.test(opt.value) || /refund/i.test(opt.text));
+    if (refundOption) complaintDraft.elements.topic.value = refundOption.value;
+  }
   const result = byId('complaint-result');
   const link = byId('complaint-whatsapp');
   const formRegion = byId('complaint-form-region');

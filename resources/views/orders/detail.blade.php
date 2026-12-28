@@ -46,6 +46,7 @@
     </dl>
     <p class="muted">{{ $confirmedPayment?->method ?? $payment?->method ?? 'Metode belum dipilih' }} · {{ $order->payment_status->label() }}</p>
     @unless($paid)<a class="button" href="{{ $orderLink }}">Periksa pembayaran</a>@endunless
-    <a class="button section-one-outline" href="/pengaduan?pesanan={{ urlencode($order->order_number) }}">Bantuan pesanan</a>
+    <a class="button section-one-outline" href="/pengaduan?pesanan={{ urlencode($order->order_number) }}&amp;topik=refund">Bantuan pesanan &amp; refund</a>
+    <p class="muted">Pengajuan retur dan refund diproses manual oleh admin melalui pengaduan dan WhatsApp.</p>
   </aside>
 </div>
