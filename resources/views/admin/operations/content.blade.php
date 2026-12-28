@@ -24,7 +24,7 @@
 <section class="admin-panel" data-bulk-scope data-bulk-endpoint="{{ route('admin.content.featured.bulk-destroy') }}" data-bulk-resource="produk unggulan">
   <h2>Produk unggulan</h2>
   @if($featured->isNotEmpty())
-    @include('admin.partials.bulk-bar', ['endpoint' => route('admin.content.featured.bulk-destroy'), 'resource' => 'produk unggulan', 'label' => 'Keluarkan item terpilih'])
+    @include('admin.partials.bulk-bar', ['endpoint' => route('admin.content.featured.bulk-destroy'), 'resource' => 'produk unggulan', 'bulkActionLabel' => 'Keluarkan item terpilih'])
     <label class="check admin-content-check"><input type="checkbox" data-bulk-all aria-label="Pilih semua produk unggulan"> Pilih semua produk unggulan</label>
     @foreach($featured as $product)
     <div class="admin-content-row">

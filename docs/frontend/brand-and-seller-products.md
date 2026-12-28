@@ -39,6 +39,33 @@ Buttons, hover states, active tabs, step markers, stock highlights and upload
 areas use the same yellow/neutral palette. The previous orange accents have been
 removed. Existing catalog, archive, inventory and permission behavior is retained.
 
+### Follow-up desktop/mobile QA
+
+The grid, table, create and edit pages were checked at 320, 390, 768, 1024 and
+1440px (20 page/viewport combinations). No page-level horizontal overflow or
+orange UI accents were observed. Primary-button and archive-dialog hover states
+also use yellow backgrounds and dark text; the archive dialog was cancelled.
+
+Three layout defects were corrected:
+
+- Kartu/Tabel controls wrapped inside words at 320px. They now retain their width
+  and single-line labels.
+- Card action text exceeded its 60px container by 3px on the smallest layout. A
+  short visible label now fits, with a full product-specific accessible label.
+- On a 720px-high desktop viewport, the publication panel extended to about
+  705px behind a save bar beginning around 644px. The sidebar now scrolls within
+  the available height; its lower edge stays above the save bar. On mobile it
+  returns to normal document flow.
+
+Scrollable product/variant tables and the sidebar now have accessible names and
+keyboard focus. Card focus outlines render inside the clipped card boundary.
+
+The bulk action label also inherited the final status-tab label through Blade
+include scope, showing “Diarsipkan” before an action was taken. The component now
+uses a dedicated `bulkActionLabel` parameter. Its default archive instruction and
+the featured-products removal override are preserved; a response regression
+assertion checks the product action label.
+
 ## Verification
 
 - 195 frontend tests, including matrix deduplication, bounds and preservation of

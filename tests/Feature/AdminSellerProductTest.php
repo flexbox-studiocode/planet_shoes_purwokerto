@@ -55,7 +55,7 @@ class AdminSellerProductTest extends TestCase
     {
         $data = $this->payload();
         $this->post(route('admin.products.store'), $data)->assertSessionHasNoErrors();
-        $this->get(route('admin.products.index', ['stock' => 'available', 'category_id' => $data['category_id']]))->assertOk()->assertSee('Sepatu QA Seller')->assertSee('seller-product-grid', false);
+        $this->get(route('admin.products.index', ['stock' => 'available', 'category_id' => $data['category_id']]))->assertOk()->assertSee('Sepatu QA Seller')->assertSee('seller-product-grid', false)->assertSee('data-bulk-label="Arsipkan item terpilih"', false);
         $this->get(route('admin.products.index', ['stock' => 'sold_out']))->assertOk()->assertDontSee('Sepatu QA Seller');
         $this->get(route('admin.products.index', ['view' => 'table']))->assertOk()->assertSee('seller-products-table', false)->assertSee('QA-BLK-40');
         $this->get(route('admin.products.create'))->assertOk()->assertSee('Buat daftar variasi');
