@@ -41,6 +41,37 @@ class QaRemediationTest extends TestCase
             ->assertSee('Program hadiah terdaftar');
     }
 
+    public function test_complaints_page_links_to_reviews_for_authorized_roles_only(): void
+    {
+        $this->get(route('admin.reviews.index'))->assertRedirect(route('admin.login'));
+
+        $productAdmin = $this->createUser(User::ROLE_PRODUCT, 'product-reviews-qa@uji.test');
+        $this->actingAs($productAdmin)
+            ->get(route('admin.complaints.index'))
+            ->assertForbidden();
+        $this->actingAs($productAdmin)
+            ->get(route('admin.reviews.index'))
+            ->assertForbidden();
+
+        $serviceAdmin = $this->createUser(User::ROLE_SERVICE, 'service-reviews-qa@uji.test');
+        $this->actingAs($serviceAdmin)
+            ->get(route('admin.complaints.index'))
+            ->assertOk()
+            ->assertSee('href="'.route('admin.reviews.index').'"', false);
+        $this->actingAs($serviceAdmin)
+            ->get(route('admin.reviews.index'))
+            ->assertOk();
+
+        $superAdmin = $this->createUser(User::ROLE_ADMIN, 'admin-reviews-qa@uji.test');
+        $this->actingAs($superAdmin)
+            ->get(route('admin.complaints.index'))
+            ->assertOk()
+            ->assertSee('href="'.route('admin.reviews.index').'"', false);
+        $this->actingAs($superAdmin)
+            ->get(route('admin.reviews.index'))
+            ->assertOk();
+    }
+
     public function test_saving_gift_program_from_accessories_page_redirects_back_and_persists(): void
     {
         $variant = $this->createActiveVariant('Aksesoris Hadiah Uji', 'ACC-GIFT-01', 'One size');

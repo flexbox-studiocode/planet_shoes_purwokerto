@@ -71,6 +71,11 @@ for (const engine of [chromium, firefox, webkit]) {
     await page.goto(base + '/admin/complaints');
     await page.locator('.admin-table-scroll .admin-table').waitFor();
     await checkWidths(page, [360, 390, 430, 768, 1024, 1280, 1440, 1920]);
+    const reviewsLink = page.locator('main a[href$="/admin/reviews"]');
+    await reviewsLink.waitFor();
+    await reviewsLink.click();
+    await page.waitForURL(base + '/admin/reviews');
+    await checkWidths(page, [360, 390, 430, 768, 1024, 1280, 1440, 1920]);
     await page.goto(base + '/admin/members');
     const gift = page.locator('main a[href$="/admin/members/accessories"]');
     await gift.waitFor();
