@@ -75,8 +75,9 @@
 </dialog>
 <dialog id="branch-dialog" class="branch-dialog" aria-labelledby="branch-dialog-title" aria-describedby="branch-dialog-desc">
   <div class="branch-dialog-intro">
-    <h2 id="branch-dialog-title" tabindex="-1">Pilih cabang toko.</h2>
-    <p id="branch-dialog-desc">Pilih salah satu cabang untuk melanjutkan.</p>
+    <h2 id="branch-dialog-title" tabindex="-1">Pilih cabang toko</h2>
+    <img class="branch-dialog-shoe" src="/assets/14d14f2678ff9b79.webp" alt="" width="319" height="132">
+    <p id="branch-dialog-desc">Pilih lokasi toko untuk mulai belanja.</p>
   </div>
   <div class="branch-picker-grid" role="group" aria-label="Daftar cabang Planet Shoes">
     <button type="button" class="branch-option" data-branch-select="purwokerto" aria-pressed="false">

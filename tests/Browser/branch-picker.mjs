@@ -8,7 +8,7 @@ import { createPreviewServer } from '../../scripts/preview.mjs';
 
 const storageKey = 'planet_shoes_preferred_branch';
 
-test('editorial branch picker is mandatory, responsive, and persists both choices', { timeout: 60_000 }, async t => {
+test('sporty branch picker is mandatory, responsive, and persists both choices', { timeout: 60_000 }, async t => {
   const server = createPreviewServer();
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -51,18 +51,20 @@ test('editorial branch picker is mandatory, responsive, and persists both choice
       const options = [...el.querySelectorAll('button')].map(button => button.getBoundingClientRect());
       return {
         fits: frame.left >= 0 && frame.right <= innerWidth && frame.top >= 0 && frame.bottom <= innerHeight,
-        columns: getComputedStyle(el).gridTemplateColumns.split(' ').length,
+        columns: new Set(options.map(option => option.left)).size,
         optionsFit: options.every(option => option.left >= frame.left && option.right <= frame.right && option.bottom <= innerHeight && option.height >= 44),
         animation: getComputedStyle(el).animationName,
       };
     });
+    await dialog.locator('.branch-dialog-shoe').evaluate(img => img.decode());
+    assert.equal(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth), true);
     assert.equal(layout.fits, true, `frame at ${width}px`);
     assert.equal(layout.optionsFit, true, `options at ${width}px`);
     assert.equal(layout.columns, mobile ? 1 : 2);
     assert.equal(layout.animation, width === 320 ? 'none' : 'branch-frame-enter');
 
     if (width === 768) {
-      assert.equal(await dialog.locator('h2').textContent(), 'Choose a store.');
+      assert.equal(await dialog.locator('h2').textContent(), 'Choose a store');
       assert.equal(await dialog.locator('.branch-option-area').first().textContent(), 'Banyumas Regency');
     }
     if (output) await page.screenshot({ path: path.join(output, `branch-picker-${width}.png`), animations: 'disabled' });
