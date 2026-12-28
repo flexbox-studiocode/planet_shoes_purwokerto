@@ -286,4 +286,60 @@ class ComplaintTicketTest extends TestCase
             ->get(route('admin.complaints.index', ['status' => 'open']))
             ->assertOk();
     }
+
+    public function test_customer_can_create_refund_return_ticket(): void
+    {
+        $customer = $this->customer();
+
+        $this->actingAs($customer, 'customer')
+            ->postJson(route('customer.complaints.store'), [
+                'category' => 'refund_return',
+                'subject' => 'Pengajuan refund pesanan',
+                'message' => 'Ukuran tidak sesuai dan ingin mengajukan refund manual.',
+            ])
+            ->assertStatus(201)
+            ->assertJsonPath('data.category', 'refund_return');
+    }
+
+    public function test_whatsapp_reply_url_normalizes_indonesian_phone_and_handles_missing_phone(): void
+    {
+        $customer = $this->customer();
+        $order = $this->makeOrder($customer);
+
+        $complaintWithOrder = Complaint::create([
+            'ticket_number' => 'PS-CS-20261228-00001',
+            'customer_id' => $customer->id,
+            'order_id' => $order->id,
+            'category' => 'refund_return',
+            'subject' => 'Refund ukuran',
+            'message' => 'Mohon bantuan refund.',
+            'status' => 'open',
+            'priority' => 'normal',
+        ]);
+
+        $waUrl = $complaintWithOrder->customerWhatsAppUrl();
+        $this->assertNotNull($waUrl);
+        $this->assertStringStartsWith('https://wa.me/6281200000000?text=', $waUrl);
+        $this->assertStringContainsString('PS-CS-20261228-00001', rawurldecode($waUrl));
+
+        $admin = $this->supportAdmin();
+        $this->actingAs($admin, 'web')
+            ->get(route('admin.complaints.editor', $complaintWithOrder))
+            ->assertOk()
+            ->assertSee('Balas via WhatsApp')
+            ->assertSee('https://wa.me/6281200000000', false);
+
+        $complaintWithoutPhone = Complaint::create([
+            'ticket_number' => 'PS-CS-20261228-00002',
+            'customer_id' => $customer->id,
+            'order_id' => null,
+            'category' => 'other',
+            'subject' => 'Tanpa nomor',
+            'message' => 'Tidak ada nomor telepon.',
+            'status' => 'open',
+            'priority' => 'normal',
+        ]);
+
+        $this->assertNull($complaintWithoutPhone->customerWhatsAppUrl());
+    }
 }

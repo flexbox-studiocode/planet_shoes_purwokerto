@@ -43,8 +43,16 @@ test('/tentang renders redesigned Figma sections with interactive links and coun
     'data-count-to="89" data-count-suffix="K+"',
     'data-count-to="3"',
     'Era Digital',
-    'Step up',
-    'Your Game',
+    'aria-label="Planet Shoes Ngangeni"',
+    '&ldquo;Planet Shoes',
+    'Ngangeni&rdquo;',
+    'data-certificate-carousel',
+    'Sertifikat Resmi Planet Shoes',
+    'data-carousel-prev',
+    'data-carousel-next',
+    'data-carousel-dot="0"',
+    'data-carousel-dot="1"',
+    'data-carousel-dot="2"',
     'Jam buka',
     'Hubungi toko',
     'Lokasi',
@@ -100,6 +108,9 @@ test('about-motion.js is served cleanly and new English translations are defined
   assert.equal(translate('Brand Olahraga & Lifestyle', 'en'), 'Sports & Lifestyle Brands');
   assert.equal(translate('Buka Setiap Hari di Purwokerto', 'en'), 'Open Daily in Purwokerto');
   assert.equal(translate('Era Digital', 'en'), 'Digital Era');
+  assert.equal(translate('Sertifikat Resmi Planet Shoes', 'en'), 'Official Planet Shoes Certificates');
+  assert.equal(translate('Sertifikat sebelumnya', 'en'), 'Previous certificate');
+  assert.equal(translate('Sertifikat berikutnya', 'en'), 'Next certificate');
   assert.equal(translate('Bagaimana mengecek pesanan?', 'en'), 'How do I check my order?');
 });
 

@@ -27,6 +27,7 @@ class Complaint extends Model
         'order_shipping' => 'Pesanan dan pengiriman',
         'payment' => 'Pembayaran dan verifikasi',
         'product_size' => 'Produk dan ukuran',
+        'refund_return' => 'Retur dan pengembalian dana (Refund)',
         'membership' => 'Membership',
         'account' => 'Akun',
         'other' => 'Lainnya',
@@ -100,6 +101,35 @@ class Complaint extends Model
     public function customerCanReply(): bool
     {
         return in_array($this->status, ['open', 'in_progress', 'waiting_customer'], true);
+    }
+
+    public function customerWhatsAppUrl(): ?string
+    {
+        $raw = (string) ($this->order?->recipient_phone ?: $this->customer?->phone ?: '');
+        $digits = preg_replace('/\D+/', '', $raw) ?? '';
+        if ($digits === '') {
+            return null;
+        }
+        if (str_starts_with($digits, '0')) {
+            $digits = '62'.substr($digits, 1);
+        } elseif (str_starts_with($digits, '8')) {
+            $digits = '62'.$digits;
+        }
+        if (strlen($digits) < 9 || strlen($digits) > 15) {
+            return null;
+        }
+
+        $lines = array_filter([
+            'Halo '.($this->customer?->name ?: 'Pelanggan Planet Shoes').',',
+            'Kami dari admin Planet Shoes menindaklanjuti pengaduan Anda.',
+            'Nomor tiket: '.$this->ticket_number,
+            $this->order?->order_number ? 'Nomor pesanan: '.$this->order->order_number : null,
+            'Topik: '.$this->categoryLabel(),
+            'Subjek: '.$this->subject,
+            'Ada informasi tambahan yang bisa kami bantu?',
+        ]);
+
+        return 'https://wa.me/'.$digits.'?text='.rawurlencode(implode("\n", $lines));
     }
 
     public static function generateTicketNumber(): string

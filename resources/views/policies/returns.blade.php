@@ -26,10 +26,11 @@
         </section>
         <section>
           <h2>Cara mengajukan</h2>
+          <p>Planet Shoes tidak menyediakan menu refund terpisah. Seluruh pengajuan retur dan pengembalian dana diproses secara manual dengan bantuan admin melalui pengaduan atau chat WhatsApp resmi:</p>
           <ol>
             <li>Siapkan nomor pesanan, informasi kontak dan rincian produk.</li>
-            <li>Hubungi toko melalui <a href="/pengaduan">Pengaduan</a> atau WhatsApp resmi <a href="https://wa.me/628981103354">0898 1103 354</a> dengan penjelasan dan foto pendukung jika tersedia.</li>
-            <li>Tunggu arahan toko mengenai pemeriksaan, alamat pengembalian dan cara pengiriman barang.</li>
+            <li>Hubungi admin melalui <a href="/pengaduan?topik=refund">halaman Pengaduan</a>, <a href="/kontak">Hubungi Admin</a>, atau WhatsApp resmi <a href="https://wa.me/628981103354">0898 1103 354</a> dengan penjelasan dan foto pendukung jika tersedia.</li>
+            <li>Tunggu balasan admin mengenai pemeriksaan, alamat pengembalian dan cara pengiriman barang.</li>
             <li>Simpan bukti pengiriman serta konfirmasi penyelesaian.</li>
           </ol>
         </section>
@@ -39,7 +40,7 @@
         </section>
         <section>
           <h2>Pembatalan dan pengembalian dana</h2>
-          <p>Jika ingin membatalkan pesanan yang telah dibayar atau pembayaran bermasalah, hubungi toko segera. Pengembalian dana ditangani melalui pemeriksaan pesanan dan pembayaran oleh toko, dengan metode dan jadwal yang dikonfirmasi kepada pelanggan. Jangan mengirim data kartu, PIN atau OTP kepada pihak lain.</p>
+          <p>Jika ingin membatalkan pesanan yang telah dibayar atau pembayaran bermasalah, hubungi admin segera melalui <a href="/pengaduan?topik=refund">Pengaduan</a> atau <a href="/kontak">Hubungi Admin</a>. Pengembalian dana ditangani secara manual melalui pemeriksaan pesanan dan pembayaran oleh admin, lalu ditindaklanjuti melalui chat WhatsApp resmi dengan metode dan jadwal yang dikonfirmasi kepada pelanggan. Jangan mengirim data kartu, PIN atau OTP kepada pihak lain.</p>
         </section>
         <div class="policy-contact"><h2>Butuh bantuan?</h2><p>Jika memiliki pertanyaan, hubungi tim Planet Shoes melalui <a href="/kontak">kontak toko</a>.</p></div>
       </div>

@@ -31,8 +31,8 @@
     </article>
   </section>
   <section class="section-one-banner">
-    <div><h2>Pesanan perlu diperiksa?</h2><p>Siapkan rincian pengaduan agar tim toko dapat memeriksanya.</p></div>
-    <a class="button dark" href="/pengaduan">Buat pengaduan</a>
+    <div><h2>Pesanan, retur, atau refund?</h2><p>Planet Shoes tidak memakai menu refund terpisah. Ajukan lewat halaman pengaduan agar admin dapat memproses secara manual dan membalas via WhatsApp.</p></div>
+    <a class="button dark" href="/pengaduan?topik=refund">Buat pengaduan</a>
   </section>
   <a class="section-one-location" href="/cabang"><span class="section-one-location-label"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0Z"/><circle cx="12" cy="10" r="3"/></svg><span>Lihat informasi dan lokasi kedua cabang Planet Shoes.</span></span><span aria-hidden="true">&#8594;</span></a>
 </main>@include('partials.footer')@include('partials.dialogs')</body></html>
