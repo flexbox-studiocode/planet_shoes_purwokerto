@@ -335,10 +335,10 @@ class PriorityBugfixTest extends TestCase
             ->assertOk()
             ->assertSee('id="cart-success-dialog"', false)
             ->assertSee('id="buy-now-dialog"', false)
-            ->assertSee('Produk berhasil ditambahkan ke keranjang.', false)
-            ->assertSee('Anda akan diarahkan ke halaman checkout.', false)
-            ->assertSee('data-success-cart-link', false)
-            ->assertSee('data-success-checkout-link', false);
+            ->assertSee('id="cart-success-title">Berhasil ditambahkan ke keranjang</h2>', false)
+            ->assertSee('id="buy-now-title">Lanjutkan pesanan ini?</h2>', false)
+            ->assertSee('href="/keranjang" data-success-cart-link', false)
+            ->assertSee('href="/checkout" data-success-checkout-link', false);
     }
 
     public function test_buy_now_adds_to_cart_and_redirects_to_checkout(): void

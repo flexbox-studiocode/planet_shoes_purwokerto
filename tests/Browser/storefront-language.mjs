@@ -96,15 +96,36 @@ test('database-backed customer pages use English and profile preferences update 
   const token = await page.locator('meta[name="csrf-token"]').getAttribute('content');
   const cart = await page.request.post(base + '/keranjang/items', { form: { _token: token, variant_id: process.env.STOREFRONT_QA_VARIANT || '1', quantity: '1' } });
   assert.ok(cart.ok());
-  await checkEnglish(page, base + '/keranjang', 'Proceed to checkout');
-  await checkEnglish(page, base + '/checkout', 'Recipient information');
+  await checkEnglish(page, base + '/keranjang', 'Shopping bag');
+  const checkout = page.getByRole('link', { name: 'Checkout (1 item)', exact: true });
+  await checkout.waitFor({ state: 'visible' });
+  assert.equal(await checkout.getAttribute('href'), '/checkout/masuk');
+  await checkEnglish(page, base + '/checkout', 'Sign in');
+  assert.equal(new URL(page.url()).pathname, '/masuk');
   await checkEnglish(page, base + '/checkout/masuk', 'Sign in');
   await checkEnglish(page, base + '/akun/lupa-kata-sandi', 'Send reset link');
-  await checkEnglish(page, base + '/akun/reset-kata-sandi/qa-token', 'Repeat password');
+  await checkEnglish(page, base + '/akun/reset-kata-sandi/qa-token', 'Repeat new password');
   await checkEnglish(page, base + '/daftar', 'Full name');
-  const csrf = await page.locator('meta[name="csrf-token"]').getAttribute('content');
-  const registration = await page.request.post(base + '/daftar', { form: { _token: csrf, name: 'Language QA', email: `language-${Date.now()}@example.test`, password: 'Password123', password_confirmation: 'Password123', terms: '1' } });
+  const signup = await browser.newPage();
+  await signup.goto(base + '/daftar');
+  const csrf = await signup.locator('meta[name="csrf-token"]').getAttribute('content');
+  const registration = await signup.request.post(base + '/daftar', {
+    form: {
+      _token: csrf, name: 'Language QA', email: `language-${Date.now()}@example.test`,
+      password: 'PlanetShoes@2026', password_confirmation: 'PlanetShoes@2026', terms: '1',
+    },
+  });
   assert.ok(registration.ok());
+  assert.equal(new URL(registration.url()).pathname, '/akun/verifikasi');
+  await signup.close();
+
+  // Profile and checkout require a verified customer. Use the isolated browser seed.
+  await checkEnglish(page, base + '/masuk', 'Forgot password?');
+  await page.locator('#account-email').fill(process.env.STOREFRONT_QA_EMAIL || 'browser-customer@qa.test');
+  await page.locator('#account-password').fill(process.env.STOREFRONT_QA_PASSWORD || 'qa-password');
+  await page.locator('form[data-account-form="login"] button[type="submit"]').click();
+  await page.waitForURL(url => url.pathname.startsWith('/akun') || url.pathname === '/checkout');
+  await checkEnglish(page, base + '/checkout', 'Recipient information');
   await checkEnglish(page, base + '/akun', 'My profile');
   for (const [section, heading] of [['pesanan', 'My orders'], ['alamat', 'Saved addresses'], ['member', 'Planet Shoes membership'], ['hadiah', 'Member gift details'], ['pengaduan', 'My complaints'], ['pengaturan', 'Account settings'], ['keluar', 'Sign out']]) {
     await page.evaluate(section => { location.hash = section; }, section);

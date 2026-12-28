@@ -23,8 +23,11 @@ foreach (['admin_produk', 'admin_pesanan', 'admin_layanan'] as $role) {
 }
 
 $customer = Customer::firstOrCreate(['email' => 'browser-customer@qa.test'], [
-    'name' => 'QA Customer', 'password' => 'qa-password', 'is_active' => true,
+    'name' => 'QA Customer', 'password' => 'qa-password', 'is_active' => true, 'email_verified_at' => now(),
 ]);
+if (! $customer->email_verified_at) {
+    $customer->update(['email_verified_at' => now()]);
+}
 $variant = ProductVariant::firstOrFail();
 
 for ($i = 1; $i <= 22; $i++) {
