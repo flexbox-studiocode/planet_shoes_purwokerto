@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="payment_provider_form_doit" model="ir.ui.view">
+        <field name="name">doit.id Provider Form</field>
+        <field name="model">payment.provider</field>
+        <field name="inherit_id" ref="payment.payment_provider_form"/>
+        <field name="arch" type="xml">
+            <group name="provider_credentials" position="inside">
+                <group name="doit_credentials" invisible="code != 'doit'">
+                    <field name="doit_api_key"
+                           required="code == 'doit' and state != 'disabled'"
+                           widget="password"/>
+                    <field name="doit_webhook_secret"
+                           required="code == 'doit' and state != 'disabled'"
+                           widget="password"/>
+                    <field name="doit_webhook_url" readonly="True"/>
+                    <div colspan="2" class="text-muted">
+                        Salin Webhook URL di atas ke portal doit.id, menu Developer,
+                        pada aplikasi yang API key-nya dipakai di sini. Tanpa itu,
+                        pesanan tidak akan pernah berpindah ke Lunas dengan sendirinya.
+                    </div>
+                    <div colspan="2">
+                        <button string="Periksa koneksi"
+                                type="object"
+                                name="action_doit_periksa_koneksi"
+                                class="btn-secondary"
+                                invisible="not doit_api_key"/>
+                    </div>
+                </group>
+                <group name="doit_options" string="Pilihan" invisible="code != 'doit'">
+                    <field name="doit_rail" required="code == 'doit' and state != 'disabled'"/>
+                    <field name="doit_va_bank"
+                           required="code == 'doit' and doit_rail == 'va'"
+                           invisible="doit_rail != 'va'"/>
+                    <field name="doit_expires_minutes"/>
+                </group>
+            </group>
+        </field>
+    </record>
+
+</odoo>

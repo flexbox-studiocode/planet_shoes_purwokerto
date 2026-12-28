@@ -1,0 +1,108 @@
+{
+ "actions": [],
+ "creation": "2026-10-31 00:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "sb_kredensial",
+  "api_key",
+  "webhook_secret",
+  "cb_kredensial",
+  "webhook_url",
+  "sb_pilihan",
+  "rail",
+  "va_bank",
+  "cb_pilihan",
+  "expires_minutes"
+ ],
+ "fields": [
+  {
+   "fieldname": "sb_kredensial",
+   "fieldtype": "Section Break",
+   "label": "Kredensial"
+  },
+  {
+   "description": "Diawali pb_test_ untuk sandbox, pb_live_ untuk produksi. Ambil di portal doit.id, menu Developer.",
+   "fieldname": "api_key",
+   "fieldtype": "Password",
+   "in_list_view": 1,
+   "label": "API key",
+   "reqd": 1
+  },
+  {
+   "description": "Signing secret aplikasi yang sama, dipakai memeriksa keaslian webhook.",
+   "fieldname": "webhook_secret",
+   "fieldtype": "Password",
+   "label": "Signing secret",
+   "reqd": 1
+  },
+  {
+   "fieldname": "cb_kredensial",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Salin alamat ini ke portal doit.id, menu Developer, pada aplikasi yang API key-nya dipakai di sini. Tanpa itu pembayaran tidak akan pernah tercatat lunas sendiri.",
+   "fieldname": "webhook_url",
+   "fieldtype": "Data",
+   "label": "Webhook URL",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_pilihan",
+   "fieldtype": "Section Break",
+   "label": "Pilihan"
+  },
+  {
+   "default": "Pelanggan memilih di halaman bayar",
+   "description": "Daftar yang muncul mengikuti metode yang Anda aktifkan di portal doit.id.",
+   "fieldname": "rail",
+   "fieldtype": "Select",
+   "label": "Metode pembayaran",
+   "options": "Pelanggan memilih di halaman bayar\nQRIS saja\nVirtual Account saja",
+   "reqd": 1
+  },
+  {
+   "default": "Mandiri",
+   "depends_on": "eval:doc.rail == 'Virtual Account saja'",
+   "fieldname": "va_bank",
+   "fieldtype": "Select",
+   "label": "Bank Virtual Account",
+   "mandatory_depends_on": "eval:doc.rail == 'Virtual Account saja'",
+   "options": "Mandiri\nBNI\nBRI\nBSI\nCIMB Niaga\nPermata\nMaybank\nDanamon"
+  },
+  {
+   "fieldname": "cb_pilihan",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "60",
+   "description": "Setelah lewat, tagihan kedaluwarsa dan pelanggan membayar ulang. Minimal 1 menit.",
+   "fieldname": "expires_minutes",
+   "fieldtype": "Int",
+   "label": "Masa berlaku tagihan (menit)"
+  }
+ ],
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-10-31 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Doit Payments",
+ "name": "Doit Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "track_changes": 1
+}

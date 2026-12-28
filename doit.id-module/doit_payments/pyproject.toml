@@ -1,0 +1,15 @@
+[project]
+name = "doit_payments"
+authors = [{ name = "doit.id", email = "halo@doit.id" }]
+description = "Gerbang pembayaran doit.id untuk ERPNext: QRIS, Virtual Account, transfer bank"
+requires-python = ">=3.10"
+readme = "README.md"
+dynamic = ["version"]
+# Tanpa dependensi tambahan: `requests` sudah dibawa Frappe, dan tanda tangan
+# webhook dihitung dengan hmac/hashlib dari pustaka standar. Menambah paket di
+# sini berarti merchant bisa gagal pasang hanya karena bentrok versi.
+dependencies = []
+
+[build-system]
+requires = ["flit_core >=3.4,<4"]
+build-backend = "flit_core.buildapi"
