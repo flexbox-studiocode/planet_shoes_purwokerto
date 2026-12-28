@@ -14,6 +14,7 @@ use App\Models\Certificate;
 use App\Models\Event;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Services\ReviewService;
 use App\Services\SeoManager;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -219,11 +220,15 @@ class HomeController extends Controller
         ]);
     }
 
-    public function product(string $product, Request $request): Response
+    public function product(string $product, Request $request, ReviewService $reviews): Response
     {
         $product = $this->catalogQuery()->where('slug', $product)->firstOrFail()->append('storefront_image');
+        $productReviews = $reviews->buildProductReviewPayload($product, $request->user('customer'));
 
-        return $this->renderStorefront('product', 'product', $request, ['product' => $product], [
+        return $this->renderStorefront('product', 'product', $request, [
+            'product' => $product,
+            'productReviews' => $productReviews,
+        ], [
             'name' => $product->name,
             'slug' => $product->slug,
             'brand' => $product->brand?->name,

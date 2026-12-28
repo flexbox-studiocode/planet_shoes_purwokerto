@@ -24,7 +24,7 @@
         @foreach($order->items as $item)
           <li class="checkout-summary-item">
             <div class="checkout-summary-thumb">@if($item->variant?->product?->primary_image)<img class="is-loaded" src="{{ $item->variant->product->storefront_thumbnail }}" alt="">@else @include('partials.product-placeholder', ['compact' => true])@endif</div>
-            <div class="checkout-summary-meta"><strong>{{ $item->product_name }}</strong><span>{{ collect([$item->variant_size, $item->variant_color, $item->quantity . ' item'])->filter(fn ($part) => filled($part))->implode(' · ') }}</span></div>
+            <div class="checkout-summary-meta"><strong>{{ $item->product_name }}</strong><span>{{ collect([$item->variant_size, $item->variant_color, $item->quantity . ' item'])->filter(fn ($part) => filled($part))->implode(' · ') }}</span>@if($order->order_status === \App\Enums\OrderStatus::Completed && $item->variant?->product?->slug)<br><a class="text-link" href="/produk/{{ urlencode($item->variant->product->slug) }}#ulasan">Tulis ulasan</a>@endif</div>
             <strong class="checkout-summary-price">{{ $money($item->line_total) }}</strong>
           </li>
         @endforeach

@@ -15,7 +15,7 @@ class ReviewController extends Controller
         $reviews = Review::query()
             ->with(['product', 'order'])
             ->when($request->filled('status'), function ($query) use ($request) {
-                $query->where('is_approved', $request->string('status') === 'approved');
+                $query->where('is_approved', (string) $request->string('status') === 'approved');
             })
             ->latest()
             ->paginate(30)
