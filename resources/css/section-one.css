@@ -414,6 +414,192 @@
   .section-one-stepper .checkout-step-circle { width: 20px; height: 20px; font-size: 10px; }
 }
 
+/* Item 7: Split checkout login panel (Konsep B, zero gradients). */
+.checkout-login-split {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  max-width: 920px;
+  margin: 28px auto 64px;
+  border: 1px solid #e5e5df;
+  border-radius: 18px;
+  background: #ffffff;
+  overflow: hidden;
+  box-shadow: 0 18px 46px rgba(17, 17, 17, 0.08);
+}
+.checkout-login-brand {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 28px;
+  padding: 36px 32px;
+  background: #111111;
+  color: #ffffff;
+}
+.checkout-login-brand-logo img {
+  display: block;
+  width: 124px;
+  height: auto;
+}
+.checkout-login-brand-eyebrow {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #d4d4cc;
+}
+.checkout-login-brand-copy h2 {
+  margin: 0;
+  font-size: clamp(22px, 2.4vw, 28px);
+  line-height: 1.15;
+  font-weight: 900;
+  color: #ffea00;
+}
+.checkout-login-brand-copy > p:not(.checkout-login-brand-eyebrow) {
+  margin: 12px 0 0;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: #d6d6ce;
+}
+.checkout-login-perks {
+  list-style: none;
+  margin: 22px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  font-size: 13px;
+  color: #f5f5f0;
+}
+.checkout-login-perks li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.checkout-login-perks svg {
+  flex: none;
+  color: #ffea00;
+}
+.checkout-login-card {
+  padding: 36px 34px;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+}
+.checkout-login-pill {
+  display: inline-block;
+  width: fit-content;
+  margin-bottom: 10px;
+  padding: 4px 10px;
+  border: 1px solid #f2dd00;
+  border-radius: 6px;
+  background: #fef9c3;
+  color: #111111;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.checkout-login-card h1 {
+  margin: 0;
+  font-size: clamp(22px, 2.4vw, 26px);
+  line-height: 1.25;
+  font-weight: 800;
+  color: #111111;
+}
+.checkout-login-subtitle {
+  margin: 8px 0 22px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #55554d;
+}
+.checkout-login-form {
+  display: grid;
+  gap: 16px;
+}
+.checkout-login-field {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #111111;
+  text-align: left;
+}
+.checkout-login-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.checkout-login-label-row .text-link {
+  font-size: 12px;
+  font-weight: 600;
+  color: #55554d;
+}
+.checkout-login-field input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid #d6d6ce;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #111111;
+  font-size: 14px;
+  font-weight: 400;
+}
+.checkout-login-field input:focus {
+  outline: 2px solid #111111;
+  outline-offset: 0;
+  border-color: #111111;
+}
+.checkout-login-submit {
+  width: 100%;
+  min-height: 46px;
+  margin-top: 4px;
+  border: 1.5px solid #111111;
+  border-radius: 10px;
+  background: #ffea00;
+  color: #111111;
+  font-size: 14px;
+  font-weight: 700;
+}
+.checkout-login-submit:hover:not(:disabled) {
+  background: #f2dd00;
+  filter: none;
+}
+.checkout-login-footer {
+  margin: 18px 0 0;
+  font-size: 13px;
+  text-align: center;
+  color: #55554d;
+}
+.checkout-login-footer .text-link {
+  font-weight: 700;
+  color: #111111;
+}
+.checkout-login-note {
+  margin: 10px 0 0;
+  font-size: 12px;
+  text-align: center;
+  color: #6b6b62;
+}
+@media (max-width: 780px) {
+  .checkout-login-split {
+    grid-template-columns: 1fr;
+    margin: 18px auto 40px;
+  }
+  .checkout-login-brand {
+    padding: 22px 20px;
+    gap: 14px;
+  }
+  .checkout-login-brand-logo img {
+    width: 104px;
+  }
+  .checkout-login-perks {
+    display: none;
+  }
+  .checkout-login-card {
+    padding: 24px 20px;
+  }
+}
+
 /* Checkout saved address cards */
 .checkout-address-selector { display: grid; gap: 12px; }
 .checkout-address-selector legend { font-size: 20px; font-weight: 700; padding: 0; margin-bottom: 4px; }

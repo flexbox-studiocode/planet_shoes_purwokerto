@@ -17,7 +17,7 @@
        data-status-url="{{ route('chatbot.status') }}"
        data-message-url="{{ route('chatbot.message') }}"
        data-ai-name="{{ $launcher['name'] }}">
-    <section class="chatbot-panel" id="chatbot-panel" role="dialog" aria-label="{{ $launcher['name'] }}" aria-modal="false" hidden>
+    <section class="chatbot-panel {{ $aiActive ? '' : 'is-offline' }}" id="chatbot-panel" role="dialog" aria-label="{{ $launcher['name'] }}" aria-modal="false" hidden>
       <header class="chatbot-panel-head">
         <div class="chatbot-panel-identity">
           <span class="chatbot-panel-emblem" aria-hidden="true">
@@ -43,7 +43,9 @@
               <path d="m3 21 7-7"/>
             </svg>
           </a>
-          <button type="button" class="chatbot-panel-icon-btn" data-chatbot-close aria-label="Tutup chat">&times;</button>
+          <button type="button" class="chatbot-panel-icon-btn chatbot-panel-close-red" data-chatbot-close aria-label="Tutup chat">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>
+          </button>
         </div>
       </header>
 
@@ -60,10 +62,18 @@
       @endif
 
       <div class="chatbot-panel-offline" data-chatbot-offline @if($aiActive) hidden @endif>
-        <a class="chatbot-offline-wa" href="https://wa.me/628981103354" target="_blank" rel="noopener noreferrer">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 2a8 8 0 1 1-4.1 14.9l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 0 1 12 4Zm-3 4.4c-.2 0-.5.1-.7.3-.3.3-.8.9-.8 1.9 0 1 .7 2 .8 2.2.1.2 1.4 2.2 3.4 3 1.7.7 2.1.6 2.5.5.4 0 1.3-.5 1.5-1.1.2-.5.2-1 .1-1.1 0-.1-.2-.1-.4-.2l-1.5-.7c-.2-.1-.4-.1-.5.1l-.6.8c-.1.2-.3.2-.5.1a6.5 6.5 0 0 1-1.9-1.2 7 7 0 0 1-1.3-1.6c-.1-.2 0-.3.1-.4l.4-.5c.1-.2.1-.3.2-.4.1-.1 0-.3 0-.4l-.7-1.6c-.2-.4-.4-.4-.5-.4h-.1Z"/></svg>
-          Chat via WhatsApp
-        </a>
+        <div class="chatbot-offline-card">
+          <strong>Asisten AI sedang pemeliharaan</strong>
+          <p>Tim toko tetap siap membantu cek stok dan ukuran lewat WhatsApp resmi.</p>
+          <a class="chatbot-offline-wa" href="https://wa.me/628981103354" target="_blank" rel="noopener noreferrer">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 2a8 8 0 1 1-4.1 14.9l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 0 1 12 4Zm-3 4.4c-.2 0-.5.1-.7.3-.3.3-.8.9-.8 1.9 0 1 .7 2 .8 2.2.1.2 1.4 2.2 3.4 3 1.7.7 2.1.6 2.5.5.4 0 1.3-.5 1.5-1.1.2-.5.2-1 .1-1.1 0-.1-.2-.1-.4-.2l-1.5-.7c-.2-.1-.4-.1-.5.1l-.6.8c-.1.2-.3.2-.5.1a6.5 6.5 0 0 1-1.9-1.2 7 7 0 0 1-1.3-1.6c-.1-.2 0-.3.1-.4l.4-.5c.1-.2.1-.3.2-.4.1-.1 0-.3 0-.4l-.7-1.6c-.2-.4-.4-.4-.5-.4h-.1Z"/></svg>
+            Chat via WhatsApp
+          </a>
+        </div>
+        <div class="chatbot-offline-links">
+          <a href="/katalog">Lihat Katalog</a>
+          <a href="/panduan-ukuran">Panduan Ukuran</a>
+        </div>
       </div>
 
       <form class="chatbot-panel-form" data-chatbot-form>
