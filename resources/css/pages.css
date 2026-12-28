@@ -259,11 +259,19 @@ dialog.login-required-dialog .login-dialog-check{display:inline-grid;place-items
 .cart-guest-note{margin-top:12px;font-size:12px;text-align:center}
 .cart-summary>.muted{margin-top:14px;font-size:12px}
 .checkout-unavailable{margin-top:14px;padding:12px;border-radius:8px;background:#fffbd8;font-size:12px;line-height:1.6}
-.cart-empty{display:flex;flex-direction:column;align-items:center;margin-bottom:24px;padding:64px 16px 88px;text-align:center;background:transparent;border:0;border-radius:0}
+.cart-empty{display:flex;flex-direction:column;align-items:center;margin:16px auto 32px;max-width:680px;padding:48px 24px 52px;text-align:center;background:#fff;border:1px solid #e5e5df;border-radius:16px}
+.cart-empty-badge{display:grid;place-items:center;width:58px;height:58px;margin-bottom:18px;border:1.5px solid #111111;border-radius:999px;background:#ffea00;color:#111111}
 .cart-empty-icon{display:block;width:48px;height:48px;color:#111;margin-bottom:20px}
-.cart-empty h1{font-size:28px;line-height:32.48px;letter-spacing:-1px;font-weight:700;color:#111;margin:0}
-.cart-empty p{max-width:390px;margin:14px auto 24px;font-size:14px;line-height:23.1px;color:#686868}
-.cart-empty-cta{min-height:50px;padding:13px 24px;background:#fff000;border-color:#ffea00;border-radius:10px;font-size:14px;font-weight:700;color:#111}
+.cart-empty h1{font-size:26px;line-height:1.25;letter-spacing:-0.02em;font-weight:800;color:#111111;margin:0}
+.cart-empty p{max-width:380px;margin:10px auto 22px;font-size:14px;line-height:1.6;color:#55554d}
+.cart-empty-cta,
+a.button.cart-empty-cta{min-height:46px;padding:12px 28px;background:#111111;border:1.5px solid #111111;border-radius:10px;font-size:14px;font-weight:700;color:#ffffff}
+.cart-empty-cta:hover:not(:disabled),
+a.button.cart-empty-cta:hover:not(:disabled){background:#2a2a27;border-color:#2a2a27;color:#ffffff;filter:none}
+.cart-empty-shortcuts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:20px}
+.cart-empty-shortcuts a{display:inline-flex;align-items:center;min-height:34px;padding:6px 14px;border:1px solid #e5e5df;border-radius:999px;background:#f7f7f5;color:#111111;font-size:12px;font-weight:600;text-decoration:none;transition:background-color .16s ease,border-color .16s ease}
+.cart-empty-shortcuts a:hover{background:#ffea00;border-color:#111111}
+@media(max-width:520px){.cart-empty{padding:36px 18px 40px}.cart-empty h1{font-size:22px}.cart-empty-cta{width:100%}}
 .branch-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
 .branch-card{display:flex;flex-direction:column;padding:0;overflow:hidden;background:#171717;color:#fff;border:1.5px solid #2b2b28;border-radius:16px}
 .branch-card.is-preferred-branch{background:var(--yellow);color:#171717;border-color:#171717;box-shadow:0 0 0 2px #171717}
@@ -620,31 +628,83 @@ dialog.login-required-dialog .login-dialog-check{display:inline-grid;place-items
 .sold-out .product-media>.product-placeholder,.detail-gallery.is-sold-out>.product-placeholder{filter:grayscale(1);opacity:.55}
 #photo-preview .product-placeholder{position:static;min-height:260px;width:100%}
 
-/* Success modals: Tambah Keranjang (cart) vs Beli Sekarang (checkout). */
+/* Shared redesigned storefront dialog primitives (zero gradients, red close buttons). */
+dialog.info-dialog .dialog-close-form{position:absolute;top:14px;right:14px;margin:0}
+dialog.info-dialog .dialog-close-red{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;min-width:34px;min-height:34px;padding:0;border:1px solid #dc2626;border-radius:999px;background:#dc2626;color:#ffffff;cursor:pointer;flex-shrink:0;transition:background-color .16s ease,border-color .16s ease}
+dialog.info-dialog .dialog-close-red svg{width:14px;height:14px;stroke:currentColor;stroke-width:2.4}
+dialog.info-dialog .dialog-close-red:hover{background:#b91c1c;border-color:#b91c1c;color:#ffffff}
+dialog.info-dialog .dialog-close-red:focus-visible{outline:2px solid #dc2626;outline-offset:2px}
+dialog.info-dialog .dialog-close-red.is-square{border-radius:8px}
+dialog.info-dialog .dialog-close-red.is-outline{border:1px solid #fecaca;border-radius:8px;background:#ffffff;color:#dc2626}
+dialog.info-dialog .dialog-close-red.is-outline:hover{border-color:#dc2626;background:#fef2f2;color:#b91c1c}
+dialog.info-dialog .dialog-btn-dark,
+dialog.info-dialog .dialog-btn-yellow,
+dialog.info-dialog .dialog-btn-outline{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border-radius:10px;font-size:13px;font-weight:700;text-align:center;text-decoration:none;cursor:pointer;transition:background-color .16s ease,border-color .16s ease}
+dialog.info-dialog .dialog-btn-dark{border:1.5px solid #111111;background:#111111;color:#ffffff}
+dialog.info-dialog .dialog-btn-dark:hover:not(:disabled){border-color:#2a2a27;background:#2a2a27;filter:none}
+dialog.info-dialog .dialog-btn-yellow{border:1.5px solid #111111;background:#ffea00;color:#111111}
+dialog.info-dialog .dialog-btn-yellow:hover:not(:disabled){background:#f2dd00;filter:none}
+dialog.info-dialog .dialog-btn-outline{border:1.5px solid #111111;background:#ffffff;color:#111111}
+dialog.info-dialog .dialog-btn-outline:hover:not(:disabled){background:#f7f7f5;filter:none}
+
+/* Item 3: Account help / forgot password dialog (Konsep A). */
+dialog#account-help-dialog{position:relative;width:min(calc(100% - 32px),420px);padding:34px 26px 24px;border:1px solid #e5e5df;border-radius:18px;background:#ffffff;color:#111111;text-align:center;box-shadow:0 24px 60px rgba(17,17,17,0.24)}
+dialog#account-help-dialog .dialog-badge-yellow{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 14px;border:1.5px solid #111111;border-radius:999px;background:#ffea00;color:#111111}
+dialog#account-help-dialog .dialog-pill-eyebrow{display:inline-block;margin:0 auto 8px;padding:4px 10px;border:1px solid #f2dd00;border-radius:6px;background:#fef9c3;color:#111111;font-size:12px;font-weight:700;letter-spacing:0.1em}
+dialog#account-help-dialog .dialog-center-title{margin:0;color:#111111;font-size:20px;font-weight:800;line-height:1.3;letter-spacing:-0.02em}
+dialog#account-help-dialog .dialog-center-desc{margin:10px 0 0;color:#55554d;font-size:13.5px;line-height:1.55}
+dialog#account-help-dialog .dialog-stacked-actions{display:flex;flex-direction:column;gap:10px;margin:22px 0 0}
+dialog#account-help-dialog .dialog-stacked-actions .button{width:100%}
+dialog#account-help-dialog .dialog-foot-link{margin:14px 0 0;font-size:12px}
+
+/* Item 4: Size guide dialog (Konsep B - quick reference table + tips). */
+dialog.size-dialog{width:min(calc(100% - 32px),480px);padding:0;border:1px solid #11111126;border-radius:16px;background:#ffffff;color:#111111;overflow:hidden;box-shadow:0 24px 60px rgba(17,17,17,0.24)}
+.size-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid #e5e5df}
+.size-dialog-head h2{margin:0;font-size:16px;font-weight:800;color:#111111}
+.size-dialog-body{padding:18px 20px;display:grid;gap:14px}
+.size-dialog-table-wrap{overflow-x:auto;border:1px solid #e5e5df;border-radius:10px}
+.size-quick-table{width:100%;border-collapse:collapse;font-size:13px;text-align:left}
+.size-quick-table thead tr{background:#111111;color:#ffffff}
+.size-quick-table th,.size-quick-table td{padding:9px 12px}
+.size-quick-table tbody tr+tr td{border-top:1px solid #ecece4}
+.size-quick-table tbody tr.is-tinted{background:#fef9c380}
+.size-quick-table td:first-child{font-weight:700;color:#111111}
+.size-dialog-tip{margin:0;padding:10px 12px;border:1px solid #e5e5df;border-radius:10px;background:#f7f7f5;font-size:12px;line-height:1.55;color:#45453d}
+.size-dialog-footer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:14px 20px;border-top:1px solid #e5e5df;background:#f7f7f5}
+
+/* Items 1 & 2: Cart success (Konsep B) & Buy now receipt (Konsep B). */
 dialog.cart-success-dialog,
-dialog.buy-now-dialog{text-align:left;overflow:hidden}
-dialog.cart-success-dialog{border-top:5px solid var(--yellow, #ffea00)}
-dialog.buy-now-dialog{border-top:5px solid #171717}
-.cart-success-icon{display:grid;place-items:center;width:56px;height:56px;margin-bottom:14px;border-radius:50%}
-.cart-success-icon--cart{background:var(--yellow, #ffea00);color:#171717}
-.cart-success-icon--checkout{background:#171717;color:var(--yellow, #ffea00)}
-.cart-success-head{margin-bottom:10px}
-.cart-success-head h2{font-size:18px;line-height:1.35;margin:0}
-.cart-success-product{display:flex;flex-direction:column;gap:4px;padding:14px 16px;margin-bottom:6px;border:1px solid #e6e6e0;border-radius:12px;background:#fafaf7}
-.cart-success-name{font-size:14px;font-weight:700;color:var(--ink, #171717)}
-.cart-success-meta{font-size:12px;margin:0}
-.cart-success-price{font-size:14px;font-weight:700;color:var(--ink, #171717);margin:0}
-.cart-success-actions{gap:12px 18px}
-.cart-success-actions .button.dark{min-height:44px;border-radius:10px;font-weight:700}
+dialog.buy-now-dialog{width:min(calc(100% - 32px),440px);padding:0;border:1px solid #11111126;border-radius:16px;background:#ffffff;color:#111111;text-align:left;overflow:hidden;box-shadow:0 24px 60px rgba(17,17,17,0.24)}
+.cart-strip-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;border-bottom:1px solid #e5e5df}
+.cart-strip-title{display:inline-flex;align-items:center;gap:10px;min-width:0}
+.cart-strip-title h2{margin:0;font-size:14px;font-weight:800;line-height:1.3;color:#111111}
+.cart-strip-check{display:grid;place-items:center;flex-shrink:0;width:24px;height:24px;border:1px solid #111111;border-radius:999px;background:#ffea00;color:#111111}
+.cart-strip-body{display:flex;align-items:center;gap:14px;padding:20px}
+.cart-strip-thumb{display:grid;place-items:center;flex-shrink:0;width:54px;height:54px;border:1px solid #e5e5df;border-radius:12px;background:#f7f7f5;color:#111111}
+.cart-success-product{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.cart-success-name{font-size:14px;font-weight:800;color:#111111}
+.cart-success-meta{font-size:12px;margin:0;color:#55554d}
+.cart-success-price{font-size:14px;font-weight:800;color:#111111;margin:2px 0 0}
+.cart-strip-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0 20px 20px}
+
+.buy-now-accent{height:5px;width:100%;background:#ffea00}
+.buy-now-inner{padding:20px;display:grid;gap:16px}
+.buy-now-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.buy-now-eyebrow{margin:0 0 4px;color:#55554d;font-size:12px;font-weight:700;letter-spacing:0.12em}
+.buy-now-head h2{margin:0;font-size:19px;font-weight:800;line-height:1.25;color:#111111}
+.buy-now-receipt{padding:14px 16px;border:1px solid #e5e5df;border-radius:12px;background:#f7f7f5}
+.buy-now-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+
 dialog.cart-success-dialog[open],
 dialog.buy-now-dialog[open]{animation:success-modal-in .22s cubic-bezier(.2,.8,.2,1)}
 @keyframes success-modal-in{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media (prefers-reduced-motion: reduce){dialog.cart-success-dialog[open],dialog.buy-now-dialog[open]{animation:none}}
-@media (max-width: 560px){
-  dialog.cart-success-dialog,dialog.buy-now-dialog{padding:22px}
-  .cart-success-icon{width:48px;height:48px}
-  .cart-success-head h2{font-size:16px}
-  .cart-success-actions{flex-direction:column;align-items:stretch}
-  .cart-success-actions .button{width:100%;text-align:center}
-  .cart-success-actions .text-link{text-align:center}
+@media (max-width: 480px){
+  dialog#account-help-dialog{padding:32px 20px 20px}
+  .size-dialog-footer,
+  .cart-strip-actions,
+  .buy-now-actions{grid-template-columns:1fr}
+  .cart-strip-body{padding:16px}
+  .cart-strip-actions{padding:0 16px 16px}
+  .buy-now-inner{padding:16px}
 }

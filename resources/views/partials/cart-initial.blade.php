@@ -74,5 +74,20 @@
   </div>
 @else
   <div class="page-heading" hidden><div><h1>Keranjang belanja</h1><p id="cart-page-count" class="muted"></p></div><a class="text-link" href="/katalog">Lanjut belanja</a></div>
-  <div id="cart-page"><div class="cart-empty"><img class="cart-empty-icon is-loaded" src="/assets/1cad4aecc2d654b0.svg" alt="" width="48" height="48" data-asset="1cad4aecc2d654b0.svg"><h1>Keranjang masih kosong</h1><p>Pilih produk dan ukuran yang kamu perlukan, lalu tambahkan ke keranjang.</p><a class="button cart-empty-cta" href="/katalog">Mulai belanja</a></div></div>
+  <div id="cart-page">
+    <div class="cart-empty">
+      <div class="cart-empty-badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l1 12H5L6 7Z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>
+      </div>
+      <h1>Keranjang masih kosong</h1>
+      <p>Pilih produk dan ukuran yang kamu perlukan, lalu tambahkan ke keranjang.</p>
+      <a class="button cart-empty-cta" href="/katalog">Mulai belanja</a>
+      <nav class="cart-empty-shortcuts" aria-label="Kategori populer">
+        <a href="/katalog?kategori=Running">Running</a>
+        <a href="/katalog?kategori=Futsal">Futsal</a>
+        <a href="/katalog?kategori=Lifestyle">Lifestyle</a>
+        <a href="/katalog?kategori=Sepak%20Bola">Sepak Bola</a>
+      </nav>
+    </div>
+  </div>
 @endif
