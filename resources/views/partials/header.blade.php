@@ -15,7 +15,7 @@
         <a href="/" class="nav-home"><span class="nav-label">Beranda</span></a>
         <div class="nav-dropdown category-dropdown has-page-link"><a href="/kategori" class="nav-page-link nav-category-link"><span class="nav-label">Kategori</span></a><button type="button" class="nav-trigger nav-category-toggle" data-nav-toggle="nav-categories" aria-label="Buka daftar kategori" aria-expanded="false" aria-controls="nav-categories"><span class="sr-only">Daftar kategori</span><span class="nav-chevron" aria-hidden="true"></span></button>
           <div id="nav-categories" class="nav-panel category-nav-panel mega-panel" hidden>
-            <div class="category-menu-heading"><h2>Kategori</h2><a href="/kategori">Semua kategori <span aria-hidden="true">&#8594;</span></a></div>
+            <div class="category-menu-heading"><div><p class="category-menu-eyebrow">MULAI BELANJA</p><h2>Mau cari apa?</h2><p class="category-menu-description">Pilih jenis produk, lalu temukan koleksi yang kamu butuhkan.</p></div><a href="/kategori">Lihat semua kategori <span aria-hidden="true">&#8594;</span></a></div>
             <div id="category-menu-groups" class="category-menu-groups"></div>
           </div>
         </div>

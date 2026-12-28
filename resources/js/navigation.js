@@ -1,15 +1,38 @@
-import { brandNames, categoryGroups, filterBrands, catalogLink } from './taxonomy.js';
+import { brandNames, categoryGroups, shoppingCategoryGroups, filterBrands, catalogLink } from './taxonomy.js';
+
+function categoryIcon(kind) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  for (const [name, value] of Object.entries({ viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.6', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' })) svg.setAttribute(name, value);
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.setAttribute('d', {
+    shoe: 'M3 14V7l5 3 4-1 3 5 5 2a2 2 0 0 1 1 2v2H3v-6Zm0 3h18M10 12l2-1m0 3 2-1',
+    shirt: 'm8 3-6 4 3 5 3-2v11h8V10l3 2 3-5-6-4a4 4 0 0 1-8 0Z',
+    bag: 'M5 8h14l1 13H4L5 8Zm3 0V6a4 4 0 0 1 8 0v2',
+  }[kind] || 'M5 8h14v13H5Z');
+  svg.append(path);
+  return svg;
+}
 
 function categoryGroup(group, brand = '', collapsible = false) {
   const section = document.createElement(collapsible ? 'details' : 'div');
   section.className = 'menu-category-group';
   const title = document.createElement(collapsible ? 'summary' : 'h3');
   title.textContent = group.name;
-  if (collapsible) {
-    const count = document.createElement('span');
-    count.className = 'category-group-count';
-    count.textContent = group.categories.length;
-    title.append(count);
+  if (collapsible && group.description) {
+    section.classList.add('shopping-category-card');
+    const icon = document.createElement('span');
+    icon.className = 'shopping-category-icon';
+    icon.append(categoryIcon(group.icon));
+    const copy = document.createElement('span');
+    copy.className = 'shopping-category-copy';
+    const name = document.createElement('span');
+    name.className = 'shopping-category-name';
+    name.textContent = group.name;
+    const description = document.createElement('span');
+    description.className = 'shopping-category-description';
+    description.textContent = group.description;
+    copy.append(name, description);
+    title.replaceChildren(icon, copy);
   }
   const links = document.createElement('div');
   links.className = 'menu-category-links';
@@ -31,7 +54,7 @@ function createCategoryMenuInitializer() {
   return () => {
     if (built) return;
     built = true;
-    categoryMenu.replaceChildren(...categoryGroups.map(group => categoryGroup(group, '', true)));
+    categoryMenu.replaceChildren(...shoppingCategoryGroups().map(group => categoryGroup(group, '', true)));
     const syncGroups = () => {
       [...categoryMenu.children].forEach((group, index) => {
         group.open = desktop.matches || index === 0;
@@ -149,6 +172,12 @@ function createBrandMenuInitializer() {
 }
 
 export function initNavigation() {
+  const mobileCategories = document.getElementById('mobile-shopping-categories');
+  if (mobileCategories) {
+    const groups = shoppingCategoryGroups().map(group => categoryGroup(group, '', true));
+    groups.forEach(group => group.setAttribute('name', 'mobile-shopping-category'));
+    mobileCategories.replaceChildren(...groups);
+  }
   const ensureCategoryMenu = createCategoryMenuInitializer();
   const ensureBrandMenu = createBrandMenuInitializer();
   const ensureForPanel = panelId => {

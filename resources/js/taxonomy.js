@@ -44,6 +44,18 @@ export const categoryGroups = [
 
 export const navigationCategories = categoryGroups.flatMap(group => group.categories);
 
+// A customer-facing grouping; catalog filter values remain the canonical ones.
+export function shoppingCategoryGroups() {
+  const footwearOrder = ['Running', 'Futsal', 'Sepak Bola', 'Lifestyle', 'Mini Soccer', 'Voli', 'Badminton', 'Basket', 'Trail Run', 'Tennis', 'Padel', 'Spike', 'Hyrox', 'Sandal'];
+  const labels = { 'Sepak Bola': 'Sepak bola', 'Mini Soccer': 'Mini soccer', 'Trail Run': 'Trail running', Tennis: 'Tenis', Spike: 'Atletik (spike)', 'T-Shirt': 'Kaos (T-shirt)', 'Kaos Kaki': 'Kaos kaki', 'Sarung Tangan': 'Sarung tangan' };
+  const present = item => ({ ...item, label: labels[item.value] || item.value });
+  return [
+    { name: 'Sepatu & sandal', description: 'Untuk olahraga dan aktivitas harian.', icon: 'shoe', categories: footwearOrder.map(value => navigationCategories.find(item => item.value === value)).filter(Boolean).map(present) },
+    { name: 'Pakaian', description: 'Atasan, bawahan, dan kaos kaki.', icon: 'shirt', categories: categoryGroups[1].categories.map(present) },
+    { name: 'Perlengkapan', description: 'Pelengkap kebutuhan olahragamu.', icon: 'bag', categories: categoryGroups[2].categories.filter(item => item.value !== 'Sandal').map(present) },
+  ];
+}
+
 export function categoryContext(value = '', branchName = 'Planet Shoes Purwokerto') {
   const category = navigationCategories.find(item => item.value === value);
   const descriptions = {

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { brandNames, navigationCategories, filterBrands, catalogLink, categoryContext, catalogContext } from '../../resources/js/taxonomy.js';
+import { brandNames, navigationCategories, shoppingCategoryGroups, filterBrands, catalogLink, categoryContext, catalogContext } from '../../resources/js/taxonomy.js';
 
 test('brand catalog pages retain the selected brand and category in their heading', () => {
   assert.equal(catalogContext({ brand: 'Adidas' }).title, 'Adidas');
@@ -34,6 +34,18 @@ test('brand search handles case and whitespace and returns an empty result when 
   assert.deepEqual(filterBrands('  kAnKy '), ['KANKY']);
   assert.deepEqual(filterBrands('ning'), ['Li-Ning']);
   assert.deepEqual(filterBrands('not-a-brand'), []);
+});
+
+test('shopping groups expose every canonical filter once with sandals alongside footwear', () => {
+  const groups = shoppingCategoryGroups();
+  const categories = groups.flatMap(group => group.categories);
+  assert.deepEqual(categories.map(item => item.value).sort(), navigationCategories.map(item => item.value).sort());
+  assert.equal(new Set(categories.map(item => item.value)).size, categories.length);
+  assert.ok(groups[0].categories.some(item => item.value === 'Sandal'));
+  assert.ok(groups.every(group => group.description && group.icon && group.categories.length));
+  for (const category of categories) {
+    assert.equal(new URL(catalogLink({ category: category.value }), 'https://example.test').searchParams.get('category'), category.value);
+  }
 });
 
 test('every nested category link preserves both selected filters', () => {

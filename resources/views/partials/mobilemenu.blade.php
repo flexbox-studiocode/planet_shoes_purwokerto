@@ -19,14 +19,8 @@
         <svg class="mobile-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>
         <span>Kategori</span>
       </div>
-      <div class="mobile-nav-chips" aria-label="Kategori populer">
-        <a href="/katalog?category=Running" class="mobile-nav-chip">Running</a>
-        <a href="/katalog?category=Futsal" class="mobile-nav-chip">Futsal</a>
-        <a href="/katalog?category=Sepak%20Bola" class="mobile-nav-chip">Bola</a>
-        <a href="/katalog?category=Lifestyle" class="mobile-nav-chip">Lifestyle</a>
-        <a href="/katalog?category=Sandal" class="mobile-nav-chip">Sandal</a>
-        <a href="/kategori" class="mobile-nav-chip is-more"><span>Semua 23</span><span aria-hidden="true">&rarr;</span></a>
-      </div>
+      <div id="mobile-shopping-categories" class="mobile-nav-chips" aria-label="Kategori produk"></div>
+      <a href="/kategori" class="mobile-all-categories">Lihat semua kategori <span aria-hidden="true">&rarr;</span></a>
       <a href="/brand" class="mobile-nav-row" data-mobile-nav-link="/brand">
         <svg class="mobile-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12.5 12 21l-8.5-8.5V4h8.5l8.5 8.5Z"/><circle cx="7.5" cy="8" r="1.2"/></svg>
         <span>Brand</span>
