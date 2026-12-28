@@ -27,6 +27,18 @@ The sectioned form and variation matrix use the seller workflow described in the
 [Shopee seller product guide](https://cdngarenanow-a.akamaihd.net/shopee/seller/seller_cms/c2ffc8eee12b77f0fb822a5775cc6841/Panduan%20Daftar%20Produk%20Shopee%20Mall.pdf).
 The implementation uses Planet Shoes' existing catalog and inventory model.
 
+## Planet Shoes layout and palette update
+
+The nine screenshots supplied in the WhatsApp ZIP guide the layout: a photo-card
+catalog with an optional table view, section navigation above the editor, and a
+live product preview beside it. Product names, prices, variant counts and selected
+photos update in the preview as the form is filled.
+
+The admin product accent uses Planet Shoes yellow (`#ffea00`) with dark text.
+Buttons, hover states, active tabs, step markers, stock highlights and upload
+areas use the same yellow/neutral palette. The previous orange accents have been
+removed. Existing catalog, archive, inventory and permission behavior is retained.
+
 ## Verification
 
 - 195 frontend tests, including matrix deduplication, bounds and preservation of

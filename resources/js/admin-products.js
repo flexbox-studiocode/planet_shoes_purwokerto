@@ -21,6 +21,27 @@ export function initProductEditor(root = document) {
   editor.dataset.productReady = '1';
   const name = editor.querySelector('[data-product-name]');
   const count = editor.querySelector('[data-product-name-count]');
+  const previewName = editor.querySelector('[data-preview-name]');
+  const previewPrice = editor.querySelector('[data-preview-price]');
+  const previewOptions = editor.querySelector('[data-preview-options]');
+  const previewImage = editor.querySelector('[data-preview-image]');
+  const previewEmpty = editor.querySelector('[data-preview-image-empty]');
+  const syncPreview = () => {
+    if (previewName) previewName.textContent = name.value.trim() || 'Nama produk';
+    const prices = [...editor.querySelectorAll('[data-initial-variants] input[name$="[price]"], [data-variant-update="price"]')].map(input => input.value).filter(value => value !== '' && Number.isFinite(Number(value))).map(Number);
+    if (previewPrice) previewPrice.textContent = prices.length ? 'Rp' + Math.min(...prices).toLocaleString('id-ID') : 'Harga belum diisi';
+    const sizeInputs = [...editor.querySelectorAll('[data-initial-variants] input[name$="[size]"]')];
+    const variants = sizeInputs.length ? sizeInputs.filter(input => input.value.trim()).length : editor.querySelectorAll('[data-variant-update="price"]').length;
+    if (previewOptions) previewOptions.textContent = variants ? `${variants} variasi produk` : 'Isi variasi untuk melihat pilihan produk.';
+  };
+  const showPreviewImage = source => {
+    if (!previewImage) return;
+    if (source) previewImage.src = source;
+    else previewImage.removeAttribute('src');
+    previewImage.hidden = !source;
+    if (previewEmpty) previewEmpty.hidden = !!source;
+  };
+  editor.addEventListener('input', syncPreview);
   if (name && count) {
     const sync = () => { count.textContent = `${name.value.length} / 255 karakter`; };
     name.addEventListener('input', sync); sync();
@@ -75,6 +96,7 @@ export function initProductEditor(root = document) {
         td.append(remove); tr.append(td); return tr;
       }));
       feedback.textContent = `${rows.length} variasi. Periksa harga dan stok setiap baris sebelum menyimpan.`;
+      syncPreview();
     };
     editor.querySelector('[data-build-variants]').addEventListener('click', () => {
       try { render(buildVariantMatrix(editor.querySelector('[data-variant-colors]').value, editor.querySelector('[data-variant-sizes]').value, read())); }
@@ -116,6 +138,7 @@ export function initProductEditor(root = document) {
         remove.addEventListener('click', () => { selected.splice(index, 1); sync(); message.textContent = `${selected.length} foto dipilih.`; });
         figure.append(image, caption, remove); return figure;
       }));
+      showPreviewImage(urls[0] || previewImage?.dataset.savedImage || '');
     };
     upload.addEventListener('change', () => {
       const files = [...upload.files];
@@ -127,4 +150,5 @@ export function initProductEditor(root = document) {
     });
     window.addEventListener('pagehide', () => urls.forEach(url => URL.revokeObjectURL(url)));
   }
+  syncPreview();
 }

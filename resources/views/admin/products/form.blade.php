@@ -3,6 +3,7 @@
 @section('content')
 <div class="seller-editor" data-product-editor><header class="seller-page-head"><div><a class="seller-back" href="{{ route('admin.products.index') }}">← Kembali ke Produk Saya</a><h1>{{ $record->exists ? 'Ubah produk' : 'Tambah produk baru' }}</h1><p class="admin-description">Lengkapi informasi, foto, variasi, dan harga sebelum ditampilkan.</p></div><span class="seller-editor-status">{{ $record->exists ? $record->name : 'Produk baru · belum disimpan' }}</span></header>
 <form id="product-form" method="post" enctype="multipart/form-data" action="{{ $record->exists ? route('admin.products.update',$record) : route('admin.products.store') }}">@csrf @if($record->exists) @method('put') @endif</form>
+<nav class="seller-section-nav" aria-label="Bagian formulir produk"><strong>Lengkapi produk</strong><a href="#product-information">01 <span>Informasi produk</span></a><a href="#product-photos">02 <span>Foto produk</span></a><a href="#product-variants">03 <span>Variasi, harga &amp; stok</span></a></nav>
 <div class="admin-columns">
 <div>
 <section class="admin-form seller-section" id="product-information"><div class="seller-section-heading"><span>01</span><div><h2>Informasi produk</h2><p>Gunakan nama yang mudah dicari dan deskripsi yang membantu pembeli.</p></div></div>
@@ -19,6 +20,14 @@
     <input id="sort_order" form="product-form" name="sort_order" type="number" min="0" max="9999" value="{{ old('sort_order', $record->sort_order ?? 0) }}" step="1">
   </label>
 </section>
+@if($record->exists)
+<section class="admin-panel seller-section" id="product-photos"><div class="seller-section-heading"><span>02</span><div><h2>Foto produk</h2><p>Foto utama tampil di etalase toko.</p></div></div>
+<div class="admin-images">@forelse($record->images->where('is_active', true) as $image)<figure><img src="{{ app(\App\Services\ProductImageDelivery::class)->originalUrl($image) }}" alt="{{ $image->alt }}" width="94" height="94" loading="lazy" decoding="async"><figcaption><form method="post" action="{{ route('admin.products.images.destroy',[$record,$image]) }}" data-confirm="Arsipkan gambar ini?" data-confirm-message="File gambar tetap tersimpan untuk audit." data-confirm-label="Ya, Arsipkan">@csrf @method('delete')<button class="text-button">Arsipkan foto</button></form></figcaption></figure>@empty<p class="muted">Belum ada foto produk.</p>@endforelse</div>
+<form method="post" action="{{ route('admin.products.images.store',$record) }}" enctype="multipart/form-data" class="admin-form">@csrf
+  <label>Tambah foto JPG / PNG / WebP<input name="image" type="file" accept="image/jpeg,image/png,image/webp" required></label>
+  <label>Alt foto<input name="alt" maxlength="255"></label><label class="check"><input type="checkbox" name="is_primary" value="1"> Foto utama</label><button class="button">Unggah</button>
+</form><p class="muted">Maksimal 2 MB per foto.</p></section>
+@endif
 @if(!$record->exists)@include('admin.products.initial-variants')@endif
 @if($record->exists)
 <section class="admin-panel seller-section" id="product-pricing">
@@ -54,19 +63,12 @@
 @endif
 </div>
 <div>
-<nav class="seller-section-nav" aria-label="Bagian formulir produk"><strong>Lengkapi produk</strong><a href="#product-information">01 <span>Informasi produk</span></a><a href="#product-photos">02 <span>Foto produk</span></a><a href="#product-variants">03 <span>Variasi, harga &amp; stok</span></a></nav><section class="admin-form seller-publication"><h2>Publikasi</h2>
+<section class="seller-product-preview" aria-label="Pratinjau produk"><div class="seller-preview-head"><h2>Pratinjau produk</h2><span>Menyesuaikan isian formulir</span></div><div class="seller-preview-media"><img data-preview-image data-saved-image="{{ $record->exists && $record->primary_image ? $record->storefront_thumbnail : '' }}" @if($record->exists && $record->primary_image) src="{{ $record->storefront_thumbnail }}" @else hidden @endif alt="Pratinjau foto produk"><div data-preview-image-empty @if($record->exists && $record->primary_image) hidden @endif><span aria-hidden="true">▧</span><p>Foto utama produk</p></div></div><div class="seller-preview-copy"><strong data-preview-name>{{ old('name',$record->name) ?: 'Nama produk' }}</strong><p data-preview-price>Harga belum diisi</p><small data-preview-options>Isi variasi untuk melihat pilihan produk.</small></div></section><section class="admin-form seller-publication"><h2>Publikasi</h2>
   <label>Status<select form="product-form" name="status">@foreach(['draft'=>'Draft · belum ditampilkan','active'=>'Ditampilkan di katalog','inactive'=>'Diarsipkan'] as $value=>$label)<option value="{{ $value }}" @selected(old('status',$record->status?->value)===$value)>{{ $label }}</option>@endforeach</select></label>
   <input form="product-form" type="hidden" name="is_featured" value="0"><label class="check"><input form="product-form" type="checkbox" name="is_featured" value="1" @checked(old('is_featured',$record->is_featured))> Tampilkan di produk unggulan</label>
   @if($record->exists && $record->status?->value !== 'inactive')<form method="post" action="{{ route('admin.products.destroy',$record) }}" data-confirm="Arsipkan produk ini?" data-confirm-message="Produk tidak akan tampil lagi di katalog, tetapi histori transaksi tetap disimpan." data-confirm-label="Ya, Arsipkan">@csrf @method('delete')<button class="text-button" type="submit">Arsipkan produk</button></form>@endif
 </section>
-@if($record->exists)
-<section class="admin-panel seller-section" id="product-photos"><div class="seller-section-heading"><span>02</span><div><h2>Foto produk</h2><p>Foto utama tampil di etalase toko.</p></div></div>
-<div class="admin-images">@forelse($record->images->where('is_active', true) as $image)<figure><img src="{{ app(\App\Services\ProductImageDelivery::class)->originalUrl($image) }}" alt="{{ $image->alt }}" width="94" height="94" loading="lazy" decoding="async"><figcaption><form method="post" action="{{ route('admin.products.images.destroy',[$record,$image]) }}" data-confirm="Arsipkan gambar ini?" data-confirm-message="File gambar tetap tersimpan untuk audit." data-confirm-label="Ya, Arsipkan">@csrf @method('delete')<button class="text-button">Arsipkan foto</button></form></figcaption></figure>@empty<p class="muted">Belum ada foto produk.</p>@endforelse</div>
-<form method="post" action="{{ route('admin.products.images.store',$record) }}" enctype="multipart/form-data" class="admin-form">@csrf
-  <label>Tambah foto JPG / PNG / WebP<input name="image" type="file" accept="image/jpeg,image/png,image/webp" required></label>
-  <label>Alt foto<input name="alt" maxlength="255"></label><label class="check"><input type="checkbox" name="is_primary" value="1"> Foto utama</label><button class="button">Unggah</button>
-</form><p class="muted">Maksimal 2 MB per foto.</p></section>
-@endif
+
 </div>
 </div>
 <div class="admin-form-actions seller-editor-actions"><p>Periksa kembali foto, harga, dan stok sebelum menyimpan.</p><a class="button" href="{{ route('admin.products.index') }}">Batal</a><button class="button" type="submit" form="product-form" name="status" value="draft">Simpan sebagai draft</button><button class="button primary" type="submit" form="product-form">Simpan produk</button></div></div>
