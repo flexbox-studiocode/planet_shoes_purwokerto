@@ -86,6 +86,7 @@ Route::prefix('akun')->name('customer.')->group(function () {
         Route::get('/', [CustomerProfileController::class, 'show'])->name('profile');
         Route::put('/profil', [CustomerProfileController::class, 'update'])->middleware('throttle:10,1')->name('profile.update');
         Route::post('/profil/member', [CustomerProfileController::class, 'registerMember'])->middleware('throttle:10,1')->name('profile.member.register');
+        Route::get('/member/permohonan/{application}/bukti-pembayaran', [CustomerProfileController::class, 'memberPaymentProof'])->name('profile.member.proof');
         Route::put('/kata-sandi', [CustomerProfileController::class, 'updatePassword'])->name('password.change');
         Route::post('/keluar', [CustomerAuthController::class, 'logout'])->name('logout');
         Route::post('/hapus/konfirmasi', [CustomerProfileController::class, 'confirmDeletion'])

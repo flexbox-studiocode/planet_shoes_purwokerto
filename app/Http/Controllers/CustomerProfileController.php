@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Complaint;
 use App\Models\MemberBenefitClaim;
+use App\Models\MembershipApplication;
 use App\Models\MembershipHistory;
 use App\Rules\StrongPassword;
 use App\Services\Account\CustomerAccountDeletionService;
@@ -19,7 +20,10 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CustomerProfileController extends Controller
 {
@@ -129,37 +133,100 @@ class CustomerProfileController extends Controller
         $customer = $request->user('customer');
 
         if ($customer->isMember()) {
-            return back()->with('success', 'Akunmu sudah terdaftar sebagai member aktif.');
+            return redirect()->to(route('customer.profile').'#member')
+                ->with('success', 'Akunmu sudah terdaftar sebagai member aktif.');
         }
 
-        $data = $request->validate([
+        $validator = Validator::make($request->all(), [
             'full_name' => ['required', 'string', 'max:255'],
-            'identity_number' => ['nullable', 'string', 'max:64'],
-            'address' => ['nullable', 'string', 'max:500'],
-            'note' => ['nullable', 'string', 'max:1000'],
+            'gender' => ['required', 'string', 'in:male,female'],
+            'birth_date' => ['required', 'date', 'before_or_equal:today', 'after:1900-01-01'],
+            'applicant_email' => ['required', 'email:rfc', 'max:254'],
+            'applicant_phone' => ['required', 'string', 'min:8', 'max:32', 'regex:/^[0-9+\-\s()]+$/'],
+            'province' => ['required', 'string', 'max:100'],
+            'regency' => ['required', 'string', 'max:100'],
+            'district' => ['required', 'string', 'max:100'],
+            'address' => ['required', 'string', 'max:500'],
+            'postal_code' => ['nullable', 'string', 'max:16', 'regex:/^[0-9]{5}$/'],
+            'payment_proof' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:'.MembershipService::PROOF_MAX_KB],
             'terms' => ['required', 'accepted'],
         ], [
-            'full_name.required' => 'Nama lengkap wajib diisi.',
+            'full_name.required' => 'Nama wajib diisi.',
+            'gender.required' => 'Pilih gender terlebih dahulu.',
+            'gender.in' => 'Pilihan gender tidak valid.',
+            'birth_date.required' => 'Tanggal lahir wajib diisi.',
+            'birth_date.date' => 'Format tanggal lahir tidak valid.',
+            'birth_date.before_or_equal' => 'Tanggal lahir tidak boleh melebihi hari ini.',
+            'birth_date.after' => 'Tanggal lahir tidak valid.',
+            'applicant_email.required' => 'Email wajib diisi.',
+            'applicant_email.email' => 'Format email tidak valid.',
+            'applicant_phone.required' => 'Nomor HP wajib diisi.',
+            'applicant_phone.min' => 'Nomor HP minimal 8 digit.',
+            'applicant_phone.regex' => 'Format nomor HP tidak valid.',
+            'province.required' => 'Provinsi wajib diisi.',
+            'regency.required' => 'Kabupaten / Kota wajib diisi.',
+            'district.required' => 'Kecamatan wajib diisi.',
+            'address.required' => 'Alamat lengkap wajib diisi.',
+            'postal_code.regex' => 'Kode pos harus terdiri dari 5 angka.',
+            'payment_proof.required' => 'Bukti pembayaran Rp 15.000 wajib diunggah.',
+            'payment_proof.image' => 'Bukti pembayaran harus berupa file gambar.',
+            'payment_proof.mimes' => 'Format bukti pembayaran harus JPG, JPEG, PNG, WebP, atau GIF.',
+            'payment_proof.max' => 'Ukuran bukti pembayaran maksimal 10 MB.',
             'terms.required' => 'Kamu harus menyetujui syarat dan ketentuan membership.',
             'terms.accepted' => 'Kamu harus menyetujui syarat dan ketentuan membership.',
         ]);
 
+        if ($validator->fails()) {
+            return redirect()->to(route('customer.profile').'#member')
+                ->withErrors($validator)
+                ->withInput($request->except('payment_proof'));
+        }
+
+        $data = $validator->validated();
         $membershipService = app(MembershipService::class);
 
         try {
             $application = $membershipService->submitApplication($customer, [
                 'full_name' => $data['full_name'],
-                'identity_number' => $data['identity_number'] ?? null,
-                'address' => $data['address'] ?? null,
-                'note' => $data['note'] ?? null,
+                'gender' => $data['gender'],
+                'birth_date' => $data['birth_date'],
+                'applicant_email' => mb_strtolower(trim((string) $data['applicant_email'])),
+                'applicant_phone' => trim((string) $data['applicant_phone']),
+                'province' => trim((string) $data['province']),
+                'regency' => trim((string) $data['regency']),
+                'district' => trim((string) $data['district']),
+                'address' => trim((string) $data['address']),
+                'postal_code' => filled($data['postal_code'] ?? null) ? trim((string) $data['postal_code']) : null,
                 'terms_accepted' => true,
-            ]);
+            ], $request->file('payment_proof'));
         } catch (\DomainException $exception) {
-            return back()->withErrors(['membership' => $exception->getMessage()]);
+            return redirect()->to(route('customer.profile').'#member')
+                ->withErrors(['membership' => $exception->getMessage()]);
         }
 
-        return back()
+        return redirect()->to(route('customer.profile').'#member')
             ->with('success', 'Permohonan membership berhasil dikirim. Nomor permohonan '.$application->application_number.'. Tunggu persetujuan admin.');
+    }
+
+    public function memberPaymentProof(Request $request, MembershipApplication $application): StreamedResponse
+    {
+        abort_unless($application->customer_id === $request->user('customer')->id, 403);
+
+        if (! $application->hasPaymentProof()) {
+            abort(404);
+        }
+
+        $disk = Storage::disk(MembershipService::PROOF_DISK);
+        if (! $disk->exists($application->payment_proof_path)) {
+            abort(404);
+        }
+
+        $filename = $application->payment_proof_original_name ?: basename($application->payment_proof_path);
+
+        return $disk->response($application->payment_proof_path, $filename, [
+            'Content-Type' => $application->payment_proof_mime ?: 'image/jpeg',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function update(Request $request, CustomerEmailVerificationService $verification): RedirectResponse

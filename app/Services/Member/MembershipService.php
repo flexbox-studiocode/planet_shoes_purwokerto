@@ -6,7 +6,9 @@ use App\Models\Customer;
 use App\Models\MembershipApplication;
 use App\Models\MembershipHistory;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
@@ -16,8 +18,14 @@ use Illuminate\Support\Str;
  */
 class MembershipService
 {
-    /** Default membership duration once approved, in months. */
-    public const DEFAULT_DURATION_MONTHS = 12;
+    /** Default membership duration once approved, in months (3 years). */
+    public const DEFAULT_DURATION_MONTHS = 36;
+
+    public const REGISTRATION_FEE = 15000;
+
+    public const PROOF_DISK = 'local';
+
+    public const PROOF_MAX_KB = 10240;
 
     /**
      * Submit a new membership application for a customer.
@@ -25,9 +33,9 @@ class MembershipService
      * customer's membership fields. Duplicate pending applications are
      * rejected.
      *
-     * @param  array{full_name?: ?string, identity_number?: ?string, address?: ?string, note?: ?string, terms_accepted?: bool}  $data
+     * @param  array{full_name?: ?string, gender?: ?string, birth_date?: ?string, applicant_email?: ?string, applicant_phone?: ?string, identity_number?: ?string, address?: ?string, province?: ?string, regency?: ?string, district?: ?string, postal_code?: ?string, note?: ?string, terms_accepted?: bool}  $data
      */
-    public function submitApplication(Customer $customer, array $data): MembershipApplication
+    public function submitApplication(Customer $customer, array $data, ?UploadedFile $paymentProof = null): MembershipApplication
     {
         if ($customer->membership_status === 'pending') {
             throw new \DomainException('Permohonan membership Anda sedang menunggu persetujuan admin.');
@@ -41,36 +49,72 @@ class MembershipService
             throw new \DomainException('Anda sudah memiliki permohonan yang sedang diproses.');
         }
 
-        return DB::transaction(function () use ($customer, $data) {
-            $application = MembershipApplication::create([
-                'customer_id' => $customer->id,
-                'application_number' => $this->uniqueApplicationNumber(),
-                'applicant_name' => $customer->name,
-                'applicant_email' => $customer->email,
-                'applicant_phone' => $customer->phone,
-                'full_name' => $data['full_name'] ?? $customer->name,
-                'identity_number' => $data['identity_number'] ?? null,
-                'address' => $data['address'] ?? null,
-                'note' => $data['note'] ?? null,
-                'terms_accepted' => (bool) ($data['terms_accepted'] ?? false),
-                'terms_version' => config('policies.version'),
-                'status' => MembershipApplication::STATUS_PENDING,
-                'submitted_at' => now(),
-            ]);
+        $applicationNumber = $this->uniqueApplicationNumber();
+        $storedPath = null;
+        $proofMeta = [];
 
-            $customer->update(['membership_status' => 'pending']);
+        if ($paymentProof) {
+            $ext = strtolower($paymentProof->guessExtension() ?: $paymentProof->getClientOriginalExtension() ?: 'jpg');
+            if (! in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif'], true)) {
+                $ext = 'jpg';
+            }
+            $storedPath = $paymentProof->storeAs(
+                'membership-proofs/'.$applicationNumber,
+                Str::uuid()->toString().'.'.$ext,
+                self::PROOF_DISK
+            );
+            $proofMeta = [
+                'payment_proof_path' => $storedPath,
+                'payment_proof_original_name' => Str::limit(basename((string) $paymentProof->getClientOriginalName()), 240, ''),
+                'payment_proof_mime' => (string) ($paymentProof->getMimeType() ?: 'image/jpeg'),
+                'payment_proof_size' => (int) ($paymentProof->getSize() ?: 0),
+            ];
+        }
 
-            MembershipHistory::create([
-                'customer_id' => $customer->id,
-                'membership_application_id' => $application->id,
-                'action' => 'applied',
-                'from_status' => null,
-                'to_status' => 'pending',
-                'note' => 'Permohonan membership diajukan.',
-            ]);
+        try {
+            return DB::transaction(function () use ($customer, $data, $applicationNumber, $proofMeta) {
+                $application = MembershipApplication::create([
+                    'customer_id' => $customer->id,
+                    'application_number' => $applicationNumber,
+                    'applicant_name' => $data['full_name'] ?? $customer->name,
+                    'applicant_email' => $data['applicant_email'] ?? $customer->email,
+                    'applicant_phone' => $data['applicant_phone'] ?? $customer->phone,
+                    'full_name' => $data['full_name'] ?? $customer->name,
+                    'gender' => $data['gender'] ?? null,
+                    'birth_date' => $data['birth_date'] ?? null,
+                    'identity_number' => $data['identity_number'] ?? null,
+                    'address' => $data['address'] ?? null,
+                    'province' => $data['province'] ?? null,
+                    'regency' => $data['regency'] ?? null,
+                    'district' => $data['district'] ?? null,
+                    'postal_code' => $data['postal_code'] ?? null,
+                    'registration_fee' => self::REGISTRATION_FEE,
+                    'note' => $data['note'] ?? null,
+                    'terms_accepted' => (bool) ($data['terms_accepted'] ?? false),
+                    'terms_version' => config('policies.version'),
+                    'status' => MembershipApplication::STATUS_PENDING,
+                    'submitted_at' => now(),
+                ] + $proofMeta);
 
-            return $application;
-        });
+                $customer->update(['membership_status' => 'pending']);
+
+                MembershipHistory::create([
+                    'customer_id' => $customer->id,
+                    'membership_application_id' => $application->id,
+                    'action' => 'applied',
+                    'from_status' => null,
+                    'to_status' => 'pending',
+                    'note' => 'Permohonan membership diajukan (biaya Rp 15.000, berlaku 3 tahun).',
+                ]);
+
+                return $application;
+            });
+        } catch (\Throwable $e) {
+            if ($storedPath && Storage::disk(self::PROOF_DISK)->exists($storedPath)) {
+                Storage::disk(self::PROOF_DISK)->delete($storedPath);
+            }
+            throw $e;
+        }
     }
 
     /**
