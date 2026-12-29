@@ -1,8 +1,39 @@
+@php
+  $headerCustomer = auth('customer')->user();
+  $headerIsMember = (bool) $headerCustomer?->isMember();
+  $headerInitials = $headerCustomer
+    ? (collect(explode(' ', trim((string) $headerCustomer->name)))->filter()->take(2)->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))->implode('') ?: 'PS')
+    : 'PS';
+  $headerPoints = (int) ($headerCustomer?->membership_points ?? 0);
+  $headerMemberEnds = $headerCustomer?->membership_ends_at?->copy()->locale('id')->translatedFormat('M Y');
+  $headerNotifItems = $headerNotifications ?? collect();
+  $headerNotifUnread = (int) ($headerUnreadNotifications ?? 0);
+@endphp
 @if (session('logout_success'))
   <div class="logout-success-toast" data-logout-toast role="status" aria-live="polite">
     <span class="logout-success-icon" aria-hidden="true">✓</span>
     <div><strong>Berhasil keluar!</strong><br><span>Kamu telah berhasil keluar dari akun Planet Shoes. Sampai jumpa kembali!</span></div>
     <span class="logout-success-countdown" data-logout-countdown>3</span>
+  </div>
+@endif
+@if (!empty($pendingNotificationToast))
+  <div
+    class="ps-notif-toast"
+    data-notif-toast
+    data-toast-id="{{ $pendingNotificationToast->id }}"
+    data-toast-seen-url="{{ route('customer.notifications.toast-seen', $pendingNotificationToast) }}"
+    role="status"
+    aria-live="polite"
+  >
+    <span class="ps-notif-toast-icon" aria-hidden="true">★</span>
+    <div class="ps-notif-toast-body">
+      <p class="ps-notif-toast-title">{{ $pendingNotificationToast->title }}</p>
+      <p class="ps-notif-toast-text">{{ $pendingNotificationToast->body }}</p>
+      @if ($pendingNotificationToast->action_url)
+        <a class="ps-notif-toast-link" href="{{ $pendingNotificationToast->action_url }}">Lihat detail</a>
+      @endif
+    </div>
+    <button type="button" class="ps-notif-toast-close" data-notif-toast-close aria-label="Tutup notifikasi">&times;</button>
   </div>
 @endif
 <a class="skip" href="#main">Lewati ke isi halaman</a>
@@ -30,7 +61,7 @@
         </div><a href="/kegiatan"><span class="nav-label">Kegiatan</span></a><a href="/tentang"><span class="nav-label">Tentang Kami</span></a>
         <div class="nav-dropdown branch-nav-dropdown has-page-link"><a href="/cabang" class="nav-page-link"><span class="nav-label">Cabang</span></a><button type="button" class="nav-trigger nav-branch-trigger" data-nav-toggle="nav-branches" aria-label="Buka daftar cabang" aria-expanded="false" aria-controls="nav-branches"><span class="sr-only">Cabang</span><span class="nav-branch-pill" data-branch-nav-pill hidden><span class="nav-branch-dot" aria-hidden="true"></span><span class="nav-branch-city-slot"><span class="nav-branch-city" data-branch-nav-city>Purwokerto</span></span></span><span class="nav-chevron" aria-hidden="true"></span></button><div id="nav-branches" class="nav-panel branch-nav-panel" hidden><a href="/cabang#purwokerto" data-branch-link="purwokerto"><span>Planet Shoes Purwokerto</span><span class="branch-nav-badge" hidden>Aktif</span></a><a href="/cabang#purbalingga" data-branch-link="purbalingga"><span>Planet Shoes Purbalingga</span><span class="branch-nav-badge" hidden>Aktif</span></a></div></div>
         @auth('customer')
-          <a class="mobile-account-link is-authenticated" href="{{ route('customer.profile') }}"><span class="nav-label">Akun Saya</span><span class="mobile-account-status">Aktif</span></a>
+          <a class="mobile-account-link is-authenticated" href="{{ route('customer.profile') }}"><span class="nav-label">Akun Saya</span><span class="mobile-account-status">{{ $headerIsMember ? 'Member' : 'Aktif' }}</span></a>
           <a class="mobile-account-link mobile-account-logout" href="{{ route('customer.profile') }}#keluar"><span class="nav-label">Keluar dari akun</span></a>
         @else
           <a class="mobile-account-link" href="{{ route('customer.login') }}"><span class="nav-label">Masuk atau daftar akun</span></a>
@@ -44,22 +75,136 @@
       </div>
       <button class="icon-button" id="open-search" type="button" aria-label="Cari produk" aria-expanded="false" aria-controls="header-search">@include('partials.iconsearch')<img class="section-six-header-icon is-loaded" src="/assets/9969b9e9a6593670.svg" alt="" width="22" height="22" data-asset="9969b9e9a6593670.svg"></button>
       @auth('customer')
-        <div class="account-menu-dropdown" data-account-dropdown>
-          <button class="icon-button account-auth-trigger is-authenticated" id="open-account" type="button" data-account-toggle="header-account-menu" aria-label="Menu akun" aria-expanded="false" aria-controls="header-account-menu" aria-haspopup="menu"@if (request()->routeIs('customer.profile')) aria-current="page"@endif>
-            <span class="account-auth-ring" aria-hidden="true">
-              <svg class="account-auth-silhouette" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 19.5c0-3.6 3.4-6 7.5-6s7.5 2.4 7.5 6v.5h-15v-.5Z"/></svg>
-              <span class="account-auth-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg></span>
-            </span>
+        <div class="notif-menu-dropdown" data-notif-dropdown>
+          <button
+            class="icon-button notif-bell-trigger"
+            id="open-notifications"
+            type="button"
+            aria-label="Notifikasi{{ $headerNotifUnread > 0 ? ', '.$headerNotifUnread.' belum dibaca' : '' }}"
+            aria-expanded="false"
+            aria-controls="header-notifications-menu"
+            aria-haspopup="true"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span id="notif-unread-badge" class="notif-unread-badge" @if ($headerNotifUnread === 0) hidden @endif>{{ $headerNotifUnread > 99 ? '99+' : $headerNotifUnread }}</span>
           </button>
-          <div id="header-account-menu" class="account-popover" role="menu" aria-label="Menu akun" hidden>
-            <div class="account-popover-head">
-              <span class="account-popover-avatar" aria-hidden="true">{{ collect(explode(' ', trim((string) auth('customer')->user()->name)))->filter()->take(2)->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))->implode('') ?: 'PS' }}</span>
-              <div class="account-popover-identity">
-                <p class="account-popover-name">{{ auth('customer')->user()->name }}</p>
-                <p class="account-popover-email">{{ auth('customer')->user()->email }}</p>
-              </div>
+          <div id="header-notifications-menu" class="notif-popover" role="region" aria-label="Notifikasi akun" hidden>
+            <div class="notif-popover-head">
+              <p class="notif-popover-title">Notifikasi</p>
+              @if ($headerNotifUnread > 0)
+                <button type="button" class="notif-read-all-btn" data-notif-read-all="{{ route('customer.notifications.read-all') }}">Tandai semua dibaca</button>
+              @endif
             </div>
+            @if ($headerNotifItems->isNotEmpty())
+              <ul class="notif-list">
+                @foreach ($headerNotifItems as $notifItem)
+                  @php
+                    $iconClass = match ($notifItem->type) {
+                      \App\Models\CustomerNotification::TYPE_POINTS_EARNED => 'is-points',
+                      \App\Models\CustomerNotification::TYPE_POINTS_REVERSED => 'is-reversal',
+                      \App\Models\CustomerNotification::TYPE_MEMBERSHIP_APPROVED => 'is-member',
+                      default => '',
+                    };
+                    $iconGlyph = match ($notifItem->type) {
+                      \App\Models\CustomerNotification::TYPE_POINTS_EARNED => '★',
+                      \App\Models\CustomerNotification::TYPE_POINTS_REVERSED => '−',
+                      \App\Models\CustomerNotification::TYPE_MEMBERSHIP_APPROVED => '✓',
+                      default => '•',
+                    };
+                  @endphp
+                  <li class="notif-item{{ $notifItem->isUnread() ? ' is-unread' : '' }}">
+                    <a
+                      class="notif-item-link"
+                      href="{{ $notifItem->action_url ?: route('customer.profile') }}"
+                      data-notif-read-url="{{ route('customer.notifications.read', $notifItem) }}"
+                    >
+                      <span class="notif-item-icon {{ $iconClass }}" aria-hidden="true">{{ $iconGlyph }}</span>
+                      <div class="notif-item-copy">
+                        <div class="notif-item-top">
+                          <p class="notif-item-title">{{ $notifItem->title }}</p>
+                          @if ($notifItem->isUnread())
+                            <span class="notif-unread-dot" aria-label="Belum dibaca"></span>
+                          @endif
+                        </div>
+                        <p class="notif-item-body">{{ $notifItem->body }}</p>
+                        <span class="notif-item-time">{{ $notifItem->created_at?->copy()->locale('id')->diffForHumans() }}</span>
+                      </div>
+                    </a>
+                  </li>
+                @endforeach
+              </ul>
+            @else
+              <p class="notif-empty">Belum ada notifikasi. Aktivitas poin dan pesananmu akan tampil di sini.</p>
+            @endif
+          </div>
+        </div>
+        <div class="account-menu-dropdown" data-account-dropdown>
+          <button
+            class="icon-button account-auth-trigger is-authenticated{{ $headerIsMember ? ' is-member-crown' : '' }}"
+            id="open-account"
+            type="button"
+            data-account-toggle="header-account-menu"
+            aria-label="{{ $headerIsMember ? 'Menu akun Member ('.number_format($headerPoints, 0, ',', '.').' poin)' : 'Menu akun' }}"
+            aria-expanded="false"
+            aria-controls="header-account-menu"
+            aria-haspopup="menu"@if (request()->routeIs('customer.profile')) aria-current="page"@endif
+          >
+            @if ($headerIsMember)
+              <span class="account-member-crown-avatar" aria-hidden="true">
+                {{ $headerInitials }}
+                <span class="account-member-crown-corner">@include('partials.member-crown-mark', ['size' => 16, 'decorative' => true])</span>
+              </span>
+            @else
+              <span class="account-auth-ring" aria-hidden="true">
+                <svg class="account-auth-silhouette" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 19.5c0-3.6 3.4-6 7.5-6s7.5 2.4 7.5 6v.5h-15v-.5Z"/></svg>
+                <span class="account-auth-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg></span>
+              </span>
+            @endif
+          </button>
+          @if ($headerIsMember)
+            <span class="account-member-tooltip" aria-hidden="true">Member Aktif · {{ number_format($headerPoints, 0, ',', '.') }} Poin</span>
+          @endif
+          <div id="header-account-menu" class="account-popover" role="menu" aria-label="Menu akun" hidden>
+            @if ($headerIsMember)
+              <div class="account-popover-head is-member-head">
+                <div class="account-popover-head-row">
+                  <span class="account-popover-avatar-wrap" aria-hidden="true">
+                    <span class="account-popover-avatar is-clean-member">{{ $headerInitials }}</span>
+                    <span class="account-member-crown-corner">@include('partials.member-crown-mark', ['size' => 16, 'decorative' => true])</span>
+                  </span>
+                  <div class="account-popover-identity">
+                    <div class="account-popover-name-row">
+                      <p class="account-popover-name">{{ $headerCustomer->name }}</p>
+                      @include('partials.member-crown-mark', ['size' => 16, 'label' => 'Member Aktif'])
+                    </div>
+                    <p class="account-popover-email">{{ $headerCustomer->email }}</p>
+                  </div>
+                </div>
+                <div class="account-popover-stats">
+                  <div class="account-popover-stat">
+                    <span>Saldo Poin</span>
+                    <strong>{{ number_format($headerPoints, 0, ',', '.') }} Poin</strong>
+                  </div>
+                  <div class="account-popover-stat">
+                    <span>Berlaku s.d.</span>
+                    <strong>{{ $headerMemberEnds ?: 'Aktif' }}</strong>
+                  </div>
+                </div>
+              </div>
+            @else
+              <div class="account-popover-head">
+                <span class="account-popover-avatar" aria-hidden="true">{{ $headerInitials }}</span>
+                <div class="account-popover-identity">
+                  <div class="account-popover-name-row">
+                    <p class="account-popover-name">{{ $headerCustomer->name }}</p>
+                    <span class="ps-regular-pill-badge">Reguler</span>
+                  </div>
+                  <p class="account-popover-email">{{ $headerCustomer->email }}</p>
+                </div>
+              </div>
+            @endif
             <a class="account-popover-item" role="menuitem" href="{{ route('customer.profile') }}">@include('partials.iconaccount')<span>Profil &amp; Akun Saya</span></a>
+            <a class="account-popover-item" role="menuitem" href="{{ route('customer.profile') }}#member"><svg class="account-popover-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9L12 3Z"/></svg><span>{{ $headerIsMember ? 'Member & Poin Saya' : 'Gabung Member' }}</span>@if ($headerIsMember)<span class="account-popover-item-meta">{{ number_format($headerPoints, 0, ',', '.') }} pt</span>@endif</a>
             <a class="account-popover-item" role="menuitem" href="{{ route('customer.profile') }}#pesanan"><svg class="account-popover-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 8.5 12 3 3 8.5v7L12 21l9-5.5v-7Z"/><path d="M3 8.5 12 14l9-5.5M12 14v7"/></svg><span>Pesanan Saya</span></a>
             <div class="account-popover-divider" role="separator"></div>
             <a class="account-popover-item account-popover-logout" role="menuitem" href="{{ route('customer.profile') }}#keluar">@include('partials.iconlogout')<span>Keluar dari akun</span></a>

@@ -7,6 +7,7 @@ use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Storefront\Concerns\RendersStorefrontPage;
 use App\Models\Order;
+use App\Services\Member\LoyaltyPointService;
 use App\Services\Orders\OrderCancellationService;
 use App\Services\Payment\PaymentService;
 use Illuminate\Http\RedirectResponse;
@@ -22,11 +23,18 @@ class OrderStatusController extends Controller
     {
         $this->authorizeOrderAccess($request, $order);
 
-        $order->load(['items.variant.product.images', 'items.variant.product.category', 'payments', 'shipment.trackingHistories', 'histories']);
+        $order->load(['customer', 'items.variant.product.images', 'items.variant.product.category', 'payments', 'shipment.trackingHistories', 'histories']);
+
+        $loyalty = app(LoyaltyPointService::class);
+        $earnedPoints = $loyalty->earnedPointsForOrder($order);
+        $earnedPointsReversed = $loyalty->isEarnedPointsReversedForOrder($order);
 
         return $this->renderStorefront('orders.show', 'order', $request, [
             'order' => $order,
             'availableMethods' => app(PaymentService::class)->availableMethods(),
+            'earnedPoints' => $earnedPoints,
+            'earnedPointsReversed' => $earnedPointsReversed,
+            'customerPointsBalance' => (int) ($order->customer?->membership_points ?? 0),
         ]);
     }
 

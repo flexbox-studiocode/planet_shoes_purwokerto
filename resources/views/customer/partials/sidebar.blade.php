@@ -12,12 +12,34 @@
     ? 'Hubungi admin untuk pertanyaan seputar benefit member.'
     : 'Hubungi admin untuk bantuan seputar akun dan data pribadimu.';
 @endphp
+@php
+  $sidebarIsMember = $customer->isMember();
+  $sidebarInitials = mb_strtoupper(collect(preg_split('/\s+/', trim($customer->name)))->filter()->take(2)->map(fn ($part) => mb_substr($part, 0, 1))->implode('')) ?: 'PS';
+@endphp
 <aside class="account-hub-sidebar" aria-label="Navigasi akun">
-  <div class="account-hub-identity">
-    <span class="phase-four-account-avatar" aria-hidden="true">{{ mb_strtoupper(collect(preg_split('/\s+/', trim($customer->name)))->filter()->take(2)->map(fn ($part) => mb_substr($part, 0, 1))->implode('')) }}</span>
-    <p class="account-hub-eyebrow">AKUN SAYA</p>
-    <p class="account-hub-name">{{ $customer->name }}</p>
-    <p class="account-hub-email" title="{{ $customer->email }}">{{ $customer->email }}</p>
+  <div class="account-hub-identity{{ $sidebarIsMember ? ' is-clean-member' : '' }}">
+    @if ($sidebarIsMember)
+      <div class="account-hub-member-row">
+        <span class="phase-four-account-avatar" aria-hidden="true">{{ $sidebarInitials }}</span>
+        <div>
+          <div class="account-hub-name-row">
+            <p class="account-hub-name">{{ $customer->name }}</p>
+            @include('partials.member-crown-mark', ['size' => 17, 'label' => 'Member Aktif'])
+          </div>
+          <p class="account-hub-member-sub">Member Aktif · {{ $memberCode ?? '#'.$customer->id }}</p>
+        </div>
+      </div>
+      <p class="account-hub-email" title="{{ $customer->email }}">{{ $customer->email }}</p>
+      <div class="account-hub-points-strip">
+        <span>Saldo Poin</span>
+        <strong>{{ number_format((int) $customer->membership_points, 0, ',', '.') }} Poin</strong>
+      </div>
+    @else
+      <span class="phase-four-account-avatar" aria-hidden="true">{{ $sidebarInitials }}</span>
+      <p class="account-hub-eyebrow">AKUN REGULER</p>
+      <p class="account-hub-name">{{ $customer->name }}</p>
+      <p class="account-hub-email" title="{{ $customer->email }}">{{ $customer->email }}</p>
+    @endif
   </div>
 
   <nav class="account-hub-nav" aria-label="Menu akun">
@@ -33,6 +55,9 @@
       >
         <img src="{{ asset('assets/'.$item['icon']) }}" alt="" width="22" height="22">
         <span>{{ $item['label'] }}</span>
+        @if ($item['key'] === 'member' && $sidebarIsMember)
+          <span class="account-nav-member-mark">@include('partials.member-crown-mark', ['size' => 15, 'decorative' => true])</span>
+        @endif
       </a>
     @endforeach
   </nav>

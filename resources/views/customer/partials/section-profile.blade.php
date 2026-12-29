@@ -1,7 +1,14 @@
 <section class="account-panel" data-account-panel="profil" aria-labelledby="heading-profil" @if ($initialSection !== 'profil') hidden @endif>
   <header class="account-panel-header">
-    <h1 id="heading-profil">Profil saya</h1>
-    <p>Kelola informasi pribadi agar pengalaman belanjamu semakin mudah.</p>
+    <div class="account-panel-title-row">
+      <h1 id="heading-profil">Profil saya</h1>
+      @if ($isMember)
+        <span class="account-profile-status-pill">@include('partials.member-crown-mark', ['size' => 16, 'decorative' => true])<span>{{ $memberCode }}</span></span>
+      @else
+        <span class="account-profile-status-pill is-regular">Akun Reguler</span>
+      @endif
+    </div>
+    <p>{{ $isMember ? 'Diskon otomatis dan perolehan poin aktif pada akunmu.' : 'Kelola informasi pribadi agar pengalaman belanjamu semakin mudah.' }}</p>
   </header>
 
   <form class="account-card" method="post" action="{{ route('customer.profile.update') }}" data-profile-form>
@@ -73,12 +80,22 @@
     <a href="#pengaturan" class="account-btn account-btn-outline" data-account-nav="pengaturan" data-focus-target="account-current-password">Ubah kata sandi</a>
   </div>
 
-  <div class="account-member-banner">
+  <div class="account-member-banner is-clean-flat">
     <div class="account-member-banner-copy">
-      <p class="account-banner-eyebrow">MEMBER PLANET SHOES</p>
-      <h2>{{ $isMember ? 'Member aktif' : 'Status reguler' }} · ID akun {{ $memberCode }}</h2>
-      <p>Lihat informasi keanggotaan dan program benefit.</p>
+      <p class="account-banner-eyebrow">
+        @if ($isMember)
+          @include('partials.member-crown-mark', ['size' => 16, 'decorative' => true])
+        @endif
+        <span>MEMBER PLANET SHOES</span>
+      </p>
+      @if ($isMember)
+        <h2>{{ number_format((int) $customer->membership_points, 0, ',', '.') }} Poin @if ($customer->membership_ends_at)· Berlaku s.d. {{ $customer->membership_ends_at->locale('id')->translatedFormat('j F Y') }}@endif</h2>
+        <p>ID Member {{ $memberCode }} · Lihat riwayat poin dan benefit member.</p>
+      @else
+        <h2>Status reguler · ID akun {{ $memberCode }}</h2>
+        <p>Gabung member Rp 15.000 (3 tahun) untuk diskon khusus dan poin tiap transaksi.</p>
+      @endif
     </div>
-    <a href="#member" class="account-btn account-btn-primary" data-account-nav="member">Lihat benefit member</a>
+    <a href="#member" class="account-btn account-btn-primary" data-account-nav="member">{{ $isMember ? 'Lihat benefit member' : 'Daftar member' }}</a>
   </div>
 </section>

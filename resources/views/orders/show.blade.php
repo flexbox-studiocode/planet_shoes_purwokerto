@@ -133,6 +133,16 @@
       <img class="section-one-state-icon" data-asset="f3debd90174799ef.svg" alt="">
       <span class="section-one-badge section-one-badge-success">{{ $order->payments->contains(fn ($record) => $record->provider === 'mock' && $record->status === \App\Enums\PaymentStatus::Paid) ? 'SIMULASI DEVELOPMENT' : 'TERVERIFIKASI' }}</span>
       <h1>Pembayaran diterima</h1><p class="muted">Terima kasih, {{ $order->recipient_name }}. Berikut ringkasan pesananmu.</p>
+      @if (($earnedPoints ?? 0) > 0 && empty($earnedPointsReversed))
+        <article class="order-points-reward-card" role="status">
+          <div class="order-points-reward-copy">
+            <span class="ps-member-pill-badge">★ POIN MEMBER</span>
+            <h2>Kamu berhasil mendapatkan +{{ number_format((int) $earnedPoints, 0, ',', '.') }} poin!</h2>
+            <p>Saldo poin member kamu sekarang: <strong>{{ number_format((int) ($customerPointsBalance ?? 0), 0, ',', '.') }} poin</strong>.</p>
+          </div>
+          <a class="button" href="{{ route('customer.profile') }}#member">Lihat poin saya</a>
+        </article>
+      @endif
       <article class="status-box">
         <div class="status-box-head"><strong>{{ $order->order_number }}</strong><span class="section-one-badge section-one-badge-success">{{ $order->order_status->label() }}</span></div>
         <ul class="checkout-summary-items">
@@ -145,6 +155,12 @@
           @endforeach
         </ul>
         <div class="status-total-row"><strong>Total dibayar</strong><strong>{{ $money($order->grand_total) }}</strong></div>
+        @if (($earnedPoints ?? 0) > 0 && empty($earnedPointsReversed))
+          <div class="order-points-inline-row">
+            <span>Poin member didapat</span>
+            <span class="order-points-inline-pill">+{{ number_format((int) $earnedPoints, 0, ',', '.') }} poin</span>
+          </div>
+        @endif
         <p class="muted status-subnote">Alamat: {{ $order->address }}, {{ $order->city }}<br>{{ $order->shipping_service }}@if($shipment?->estimated_delivery_at) · Estimasi tiba {{ $shipment->estimated_delivery_at->format('d M Y') }}@endif</p>
       </article>
       <article class="status-box section-six-tracking-extra"><h2>Tracking pesanan</h2><p class="muted">Status pesanan: {{ $order->order_status->label() }}<br>Nomor resi: {{ $order->shipment?->tracking_number ?? 'Belum tersedia' }}</p><a class="button" href="{{ $orderLink }}?lacak=1">Lacak pesanan</a></article>

@@ -128,9 +128,9 @@
     </div>
   @endif
 
-  {{-- ACTIVE member card (premium black-yellow) --}}
+  {{-- ACTIVE member card (clean flat black-yellow, no gradient) --}}
   @if ($isMember)
-    <div class="account-member-card">
+    <div class="account-member-card is-clean-flat">
       <div class="account-member-card-top">
         <p class="account-banner-eyebrow">PLANET SHOES / MEMBER</p>
         <span class="account-yellow-pill">Member aktif</span>

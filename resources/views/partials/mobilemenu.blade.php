@@ -54,16 +54,29 @@
     <div class="mobile-nav-section mobile-nav-account-section">
       <p class="mobile-nav-eyebrow">Akun</p>
       @auth('customer')
+        @php
+          $mobileCustomer = auth('customer')->user();
+          $mobileIsMember = (bool) $mobileCustomer?->isMember();
+          $mobilePoints = (int) ($mobileCustomer?->membership_points ?? 0);
+        @endphp
         <div class="mobile-nav-account-card is-authenticated">
           <div class="mobile-nav-account-top">
-            <span class="mobile-nav-account-avatar" aria-hidden="true">{{ collect(explode(' ', trim((string) auth('customer')->user()->name)))->filter()->take(2)->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))->implode('') ?: 'PS' }}</span>
+            <span class="mobile-nav-account-avatar" aria-hidden="true">{{ collect(explode(' ', trim((string) $mobileCustomer->name)))->filter()->take(2)->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))->implode('') ?: 'PS' }}</span>
             <div class="mobile-nav-account-meta">
-              <p class="mobile-nav-account-name">{{ auth('customer')->user()->name }}</p>
-              <p class="mobile-nav-account-sub">{{ auth('customer')->user()->email }}</p>
+              <div class="mobile-nav-account-name-row">
+                <p class="mobile-nav-account-name">{{ $mobileCustomer->name }}</p>
+                @if ($mobileIsMember)
+                  @include('partials.member-crown-mark', ['size' => 16, 'label' => 'Member Aktif'])
+                @else
+                  <span class="ps-regular-pill-badge">Reguler</span>
+                @endif
+              </div>
+              <p class="mobile-nav-account-sub">{{ $mobileIsMember ? number_format($mobilePoints, 0, ',', '.').' Poin Member' : $mobileCustomer->email }}</p>
             </div>
             <a class="mobile-nav-account-profile" href="{{ route('customer.profile') }}">Profil</a>
           </div>
           <div class="mobile-nav-account-links">
+            <a class="mobile-nav-account-link" href="{{ route('customer.profile') }}#member">{{ $mobileIsMember ? 'Member & Poin Saya' : 'Gabung Member' }}</a>
             <a class="mobile-nav-account-link" href="{{ route('customer.profile') }}#pesanan">Pesanan Saya</a>
             <a class="mobile-nav-account-logout" href="{{ route('customer.profile') }}#keluar">@include('partials.iconlogout')<span>Keluar dari akun</span></a>
           </div>

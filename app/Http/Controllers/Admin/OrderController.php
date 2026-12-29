@@ -6,6 +6,7 @@ use App\Enums\OrderStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Services\Mail\OrderEmailNotifier;
+use App\Services\Notifications\CustomerNotificationService;
 use App\Services\Orders\OrderCancellationService;
 use App\Models\Shipment;
 use App\Support\Csv;
@@ -102,7 +103,14 @@ class OrderController extends Controller
             return back()->withErrors(['status' => $error]);
         }
 
-        app(OrderEmailNotifier::class)->statusChanged($order->fresh(), $next, $data['note'] ?? null);
+        $freshOrder = $order->fresh();
+        app(OrderEmailNotifier::class)->statusChanged($freshOrder, $next, $data['note'] ?? null);
+
+        try {
+            app(CustomerNotificationService::class)->notifyOrderStatus($freshOrder, $next, $data['note'] ?? null);
+        } catch (\Throwable) {
+            // In-app notification failure never blocks status updates.
+        }
 
         return back()->with('success', 'Status pesanan diperbarui.');
     }

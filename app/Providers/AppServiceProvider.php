@@ -6,6 +6,7 @@ use App\Enums\OrderStatus;
 use App\Http\Controllers\Admin\ChatbotSettingsController;
 use App\Models\ChatbotSetting;
 use App\Models\Order;
+use App\Services\Notifications\CustomerNotificationService;
 use App\Services\SeoManager;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
@@ -70,6 +71,26 @@ class AppServiceProvider extends ServiceProvider
             }
 
             $view->with('chatbotLauncher', $launcher);
+        });
+
+        View::composer('partials.header', function ($view): void {
+            $customer = auth('customer')->user();
+            if (! $customer) {
+                $view->with([
+                    'headerNotifications' => collect(),
+                    'headerUnreadNotifications' => 0,
+                    'pendingNotificationToast' => null,
+                ]);
+
+                return;
+            }
+
+            $service = app(CustomerNotificationService::class);
+            $view->with([
+                'headerNotifications' => $service->recentFor($customer, 10),
+                'headerUnreadNotifications' => $service->unreadCountFor($customer),
+                'pendingNotificationToast' => $service->pendingToastFor($customer),
+            ]);
         });
     }
 }
