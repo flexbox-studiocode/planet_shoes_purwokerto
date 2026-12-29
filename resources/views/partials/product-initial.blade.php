@@ -162,7 +162,7 @@
   @else
     <div class="review-strip-empty">
       <p>Belum ada ulasan yang dipublikasikan untuk produk ini.</p>
-      <a class="text-link" href="#ulasan">Tulis atau lihat ulasan</a>
+      <a class="text-link" href="#ulasan">Lihat cara memberi ulasan</a>
     </div>
   @endif
 </section>

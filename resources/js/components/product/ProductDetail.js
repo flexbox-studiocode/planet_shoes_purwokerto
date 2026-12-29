@@ -401,6 +401,7 @@ export function renderProductDetail(container, product, options = {}) {
   };
 
   function selectTab(targetBtn, { scroll = false } = {}) {
+    reviewStrip.hidden = targetBtn === reviewsTabBtn && currentReviews.summary.count === 0;
     for (const btn of tabButtons) {
       const selected = btn === targetBtn;
       btn.setAttribute('aria-selected', String(selected));
@@ -443,7 +444,7 @@ export function renderProductDetail(container, product, options = {}) {
       const actionBtn = document.createElement('button');
       actionBtn.type = 'button';
       actionBtn.className = 'text-link';
-      actionBtn.textContent = 'Tulis atau lihat ulasan';
+      actionBtn.textContent = currentReviews.viewer.can_review ? 'Tulis ulasan' : 'Lihat cara memberi ulasan';
       actionBtn.addEventListener('click', () => {
         selectTab(reviewsTabBtn, { scroll: true });
         reviewsTabBtn.focus({ preventScroll: true });
@@ -693,6 +694,14 @@ export function renderProductDetail(container, product, options = {}) {
     const leftCol = document.createElement('div');
     leftCol.className = 'review-summary-col';
 
+    if (summary.count === 0) {
+      const heading = document.createElement('h2');
+      heading.textContent = 'Belum ada ulasan';
+      leftCol.append(heading, buildReviewComposer());
+      panelReviews.replaceChildren(leftCol);
+      return;
+    }
+
     const summaryCard = document.createElement('div');
     summaryCard.className = 'review-summary-card';
     const avgScore = document.createElement('strong');
@@ -700,7 +709,7 @@ export function renderProductDetail(container, product, options = {}) {
     avgScore.textContent = summary.average != null ? summary.average.toFixed(1) : '—';
     const countLabel = document.createElement('p');
     countLabel.className = 'review-count-label';
-    countLabel.textContent = summary.count > 0 ? `${summary.count} ulasan terverifikasi` : 'Belum ada ulasan';
+    countLabel.textContent = `${summary.count} ulasan terverifikasi`;
     summaryCard.append(avgScore, createStarsElement(summary.average || 0, 16), countLabel);
 
     const bars = document.createElement('div');
@@ -756,6 +765,7 @@ export function renderProductDetail(container, product, options = {}) {
 
   function renderReviewsUI() {
     const count = currentReviews.summary.count;
+    reviewStrip.hidden = !panelReviews.hidden && count === 0;
     reviewsTabBtn.textContent = count > 0 ? `Ulasan (${count})` : 'Ulasan';
     renderReviewStrip();
     renderReviewsPanel();

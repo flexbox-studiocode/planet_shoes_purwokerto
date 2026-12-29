@@ -552,6 +552,26 @@
 }
 
 @media (max-width: 760px) {
+  :is(.breadcrumbs, .account-hub-breadcrumb):has(> .chatbot-widget) {
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  :is(.breadcrumbs, .account-hub-breadcrumb) > .chatbot-widget {
+    position: static;
+    margin-inline-start: auto;
+    color: #171717;
+  }
+  :is(.breadcrumbs, .account-hub-breadcrumb) .chatbot-fab {
+    width: 44px;
+    height: 44px;
+    box-shadow: none;
+  }
+  :is(.breadcrumbs, .account-hub-breadcrumb) .chatbot-panel {
+    position: fixed;
+    right: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    z-index: 60;
+  }
   .chatbot-widget {
     right: 16px;
     bottom: calc(80px + env(safe-area-inset-bottom, 0px));

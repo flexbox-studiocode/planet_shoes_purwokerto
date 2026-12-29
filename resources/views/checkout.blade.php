@@ -120,7 +120,6 @@
         <input type="hidden" name="longitude" value="{{ old('longitude') }}">
         <div class="checkout-shipping-toolbar">
           <button class="button section-one-outline" type="button" id="calculate-shipping">Hitung ongkir</button>
-          <button class="button section-one-outline" type="button" id="refresh-shipping">Perbarui ongkir</button>
           <span class="checkout-shipping-status" id="shipping-status" role="status" aria-live="polite" hidden>
             <span class="checkout-spinner" aria-hidden="true"></span><span id="shipping-status-text">Menghitung ongkir…</span>
           </span>
@@ -147,10 +146,11 @@
         <div><dt>Harga retail ({{ $cartTotals['quantity'] }} item)</dt><dd>{{ \App\Support\Money::rupiah($cartTotals['retail_cents']) }}</dd></div>
         <div class="cart-discount"><dt>Diskon produk</dt><dd>−{{ \App\Support\Money::rupiah($cartTotals['discount_cents']) }}</dd></div>
         <div><dt>Subtotal</dt><dd>{{ \App\Support\Money::rupiah($cartTotals['subtotal_cents']) }}</dd></div>
-        <div><dt>Pengiriman</dt><dd id="checkout-shipping-total">Hitung ongkir</dd></div>
+        <div><dt>Pengiriman</dt><dd id="checkout-shipping-total">Belum dihitung</dd></div>
         <div class="cart-discount"><dt>Diskon voucher</dt><dd id="checkout-voucher-total">−Rp 0</dd></div>
-        <div class="cart-grand"><dt>Total</dt><dd id="checkout-estimate" data-subtotal="{{ $cartTotals['subtotal_cents'] }}" data-discount="{{ $cartTotals['discount_cents'] }}">{{ \App\Support\Money::rupiah($cartTotals['subtotal_cents']) }}</dd></div>
+        <div class="cart-grand" aria-live="polite"><dt id="checkout-total-label">Total sementara</dt><dd id="checkout-estimate" data-subtotal="{{ $cartTotals['subtotal_cents'] }}" data-discount="{{ $cartTotals['discount_cents'] }}">{{ \App\Support\Money::rupiah($cartTotals['subtotal_cents']) }}</dd></div>
       </dl>
+      <p id="shipping-hint" class="checkout-promo-hint">Belum termasuk ongkir. Pilih layanan pengiriman untuk melihat total akhir.</p>
       <label class="checkout-confirm-check policy-check"><input name="terms" type="checkbox" value="1" @checked(old('terms')) required><span>Saya menyetujui <a href="/syarat-dan-ketentuan" target="_blank" rel="noopener">Syarat dan Ketentuan</a> dan telah membaca <a href="/kebijakan-privasi" target="_blank" rel="noopener">Kebijakan Privasi</a>, <a href="/kebijakan-pengiriman" target="_blank" rel="noopener">Pengiriman</a>, serta <a href="/kebijakan-retur" target="_blank" rel="noopener">Retur dan Refund</a>.</span></label>
       <button class="button checkout-primary-btn" type="submit" @disabled($cartTotals['lines']->isEmpty())>Lanjut ke pembayaran</button>
       <p class="muted checkout-disclaimer">Ongkir dan voucher dihitung ulang server saat membuat pesanan.</p>
@@ -206,7 +206,11 @@
   function updateTotal() {
     const cost = selectedOption?.costCents ?? 0;
     const shippingTotal = document.getElementById('checkout-shipping-total');
-    if (shippingTotal) shippingTotal.textContent = selectedOption ? currencyFromCents(cost) : 'Hitung ongkir';
+    const hasRates = !!rates.querySelector('input[type="radio"]:enabled');
+    button.textContent = hasRates ? 'Perbarui ongkir' : 'Hitung ongkir';
+    document.getElementById('checkout-total-label').textContent = selectedOption ? 'Total' : 'Total sementara';
+    document.getElementById('shipping-hint').hidden = !!selectedOption;
+    shippingTotal.textContent = selectedOption ? currencyFromCents(cost) : (hasRates ? 'Pilih layanan' : 'Belum dihitung');
     const voucherTotal = document.getElementById('checkout-voucher-total');
     if (voucherTotal) voucherTotal.textContent = '−' + currencyFromCents(voucherDiscount);
     if (estimate) estimate.textContent = currencyFromCents(Number(estimate.dataset.subtotal) + cost - voucherDiscount);
@@ -238,10 +242,8 @@
   function setLoading(loading, text = 'Menghitung ongkir…') {
     if (statusEl) statusEl.hidden = !loading;
     if (statusText) statusText.textContent = text;
-    if (button) {
-      button.disabled = loading;
-      button.setAttribute('aria-busy', loading ? 'true' : 'false');
-    }
+    button.disabled = loading;
+    button.setAttribute('aria-busy', loading ? 'true' : 'false');
   }
 
   // ---- Voucher ----
@@ -563,6 +565,7 @@
 
   function invalidateRates() {
     // Cancel any in-flight request and clear cached quotes for the old key.
+    rateRequestSequence++;
     if (activeController) activeController.abort();
     activeController = null;
     if (debounceTimer) { clearTimeout(debounceTimer); debounceTimer = null; }
@@ -782,10 +785,10 @@
     }
 
     if (activeController) activeController.abort();
-    activeController = new AbortController();
+    const controller = new AbortController();
+    activeController = controller;
     const sequence = ++rateRequestSequence;
     const key = rateRequestKey();
-    const timeoutId = setTimeout(() => activeController?.abort(), RATE_TIMEOUT_MS);
 
     setLoading(true, 'Menghitung ongkir…');
     if (message) message.textContent = '';
@@ -799,6 +802,8 @@
       }
     }
 
+    if (sequence !== rateRequestSequence) return;
+    const timeoutId = setTimeout(() => controller.abort(), RATE_TIMEOUT_MS);
     const payload = Object.fromEntries(new FormData(form));
     // Never submit the voucher code to the rates endpoint.
     delete payload.promotion_code;
@@ -809,7 +814,7 @@
       const response = await fetch(@json(route('checkout.shipping-rates')), {
         method: 'POST',
         credentials: 'same-origin',
-        signal: activeController.signal,
+        signal: controller.signal,
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken },
         body: JSON.stringify(payload),
       });
@@ -825,27 +830,23 @@
       const hasService = !!result.instant?.available || (result.grouped?.couriers || []).some(c => c.available) || (Array.isArray(result.rates) && result.rates.length > 0);
       message.textContent = hasService ? 'Pilih layanan pengiriman.' : 'Tidak ada layanan tersedia untuk alamat tujuan.';
     } catch (error) {
-      if (error.name === 'AbortError') return;
       if (sequence !== rateRequestSequence) return;
-      message.textContent = error.message || 'Ongkir tidak dapat dihitung. Coba lagi.';
+      message.textContent = error.name === 'AbortError'
+        ? 'Waktu permintaan habis. Hitung ongkir lagi.'
+        : error.message || 'Ongkir tidak dapat dihitung. Coba lagi.';
       rates.replaceChildren();
+      clearSelection();
     } finally {
       clearTimeout(timeoutId);
       if (sequence === rateRequestSequence) setLoading(false);
     }
   }
-
-  const refreshButton = document.getElementById('refresh-shipping');
-
   function forceRateRefresh() {
-    if (debounceTimer) { clearTimeout(debounceTimer); debounceTimer = null; }
-    rateCache.clear();
-    lastRateCacheKey = null;
+    invalidateRates();
     requestRates({ auto: false });
   }
 
-  button?.addEventListener('click', forceRateRefresh);
-  refreshButton?.addEventListener('click', forceRateRefresh);
+  button.addEventListener('click', forceRateRefresh);
 
   // Sync hidden shipping_service/provider whenever a radio changes (server
   // rendered fallback view).
