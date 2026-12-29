@@ -232,8 +232,8 @@ function resolveBrands(searchParams, pageMeta) {
 
   const canonicalPath = rawBrand === 'Adidas' ? '/brand' : '/brand?brand=' + encodeURIComponent(rawBrand);
   return {
-    title: `${rawBrand} — Koleksi Brand di Planet Shoes Purwokerto`,
-    description: `Jelajahi koleksi sepatu, apparel, dan perlengkapan olahraga ${rawBrand} di Planet Shoes Purwokerto & Purbalingga.`,
+    title: `${rawBrand} Purwokerto & Purbalingga — Koleksi Sepatu & Olahraga | Planet Shoes`,
+    description: `Temukan koleksi ${rawBrand} original di Planet Shoes Purwokerto & Purbalingga. Cek harga, pilihan ukuran EU, dan ketersediaan stok.`,
     robots: 'index, follow, max-image-preview:large',
     canonicalPath,
     breadcrumbs: [

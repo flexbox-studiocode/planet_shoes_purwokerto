@@ -178,6 +178,7 @@ class HomeController extends Controller
             'name' => $certificate->name,
             'slug' => $certificate->slug,
             'description' => $certificate->description,
+            'image' => $certificate->imageUrl() ?: '',
         ]);
     }
 

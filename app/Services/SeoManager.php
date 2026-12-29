@@ -200,17 +200,22 @@ class SeoManager
         } elseif ($page === 'product' && $product !== []) {
             $name = (string) ($product['name'] ?? 'Detail Produk');
             $slug = (string) ($product['slug'] ?? $product['id'] ?? '');
-            $brand = (string) ($product['brand'] ?? '');
-            $title = trim(strip_tags((string) ($product['metaTitle'] ?? '')))
-                ?: $name.($brand !== '' ? ' — '.$brand : '').' | Planet Shoes Purwokerto';
-            $description = trim(strip_tags((string) (($product['metaDescription'] ?? '') ?: ($product['description'] ?? '')))) ?: 'Temukan '.$name.' di Planet Shoes Purwokerto & Purbalingga.';
+            $category = trim((string) ($product['category'] ?? ''));
+            $title = $this->buildProductTitle($product);
+            $description = $this->buildProductDescription($product);
             $canonicalPath = '/produk/'.rawurlencode($slug);
             $robots = 'index, follow, max-image-preview:large';
             $breadcrumbItems = [
                 ['name' => 'Beranda', 'path' => '/'],
                 ['name' => 'Katalog', 'path' => '/katalog'],
-                ['name' => $name, 'path' => $canonicalPath],
             ];
+            if ($category !== '') {
+                $breadcrumbItems[] = [
+                    'name' => $category,
+                    'path' => '/katalog?category='.rawurlencode($category),
+                ];
+            }
+            $breadcrumbItems[] = ['name' => $name, 'path' => $canonicalPath];
         }
 
         if (! $knownPage || $page === 'event' || ($page === 'product' && $product === [])) {
@@ -225,7 +230,9 @@ class SeoManager
         $prevUrl = $siteUrl !== null && ! empty($prevPath) ? $siteUrl.$prevPath : null;
         $nextUrl = $siteUrl !== null && ! empty($nextPath) ? $siteUrl.$nextPath : null;
         $ogImageUrl = ($siteUrl ?? '').($this->metadata['site']['ogImagePath'] ?? '/assets/og-planet-shoes.jpg');
-        $productImage = $page === 'product' ? $this->absoluteImageUrl($product['image'] ?? '', $siteUrl) : null;
+        $customOgImage = in_array($page, ['product', 'managed-event', 'certificate'], true)
+            ? $this->absoluteImageUrl((string) ($product['image'] ?? ''), $siteUrl)
+            : null;
         $indexable = ! str_contains($robots, 'noindex');
 
         $schemas = $indexable
@@ -241,9 +248,10 @@ class SeoManager
             'canonicalUrl' => $canonicalUrl,
             'prevUrl' => $prevUrl,
             'nextUrl' => $nextUrl,
-            'ogImageUrl' => $productImage ?? $ogImageUrl,
-            'productImage' => $productImage,
+            'ogImageUrl' => $customOgImage ?? $ogImageUrl,
+            'productImage' => $customOgImage,
             'productName' => $product['name'] ?? '',
+            'product' => $page === 'product' ? $product : [],
             'schemas' => $schemas,
         ]);
 
@@ -599,10 +607,17 @@ class SeoManager
         }
 
         $canonicalPath = $rawBrand === 'Adidas' ? '/brand' : '/brand?brand='.rawurlencode($rawBrand);
+        $brandCategories = array_values(array_filter(
+            is_array($context['brandCategories'] ?? null) ? $context['brandCategories'] : [],
+            static fn ($item) => is_string($item) && trim($item) !== ''
+        ));
+        $categoryHighlight = $brandCategories !== []
+            ? ' ('.implode(', ', array_slice($brandCategories, 0, 3)).')'
+            : '';
 
         return [
-            'title' => $rawBrand.' — Koleksi Brand di Planet Shoes Purwokerto',
-            'description' => 'Jelajahi koleksi sepatu, apparel, dan perlengkapan olahraga '.$rawBrand.' di Planet Shoes Purwokerto & Purbalingga.',
+            'title' => $rawBrand.' Purwokerto & Purbalingga — Koleksi Sepatu & Olahraga | Planet Shoes',
+            'description' => 'Temukan koleksi '.$rawBrand.$categoryHighlight.' original di Planet Shoes Purwokerto & Purbalingga. Cek harga, pilihan ukuran EU, dan ketersediaan stok.',
             'robots' => 'index, follow, max-image-preview:large',
             'canonicalPath' => $canonicalPath,
             'breadcrumbs' => [
@@ -907,6 +922,19 @@ class SeoManager
             $lines[] = '<meta property="og:image:alt" content="'.$e($data['productImage'] ? $data['productName'] : $ogImageAlt).'">';
         }
 
+        $productMeta = is_array($data['product'] ?? null) ? $data['product'] : [];
+        if ($data['page'] === 'product' && $productMeta !== []) {
+            if (! empty($productMeta['brand'])) {
+                $lines[] = '<meta property="product:brand" content="'.$e((string) $productMeta['brand']).'">';
+            }
+            if (isset($productMeta['price']) && is_numeric($productMeta['price']) && (float) $productMeta['price'] > 0) {
+                $lines[] = '<meta property="product:price:amount" content="'.$e((string) (float) $productMeta['price']).'">';
+                $lines[] = '<meta property="product:price:currency" content="IDR">';
+                $availability = ($productMeta['soldOut'] ?? true) === false ? 'in stock' : 'out of stock';
+                $lines[] = '<meta property="product:availability" content="'.$availability.'">';
+            }
+        }
+
         $lines[] = '<meta name="twitter:card" content="summary_large_image">';
         $lines[] = '<meta name="twitter:title" content="'.$e($data['title']).'">';
         $lines[] = '<meta name="twitter:description" content="'.$e($data['description']).'">';
@@ -917,6 +945,12 @@ class SeoManager
         if ($data['page'] === 'home') {
             $lines[] = '<link rel="preload" as="image" href="/assets/6f5515a5e2a7de21.webp" imagesrcset="/assets/6f5515a5e2a7de21-1280.webp 1280w, /assets/6f5515a5e2a7de21.webp 1920w" imagesizes="100vw" media="(min-width: 651px)" fetchpriority="high">';
             $lines[] = '<link rel="preload" as="image" href="/assets/3a00c57e38c5087c.webp" media="(max-width: 650px)" fetchpriority="high">';
+        } elseif ($data['page'] === 'product' && is_array($productMeta['storefrontImage'] ?? null) && ! empty($productMeta['storefrontImage']['src'])) {
+            $preloadAttrs = 'rel="preload" as="image" href="'.$e((string) $productMeta['storefrontImage']['src']).'"';
+            if (! empty($productMeta['storefrontImage']['srcset'])) {
+                $preloadAttrs .= ' imagesrcset="'.$e((string) $productMeta['storefrontImage']['srcset']).'" imagesizes="'.$e(ProductImageDelivery::DETAIL_SIZES).'"';
+            }
+            $lines[] = '<link '.$preloadAttrs.' fetchpriority="high">';
         }
 
         $ga4 = trim((string) ($this->config['ga4_measurement_id'] ?? ''));
@@ -961,6 +995,74 @@ class SeoManager
             ->whereHas('products', fn ($query) => $query->public())->orderBy('name')->get(['name', 'updated_at']);
     }
 
+    private function buildProductTitle(array $product): string
+    {
+        $custom = trim(strip_tags((string) ($product['metaTitle'] ?? '')));
+        if ($custom !== '') {
+            return $custom;
+        }
+
+        $name = trim(strip_tags((string) ($product['name'] ?? 'Detail Produk')));
+        $brand = trim(strip_tags((string) ($product['brand'] ?? '')));
+        $category = trim(strip_tags((string) ($product['category'] ?? '')));
+
+        $suffixParts = [];
+        if ($brand !== '' && mb_stripos($name, $brand) === false) {
+            $suffixParts[] = $brand;
+        }
+        if ($category !== '' && mb_stripos($name, $category) === false && mb_strlen($name.' '.implode(' ', $suffixParts)) < 36) {
+            $suffixParts[] = $category;
+        }
+
+        $descriptor = $suffixParts !== [] ? ' — '.implode(' ', $suffixParts) : '';
+
+        return $name.$descriptor.' | Planet Shoes Purwokerto';
+    }
+
+    private function buildProductDescription(array $product): string
+    {
+        $custom = trim(strip_tags((string) ($product['metaDescription'] ?? '')));
+        if ($custom !== '') {
+            return $custom;
+        }
+
+        $name = trim(strip_tags((string) ($product['name'] ?? 'Produk')));
+        $brand = trim(strip_tags((string) ($product['brand'] ?? '')));
+        $rawDesc = preg_replace('/\s+/', ' ', trim(strip_tags((string) ($product['description'] ?? '')))) ?? '';
+
+        $facts = [];
+        if (isset($product['price']) && is_numeric($product['price']) && (float) $product['price'] > 0) {
+            $facts[] = 'Harga Rp'.number_format((float) $product['price'], 0, ',', '.');
+        }
+        $sizes = array_values(array_filter(
+            is_array($product['sizes'] ?? null) ? $product['sizes'] : [],
+            static fn ($s) => is_string($s) && trim($s) !== ''
+        ));
+        if ($sizes !== []) {
+            $sizeText = count($sizes) > 1
+                ? 'Ukuran '.($sizes[0] === 'One size' ? 'One size' : $sizes[0].'–'.$sizes[count($sizes) - 1])
+                : 'Ukuran '.$sizes[0];
+            $facts[] = $sizeText;
+        }
+        if (array_key_exists('soldOut', $product)) {
+            $facts[] = ($product['soldOut'] === false) ? 'Stok tersedia' : 'Stok habis';
+        }
+
+        $factSentence = $facts !== [] ? implode(', ', $facts).'. ' : '';
+        $storeTail = 'Tersedia di Planet Shoes Purwokerto & Purbalingga.';
+
+        if ($rawDesc !== '') {
+            $base = rtrim($rawDesc, '. ').'. ';
+            $combined = trim($base.$factSentence.$storeTail);
+
+            return mb_strlen($combined) > 160 ? rtrim(mb_substr($combined, 0, 157)).'...' : $combined;
+        }
+
+        $brandText = ($brand !== '' && mb_stripos($name, $brand) === false) ? ' '.$brand : '';
+
+        return trim("Beli {$name}{$brandText} original di Planet Shoes Purwokerto & Purbalingga. {$factSentence}Cek detail & pesan online.");
+    }
+
     private function publicCategoryMap(): array
     {
         $static = $this->categoryMap();
@@ -968,17 +1070,23 @@ class SeoManager
         $aliases = [];
         foreach ($this->publicCategories() as $category) {
             $name = $category->name;
-            $meta = $static[$name] ?? collect($static)->firstWhere('label', $name) ?? [
-                'value' => $name, 'label' => $name,
-                'title' => $name.' | Planet Shoes Purwokerto',
-                'description' => 'Temukan koleksi '.$name.' di Planet Shoes Purwokerto & Purbalingga.',
-            ];
+            $meta = $static[$name]
+                ?? collect($static)->first(static fn (array $item): bool => mb_strtolower((string) ($item['label'] ?? '')) === mb_strtolower($name))
+                ?? [
+                    'value' => $name,
+                    'label' => $name,
+                    'title' => $name.' Purwokerto & Purbalingga — Koleksi | Planet Shoes',
+                    'description' => 'Temukan koleksi '.$name.' original di Planet Shoes Purwokerto & Purbalingga. Cek harga, ukuran, dan ketersediaan stok.',
+                ];
             // Index the name used by the real catalog; existing slug/label aliases
             // canonicalize to this single collection URL.
             $alias = $meta['value'];
             $meta['value'] = $name;
             $map[$name] = $meta;
             $aliases[$alias] = $aliases[$category->slug] = $meta;
+            if (! empty($meta['label']) && $meta['label'] !== $name) {
+                $aliases[$meta['label']] = $meta;
+            }
         }
 
         return $map + $aliases;
