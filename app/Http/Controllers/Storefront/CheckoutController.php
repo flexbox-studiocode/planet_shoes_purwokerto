@@ -134,8 +134,8 @@ class CheckoutController extends Controller
         $cart = $this->cart->current();
         $cartFingerprint = $cart ? $this->shipping->cartFingerprint($cart) : '';
 
-        // Loyalty points panel data: only for logged-in customers when the
-        // program is enabled and they have a positive balance.
+        // Loyalty points panel data: shown to every logged-in customer whenever
+        // the program is enabled (balance 0 shows a short explainer instead).
         $loyalty = app(LoyaltyPointService::class);
         $loyaltyEnabled = $loyalty->enabled();
         $loyaltyBalance = $customer ? (int) $customer->membership_points : 0;
@@ -143,6 +143,7 @@ class CheckoutController extends Controller
             ? $loyalty->maxRedeemablePoints($customer, (int) $totals['subtotal_cents'])
             : 0;
         $loyaltyRupiahPer100 = (int) LoyaltySetting::settings()->redeem_rupiah_per_100_points;
+        $loyaltyMinRedeem = (int) LoyaltySetting::settings()->min_redeem_points;
 
         $response = $this->renderStorefront('checkout', 'checkout', $request, [
             'cartTotals' => $totals,
@@ -158,6 +159,7 @@ class CheckoutController extends Controller
             'loyaltyBalance' => $loyaltyBalance,
             'loyaltyMaxRedeemable' => $loyaltyMaxRedeemable,
             'loyaltyRupiahPer100' => $loyaltyRupiahPer100,
+            'loyaltyMinRedeem' => $loyaltyMinRedeem,
         ]);
 
         $response->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');

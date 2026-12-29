@@ -250,6 +250,21 @@ class LoyaltyPointsTest extends TestCase
         $this->assertSame(0, (int) $customer->fresh()->membership_points);
     }
 
+    public function test_checkout_shows_loyalty_panel_for_logged_in_customer_with_zero_balance(): void
+    {
+        $customer = $this->customer(0);
+        $cart = Cart::create(['token' => 'cart-'.uniqid(), 'expires_at' => now()->addDay()]);
+        CartItem::create(['cart_id' => $cart->id, 'product_variant_id' => $this->variant->id, 'quantity' => 1]);
+
+        $this->actingAs($customer, 'customer');
+        $this->withSession(['guest_cart_token' => $cart->token]);
+
+        $this->get(route('checkout.show'))
+            ->assertOk()
+            ->assertSee('Poin loyalitas')
+            ->assertSee('Kumpulkan minimal');
+    }
+
     public function test_settings_cap_redeem_percent(): void
     {
         LoyaltySetting::settings()->update(['max_redeem_percent' => 10]);

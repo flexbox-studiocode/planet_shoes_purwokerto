@@ -142,19 +142,26 @@
         </li>
       @endforeach</ul>
       <div class="checkout-promo-box"><label for="promotion-code" class="checkout-promo-title">Kode voucher</label><div class="checkout-promo-row"><input id="promotion-code" form="checkout-form" name="promotion_code" value="{{ old('promotion_code') }}" maxlength="64" placeholder="Masukkan kode voucher"><button type="button" id="apply-promotion" class="button">Terapkan</button></div><p class="checkout-promo-hint muted" id="promotion-message" role="status" aria-live="polite">Belum ada kode yang diterapkan.</p></div>
-      @if($loyaltyEnabled && $loyaltyBalance > 0)
+      @if($loyaltyEnabled)
       <div class="checkout-promo-box checkout-loyalty-box">
         <label for="loyalty-points" class="checkout-promo-title">Poin loyalitas</label>
-        <p class="checkout-promo-hint">Saldo poin: <strong>{{ number_format($loyaltyBalance, 0, ',', '.') }} poin</strong> · 100 poin = Rp{{ number_format($loyaltyRupiahPer100, 0, ',', '.') }}@if($loyaltyMaxRedeemable > 0) · maks {{ number_format($loyaltyMaxRedeemable, 0, ',', '.') }} poin untuk pesanan ini @endif</p>
-        @if($loyaltyMaxRedeemable > 0)
-        <div class="checkout-promo-row">
-          <input id="loyalty-points" form="checkout-form" name="loyalty_points" type="number" min="0" max="{{ $loyaltyMaxRedeemable }}" step="100" value="{{ old('loyalty_points', 0) }}" inputmode="numeric" placeholder="0">
-          <button type="button" id="apply-loyalty" class="button">Pakai poin</button>
-        </div>
-        <p class="checkout-promo-hint muted" id="loyalty-message" role="status" aria-live="polite">Masukkan jumlah poin yang ingin dipakai.</p>
+        @auth('customer')
+          @php $loyaltyMin = $loyaltyMinRedeem ?? 100; @endphp
+          <p class="checkout-promo-hint">Saldo poin: <strong>{{ number_format($loyaltyBalance, 0, ',', '.') }} poin</strong> · 100 poin = Rp{{ number_format($loyaltyRupiahPer100, 0, ',', '.') }}@if($loyaltyMaxRedeemable > 0) · maks {{ number_format($loyaltyMaxRedeemable, 0, ',', '.') }} poin untuk pesanan ini @endif</p>
+          @if($loyaltyMaxRedeemable > 0)
+          <div class="checkout-promo-row">
+            <input id="loyalty-points" form="checkout-form" name="loyalty_points" type="number" min="0" max="{{ $loyaltyMaxRedeemable }}" step="{{ $loyaltyMin }}" value="{{ old('loyalty_points', 0) }}" inputmode="numeric" placeholder="0">
+            <button type="button" id="apply-loyalty" class="button">Pakai poin</button>
+          </div>
+          <p class="checkout-promo-hint muted" id="loyalty-message" role="status" aria-live="polite">Masukkan jumlah poin yang ingin dipakai (minimal {{ $loyaltyMin }} poin, kelipatan {{ $loyaltyMin }} poin).</p>
+          @elseif($loyaltyBalance < $loyaltyMin)
+          <p class="checkout-promo-hint muted">Poin belum dapat dipakai. Kumpulkan minimal {{ number_format($loyaltyMin, 0, ',', '.') }} poin dari pesanan yang lunas.</p>
+          @else
+          <p class="checkout-promo-hint muted">Poin belum dapat dipakai untuk pesanan ini.</p>
+          @endif
         @else
-        <p class="checkout-promo-hint muted">Poin belum dapat dipakai untuk pesanan ini.</p>
-        @endif
+          <p class="checkout-promo-hint muted">Masuk sebagai pelanggan untuk melihat dan memakai poin loyalitas. <a href="{{ route('checkout.login') }}" class="text-link">Masuk</a></p>
+        @endauth
       </div>
       @endif
       <dl>
@@ -323,12 +330,20 @@
     updateTotal();
   });
 
+  const loyaltyMin = {{ (int) ($loyaltyMinRedeem ?? 100) }};
+
   loyaltyButton?.addEventListener('click', () => {
     const raw = Math.floor(Number(loyaltyInput.value) || 0);
     const max = Number(loyaltyInput.max || 0);
     if (raw <= 0) {
       loyaltyDiscount = 0;
       if (loyaltyMessage) loyaltyMessage.textContent = 'Masukkan jumlah poin yang ingin dipakai.';
+      updateTotal();
+      return;
+    }
+    if (raw < loyaltyMin) {
+      loyaltyDiscount = 0;
+      if (loyaltyMessage) loyaltyMessage.textContent = 'Minimal ' + loyaltyMin + ' poin untuk ditukar.';
       updateTotal();
       return;
     }
