@@ -262,7 +262,35 @@ class LoyaltyPointsTest extends TestCase
         $this->get(route('checkout.show'))
             ->assertOk()
             ->assertSee('Poin loyalitas')
+            ->assertSee('checkout-loyalty-meter')
+            ->assertSee('loyalty-points-display')
             ->assertSee('Kumpulkan minimal');
+    }
+
+    public function test_checkout_allows_partial_custom_points_redemption_6700_of_10000(): void
+    {
+        $customer = $this->customer(10000);
+
+        $cart = Cart::create(['token' => 'cart-partial-'.uniqid(), 'customer_id' => $customer->id, 'expires_at' => now()->addDay()]);
+        CartItem::create(['cart_id' => $cart->id, 'product_variant_id' => $this->variant->id, 'quantity' => 1]);
+
+        $this->actingAs($customer, 'customer')
+            ->withSession(['guest_cart_token' => $cart->token])
+            ->get(route('checkout.show'))
+            ->assertOk()
+            ->assertSee('10.000 poin')
+            ->assertSee('checkout-loyalty-meter')
+            ->assertSee('loyalty-meter-fill')
+            ->assertSee('loyalty-points-display');
+
+        $response = $this->placeOrder($customer, ['loyalty_points' => 6700]);
+        $response->assertRedirect();
+
+        $order = Order::query()->latest('id')->firstOrFail();
+        // subtotal 500000 - 67000 (6700 poin) + 15000 (mock shipping) = 448000
+        $this->assertSame('67000.00', $order->discount_total);
+        $this->assertSame('448000.00', $order->grand_total);
+        $this->assertSame(3300, (int) $customer->fresh()->membership_points);
     }
 
     public function test_settings_cap_redeem_percent(): void
