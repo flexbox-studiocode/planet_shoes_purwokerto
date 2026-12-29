@@ -16,7 +16,6 @@ use App\Services\Admin\BulkArchiveService;
 use App\Services\Admin\ProductGallery;
 use App\Services\Inventory\InventoryService;
 use App\Support\Money;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -58,37 +57,37 @@ class ProductController extends Controller
         return url('/produk/'.$record->slug);
     }
 
-    /**
-     * Hard delete product: only permitted when no order item references any
-     * of its variants. Otherwise the admin must use Archive to preserve
-     * transaction history.
-     */
-    protected function canForceDestroy(Model $record): bool
+    public function forceDestroy(Product $product): RedirectResponse
     {
-        return ! $record->variants()
-            ->whereExists(fn ($q) => $q->from('order_items')
-                ->whereColumn('order_items.product_variant_id', 'product_variants.id'))
-            ->exists();
-    }
-
-    protected function forceDestroyBlockedMessage(): string
-    {
-        return 'Tidak dapat menghapus produk yang memiliki histori pesanan. Gunakan Arsip untuk menonaktifkan produk ini sambil menjaga histori transaksi utuh.';
-    }
-
-    protected function beforeForceDestroy(Model $record): void
-    {
-        // Clean up files + related rows in one transaction.
-        DB::transaction(function () use ($record) {
-            foreach ($record->images as $img) {
-                Storage::disk('public')->delete($img->path);
+        $redirect = redirect()->route('admin.products.index');
+        $paths = DB::transaction(function () use ($product) {
+            $locked = Product::lockForUpdate()->findOrFail($product->id);
+            // Lock variants before checking references so checkout cannot attach a new order item.
+            $locked->variants()->lockForUpdate()->pluck('id');
+            if ($locked->variants()->has('orderItems')->exists()) {
+                return null;
             }
-            foreach ($record->variants as $variant) {
-                $variant->inventory()->delete();
-                $variant->delete();
-            }
-            $record->images()->delete();
+
+            $paths = $locked->images()->pluck('path')->unique();
+            // Foreign keys cascade to variants, inventories and images.
+            $locked->delete();
+
+            return $paths;
         });
+
+        if ($paths === null) {
+            return $redirect->with('error', 'Produk pernah dipesan. Gunakan Arsipkan untuk menjaga riwayat pesanan.');
+        }
+
+        // Only remove unshared uploads once the database transaction has succeeded.
+        $uploads = $paths->filter(fn ($path) => preg_match('~^products/[a-zA-Z0-9_-]+\.(?:png|jpe?g|webp)$~iD', $path));
+        $shared = ProductImage::whereIn('path', $uploads)->pluck('path');
+        $unused = $uploads->diff($shared)->values()->all();
+        if ($unused && ! Storage::disk('public')->delete($unused)) {
+            return $redirect->with('error', 'Produk sudah dihapus, tetapi sebagian file foto belum terhapus.');
+        }
+
+        return $redirect->with('success', 'Produk berhasil dihapus permanen.');
     }
 
     /** Restore product: re-activate archived (inactive) product. */
@@ -120,6 +119,7 @@ class ProductController extends Controller
         $counts = (clone $filtered)->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
         $status = fn ($q) => $q->where('status', $request->string('status'));
         $products = $filtered
+            ->withExists(['variants as has_order_history' => fn ($query) => $query->has('orderItems')])
             ->when($request->filled('status'), $status)
             ->when($request->input('sort') === 'name', fn ($q) => $q->orderBy('name'), fn ($q) => $q->orderByDesc('id'))
             ->paginate(in_array($request->integer('per_page'), [20, 50, 100], true) ? $request->integer('per_page') : 20)

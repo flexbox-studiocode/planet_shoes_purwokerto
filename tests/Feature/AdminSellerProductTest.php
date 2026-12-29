@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Category;
 use App\Models\InventoryMovement;
+use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
 use App\Services\Inventory\InventoryService;
@@ -46,6 +47,54 @@ class AdminSellerProductTest extends TestCase
         ]);
         $this->getJson(route('admin.notifications'))->assertOk()->assertJsonCount(1)
             ->assertJsonFragment(['title' => 'Stok menipis', 'detail' => 'QA-BLK-40 · Sisa 3']);
+    }
+
+    public function test_product_delete_is_available_in_both_views_and_preserves_shared_photos(): void
+    {
+        Storage::fake('public');
+        $data = $this->payload();
+        $data['images'] = [UploadedFile::fake()->image('shoe.jpg'), UploadedFile::fake()->image('side.png')];
+        $this->post(route('admin.products.store'), $data)->assertSessionHasNoErrors();
+        $product = Product::firstOrFail();
+        [$shared, $unused] = $product->images->pluck('path')->all();
+        $other = Product::create(['name' => 'Other', 'slug' => 'other', 'category_id' => $data['category_id'], 'status' => 'draft']);
+        $other->images()->create(['path' => $shared]);
+        $delete = route('admin.products.force-destroy', $product);
+        foreach (['grid', 'table'] as $view) {
+            $this->get(route('admin.products.index', ['view' => $view]))->assertOk()
+                ->assertSee('action="'.$delete.'"', false)
+                ->assertSee('Hapus produk '.$product->name)
+                ->assertSee('Ya, hapus permanen');
+        }
+        $this->post($delete)->assertRedirect(route('admin.products.index'))->assertSessionHas('success');
+        $this->assertDatabaseMissing('products', ['id' => $product->id]);
+        $this->assertDatabaseMissing('product_variants', ['product_id' => $product->id]);
+        Storage::disk('public')->assertMissing($unused);
+        Storage::disk('public')->assertExists($shared);
+    }
+
+    public function test_order_history_blocks_deletion_even_for_an_inactive_variant(): void
+    {
+        $this->post(route('admin.products.store'), $this->payload())->assertSessionHasNoErrors();
+        $product = Product::firstOrFail();
+        $variant = $product->variants->first();
+        $variant->update(['is_active' => false]);
+        $order = Order::create([
+            'order_number' => 'QA-DELETE', 'access_token' => str_repeat('b', 64),
+            'recipient_name' => 'QA', 'recipient_phone' => '0800000000',
+            'address' => 'QA', 'province' => 'QA', 'city' => 'QA', 'district' => 'QA',
+            'subtotal' => 350000, 'grand_total' => 350000, 'order_status' => 'completed',
+            'payment_status' => 'paid', 'placed_at' => now(),
+        ]);
+        $order->items()->create([
+            'product_variant_id' => $variant->id, 'product_name' => $product->name,
+            'sku' => $variant->sku, 'variant_size' => '40', 'quantity' => 1,
+            'unit_price' => 350000, 'line_total' => 350000,
+        ]);
+        $this->get(route('admin.products.index'))->assertOk()->assertSee('Produk pernah dipesan. Gunakan Arsipkan.');
+        $this->post(route('admin.products.force-destroy', $product))->assertSessionHas('error');
+        $this->assertDatabaseHas('order_items', ['product_variant_id' => $variant->id]);
+        $this->assertDatabaseHas('products', ['id' => $product->id]);
     }
 
     public function test_nine_photos_and_discount_survive_edit_and_duplicate_rejections(): void

@@ -53,13 +53,14 @@ $filterCount = collect(['category_id','brand_id','stock'])->filter(fn($key) => f
   $stock = (int)$activeVariants->sum(fn($v) => $v->inventory?->quantity_on_hand ?? 0);
   $productUrl = route($canEdit ? 'admin.products.edit' : 'admin.products.show', $product);
   $description = collect([$product->brand?->name, $product->category?->name])->filter()->implode(' · ');
-  $archived = $product->status->value === 'inactive';
 @endphp
 <article class="seller-product-card">
-  <div class="seller-card-media">
-    @if($canEdit)
+  @if($canEdit)
+    <label class="seller-card-check">
       <input type="checkbox" data-bulk-item value="{{ $product->id }}" aria-label="Pilih {{ $product->name }}">
-    @endif
+    </label>
+  @endif
+  <div class="seller-card-media">
     <a href="{{ $productUrl }}" aria-label="Lihat {{ $product->name }}">
       @if($product->primary_image)
         <img src="{{ $product->storefront_thumbnail }}" alt="" width="240" height="240" loading="lazy" decoding="async">
@@ -83,19 +84,7 @@ $filterCount = collect(['category_id','brand_id','stock'])->filter(fn($key) => f
     @endif
   </div>
   <footer>
-    <a aria-label="{{ $canEdit ? 'Ubah produk '.$product->name : 'Lihat produk '.$product->name }}" href="{{ $productUrl }}">
-      {{ $canEdit ? 'Ubah' : 'Lihat' }}
-    </a>
-    @if($canEdit)
-      <form method="post" action="{{ route($archived ? 'admin.products.restore' : 'admin.products.destroy', $product) }}"
-        data-confirm="{{ $archived ? 'Pulihkan produk ini?' : 'Arsipkan produk ini?' }}"
-        data-confirm-message="{{ $archived ? 'Produk akan kembali aktif dan tampil di katalog.' : 'Produk tidak tampil di katalog. Riwayat transaksi tetap tersimpan.' }}"
-        data-confirm-label="{{ $archived ? 'Ya, Pulihkan' : 'Ya, Arsipkan' }}">
-        @csrf
-        @unless($archived) @method('delete') @endunless
-        <button type="submit">{{ $archived ? 'Pulihkan' : 'Arsipkan' }}</button>
-      </form>
-    @endif
+    @include('admin.products.actions')
   </footer>
 </article>
 @empty<div class="seller-empty"><h2>Tidak ada produk untuk ditampilkan</h2><p>Coba ubah filter atau tambahkan produk baru.</p><a class="button" href="{{ route('admin.products.index') }}">Lihat semua produk</a>@if($canEdit)<a class="button primary" href="{{ route('admin.products.create') }}">Tambah produk</a>@endif</div>@endforelse
@@ -123,13 +112,7 @@ $filterCount = collect(['category_id','brand_id','stock'])->filter(fn($key) => f
 </td>
 <td><strong class="{{ $stock <= 5 ? 'seller-stock-warning' : '' }}">{{ number_format($stock,0,',','.') }}</strong><small>{{ $stock === 0 ? 'Stok habis' : ($stock <= 5 ? 'Stok menipis' : 'Tersedia') }}</small></td>
 <td><span class="admin-badge" data-status="{{ $product->status->value }}">{{ ['active'=>'Ditampilkan','draft'=>'Draft','inactive'=>'Diarsipkan'][$product->status->value] }}</span></td>
-<td class="admin-actions"><a class="seller-edit-link" href="{{ route($canEdit ? 'admin.products.edit' : 'admin.products.show',$product) }}">{{ $canEdit ? 'Ubah produk' : 'Lihat produk' }}</a>
-@if($canEdit && $product->status->value === 'inactive')
-<form method="post" action="{{ route('admin.products.restore', $product) }}" class="inline-delete" data-confirm="Pulihkan produk ini?" data-confirm-message="Produk akan kembali aktif dan tampil di katalog." data-confirm-label="Ya, Pulihkan">@csrf<button type="submit">Pulihkan</button></form>
-<details class="seller-danger-menu"><summary>Lainnya</summary><form method="post" action="{{ route('admin.products.force-destroy', $product) }}" data-confirm="Hapus permanen produk ini?" data-confirm-message="Data akan dihapus dari database dan tidak bisa dikembalikan." data-confirm-label="Ya, Hapus Permanen">@csrf<button type="submit" class="text-danger">Hapus permanen</button></form></details>
-@elseif($canEdit)
-<form method="post" action="{{ route('admin.products.destroy',$product) }}" class="inline-delete" data-confirm="Arsipkan produk ini?" data-confirm-message="Produk tidak tampil di katalog. Riwayat transaksi tetap tersimpan." data-confirm-label="Ya, Arsipkan">@csrf @method('delete')<button type="submit">Arsipkan</button></form>
-@endif</td></tr>
+<td>@include('admin.products.actions')</td></tr>
 @empty<tr><td colspan="{{ $canEdit ? 7 : 6 }}"><div class="seller-empty"><h2>{{ request()->hasAny(['q','stock','brand_id','category_id','status']) ? 'Tidak ada produk yang sesuai' : 'Mulai isi etalase tokomu' }}</h2><p>{{ request()->hasAny(['q','stock','brand_id','category_id','status']) ? 'Ubah kata kunci atau reset filter untuk melihat produk lainnya.' : 'Tambahkan foto, informasi produk, harga, dan stok untuk mulai berjualan.' }}</p><a class="button" href="{{ route('admin.products.index') }}">Lihat semua produk</a>@if($canEdit)<a class="button primary" href="{{ route('admin.products.create') }}">Tambah produk</a>@endif</div></td></tr>@endforelse
 </tbody></table></div>
 @endif
