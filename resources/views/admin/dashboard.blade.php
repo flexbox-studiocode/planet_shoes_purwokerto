@@ -1,16 +1,38 @@
 @extends('admin.layout')
 @section('title', 'Dashboard')
 @section('content')
-<div class="admin-title-row">
+@php
+  $singleDay = $from->isSameDay($to);
+  $isToday = $singleDay && $from->isSameDay($today);
+  $isYesterday = $singleDay && $from->isSameDay($today->copy()->subDay());
+  $periodLabel = $isToday ? 'hari ini' : ($isYesterday ? 'kemarin' : '');
+@endphp
+<div class="admin-title-row admin-dashboard-heading">
   <div>
     <h1>Dashboard</h1>
-    <p class="admin-description">{{ $date->translatedFormat('l') }}, {{ $date->translatedFormat('d M Y') }} · WIB</p>
+    <p class="admin-description">
+      @if($singleDay)
+        {{ $from->translatedFormat('l') }}, {{ $from->translatedFormat('d M Y') }}
+      @else
+        {{ $from->translatedFormat('d M Y') }} – {{ $to->translatedFormat('d M Y') }}
+      @endif
+      · WIB
+    </p>
   </div>
   <nav class="admin-period" aria-label="Periode ringkasan">
-    <a href="{{ route('admin.dashboard') }}" @if(!$yesterday) aria-current="page" @endif>Hari ini</a>
-    <a href="{{ route('admin.dashboard', ['period' => 'yesterday']) }}" @if($yesterday) aria-current="page" @endif>Kemarin</a>
+    <a href="{{ route('admin.dashboard') }}" @if($isToday) aria-current="page" @endif>Hari ini</a>
+    <a href="{{ route('admin.dashboard', ['period' => 'yesterday']) }}" @if($isYesterday) aria-current="page" @endif>Kemarin</a>
   </nav>
 </div>
+<form class="admin-range" action="{{ route('admin.dashboard') }}" method="get" aria-label="Rentang tanggal ringkasan">
+  <label>Tanggal awal
+    <input type="date" name="from" required max="{{ $today->toDateString() }}" value="{{ old('from', $from->toDateString()) }}">
+  </label>
+  <label>Tanggal akhir
+    <input type="date" name="to" required max="{{ $today->toDateString() }}" value="{{ old('to', $to->toDateString()) }}">
+  </label>
+  <button class="button primary" type="submit">Tampilkan ringkasan</button>
+</form>
 @if($orderCount !== null)
   <div class="admin-cards admin-daily-summary">
     <article>
@@ -37,19 +59,19 @@
     </ul>
   </section>
   <section class="admin-panel">
-    <div class="admin-panel-head"><h2>Aktivitas terbaru {{ $yesterday ? 'kemarin' : 'hari ini' }}</h2>@if(auth()->user()->canManage('view-order-logs'))<a href="{{ route('admin.settings.activity') }}">Lihat log</a>@endif</div>
+    <div class="admin-panel-head"><h2>Aktivitas terbaru {{ $periodLabel }}</h2>@if(auth()->user()->canManage('view-order-logs'))<a href="{{ route('admin.settings.activity') }}">Lihat log</a>@endif</div>
     <ul class="admin-timeline">
-    @foreach($orderActivity as $history)<li><strong>{{ $history->created_at->format('H:i') }} · {{ \App\Enums\OrderStatus::tryFrom($history->to_status)?->label() ?? $history->to_status }}</strong><small>{{ $history->order?->order_number }}</small></li>@endforeach
-    @foreach($stockActivity as $movement)<li><strong>{{ $movement->created_at->format('H:i') }} · Stok diperbarui</strong><small>{{ $movement->variant?->sku }} · {{ $movement->quantity_delta }}</small></li>@endforeach
-    @if($orderActivity->isEmpty() && $stockActivity->isEmpty())<li>Tidak ada aktivitas pada tanggal ini.</li>@endif
+    @foreach($orderActivity as $history)<li><strong>{{ $history->created_at->translatedFormat($singleDay ? 'H:i' : 'd M Y, H:i') }} · {{ \App\Enums\OrderStatus::tryFrom($history->to_status)?->label() ?? $history->to_status }}</strong><small>{{ $history->order?->order_number }}</small></li>@endforeach
+    @foreach($stockActivity as $movement)<li><strong>{{ $movement->created_at->translatedFormat($singleDay ? 'H:i' : 'd M Y, H:i') }} · Stok diperbarui</strong><small>{{ $movement->variant?->sku }} · {{ $movement->quantity_delta }}</small></li>@endforeach
+    @if($orderActivity->isEmpty() && $stockActivity->isEmpty())<li>Tidak ada aktivitas pada periode ini.</li>@endif
     </ul>
   </section>
 </div>
 @if($orderCount !== null)
 <section class="admin-list">
   <div class="admin-title-row admin-list-heading">
-    <h2>Pesanan {{ $yesterday ? 'kemarin' : 'hari ini' }}</h2>
-    <a href="{{ route('admin.orders.index', ['from' => $date->toDateString(), 'to' => $date->toDateString()]) }}">Lihat semua ({{ $orderCount }})</a>
+    <h2>Pesanan {{ $periodLabel ?: 'terbaru' }}</h2>
+    <a href="{{ route('admin.orders.index', ['from' => $from->toDateString(), 'to' => $to->toDateString()]) }}">Lihat semua ({{ $orderCount }})</a>
   </div>
 @include('admin.partials.order-table',['orders'=>$recentOrders])
 </section>

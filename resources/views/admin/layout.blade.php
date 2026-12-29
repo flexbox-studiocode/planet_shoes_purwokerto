@@ -70,11 +70,17 @@
   <header class="admin-topbar">
     <div><strong>Planet Shoes Purwokerto</strong><span class="admin-tag">ADMIN</span></div>
     <div class="admin-topbar-actions">
-      <a href="{{ route('home') }}">Lihat website</a>
+      <a class="admin-website-link" href="{{ route('home') }}" target="_blank" rel="noopener" aria-label="Lihat website di tab baru">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6m0-6L10 14m0-9H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-5"/></svg>
+        Lihat website
+      </a>
       @if($user)
         <details class="admin-account">
-          <summary aria-label="Menu akun {{ $user->roleLabel() }}">
-            <span class="admin-avatar">{{ $user->isAdmin() ? 'SA' : 'AD' }}</span>
+          <summary aria-label="Profil {{ $user->name }}, {{ $user->roleLabel() }}">
+            <span class="admin-avatar">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg>
+            </span>
+            <span class="admin-profile-name">{{ $user->name }}</span>
             <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>
           </summary>
           <div class="admin-account-panel">
@@ -83,6 +89,7 @@
               <span>{{ $user->roleLabel() }}</span>
               <span>{{ $user->email }}</span>
             </div>
+            <a href="{{ route('admin.dashboard') }}">Dashboard</a>
             <a href="{{ route('admin.dashboard', ['period' => 'yesterday']) }}">Ringkasan kemarin</a>
             @if($user->canManage('manage-settings'))
               <a href="{{ route('admin.settings.index') }}">Pengaturan toko</a>

@@ -51,10 +51,23 @@ img { display: block; max-width: 100%; }
 .admin-topbar a { text-decoration: none; }
 .admin-tag { font-size: 10px; padding: 4px 8px; background: #ececea; font-weight: 500; }
 .admin-topbar .admin-topbar-actions { flex-wrap: nowrap; white-space: nowrap; }
+.admin-website-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  min-height: 42px;
+  border: 1px solid #ccc;
+  border-radius: 9px;
+  font-weight: 600;
+  font-size: 12px;
+}
+.admin-website-link:hover, .admin-account summary:hover, .admin-account[open] summary { background: #f6f6f4; }
 .admin-account { position: relative; }
-.admin-account summary { display: flex; align-items: center; gap: 6px; list-style: none; min-height: 44px; }
+.admin-account summary { display: flex; align-items: center; gap: 8px; list-style: none; min-height: 44px; padding: 4px 8px 4px 4px; border-radius: 10px; }
+.admin-profile-name { max-width: 140px; overflow: hidden; text-overflow: ellipsis; font-weight: 600; font-size: 12px; }
 .admin-account summary::-webkit-details-marker { display: none; }
-.admin-account[open] summary svg { transform: rotate(180deg); }
+.admin-account[open] summary > svg { transform: rotate(180deg); }
 .admin-avatar { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 50%; background: var(--yellow); font-weight: 700; font-size: 12px; }
 .admin-account-panel {
   position: absolute;
@@ -98,6 +111,21 @@ h3 { font-size: 14px; margin-bottom: 10px; }
 .admin-period a { padding: 9px 16px; border-radius: 7px; font-weight: 600; text-align: center; text-decoration: none; }
 .admin-period a:hover { background: #f6f6f4; }
 .admin-period a[aria-current] { background: var(--yellow); }
+.admin-dashboard-heading { flex-wrap: wrap; margin-bottom: 14px; }
+.admin-range {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 20px;
+  padding: 14px 18px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.admin-range label { display: grid; gap: 5px; font-size: 12px; font-weight: 500; min-width: 0; }
+.admin-range input { width: 180px; height: 42px; border-radius: 7px; font-weight: 500; }
+.admin-range input::-webkit-calendar-picker-indicator { cursor: pointer; }
+.admin-range .button { min-height: 42px; border-radius: 7px; }
 .admin-title-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .button { background: #fff; border: 1px solid #d2d2d2; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 8px 16px; font-weight: 700; font-size: 12px; text-decoration: none; transition: background-color .15s ease, border-color .15s ease; }
 .button:hover { background: #eee; }
@@ -230,7 +258,13 @@ input[type=checkbox] { accent-color: var(--ink); width: 15px; height: 15px; }
   .admin-topbar > div { gap: 7px; flex-wrap: wrap; }
   .admin-topbar > div:first-child { font-size: 11px; }
   .admin-topbar .admin-tag { display: none; }
-  .admin-topbar-actions > a { font-size: 12px; }
+  .admin-topbar .admin-topbar-actions { gap: 6px; }
+  .admin-website-link { padding: 0 10px; }
+  .admin-profile-name { display: none; }
+  .admin-account summary { padding: 4px 0; gap: 4px; }
+  .admin-range { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 12px; gap: 10px; }
+  .admin-range input { width: 100%; padding: 8px; }
+  .admin-range .button { grid-column: 1 / -1; }
   .admin-period { width: 100%; }
   .admin-period a { flex: 1; }
   .admin-cards.admin-daily-summary { grid-template-columns: 1fr; gap: 10px; }
@@ -245,7 +279,10 @@ input[type=checkbox] { accent-color: var(--ink); width: 15px; height: 15px; }
   .admin-login-footer { display: none; }
   .admin-login-main { padding: 36px 24px 48px; }
 }
-@media (max-width: 360px) { .admin-cards { grid-template-columns: 1fr; } }
+@media (max-width: 360px) {
+  .admin-cards, .admin-range { grid-template-columns: 1fr; }
+  .admin-topbar > div:first-child { max-width: 95px; }
+}
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .admin-list-heading { padding: 20px; margin: 0; }
 .admin-list-heading h2 { margin: 0; }

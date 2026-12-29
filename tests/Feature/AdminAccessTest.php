@@ -51,6 +51,27 @@ class AdminAccessTest extends TestCase
         $this->get(route('admin.dashboard'))
             ->assertOk()->assertViewHas('orderCount', 1)->assertViewHas('ordersPendingPayment', 0)
             ->assertViewHas('ordersProcessing', 1)->assertSee('DAY-4')->assertDontSee('DAY-3');
+
+        $range = ['from' => '2023-01-01', 'to' => '2025-12-31'];
+        $this->get(route('admin.dashboard', $range))
+            ->assertOk()->assertViewHas('orderCount', 4)->assertViewHas('ordersPendingPayment', 1)
+            ->assertSee('Rp200.000')->assertSee('DAY-0')->assertDontSee('DAY-4')
+            ->assertSee(route('admin.orders.index', $range));
+    }
+
+    public function test_dashboard_rejects_invalid_ranges(): void
+    {
+        $this->actingAs($this->user(User::ROLE_ADMIN));
+        $this->travelTo(now()->setDate(2026, 1, 1));
+        foreach ([
+            ['from' => '2025-02-29', 'to' => '2025-03-01'],
+            ['from' => '2025-01-01'],
+            ['from' => '2025-12-31', 'to' => '2024-01-01'],
+            ['from' => '2025-12-31', 'to' => '2026-01-02'],
+        ] as $range) {
+            $this->from(route('admin.dashboard'))->get(route('admin.dashboard', $range))
+                ->assertRedirect(route('admin.dashboard'))->assertSessionHasErrors();
+        }
     }
 
     public function test_staff_role_is_forbidden(): void
