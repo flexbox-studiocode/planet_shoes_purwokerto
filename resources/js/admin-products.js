@@ -2,22 +2,6 @@ import { initProductGallery } from './admin-product-gallery.js';
 import { formatDigits } from './rupiah-input.js';
 
 const fields = ['size', 'color', 'compare_at_price', 'price', 'quantity', 'sku'];
-const keyFor = row => JSON.stringify([row.size.trim().toLowerCase(), row.color.trim().toLowerCase()]);
-
-export function buildVariantMatrix(colors, sizes, previous = []) {
-  const parse = value => [...new Map(String(value).split(/[,\n]/).map(x => x.trim()).filter(Boolean).map(x => [x.toLowerCase(), x])).values()];
-  const colorValues = parse(colors), sizeValues = parse(sizes);
-  if (!sizeValues.length) throw new Error('Isi ukuran terlebih dahulu, misalnya 39, 40, 41 atau One Size.');
-  if ([...colorValues, ...sizeValues].some(x => x.length > 32)) throw new Error('Nama warna dan ukuran maksimal 32 karakter.');
-  const choices = colorValues.length ? colorValues : [''];
-  if (choices.length * sizeValues.length > 100) throw new Error('Maksimal 100 kombinasi. Kurangi jumlah warna atau ukuran.');
-  const saved = new Map(previous.map(row => [keyFor(row), row]));
-  return choices.flatMap(color => sizeValues.map(size => {
-    const row = { color, size, price: '', quantity: '0', sku: '' };
-    return { ...row, ...saved.get(keyFor(row)), color, size };
-  }));
-}
-
 export function parseVariantPrice(value) {
   const amount = value.trim().replace(/^rp\s*/i, '').replace(/(?:,00|\.00)$/, '');
   if (amount === '') return '';
@@ -382,22 +366,6 @@ export function initProductEditor(root = document) {
       syncPreview();
       syncChanges();
     };
-    editor.querySelector('[data-build-variants]').addEventListener('click', () => {
-      try {
-        const previous = read();
-        const generated = buildVariantMatrix(editor.querySelector('[data-variant-colors]').value, editor.querySelector('[data-variant-sizes]').value, previous);
-        const keys = new Set(generated.map(keyFor));
-        const retained = previous.filter(row => !keys.has(keyFor(row)) &&
-          (row.size || row.color || row.price || row.compare_at_price || row.sku || Number(row.quantity)));
-        const rows = [...generated, ...retained];
-        if (rows.length > 100) throw new Error('Maksimal 100 variasi. Kurangi jumlah ukuran atau warna.');
-        render(rows);
-        editor.querySelector('.seller-variation-builder').open = false;
-        feedback.textContent = rows.length === 1 ? 'Isi harga dan stok untuk ukuran ini.' : '';
-        editor.querySelector(rows.length > 1 ? '[data-bulk-price]' : '[data-price-display], [name$="[price]"]')?.focus();
-      }
-      catch (error) { feedback.textContent = error.message; }
-    });
     editor.querySelector('[data-add-variant]').addEventListener('click', () => {
       const rows = read();
       if (rows.length >= 100) { feedback.textContent = 'Maksimal 100 variasi.'; return; }

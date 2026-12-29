@@ -14,6 +14,7 @@ class AdminAccessTest extends TestCase
     public function test_guest_is_redirected_to_admin_login(): void
     {
         $this->get(route('admin.dashboard'))->assertRedirect(route('admin.login'));
+        $this->getJson(route('admin.notifications'))->assertUnauthorized();
     }
 
     public function test_active_admin_can_reach_the_dashboard(): void
@@ -72,6 +73,30 @@ class AdminAccessTest extends TestCase
             $this->from(route('admin.dashboard'))->get(route('admin.dashboard', $range))
                 ->assertRedirect(route('admin.dashboard'))->assertSessionHasErrors();
         }
+    }
+
+    public function test_notifications_only_show_events_allowed_for_the_admin_role(): void
+    {
+        $order = Order::create([
+            'order_number' => 'QA-NOTIF', 'access_token' => str_repeat('a', 64),
+            'recipient_name' => 'QA', 'recipient_phone' => '0800000000',
+            'address' => 'QA', 'province' => 'QA', 'city' => 'QA', 'district' => 'QA',
+            'subtotal' => 100000, 'grand_total' => 100000, 'order_status' => 'processing',
+            'payment_status' => 'paid', 'placed_at' => now(),
+        ]);
+        $order->histories()->create(['to_status' => 'pending_payment']);
+        $order->histories()->create(['from_status' => 'pending_payment', 'to_status' => 'pending_payment']);
+        $order->histories()->create(['from_status' => 'pending_payment', 'to_status' => 'processing']);
+
+        $this->actingAs($this->user(User::ROLE_ORDER))->getJson(route('admin.notifications'))
+            ->assertOk()->assertJsonCount(2)->assertJsonFragment(['title' => 'Pesanan baru'])
+            ->assertJsonFragment(['title' => 'Pembayaran lunas', 'detail' => 'QA-NOTIF'])
+            ->assertJsonFragment(['url' => route('admin.orders.show', $order, false)])
+            ->assertDontSee('0800000000');
+        $this->actingAs($this->user(User::ROLE_PRODUCT))->getJson(route('admin.notifications'))
+            ->assertOk()->assertExactJson([]);
+        $this->actingAs($this->user(User::ROLE_SERVICE))->getJson(route('admin.notifications'))
+            ->assertOk()->assertExactJson([]);
     }
 
     public function test_staff_role_is_forbidden(): void

@@ -6,15 +6,6 @@
       <div><dt>Total stok</dt><dd data-stock-total></dd></div>
     </dl>
   </div>
-  <details class="seller-variation-builder">
-    <summary>Tambah banyak ukuran sekaligus</summary>
-    <div class="admin-grid">
-      <label>Ukuran<input type="text" data-variant-sizes placeholder="39, 40, 41, 42"></label>
-      <label>Warna (opsional)<input type="text" data-variant-colors placeholder="Hitam, Putih"></label>
-    </div>
-    <p>Pisahkan dengan koma. Misalnya, 4 ukuran dan 2 warna menghasilkan 8 variasi.</p>
-    <button class="button" type="button" data-build-variants>Buat daftar variasi</button>
-  </details>
   <p data-variant-feedback role="status" class="seller-variant-feedback"></p>
   @include('admin.products.price-help')
   @include('admin.products.bulk-values')

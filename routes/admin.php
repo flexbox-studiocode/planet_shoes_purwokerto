@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\EventController;
 use App\Http\Controllers\Admin\InventoryController;
 use App\Http\Controllers\Admin\MembershipController;
+use App\Http\Controllers\Admin\NotificationController;
 use App\Http\Controllers\Admin\OperationsController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\PaymentController;
@@ -32,6 +33,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::middleware('admin')->group(function () {
         Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
         Route::get('/', DashboardController::class)->name('dashboard');
+        Route::get('notifications', NotificationController::class)->name('notifications');
 
         Route::middleware('admin:view-catalog')->group(function () {
             Route::get('categories', [CategoryController::class, 'index'])->name('categories.index');

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Category;
+use App\Models\InventoryMovement;
 use App\Models\Product;
 use App\Models\User;
 use App\Services\Inventory\InventoryService;
@@ -37,6 +38,14 @@ class AdminSellerProductTest extends TestCase
         $this->assertNotEmpty($product->variants->last()->sku);
         $this->assertDatabaseCount('inventory_movements', 2);
         Storage::disk('public')->assertExists($product->images->pluck('path')->all());
+        $this->getJson(route('admin.notifications'))->assertOk()->assertExactJson([]);
+        InventoryMovement::create([
+            'product_variant_id' => $product->variants->first()->id,
+            'movement_type' => 'stock_adjustment', 'quantity_delta' => -4,
+            'quantity_before' => 7, 'quantity_after' => 3,
+        ]);
+        $this->getJson(route('admin.notifications'))->assertOk()->assertJsonCount(1)
+            ->assertJsonFragment(['title' => 'Stok menipis', 'detail' => 'QA-BLK-40 · Sisa 3']);
     }
 
     public function test_nine_photos_and_discount_survive_edit_and_duplicate_rejections(): void
@@ -100,7 +109,9 @@ class AdminSellerProductTest extends TestCase
         $this->get(route('admin.products.index', ['stock' => 'available', 'category_id' => $data['category_id']]))->assertOk()->assertSee('Sepatu QA Seller')->assertSee('seller-product-grid', false)->assertSee('data-bulk-label="Arsipkan item terpilih"', false);
         $this->get(route('admin.products.index', ['stock' => 'sold_out']))->assertOk()->assertDontSee('Sepatu QA Seller');
         $this->get(route('admin.products.index', ['view' => 'table']))->assertOk()->assertSee('seller-products-table', false)->assertSee('QA-BLK-40');
-        $this->get(route('admin.products.create'))->assertOk()->assertSee('Buat daftar variasi');
+        $this->get(route('admin.products.create'))->assertOk()
+            ->assertSee('Tambah satu variasi')->assertSee('Terapkan ke semua')
+            ->assertDontSee('Buat daftar variasi');
         $this->get(route('admin.products.edit', Product::first()))->assertOk()->assertSee('QA-BLK-40');
     }
 

@@ -75,6 +75,24 @@
         Lihat website
       </a>
       @if($user)
+        @if($user->canManage('view-orders') || $user->canManage('view-inventory') || $user->canManage('manage-members'))
+          <details class="admin-notifications" data-feed="{{ route('admin.notifications', [], false) }}" data-user="{{ $user->id }}">
+            <summary aria-label="Notifikasi">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 6-3 6-3 8h18c0-2-3-2-3-8M10 20a2 2 0 0 0 4 0"/></svg>
+              <span class="admin-notification-count" hidden></span>
+            </summary>
+            <div class="admin-notification-panel">
+              <div class="admin-notification-heading">
+                <strong>Notifikasi</strong>
+                <button type="button" aria-pressed="false" data-sound>Bunyi mati</button>
+              </div>
+              <p data-notice-status role="status">Memuat notifikasi…</p>
+              <div class="admin-notification-list"></div>
+              <button type="button" data-read hidden>Tandai semua dibaca</button>
+            </div>
+            <div class="admin-notification-toast" role="status" hidden></div>
+          </details>
+        @endif
         <details class="admin-account">
           <summary aria-label="Profil {{ $user->name }}, {{ $user->roleLabel() }}">
             <span class="admin-avatar">

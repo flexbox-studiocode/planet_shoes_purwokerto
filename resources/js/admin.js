@@ -3,6 +3,7 @@
 
 import { initRupiah } from './rupiah-input.js';
 import { initProductEditor } from './admin-products.js';
+import { initNotifications } from './admin-notifications.js';
 
 let activeModal = null;
 let activeResolve = null;
@@ -286,10 +287,7 @@ function initDateInputs(root = document) {
   });
 }
 
-function initAccountMenu() {
-  const account = document.querySelector('.admin-account');
-  if (!account) return;
-
+function initHeaderMenu(account) {
   document.addEventListener('click', event => {
     if (!account.contains(event.target)) account.open = false;
   });
@@ -304,7 +302,8 @@ function initAccountMenu() {
 }
 
 function initAll() {
-  initAccountMenu();
+  document.querySelectorAll('.admin-topbar-actions details').forEach(initHeaderMenu);
+  initNotifications();
   document.querySelectorAll('[data-bulk-scope]').forEach(initAdminBulk);
   bindInlineDeleteForms(document);
   bindAiSettingsControls(document);
