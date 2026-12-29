@@ -233,7 +233,7 @@
             </div>
 
             @if($canRedeemLoyalty)
-              <p class="checkout-promo-hint muted" id="loyalty-message" role="status" aria-live="polite">100 poin = Rp {{ number_format($loyaltyRupiahPer100, 0, ',', '.') }} · Maks {{ number_format($loyaltyMaxRedeemable, 0, ',', '.') }} poin. Ketik jumlah poin lalu klik Pakai.</p>
+              <p class="checkout-promo-hint muted" id="loyalty-message" role="status" aria-live="polite">100 poin = Rp {{ number_format($loyaltyRupiahPer100, 0, ',', '.') }} · Maks {{ number_format($loyaltyMaxRedeemable, 0, ',', '.') }} poin. Ketik jumlah poin lalu tekan Enter atau klik Pakai.</p>
             @elseif($loyaltyBalance < $loyaltyMin)
               <p class="checkout-promo-hint muted" id="loyalty-message" role="status" aria-live="polite">Poin belum dapat dipakai. Kumpulkan minimal {{ number_format($loyaltyMin, 0, ',', '.') }} poin dari pesanan yang lunas.</p>
             @else
@@ -412,7 +412,7 @@
     }
   });
 
-  // ---- Loyalty points (Konsep 4: Visual Balance Meter) ----
+  // ---- Loyalty points (Konsep 4: Visual Balance Meter with smooth easing & Enter support) ----
   function loyaltyCentsFor(points) {
     points = Math.max(0, Math.floor(Number(points) || 0));
     return Math.floor(points * loyaltyPer100 / 100) * 100;
@@ -421,17 +421,71 @@
   const loyaltyMin = Number(loyaltyInput?.dataset.min || {{ (int) ($loyaltyMinRedeem ?? 100) }});
   const loyaltyMax = Number(loyaltyInput?.dataset.max || 0);
   const loyaltyBalance = Number(loyaltyInput?.dataset.balance || 0);
+  const prefersReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-  function syncLoyaltyMeter(usedPoints) {
-    const used = Math.max(0, Math.min(usedPoints, loyaltyBalance));
+  let meterDisplayPoints = 0;
+  let meterAnimFrame = 0;
+
+  function renderMeterLabels(usedPoints) {
+    const used = Math.max(0, Math.min(Math.round(usedPoints), loyaltyBalance));
     const pct = loyaltyBalance > 0 ? Math.min(100, Math.round((used / loyaltyBalance) * 100)) : 0;
     const rem = Math.max(0, loyaltyBalance - used);
-    if (loyaltyMeterFill) loyaltyMeterFill.style.width = pct + '%';
     if (loyaltyMeterUsed) loyaltyMeterUsed.textContent = 'Dipakai: ' + formatPts(used) + ' poin (' + pct + '%)';
     if (loyaltyMeterRemaining) loyaltyMeterRemaining.textContent = 'Sisa: ' + formatPts(rem) + ' poin';
   }
 
-  function applyLoyaltyPoints(requested, { silentEmpty = false } = {}) {
+  function syncLoyaltyMeter(usedPoints, { immediate = false, preview = false } = {}) {
+    const target = Math.max(0, Math.min(Math.floor(Number(usedPoints) || 0), loyaltyBalance));
+    const pct = loyaltyBalance > 0 ? Math.min(100, (target / loyaltyBalance) * 100) : 0;
+
+    if (loyaltyMeterFill) {
+      loyaltyMeterFill.classList.toggle('is-preview', preview && target > 0);
+      loyaltyMeterFill.style.width = pct.toFixed(2) + '%';
+    }
+
+    if (meterAnimFrame) {
+      cancelAnimationFrame(meterAnimFrame);
+      meterAnimFrame = 0;
+    }
+
+    if (immediate || prefersReducedMotion() || target === meterDisplayPoints) {
+      meterDisplayPoints = target;
+      renderMeterLabels(target);
+      return;
+    }
+
+    const startVal = meterDisplayPoints;
+    const delta = target - startVal;
+    const duration = 380;
+    const startTime = performance.now();
+
+    const step = (now) => {
+      const elapsed = now - startTime;
+      const t = Math.min(1, elapsed / duration);
+      // Ease-out cubic matching CSS cubic-bezier(0.22, 1, 0.36, 1)
+      const eased = 1 - Math.pow(1 - t, 3);
+      meterDisplayPoints = startVal + delta * eased;
+      renderMeterLabels(meterDisplayPoints);
+      if (t < 1) {
+        meterAnimFrame = requestAnimationFrame(step);
+      } else {
+        meterDisplayPoints = target;
+        renderMeterLabels(target);
+        meterAnimFrame = 0;
+      }
+    };
+
+    meterAnimFrame = requestAnimationFrame(step);
+  }
+
+  function triggerFooterAnimation() {
+    if (!loyaltyActiveFooter || prefersReducedMotion()) return;
+    loyaltyActiveFooter.classList.remove('is-animated');
+    void loyaltyActiveFooter.offsetWidth;
+    loyaltyActiveFooter.classList.add('is-animated');
+  }
+
+  function applyLoyaltyPoints(requested, { silentEmpty = false, immediate = false } = {}) {
     if (!loyaltyInput || !loyaltyDisplay) return;
     const raw = Math.max(0, Math.floor(Number(requested) || 0));
 
@@ -439,13 +493,13 @@
       loyaltyInput.value = '0';
       loyaltyDisplay.value = '';
       loyaltyDiscount = 0;
-      syncLoyaltyMeter(0);
+      syncLoyaltyMeter(0, { immediate, preview: false });
       if (loyaltyActiveFooter) loyaltyActiveFooter.hidden = true;
       if (loyaltyButton) loyaltyButton.textContent = 'Pakai';
       if (loyaltyMessage) {
         loyaltyMessage.hidden = false;
         if (!silentEmpty) {
-          loyaltyMessage.textContent = '100 poin = ' + currencyFromCents(loyaltyPer100 * 100) + ' · Maks ' + formatPts(loyaltyMax) + ' poin. Ketik jumlah poin lalu klik Pakai.';
+          loyaltyMessage.textContent = '100 poin = ' + currencyFromCents(loyaltyPer100 * 100) + ' · Maks ' + formatPts(loyaltyMax) + ' poin. Ketik jumlah poin lalu tekan Enter atau klik Pakai.';
         }
       }
       updateTotal();
@@ -455,7 +509,7 @@
     if (raw < loyaltyMin) {
       loyaltyInput.value = '0';
       loyaltyDiscount = 0;
-      syncLoyaltyMeter(0);
+      syncLoyaltyMeter(0, { immediate, preview: false });
       if (loyaltyActiveFooter) loyaltyActiveFooter.hidden = true;
       if (loyaltyButton) loyaltyButton.textContent = 'Pakai';
       if (loyaltyMessage) {
@@ -472,11 +526,12 @@
     loyaltyInput.value = String(applied);
     loyaltyDisplay.value = formatPts(applied);
     loyaltyDiscount = cents;
-    syncLoyaltyMeter(applied);
+    syncLoyaltyMeter(applied, { immediate, preview: false });
 
     if (loyaltyActiveFooter && loyaltyActiveDiscount) {
       loyaltyActiveDiscount.textContent = 'Potongan aktif: −' + currencyFromCents(cents);
       loyaltyActiveFooter.hidden = false;
+      if (!immediate) triggerFooterAnimation();
     }
     if (loyaltyButton) loyaltyButton.textContent = 'Perbarui';
 
@@ -500,24 +555,36 @@
     if (loyaltyButton) loyaltyButton.textContent = 'Pakai';
 
     const preview = Math.min(raw, loyaltyMax);
-    syncLoyaltyMeter(raw >= loyaltyMin ? preview : 0);
+    syncLoyaltyMeter(raw >= loyaltyMin ? preview : 0, { preview: true });
 
     if (loyaltyMessage) {
       loyaltyMessage.hidden = false;
       if (raw <= 0) {
-        loyaltyMessage.textContent = '100 poin = ' + currencyFromCents(loyaltyPer100 * 100) + ' · Maks ' + formatPts(loyaltyMax) + ' poin. Ketik jumlah poin lalu klik Pakai.';
+        loyaltyMessage.textContent = '100 poin = ' + currencyFromCents(loyaltyPer100 * 100) + ' · Maks ' + formatPts(loyaltyMax) + ' poin. Ketik jumlah poin lalu tekan Enter atau klik Pakai.';
       } else if (raw < loyaltyMin) {
         loyaltyMessage.textContent = 'Minimal ' + formatPts(loyaltyMin) + ' poin untuk ditukar.';
       } else {
         const cents = loyaltyCentsFor(preview);
-        loyaltyMessage.textContent = formatPts(preview) + ' poin = potongan ' + currencyFromCents(cents) + '. Klik "Pakai" untuk menerapkan.';
+        loyaltyMessage.textContent = formatPts(preview) + ' poin = potongan ' + currencyFromCents(cents) + '. Tekan Enter atau klik "Pakai" untuk menerapkan.';
       }
     }
     updateTotal();
   });
 
+  function isEnterKey(event) {
+    return !event.isComposing && (event.key === 'Enter' || event.code === 'NumpadEnter' || event.keyCode === 13);
+  }
+
   loyaltyDisplay?.addEventListener('keydown', event => {
-    if (event.key === 'Enter') {
+    if (!isEnterKey(event)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    applyLoyaltyPoints(parsePts(loyaltyDisplay.value));
+  });
+
+  // Safety guard at form level so pressing Enter while focused on loyalty input never submits checkout
+  form.addEventListener('keydown', event => {
+    if (event.target === loyaltyDisplay && isEnterKey(event)) {
       event.preventDefault();
       applyLoyaltyPoints(parsePts(loyaltyDisplay.value));
     }
@@ -535,9 +602,9 @@
   // Restore applied state if redirected back with old('loyalty_points')
   const initialPoints = Number(loyaltyInput?.value || 0);
   if (initialPoints >= loyaltyMin && loyaltyMax >= loyaltyMin) {
-    applyLoyaltyPoints(initialPoints, { silentEmpty: true });
+    applyLoyaltyPoints(initialPoints, { silentEmpty: true, immediate: true });
   } else {
-    syncLoyaltyMeter(0);
+    syncLoyaltyMeter(0, { immediate: true });
   }
 
   /* ---- Region chain: Province → City/District/Village (checkout) ----
