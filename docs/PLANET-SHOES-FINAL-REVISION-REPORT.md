@@ -106,4 +106,9 @@
 ---
 
 ## Conclusion
-The **codebase** is in a clean state: all milestones delivered, all test suites pass (PHPUnit + npm), and every feature is backed by unit tests. The only remaining blockers are **infrastructure‑level** (public MySQL port, exposed Coolify UI, inactive firewall, DOIT/Biteship provider keys) that must be resolved by the platform operator or owner — no code changes can remedy those. The final push to `main` (M9) will deploy all code fixes (entrypoint symlink, cancellation service, payment guards, loyalty points) and the accompanying migration that repairs 6 orders' payment statuses on production.
+The **codebase** is in a clean state: all milestones delivered, all test suites pass (PHPUnit 480/480 + npm 219/219), and every feature is backed by unit tests. All code is pushed to `main` (`21363e7`).
+
+**Production state (verified 2026-12-29):**
+- Migration `2026_12_29_000001_sync_cancelled_order_payment_status` was run against the production database (`planet_shoes_production`): 5 orders in `cancelled` + `payment` pending state were repaired to `payment_status = cancelled` (verified: 5 → 0 remaining).
+- The production app container still runs the previous image (`26836b1e…`) — the GitHub→Coolify auto-deploy webhook did not fire on push (no webhook delivery in Coolify logs; Coolify `:8080` is not publicly reachable). A manual deploy via the Coolify dashboard (or fixing the webhook) is required to roll out the code changes (entrypoint symlink fix, cancellation service, payment guards, loyalty points). The migration file is already in place in the production DB; after redeploy, `php artisan migrate --force` is safe (migration already recorded).
+- The remaining blockers are **infrastructure‑level** (public MySQL port DOM‑01, exposed Coolify UI DOM‑03, inactive firewall DOM‑02, DOIT sandbox key DOM‑06, Biteship key A‑12) and require the platform operator/owner — no code change can remedy those.
