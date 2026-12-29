@@ -30,6 +30,22 @@ export function initChatbot() {
   const widget = document.querySelector('[data-chatbot-widget]');
   if (!widget) return;
 
+  // Keep the mobile launcher in the reading flow, outside cards and switches.
+  const trail = document.querySelector(
+    ':is(.catalog-page, [data-page="cart"] main, [data-page="product"] main) > .breadcrumbs, [data-account-hub] > .account-hub-breadcrumb',
+  );
+  if (trail) {
+    const anchor = document.createComment('chat launcher');
+    widget.before(anchor);
+    const mobile = window.matchMedia('(max-width: 760px)');
+    const placeLauncher = () => {
+      if (mobile.matches) trail.append(widget);
+      else anchor.after(widget);
+    };
+    placeLauncher();
+    mobile.addEventListener('change', placeLauncher);
+  }
+
   const panel = widget.querySelector('#chatbot-panel');
   const toggleBtn = widget.querySelector('[data-chatbot-toggle]');
   const toggleSr = widget.querySelector('[data-chatbot-toggle-sr]');
