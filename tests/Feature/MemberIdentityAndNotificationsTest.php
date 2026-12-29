@@ -98,7 +98,8 @@ class MemberIdentityAndNotificationsTest extends TestCase
         $this->actingAs($member, 'customer')
             ->get(route('customer.profile'))
             ->assertOk()
-            ->assertSee('is-member-pill')
+            ->assertSee('is-member-crown')
+            ->assertSee('ps-member-crown-mark')
             ->assertSee('Member Aktif')
             ->assertSee('1.250 Poin')
             ->assertSee('open-notifications');
@@ -106,7 +107,8 @@ class MemberIdentityAndNotificationsTest extends TestCase
         $this->actingAs($regular, 'customer')
             ->get(route('customer.profile'))
             ->assertOk()
-            ->assertDontSee('is-member-pill')
+            ->assertDontSee('is-member-crown')
+            ->assertDontSee('ps-member-crown-mark')
             ->assertSee('Akun Reguler')
             ->assertSee('Daftar member');
     }
