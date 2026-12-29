@@ -81,6 +81,7 @@ function defaultBreadcrumbs(page, pageMeta) {
     about: 'Tentang Kami',
     certificate: 'Sertifikat & Penghargaan',
     contact: 'Kontak',
+    'ai.chat': 'Planet AI',
     sizeguide: 'Panduan Ukuran',
     'policies.privacy': 'Kebijakan Privasi',
     'policies.terms': 'Syarat dan Ketentuan',
@@ -106,7 +107,7 @@ function defaultBreadcrumbs(page, pageMeta) {
 }
 
 function resolveCatalog(searchParams, pageMeta) {
-  const allowedKeys = new Set(['category', 'brand', 'q', 'size', 'minimum', 'maximum', 'sort']);
+  const allowedKeys = new Set(['category', 'brand', 'q', 'size', 'minimum', 'maximum', 'sort', 'page']);
   const rawCategory = (searchParams.get('category') || '').trim();
   const rawBrand = (searchParams.get('brand') || '').trim();
   const rawSearch = (searchParams.get('q') || '').trim();
@@ -114,6 +115,9 @@ function resolveCatalog(searchParams, pageMeta) {
   const rawMin = (searchParams.get('minimum') || '').trim();
   const rawMax = (searchParams.get('maximum') || '').trim();
   const rawSort = (searchParams.get('sort') || '').trim();
+  const rawPage = (searchParams.get('page') || '').trim();
+  const invalidPage = Boolean(rawPage && !/^[1-9][0-9]*$/.test(rawPage));
+  const pageNumber = rawPage && !invalidPage ? Number(rawPage) : 1;
 
   let hasUnknownParam = false;
   for (const [key, value] of searchParams.entries()) {
@@ -129,7 +133,7 @@ function resolveCatalog(searchParams, pageMeta) {
   const invalidBrand = Boolean(rawBrand && !validBrand);
   const hasFacetParams = Boolean(rawSearch || rawSize || rawMin || rawMax || (rawSort && rawSort !== 'featured'));
 
-  if (hasUnknownParam || invalidCategory || invalidBrand || hasFacetParams) {
+  if (hasUnknownParam || invalidCategory || invalidBrand || hasFacetParams || invalidPage) {
     let canonicalPath = '/katalog';
     if (categoryMeta && !validBrand && !rawSearch) {
       canonicalPath = '/katalog?category=' + encodeURIComponent(categoryMeta.value);
@@ -173,21 +177,25 @@ function resolveCatalog(searchParams, pageMeta) {
     };
   }
 
+  const basePath = categoryMeta ? '/katalog?category=' + encodeURIComponent(categoryMeta.value) : '/katalog';
+  const pagePath = pageNumber > 1 ? `${basePath}${categoryMeta ? '&page=' : '?page='}${pageNumber}` : basePath;
+  const isDuplicatePageOne = rawPage === '1';
+
   if (categoryMeta) {
     return {
-      title: categoryMeta.title,
+      title: pageNumber > 1 ? `Halaman ${pageNumber} — ${categoryMeta.title}` : categoryMeta.title,
       description: categoryMeta.description,
-      robots: 'index, follow, max-image-preview:large',
-      canonicalPath: '/katalog?category=' + encodeURIComponent(categoryMeta.value),
+      robots: isDuplicatePageOne ? 'noindex, follow' : 'index, follow, max-image-preview:large',
+      canonicalPath: pagePath,
       breadcrumbs: catalogBreadcrumbs(categoryMeta),
     };
   }
 
   return {
-    title: pageMeta.title,
+    title: pageNumber > 1 ? `Halaman ${pageNumber} — ${pageMeta.title}` : pageMeta.title,
     description: pageMeta.description,
-    robots: pageMeta.robots || 'index, follow, max-image-preview:large',
-    canonicalPath: '/katalog',
+    robots: isDuplicatePageOne ? 'noindex, follow' : (pageMeta.robots || 'index, follow, max-image-preview:large'),
+    canonicalPath: pagePath,
     breadcrumbs: catalogBreadcrumbs(null),
   };
 }
@@ -387,7 +395,7 @@ function buildSchemas(page, siteUrl, canonicalUrl, title, description, breadcrum
     });
   }
 
-  if (page === 'sizeguide' || page === 'certificate' || page.startsWith('policies.')) {
+  if (page === 'sizeguide' || page === 'certificate' || page === 'ai.chat' || page.startsWith('policies.')) {
     graph.push({
       '@type': 'WebPage',
       name: title,
