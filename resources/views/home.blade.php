@@ -22,7 +22,7 @@
       <div class="collection-art"><img class="collection-backdrop" src="/assets/81b47f3775978d62.webp" data-asset="81b47f3775978d62.png" alt="" loading="lazy" decoding="async"><img class="collection-shoe" src="/assets/14d14f2678ff9b79.webp" data-asset="14d14f2678ff9b79.png" alt="Sepatu hitam dalam koleksi Planet Shoes" loading="lazy" decoding="async"></div>
     </div>
     <div class="hero hero-slide" data-hero-slide data-title="Dua cabang, satu tujuan" role="group" aria-roledescription="slide" aria-label="2 dari 2" hidden inert>
-      <div class="wrap hero-copy"><p>BANYUMAS &middot; PURBALINGGA</p><h1 id="hero-title">DUA CABANG.<br>SATU TUJUAN.</h1><p>Temukan sepatu untuk aktivitasmu.</p><a class="button dark" href="/cabang">Lihat cabang</a></div>
+      <div class="wrap hero-copy"><p>BANYUMAS &middot; PURBALINGGA</p><h2 id="hero-title">DUA CABANG.<br>SATU TUJUAN.</h2><p>Temukan sepatu untuk aktivitasmu.</p><a class="button dark" href="/cabang">Lihat cabang</a></div>
       <picture class="hero-art"><source media="(max-width: 650px)" srcset="/assets/3a00c57e38c5087c.webp"><source media="(min-width: 651px)" srcset="/assets/6f5515a5e2a7de21-1280.webp 1280w, /assets/6f5515a5e2a7de21.webp 1920w" sizes="100vw"><img src="/assets/6f5515a5e2a7de21.webp" data-asset="6f5515a5e2a7de21.png" data-asset-mobile="3a00c57e38c5087c.png" alt="Planet Shoes Purwokerto dan Purbalingga — Dua Cabang Satu Tujuan" width="2060" height="763" fetchpriority="high" decoding="sync"></picture>
       <a class="hero-mobile-cta button" href="/cabang">Lihat Cabang ›</a>
       <a class="hero-link" href="/cabang" aria-label="Lihat cabang Planet Shoes"></a>

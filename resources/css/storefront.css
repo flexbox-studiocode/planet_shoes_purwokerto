@@ -38,7 +38,7 @@ img.is-loaded{visibility:visible}
 .dark{background:var(--ink);color:#fff}
 .hero{position:relative;isolation:isolate;display:flex;align-items:center;max-width:1600px;margin-inline:auto;min-height:275px;aspect-ratio:1280/474;overflow:hidden;background:linear-gradient(116deg,#ffea00 0%,#ffea00 49%,#232323 49.2%,#101010 100%)}
 .hero-copy{padding-block:28px}
-.hero-copy h1{font-family:Arial,sans-serif;font-size:clamp(32px,5.5vw,74px);font-weight:900;font-style:italic;line-height:.92;margin:14px 0}
+.hero-copy h2{font-family:Arial,sans-serif;font-size:clamp(32px,5.5vw,74px);font-weight:900;font-style:italic;line-height:.92;margin:14px 0}
 .hero-copy>p{font-weight:700}
 .hero-copy .button{margin-top:22px}
 .hero>img,.hero-link{display:none;position:absolute;inset:0;width:100%;height:100%}
@@ -196,7 +196,7 @@ dialog:not([open]),dialog:not([open])::backdrop{pointer-events:none}
   .hero:has(img.is-loaded){aspect-ratio:390/366}
   .hero-copy{padding:15px 0}
   .hero-copy>p{font-size:12px}
-  .hero-copy h1{font-size:clamp(24px,7vw,45px)}
+  .hero-copy h2{font-size:clamp(24px,7vw,45px)}
   .hero .button{margin-top:12px;min-height:35px}
   .brands{padding-top:36px}
   .brand-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:16px;padding-inline:0}
