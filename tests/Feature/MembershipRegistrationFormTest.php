@@ -36,7 +36,15 @@ class MembershipRegistrationFormTest extends TestCase
             ->assertSee('Kabupaten')
             ->assertSee('Kecamatan')
             ->assertSee('Kode Pos')
-            ->assertSee('Bukti Pembayaran Rp 15.000');
+            ->assertSee('Bukti Pembayaran Rp 15.000')
+            ->assertSee('qris-planet-shoes.png')
+            ->assertSee('PLANET SHOES')
+            ->assertSee('ID1023269523933')
+            ->assertSee('Unduh QRIS')
+            ->assertSee('Salin Nominal')
+            ->assertSee('1. Data & Alamat', false)
+            ->assertSee('2. Bayar QRIS')
+            ->assertSee('3. Upload & Kirim', false);
     }
 
     public function test_validation_rejects_missing_required_fields_invalid_proof_and_oversized_file(): void
