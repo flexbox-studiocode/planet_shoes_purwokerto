@@ -20,6 +20,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -205,13 +206,20 @@ class ProductController extends Controller
                     ]);
                     app(InventoryService::class)->adjust($variant, (int) $row['quantity'], InventoryMovementType::InitialStock, $request->user(), 'Stok awal produk');
                 }
+                $product->load(['brand:id,name', 'category:id,name']);
                 foreach ($request->file('images', []) as $index => $image) {
-                    $path = $image->store('products', 'public');
+                    $path = $this->storeNamedProductImage($image, $product);
                     if (! $path) {
                         throw ValidationException::withMessages(['images' => 'Foto belum tersimpan. Silakan coba lagi.']);
                     }
                     $paths[] = $path;
-                    $product->images()->create(['path' => $path, 'alt' => $product->name, 'is_primary' => $index === 0, 'is_active' => true, 'sort_order' => $index + 1]);
+                    $product->images()->create([
+                        'path' => $path,
+                        'alt' => $product->defaultImageAlt(),
+                        'is_primary' => $index === 0,
+                        'is_active' => true,
+                        'sort_order' => $index + 1,
+                    ]);
                 }
 
                 return $product;
@@ -428,7 +436,7 @@ class ProductController extends Controller
 
         // Store the file first so a failed upload never corrupts existing DB rows.
         try {
-            $path = $request->file('image')->store('products', 'public');
+            $path = $this->storeNamedProductImage($request->file('image'), $product);
         } catch (\Throwable $exception) {
             return back()->withInput()->withErrors(['image' => 'Gagal menyimpan gambar. Coba lagi.']);
         }
@@ -436,6 +444,8 @@ class ProductController extends Controller
         if (! $path) {
             return back()->withInput()->withErrors(['image' => 'Gagal menyimpan gambar.']);
         }
+
+        $product->loadMissing(['brand:id,name', 'category:id,name']);
 
         try {
             DB::transaction(function () use ($product, $request, $path) {
@@ -445,7 +455,7 @@ class ProductController extends Controller
                 }
                 $product->images()->create([
                     'path' => $path,
-                    'alt' => $request->input('alt') ?: $product->name,
+                    'alt' => $product->defaultImageAlt($request->input('alt')),
                     'is_primary' => $isPrimary,
                     'is_active' => true,
                     'sort_order' => (int) $product->images()->max('sort_order') + 1,
@@ -467,6 +477,18 @@ class ProductController extends Controller
         $image->update(['is_active' => false, 'is_primary' => false]);
 
         return redirect()->route('admin.products.edit', $product)->with('success', 'Gambar dinonaktifkan (arsip).');
+    }
+
+    private function storeNamedProductImage(UploadedFile $file, Product $product): string|false
+    {
+        $slug = Str::limit(Str::slug($product->slug ?: $product->name) ?: 'produk', 80, '');
+        $ext = strtolower((string) ($file->extension() ?: $file->getClientOriginalExtension() ?: 'jpg'));
+        if (! in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+            $ext = 'jpg';
+        }
+        $filename = $slug.'-'.Str::lower(Str::random(8)).'.'.$ext;
+
+        return $file->storeAs('products', $filename, 'public');
     }
 
     /**

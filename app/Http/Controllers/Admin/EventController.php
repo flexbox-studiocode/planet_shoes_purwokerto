@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -48,7 +49,7 @@ class EventController extends Controller
     {
         $data = $this->validated($request);
         if ($request->hasFile('banner')) {
-            $data['banner_path'] = $request->file('banner')->store('events', 'public');
+            $data['banner_path'] = $this->storeNamedEventImage($request->file('banner'), $data['slug'] ?? $data['title_id']);
         }
         $event = Event::create($data);
 
@@ -73,7 +74,7 @@ class EventController extends Controller
     {
         $data = $this->validated($request, $event);
         if ($request->hasFile('banner')) {
-            $newPath = $request->file('banner')->store('events', 'public');
+            $newPath = $this->storeNamedEventImage($request->file('banner'), $data['slug'] ?? $event->slug);
             if ($newPath) {
                 $data['banner_path'] = $newPath;
                 if ($event->banner_path) {
@@ -156,12 +157,13 @@ class EventController extends Controller
             'alt' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $path = $request->file('image')->store('events', 'public');
+        $path = $this->storeNamedEventImage($request->file('image'), $event->slug ?: $event->title_id);
         abort_unless($path, 500, 'Gagal menyimpan gambar event.');
 
+        $customAlt = trim((string) $request->input('alt', ''));
         $event->images()->create([
             'path' => $path,
-            'alt' => $request->input('alt') ?: $event->title_id,
+            'alt' => $customAlt !== '' ? $customAlt : $event->title_id.' — Planet Shoes Purwokerto',
             'sort_order' => (int) $event->images()->max('sort_order') + 1,
         ]);
 
@@ -197,6 +199,17 @@ class EventController extends Controller
         });
 
         return $this->bulkSuccess($request, $archiver, $result, 'event', 'event');
+    }
+
+    private function storeNamedEventImage(UploadedFile $file, string $baseName): string|false
+    {
+        $slug = Str::limit(Str::slug($baseName) ?: 'event-planet-shoes', 80, '');
+        $ext = strtolower((string) ($file->extension() ?: $file->getClientOriginalExtension() ?: 'jpg'));
+        if (! in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+            $ext = 'jpg';
+        }
+
+        return $file->storeAs('events', $slug.'-'.Str::lower(Str::random(8)).'.'.$ext, 'public');
     }
 
     private function validated(Request $request, ?Event $event = null): array

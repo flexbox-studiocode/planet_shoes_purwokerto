@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Collection;
 
 class HomeController extends Controller
 {
@@ -95,15 +96,27 @@ class HomeController extends Controller
             default => $query->orderByDesc('is_featured')->latest(),
         };
 
+        $paginatedProducts = $query->paginate(16)->withQueryString();
+
         return $this->renderStorefront('catalog', 'catalog', $request, [
             // The catalog controls filter the public catalog in the browser, including
             // clearing filters originally applied through a direct URL.
             'catalogProducts' => $this->catalogQuery()->orderByDesc('is_featured')->latest()->get()->append('storefront_image'),
-            'products' => $query->paginate(16)->withQueryString(),
+            'products' => $paginatedProducts,
             'categories' => Category::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get(),
             'brands' => Brand::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get(),
             'sizes' => Product::query()->public()->join('product_variants', 'products.id', '=', 'product_variants.product_id')->where('product_variants.is_active', true)->distinct()->orderBy('product_variants.size')->pluck('product_variants.size'),
             'filters' => $filters,
+        ], [
+            'pagination' => [
+                'currentPage' => $paginatedProducts->currentPage(),
+                'lastPage' => $paginatedProducts->lastPage(),
+                'total' => $paginatedProducts->total(),
+            ],
+            'items' => collect($paginatedProducts->items())->map(fn (Product $item): array => [
+                'name' => $item->name,
+                'slug' => $item->slug,
+            ])->all(),
         ]);
     }
 
@@ -127,6 +140,12 @@ class HomeController extends Controller
             'seoBrandDirectory' => $seo->renderBrandDirectoryHtml(),
             'catalogProducts' => $catalogProducts,
             'products' => $brandProducts,
+        ], [
+            'brandCategories' => $brandProducts->pluck('category.name')->filter()->unique()->values()->all(),
+            'items' => $brandProducts->take(16)->map(fn (Product $item): array => [
+                'name' => $item->name,
+                'slug' => $item->slug,
+            ])->all(),
         ]);
     }
 
@@ -159,6 +178,7 @@ class HomeController extends Controller
             'name' => $certificate->name,
             'slug' => $certificate->slug,
             'description' => $certificate->description,
+            'image' => $certificate->imageUrl() ?: '',
         ]);
     }
 
@@ -213,10 +233,16 @@ class HomeController extends Controller
 
     private function renderPublishedEvent(Request $request, Event $event): Response
     {
-        return $this->renderStorefront('managed-event', 'managed-event', $request, ['event' => $event->load('images')], [
+        $event->load('images');
+
+        return $this->renderStorefront('managed-event', 'managed-event', $request, ['event' => $event], [
             'name' => $event->title_id,
             'slug' => $event->slug,
             'description' => strip_tags($event->description_id ?? ''),
+            'startsAt' => $event->starts_at?->toIso8601String(),
+            'endsAt' => $event->ends_at?->toIso8601String(),
+            'location' => $event->location,
+            'image' => $event->banner_path ? '/storage/'.ltrim($event->banner_path, '/') : '',
         ]);
     }
 
@@ -224,6 +250,13 @@ class HomeController extends Controller
     {
         $product = $this->catalogQuery()->where('slug', $product)->firstOrFail()->append(['storefront_image', 'storefront_images']);
         $productReviews = $reviews->buildProductReviewPayload($product, $request->user('customer'));
+        $activeVariants = $product->variants->where('is_active', '!=', false)->values();
+        $galleryUrls = collect($product->storefront_images ?? [])
+            ->map(fn (array $img) => (string) ($img['original'] ?? $img['src'] ?? ''))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
 
         return $this->renderStorefront('product', 'product', $request, [
             'product' => $product,
@@ -231,14 +264,28 @@ class HomeController extends Controller
         ], [
             'name' => $product->name,
             'slug' => $product->slug,
+            'sku' => $activeVariants->first()?->sku ?? '',
             'brand' => $product->brand?->name,
             'category' => $product->category?->name,
             'description' => $product->description,
             'metaDescription' => $product->meta_description,
             'metaTitle' => $product->meta_title,
             'image' => $product->primary_image ? '/storage/'.ltrim($product->primary_image, '/') : '',
+            'images' => $galleryUrls,
+            'storefrontImage' => $product->storefront_image,
             'price' => $product->starting_price,
-            'soldOut' => ! $product->variants->contains(fn ($variant) => $variant->price === $product->starting_price && ($variant->inventory?->quantity_on_hand ?? 0) > 0),
+            'soldOut' => $product->is_sold_out,
+            'sizes' => $activeVariants->pluck('size')->filter()->unique()->values()->all(),
+            'variants' => $activeVariants->map(fn ($variant): array => [
+                'sku' => (string) $variant->sku,
+                'size' => (string) ($variant->size ?? ''),
+                'color' => (string) ($variant->color ?? ''),
+                'price' => (float) $variant->price,
+                'inStock' => (int) ($variant->inventory?->quantity_on_hand ?? 0) > 0,
+            ])->all(),
+            'reviews' => $productReviews['items'] ?? [],
+            'ratingAverage' => $productReviews['summary']['average'] ?? null,
+            'reviewCount' => (int) ($productReviews['summary']['count'] ?? 0),
         ]);
     }
 
@@ -247,7 +294,7 @@ class HomeController extends Controller
         return $this->renderStorefront('branches', 'branches', $request);
     }
 
-    private function activeBranches(): \Illuminate\Support\Collection
+    private function activeBranches(): Collection
     {
         return Branch::query()->where('is_active', true)->orderBy('sort_order')->get();
     }

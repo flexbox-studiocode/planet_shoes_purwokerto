@@ -50,10 +50,14 @@ function markLoadedOnReady(img) {
   }, { once: true });
 }
 
-function image(file, alt = '', className = '', { eager = false } = {}) {
+function image(file, alt = '', className = '', { eager = false, width = null, height = null } = {}) {
   const img = document.createElement('img');
   img.alt = alt;
   img.className = className;
+  if (Number.isFinite(Number(width)) && Number(width) > 0 && Number.isFinite(Number(height)) && Number(height) > 0) {
+    img.width = Number(width);
+    img.height = Number(height);
+  }
   img.loading = eager ? 'eager' : 'lazy';
   img.fetchPriority = eager ? 'auto' : 'low';
   img.decoding = 'async';
@@ -492,7 +496,17 @@ function createProductImage(product, kind = 'card') {
   if (product?.imageUrl) {
     const img = document.createElement('img');
     const photo = product.storefrontImage;
-    img.alt = photo?.alt || product.name || '';
+    img.alt = kind === 'thumbnail' ? '' : (photo?.alt || product.name || '');
+    if (kind === 'thumbnail') {
+      img.width = 76;
+      img.height = 76;
+    } else if (Number.isFinite(Number(photo?.width)) && Number(photo.width) > 0 && Number.isFinite(Number(photo?.height)) && Number(photo.height) > 0) {
+      img.width = Number(photo.width);
+      img.height = Number(photo.height);
+    } else {
+      img.width = 640;
+      img.height = 640;
+    }
     img.loading = kind === 'detail' ? 'eager' : 'lazy';
     if (kind === 'detail') img.fetchPriority = 'high';
     img.decoding = 'async';
@@ -508,7 +522,7 @@ function createProductImage(product, kind = 'card') {
     return img;
   }
   if (product?.image && preferredAsset(product.image)) {
-    return image(product.image, product?.name || '');
+    return image(product.image, kind === 'thumbnail' ? '' : (product?.name || ''));
   }
   return createProductPlaceholder(kind);
 }
@@ -659,7 +673,7 @@ const extraCategoryArtwork = {
 };
 
 if (byId('brand-list') || byId('brand-directory')) {
-  import('./brand-logos.js').then(({ additionalBrandLogos, croppedBrandLogos, createBrandWordmark }) => {
+  import('./brand-logos.js').then(({ additionalBrandLogos, brandLogoDimensions, croppedBrandLogos, createBrandWordmark }) => {
     const brands = buildBrandsList(additionalBrandLogos);
     const brandList = byId('brand-list');
     if (brandList) {
@@ -670,7 +684,8 @@ if (byId('brand-list') || byId('brand-directory')) {
         link.className = 'brand-tile brand-' + brand.toLowerCase().replaceAll(' ', '-');
         link.setAttribute('aria-label', 'Lihat koleksi ' + brand);
         if (file) {
-          const logo = image(file, brand, additionalBrandLogos[brand] ? 'brand-logo' : '', { eager: index < 12 });
+          const dims = brandLogoDimensions[brand];
+          const logo = image(file, brand, additionalBrandLogos[brand] ? 'brand-logo' : '', { eager: index < 12, ...(dims ? { width: dims[0], height: dims[1] } : {}) });
           if (croppedBrandLogos.includes(brand)) {
             const logoWindow = document.createElement('span');
             logoWindow.className = 'brand-logo-window';
@@ -1500,8 +1515,11 @@ function renderManagedEvents() {
     if (event.banner_path) {
       const cover = document.createElement('img');
       cover.src = '/storage/' + event.banner_path.split('/').map(encodeURIComponent).join('/');
-      cover.alt = '';
+      cover.alt = event.title_id || '';
+      cover.width = 640;
+      cover.height = 360;
       cover.loading = 'lazy';
+      cover.decoding = 'async';
       markLoadedOnReady(cover);
       poster.append(cover);
     } else {
@@ -1510,7 +1528,7 @@ function renderManagedEvents() {
       const texture = document.createElement('div');
       texture.className = 'event-texture';
       texture.setAttribute('aria-hidden', 'true');
-      const textureImg = image('b7915770d5f246e6.png');
+      const textureImg = image('b7915770d5f246e6.png', '', '', { width: 640, height: 854 });
       texture.append(textureImg);
       const kicker = document.createElement('p');
       kicker.className = 'event-kicker';

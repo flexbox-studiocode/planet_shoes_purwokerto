@@ -70,6 +70,9 @@ export function createProductImageGallery(product, options = {}) {
       thumbnail: slide.thumbnail || slide.src || slide.original || '',
       original: slide.original || slide.src || '',
       srcset: slide.srcset || '',
+      width: slide.width ?? product.storefrontImage?.width ?? null,
+      height: slide.height ?? product.storefrontImage?.height ?? null,
+      alt: slide.alt || product.name || '',
     } : null,
   });
 

@@ -1,0 +1,1043 @@
+{
+  "stage": "before",
+  "timestamp": "2026-12-29T07:04:01.317Z",
+  "robotsStatus": 200,
+  "robotsBody": "User-agent: *\nAllow: /\nDisallow: /admin\nAllow: /admin/login\nDisallow: /api/\nDisallow: /up\n\nSitemap: https://planetshoes.id/sitemap.xml\n",
+  "sitemapStatus": 200,
+  "sitemapUrlCount": 37,
+  "sitemapImageCount": 0,
+  "sitemapLastmodCount": 0,
+  "crawlSummary": {
+    "total": 37,
+    "status200": 37,
+    "canonicalOk": 37,
+    "uniqueTitles": 37,
+    "h1NotOne": [],
+    "totalImgs": 919,
+    "totalMissingAlt": 0,
+    "totalMissingDims": 32,
+    "pagesWithMissingDims": [
+      {
+        "url": "https://planetshoes.id/",
+        "missingDims": 27
+      },
+      {
+        "url": "https://planetshoes.id/brand",
+        "missingDims": 1
+      },
+      {
+        "url": "https://planetshoes.id/katalog",
+        "missingDims": 1
+      },
+      {
+        "url": "https://planetshoes.id/kegiatan",
+        "missingDims": 2
+      },
+      {
+        "url": "https://planetshoes.id/katalog?category=Sepatu%20Voli",
+        "missingDims": 1
+      }
+    ],
+    "invalidSchemas": []
+  },
+  "crawlResults": [
+    {
+      "url": "https://planetshoes.id/kebijakan-privasi",
+      "status": 200,
+      "title": "Kebijakan Privasi — Planet Shoes",
+      "titleLen": 32,
+      "descLen": 51,
+      "robotsMeta": "index, follow, max-image-preview:large",
+      "xRobots": "",
+      "canonicalMatches": true,
+      "h1Count": 1,
+      "h1s": [
+        "Kebijakan Privasi"
+      ],
+      "imgCount": 22,
+      "missingAlt": 0,
+      "missingDims": 0,
+      "schemaTypes": [
+        "WebPage",
+        "BreadcrumbList"
+      ],
+      "schemaValid": true
+    },
+    {
+      "url": "https://planetshoes.id/syarat-dan-ketentuan",
+      "status": 200,
+      "title": "Syarat dan Ketentuan — Planet Shoes",
+      "titleLen": 35,
+      "descLen": 56,
+      "robotsMeta": "index, follow, max-image-preview:large",
+      "xRobots": "",
+      "canonicalMatches": true,
+      "h1Count": 1,
+      "h1s": [
+        "Syarat dan Ketentuan"
+      ],
+      "imgCount": 22,
+      "missingAlt": 0,
+      "missingDims": 0,
+      "schemaTypes": [
+        "WebPage",
+        "BreadcrumbList"
+      ],
+      "schemaValid": true
+    },
+    {
+      "url": "https://planetshoes.id/kebijakan-retur",
+      "status": 200,
+      "title": "Kebijakan Retur dan Refund — Planet Shoes",
+      "titleLen": 41,
+      "descLen": 58,
+      "robotsMeta": "index, follow, max-image-preview:large",
+      "xRobots": "",
+      "canonicalMatches": true,
+      "h1Count": 1,
+      "h1s": [
+        "Kebijakan Retur dan Refund"
+      ],
+      "imgCount": 22,
+      "missingAlt": 0,
+      "missingDims": 0,
+      "schemaTypes": [
+        "WebPage",
+        "BreadcrumbList"
+      ],
+      "schemaValid": true
+    },
+    {
+      "url": "https://planetshoes.id/kebijakan-pengiriman",
+      "status": 200,
+      "title": "Kebijakan Pengiriman — Planet Shoes",
+      "titleLen": 35,
+      "descLen": 54,
+      "robotsMeta": "index, follow, max-image-preview:large",
+      "xRobots": "",
+      "canonicalMatches": true,
+      "h1Count": 1,
+      "h1s": [
+        "Kebijakan Pengiriman"
+      ],
+      "imgCount": 22,
+      "missingAlt": 0,
+      "missingDims": 0,
+      "schemaTypes": [
+        "WebPage",
+        "BreadcrumbList"
+      ],
+      "schemaValid": true
+    },
+    {
+      "url": "https://planetshoes.id/kebijakan-cookie",
+      "status": 200,
+      "title": "Kebijakan Cookie — Planet Shoes",
+      "titleLen": 31,
+      "descLen": 62,
+      "robotsMeta": "index, follow, max-image-preview:large",
+      "xRobots": "",
+      "canonicalMatches": true,
+      "h1Count": 1,
+      "h1s": [
+        "Kebijakan Cookie"
+      ],
+      "imgCount": 22,
+      "missingAlt": 0,
+      "missingDims": 0,
+      "schemaTypes": [
+        "WebPage",
+        "BreadcrumbList"
+      ],
+      "schemaValid": true
+    },
+    {
+      "url": "https://planetshoes.id/kebijakan-garansi",
+      "status": 200,
+      "title": "Kebijakan Garansi — Planet Shoes",
+      "titleLen": 32,
+      "descLen": 52,
+      "robotsMeta": "index, follow, max-image-preview:large",
+      "xRobots": "",
+      "canonicalMatches": true,
+      "h1Count": 1,
+      "h1s": [
+        "Kebijakan Garansi"
+      ],
+      "imgCount": 22,
+      "missingAlt": 0,
+      "missingDims": 0,
+      "schemaTypes": [
+        "WebPage",
+        "BreadcrumbList"
+      ],
+      "schemaValid": true
+    },
+    {
+      "url": "https://planetshoes.id/",
+      "status": 200,
+      "title": "Planet Shoes Purwokerto — Toko Sepatu &amp; Perlengkapan Olahraga",
+      "titleLen": 65,
+      "descLen": 144,
+      "robotsMeta": "index, follow, max-image-preview:large",
+      "xRobots": "",
+      "canonicalMatches": true,
+      "h1Count": 1,
+      "h1s": [
+        "SEPATU HITAM."
+      ],
+      "imgCount": 58,
+      "missingAlt": 0,
+      "missingDims": 27,
+      "schemaTypes": [
+        "Organization",
+        "WebSite",
+        "SportingGoodsStore",
+        "SportingGoodsStore"
+      ],
+      "schemaValid": true
+    },
+    {
+      "url": "https://planetshoes.id/kategori",
+      "status": 200,
+      "title": "Kategori Sepatu &amp; Perlengkapan Olahraga — Planet Shoes Purwokerto",
+      "titleLen": 69,
+      "descLen": 161,
+      "robotsMeta": "index, follow, max-image-preview:large",
+      "xRobots": "",
+      "canonicalMatches": true,
+      "h1Count": 1,
+      "h1s": [
+        "Belanja berdasarkan kategori"
+      ],
+      "imgCount": 22,
+      "missingAlt": 0,
+      "missingDims": 0,
+      "schemaTypes": [
+        "CollectionPage",
+        "BreadcrumbList"
+      ],
+      "schemaValid": true
+    },
+    {
+      "url": "https://planetshoes.id/brand",
+      "status": 200,
+      "title": "Daftar Brand Sepatu &amp; Olahraga — Planet Shoes Purwokerto",
+      "titleLen": 60,
+      "descLen": 173,
+      "robotsMeta": "index, follow, max-image-preview:large",
+      "xRobots": "",
+      "canonicalMatches": true,
+      "h1Count": 1,
+      "h1s": [
+        "Brand"
+      ],
+      "imgCount": 25,
+      "missingAlt": 0,
+      "missingDims": 1,
+      "schemaTypes": [
+        "CollectionPage",
+        "BreadcrumbList"
+      ],
+      "schemaValid": true
+    },
+    {
+      "url": "https://planetshoes.id/katalog",
+      "status": 200,
+      "title": "Katalog Sepatu &amp; Perlengkapan Olahraga — Planet Shoes Purwokerto",
+      "titleLen": 68,
+      "descLen": 158,
+      "robotsMeta": "index, follow, max-image-preview:large",
+      "xRobots": "",
+      "canonicalMatches": true,
+      "h1Count": 1,
+      "h1s": [
+        "Semua produk"
+      ],
+      "imgCount": 28,
+      "missingAlt": 0,
+      "missingDims": 1,
+      "schemaTypes": [
+        "CollectionPage",
+        "BreadcrumbList"
+      ],
+      "schemaValid": true
+    },
+    {
+      "url": "https://planetshoes.id/cabang",
+      "status": 200,
+      "title": "Cabang Planet Shoes Purwokerto &amp; Purbalingga — Lokasi &amp; Kontak",
+      "titleLen": 70,
+      "descLen": 154,
+      "robotsMeta": "index, follow, max-image-preview:large",
+      "xRobots": "",
+      "canonicalMatches": true,
+      "h1Count": 1,
+      "h1s": [
+        "Dua cabang. Satu tujuan."
+      ],
+      "imgCount": 25,
+      "missingAlt": 0,
+      "missingDims": 0,
+      "schemaTypes": [
+        "SportingGoodsStore",
+        "SportingGoodsStore",
+        "BreadcrumbList"
+      ],
+      "schemaValid": true
+    },
+    {
+      "url": "https://planetshoes.id/tentang",
+      "status": 200,
+      "title": "Tentang Planet Shoes Purwokerto — Profil Toko, Layanan &amp; FAQ",
+      "titleLen": 64,
+      "descLen": 153,
+      "robotsMeta": "index, follow, max-image-preview:large",
+      "xRobots": "",
+      "canonicalMatches": true,
+      "h1Count": 1,
+      "h1s": [
+        "Kenali Planet Shoes."
+      ],
+      "imgCount": 31,
+      "missingAlt": 0,
+      "missingDims": 0,
+      "schemaTypes": [
+        "AboutPage",
+        "FAQPage",
+        "BreadcrumbList"
+      ],
+      "schemaValid": true
+    },
+    {
+      "url": "https://planetshoes.id/kontak",
+      "status": 200,
+      "title": "Hubungi Planet Shoes — WhatsApp dan Instagram Resmi",
+      "titleLen": 51,
+      "descLen": 109,
+      "robotsMeta": "index, follow, max-image-preview:large",
+      "xRobots": "",
+      "canonicalMatches": true,
+      "h1Count": 1,
+      "h1s": [
+        "Hubungi Planet Shoes"
+      ],
+      "imgCount": 22,
+      "missingAlt": 0,
+      "missingDims": 0,
+      "schemaTypes": [
+        "ContactPage",
+        "BreadcrumbList"
+      ],
+      "schemaValid": true
+    },
+    {
+      "url": "https://planetshoes.id/asisten-ai",
+      "status": 200,
+      "title": "Planet AI — Asisten Belanja Planet Shoes",
+      "titleLen": 40,
+      "descLen": 136,
+      "robotsMeta": "index, follow, max-image-preview:large",
+      "xRobots": "",
+      "canonicalMatches": true,
+      "h1Count": 1,
+      "h1s": [
+        "Planet AI"
+      ],
+      "imgCount": 22,
+      "missingAlt": 0,
+      "missingDims": 0,
+      "schemaTypes": [],
+      "schemaValid": true
+    },
+    {
+      "url": "https://planetshoes.id/panduan-ukuran",
+      "status": 200,
+      "title": "Panduan Ukuran Sepatu — Planet Shoes",
+      "titleLen": 36,
+      "descLen": 101,
+      "robotsMeta": "index, follow, max-image-preview:large",
+      "xRobots": "",
+      "canonicalMatches": true,
+      "h1Count": 1,
+      "h1s": [
+        "Panduan ukuran"
+      ],
+      "imgCount": 22,
+      "missingAlt": 0,
+      "missingDims": 0,
+      "schemaTypes": [
+        "WebPage",
+        "BreadcrumbList"
+      ],
+      "schemaValid": true
+    },
+    {
+      "url": "https://planetshoes.id/kegiatan",
+      "status": 200,
+      "title": "Event &amp; Komunitas Lari Purwokerto — Planet Shoes",
+      "titleLen": 52,
+      "descLen": 151,
+      "robotsMeta": "index, follow, max-image-preview:large",
+      "xRobots": "",
+      "canonicalMatches": true,
+      "h1Count": 1,
+      "h1s": [
+        "Event Planet Shoes"
+      ],
+      "imgCount": 24,
+      "missingAlt": 0,
+      "missingDims": 2,
+      "schemaTypes": [
+        "CollectionPage",
+        "BreadcrumbList"
+      ],
+      "schemaValid": true
+    },
+    {
+      "url": "https://planetshoes.id/katalog?category=Aksesoris",
+      "status": 200,
+      "title": "Aksesoris | Planet Shoes Purwokerto",
+      "titleLen": 35,
+      "descLen": 71,
+      "robotsMeta": "index, follow, max-image-preview:large",
+      "xRobots": "",
+      "canonicalMatches": true,
+      "h1Count": 1,
+      "h1s": [
+        "Semua produk"
+      ],
+      "imgCount": 26,
+      "missingAlt": 0,
+      "missingDims": 0,
+      "schemaTypes": [
+        "CollectionPage",
+        "BreadcrumbList"
+      ],
+      "schemaValid": true
+    },
+    {
+      "url": "https://planetshoes.id/katalog?category=Sepatu%20Basket",
+      "status": 200,
+      "title": "Sepatu Basket | Planet Shoes Purwokerto",
+      "titleLen": 39,
+      "descLen": 75,
+      "robotsMeta": "index, follow, max-image-preview:large",
+      "xRobots": "",
+      "canonicalMatches": true,
+      "h1Count": 1,
+      "h1s": [
+        "Semua produk"
+      ],
+      "imgCount": 26,
+      "missingAlt": 0,
+      "missingDims": 0,
+      "schemaTypes": [
+        "CollectionPage",
+        "BreadcrumbList"
+      ],
+      "schemaValid": true
+    },
+    {
+      "url": "https://planetshoes.id/katalog?category=Sepatu%20Futsal",
+      "status": 200,
+      "title": "Sepatu Futsal | Planet Shoes Purwokerto",
+      "titleLen": 39,
+      "descLen": 75,
+      "robotsMeta": "index, follow, max-image-preview:large",
+      "xRobots": "",
+      "canonicalMatches": true,
+      "h1Count": 1,
+      "h1s": [
+        "Semua produk"
+      ],
+      "imgCount": 26,
+      "missingAlt": 0,
+      "missingDims": 0,
+      "schemaTypes": [
+        "CollectionPage",
+        "BreadcrumbList"
+      ],
+      "schemaValid": true
+    },
+    {
+      "url": "https://planetshoes.id/katalog?category=Sepatu%20Running",
+      "status": 200,
+      "title": "Sepatu Running | Planet Shoes Purwokerto",
+      "titleLen": 40,
+      "descLen": 76,
+      "robotsMeta": "index, follow, max-image-preview:large",
+      "xRobots": "",
+      "canonicalMatches": true,
+      "h1Count": 1,
+      "h1s": [
+        "Semua produk"
+      ],
+      "imgCount": 26,
+      "missingAlt": 0,
+      "missingDims": 0,
+      "schemaTypes": [
+        "CollectionPage",
+        "BreadcrumbList"
+      ],
+      "schemaValid": true
+    },
+    {
+      "url": "https://planetshoes.id/katalog?category=Sepatu%20Voli",
+      "status": 200,
+      "title": "Sepatu Voli | Planet Shoes Purwokerto",
+      "titleLen": 37,
+      "descLen": 73,
+      "robotsMeta": "index, follow, max-image-preview:large",
+      "xRobots": "",
+      "canonicalMatches": true,
+      "h1Count": 1,
+      "h1s": [
+        "Semua produk"
+      ],
+      "imgCount": 28,
+      "missingAlt": 0,
+      "missingDims": 1,
+      "schemaTypes": [
+        "CollectionPage",
+        "BreadcrumbList"
+      ],
+      "schemaValid": true
+    },
+    {
+      "url": "https://planetshoes.id/katalog?category=T-shirt",
+      "status": 200,
+      "title": "T-shirt | Planet Shoes Purwokerto",
+      "titleLen": 33,
+      "descLen": 69,
+      "robotsMeta": "index, follow, max-image-preview:large",
+      "xRobots": "",
+      "canonicalMatches": true,
+      "h1Count": 1,
+      "h1s": [
+        "Semua produk"
+      ],
+      "imgCount": 26,
+      "missingAlt": 0,
+      "missingDims": 0,
+      "schemaTypes": [
+        "CollectionPage",
+        "BreadcrumbList"
+      ],
+      "schemaValid": true
+    },
+    {
+      "url": "https://planetshoes.id/brand?brand=Mills",
+      "status": 200,
+      "title": "Mills — Koleksi Brand di Planet Shoes Purwokerto",
+      "titleLen": 48,
+      "descLen": 111,
+      "robotsMeta": "index, follow, max-image-preview:large",
+      "xRobots": "",
+      "canonicalMatches": true,
+      "h1Count": 1,
+      "h1s": [
+        "Brand"
+      ],
+      "imgCount": 23,
+      "missingAlt": 0,
+      "missingDims": 0,
+      "schemaTypes": [
+        "CollectionPage",
+        "BreadcrumbList"
+      ],
+      "schemaValid": true
+    },
+    {
+      "url": "https://planetshoes.id/brand?brand=Nike",
+      "status": 200,
+      "title": "Nike — Koleksi Brand di Planet Shoes Purwokerto",
+      "titleLen": 47,
+      "descLen": 110,
+      "robotsMeta": "index, follow, max-image-preview:large",
+      "xRobots": "",
+      "canonicalMatches": true,
+      "h1Count": 1,
+      "h1s": [
+        "Brand"
+      ],
+      "imgCount": 23,
+      "missingAlt": 0,
+      "missingDims": 0,
+      "schemaTypes": [
+        "CollectionPage",
+        "BreadcrumbList"
+      ],
+      "schemaValid": true
+    },
+    {
+      "url": "https://planetshoes.id/brand?brand=PS%20Apparel",
+      "status": 200,
+      "title": "PS Apparel — Koleksi Brand di Planet Shoes Purwokerto",
+      "titleLen": 53,
+      "descLen": 116,
+      "robotsMeta": "index, follow, max-image-preview:large",
+      "xRobots": "",
+      "canonicalMatches": true,
+      "h1Count": 1,
+      "h1s": [
+        "Brand"
+      ],
+      "imgCount": 23,
+      "missingAlt": 0,
+      "missingDims": 0,
+      "schemaTypes": [
+        "CollectionPage",
+        "BreadcrumbList"
+      ],
+      "schemaValid": true
+    },
+    {
+      "url": "https://planetshoes.id/brand?brand=Puma",
+      "status": 200,
+      "title": "Puma — Koleksi Brand di Planet Shoes Purwokerto",
+      "titleLen": 47,
+      "descLen": 110,
+      "robotsMeta": "index, follow, max-image-preview:large",
+      "xRobots": "",
+      "canonicalMatches": true,
+      "h1Count": 1,
+      "h1s": [
+        "Brand"
+      ],
+      "imgCount": 23,
+      "missingAlt": 0,
+      "missingDims": 0,
+      "schemaTypes": [
+        "CollectionPage",
+        "BreadcrumbList"
+      ],
+      "schemaValid": true
+    },
+    {
+      "url": "https://planetshoes.id/brand?brand=Specs",
+      "status": 200,
+      "title": "Specs — Koleksi Brand di Planet Shoes Purwokerto",
+      "titleLen": 48,
+      "descLen": 111,
+      "robotsMeta": "index, follow, max-image-preview:large",
+      "xRobots": "",
+      "canonicalMatches": true,
+      "h1Count": 1,
+      "h1s": [
+        "Brand"
+      ],
+      "imgCount": 23,
+      "missingAlt": 0,
+      "missingDims": 0,
+      "schemaTypes": [
+        "CollectionPage",
+        "BreadcrumbList"
+      ],
+      "schemaValid": true
+    },
+    {
+      "url": "https://planetshoes.id/produk/contoh-sepatu-voli-pro",
+      "status": 200,
+      "title": "Contoh Sepatu Voli Pro | Planet Shoes",
+      "titleLen": 37,
+      "descLen": 60,
+      "robotsMeta": "index, follow, max-image-preview:large",
+      "xRobots": "",
+      "canonicalMatches": true,
+      "h1Count": 1,
+      "h1s": [
+        "Contoh Sepatu Voli Pro"
+      ],
+      "imgCount": 27,
+      "missingAlt": 0,
+      "missingDims": 0,
+      "schemaTypes": [
+        "Product",
+        "BreadcrumbList"
+      ],
+      "schemaValid": true
+    },
+    {
+      "url": "https://planetshoes.id/produk/contoh-sepatu-running-lite",
+      "status": 200,
+      "title": "Contoh Sepatu Running Lite | Planet Shoes",
+      "titleLen": 41,
+      "descLen": 64,
+      "robotsMeta": "index, follow, max-image-preview:large",
+      "xRobots": "",
+      "canonicalMatches": true,
+      "h1Count": 1,
+      "h1s": [
+        "Contoh Sepatu Running Lite"
+      ],
+      "imgCount": 24,
+      "missingAlt": 0,
+      "missingDims": 0,
+      "schemaTypes": [
+        "Product",
+        "BreadcrumbList"
+      ],
+      "schemaValid": true
+    },
+    {
+      "url": "https://planetshoes.id/produk/contoh-sepatu-futsal-control",
+      "status": 200,
+      "title": "Contoh Sepatu Futsal Control | Planet Shoes",
+      "titleLen": 43,
+      "descLen": 66,
+      "robotsMeta": "index, follow, max-image-preview:large",
+      "xRobots": "",
+      "canonicalMatches": true,
+      "h1Count": 1,
+      "h1s": [
+        "Contoh Sepatu Futsal Control"
+      ],
+      "imgCount": 24,
+      "missingAlt": 0,
+      "missingDims": 0,
+      "schemaTypes": [
+        "Product",
+        "BreadcrumbList"
+      ],
+      "schemaValid": true
+    },
+    {
+      "url": "https://planetshoes.id/produk/contoh-sepatu-basket-air",
+      "status": 200,
+      "title": "Contoh Sepatu Basket Air | Planet Shoes",
+      "titleLen": 39,
+      "descLen": 62,
+      "robotsMeta": "index, follow, max-image-preview:large",
+      "xRobots": "",
+      "canonicalMatches": true,
+      "h1Count": 1,
+      "h1s": [
+        "Contoh Sepatu Basket Air"
+      ],
+      "imgCount": 24,
+      "missingAlt": 0,
+      "missingDims": 0,
+      "schemaTypes": [
+        "Product",
+        "BreadcrumbList"
+      ],
+      "schemaValid": true
+    },
+    {
+      "url": "https://planetshoes.id/produk/contoh-kaos-olahraga",
+      "status": 200,
+      "title": "Contoh Kaos Olahraga | Planet Shoes",
+      "titleLen": 35,
+      "descLen": 58,
+      "robotsMeta": "index, follow, max-image-preview:large",
+      "xRobots": "",
+      "canonicalMatches": true,
+      "h1Count": 1,
+      "h1s": [
+        "Contoh Kaos Olahraga"
+      ],
+      "imgCount": 24,
+      "missingAlt": 0,
+      "missingDims": 0,
+      "schemaTypes": [
+        "Product",
+        "BreadcrumbList"
+      ],
+      "schemaValid": true
+    },
+    {
+      "url": "https://planetshoes.id/produk/contoh-kaos-kaki-sport",
+      "status": 200,
+      "title": "Contoh Kaos Kaki Sport | Planet Shoes",
+      "titleLen": 37,
+      "descLen": 60,
+      "robotsMeta": "index, follow, max-image-preview:large",
+      "xRobots": "",
+      "canonicalMatches": true,
+      "h1Count": 1,
+      "h1s": [
+        "Contoh Kaos Kaki Sport"
+      ],
+      "imgCount": 24,
+      "missingAlt": 0,
+      "missingDims": 0,
+      "schemaTypes": [
+        "Product",
+        "BreadcrumbList"
+      ],
+      "schemaValid": true
+    },
+    {
+      "url": "https://planetshoes.id/sertifikat/mitra-resmi-produk-original",
+      "status": 200,
+      "title": "Sertifikat Kemitraan Resmi — Sertifikat Planet Shoes Purwokerto",
+      "titleLen": 63,
+      "descLen": 245,
+      "robotsMeta": "index, follow, max-image-preview:large",
+      "xRobots": "",
+      "canonicalMatches": true,
+      "h1Count": 1,
+      "h1s": [
+        "Sertifikat Kemitraan Resmi"
+      ],
+      "imgCount": 22,
+      "missingAlt": 0,
+      "missingDims": 0,
+      "schemaTypes": [
+        "WebPage",
+        "BreadcrumbList"
+      ],
+      "schemaValid": true
+    },
+    {
+      "url": "https://planetshoes.id/sertifikat/legalitas-usaha-operasional",
+      "status": 200,
+      "title": "Dokumen Legalitas Usaha — Sertifikat Planet Shoes Purwokerto",
+      "titleLen": 60,
+      "descLen": 175,
+      "robotsMeta": "index, follow, max-image-preview:large",
+      "xRobots": "",
+      "canonicalMatches": true,
+      "h1Count": 1,
+      "h1s": [
+        "Dokumen Legalitas Usaha"
+      ],
+      "imgCount": 22,
+      "missingAlt": 0,
+      "missingDims": 0,
+      "schemaTypes": [
+        "WebPage",
+        "BreadcrumbList"
+      ],
+      "schemaValid": true
+    },
+    {
+      "url": "https://planetshoes.id/sertifikat/apresiasi-komunitas-olahraga",
+      "status": 200,
+      "title": "Piagam Apresiasi Komunitas — Sertifikat Planet Shoes Purwokerto",
+      "titleLen": 63,
+      "descLen": 173,
+      "robotsMeta": "index, follow, max-image-preview:large",
+      "xRobots": "",
+      "canonicalMatches": true,
+      "h1Count": 1,
+      "h1s": [
+        "Piagam Apresiasi Komunitas"
+      ],
+      "imgCount": 22,
+      "missingAlt": 0,
+      "missingDims": 0,
+      "schemaTypes": [
+        "WebPage",
+        "BreadcrumbList"
+      ],
+      "schemaValid": true
+    },
+    {
+      "url": "https://planetshoes.id/sertifikat/kepercayaan-pelanggan-toko",
+      "status": 200,
+      "title": "Penghargaan Kepercayaan Pelanggan — Sertifikat Planet Shoes Purwokerto",
+      "titleLen": 70,
+      "descLen": 174,
+      "robotsMeta": "index, follow, max-image-preview:large",
+      "xRobots": "",
+      "canonicalMatches": true,
+      "h1Count": 1,
+      "h1s": [
+        "Penghargaan Kepercayaan Pelanggan"
+      ],
+      "imgCount": 22,
+      "missingAlt": 0,
+      "missingDims": 0,
+      "schemaTypes": [
+        "WebPage",
+        "BreadcrumbList"
+      ],
+      "schemaValid": true
+    }
+  ],
+  "privateResults": [
+    {
+      "route": "/keranjang",
+      "status": 200,
+      "robotsMeta": "noindex, follow",
+      "xRobots": "noindex, follow",
+      "canonical": "https://planetshoes.id/keranjang"
+    },
+    {
+      "route": "/masuk",
+      "status": 200,
+      "robotsMeta": "noindex, nofollow",
+      "xRobots": "noindex, nofollow",
+      "canonical": "https://planetshoes.id/masuk"
+    },
+    {
+      "route": "/daftar",
+      "status": 200,
+      "robotsMeta": "noindex, nofollow",
+      "xRobots": "noindex, nofollow",
+      "canonical": "https://planetshoes.id/daftar"
+    },
+    {
+      "route": "/pengaduan",
+      "status": 200,
+      "robotsMeta": "noindex, follow",
+      "xRobots": "noindex, follow",
+      "canonical": "https://planetshoes.id/pengaduan"
+    },
+    {
+      "route": "/katalog?q=sepatu",
+      "status": 200,
+      "robotsMeta": "noindex, follow",
+      "xRobots": "noindex, follow",
+      "canonical": "https://planetshoes.id/katalog"
+    },
+    {
+      "route": "/katalog?category=Sepatu%20Running&sort=low",
+      "status": 200,
+      "robotsMeta": "noindex, follow",
+      "xRobots": "noindex, follow",
+      "canonical": "https://planetshoes.id/katalog?category=Sepatu%20Running"
+    },
+    {
+      "route": "/katalog?brand=Nike",
+      "status": 200,
+      "robotsMeta": "noindex, follow",
+      "xRobots": "noindex, follow",
+      "canonical": "https://planetshoes.id/brand?brand=Nike"
+    },
+    {
+      "route": "/katalog?page=2",
+      "status": 200,
+      "robotsMeta": "noindex, follow",
+      "xRobots": "noindex, follow",
+      "canonical": "https://planetshoes.id/katalog"
+    },
+    {
+      "route": "/brand?brand=UnknownBrand",
+      "status": 200,
+      "robotsMeta": "noindex, follow",
+      "xRobots": "noindex, follow",
+      "canonical": "https://planetshoes.id/brand"
+    },
+    {
+      "route": "/admin/login",
+      "status": 200,
+      "robotsMeta": "noindex,nofollow",
+      "xRobots": "noindex, nofollow",
+      "canonical": ""
+    },
+    {
+      "route": "/produk/tidak-ada-404",
+      "status": 404,
+      "robotsMeta": "noindex, nofollow",
+      "xRobots": "noindex, nofollow",
+      "canonical": ""
+    }
+  ],
+  "lighthouse": {
+    "home-mobile": {
+      "url": "/",
+      "device": "mobile",
+      "performance": 74,
+      "accessibility": 100,
+      "bestPractices": 74,
+      "seo": 100,
+      "lcpMs": 3562,
+      "cls": 0,
+      "tbtMs": 544,
+      "failedSeoAudits": [],
+      "failedPerfAudits": [
+        {
+          "id": "largest-contentful-paint",
+          "score": 0.62,
+          "displayValue": "3.6 s"
+        },
+        {
+          "id": "unsized-images",
+          "score": 0.5
+        }
+      ]
+    },
+    "home-desktop": {
+      "url": "/",
+      "device": "desktop",
+      "performance": 97,
+      "accessibility": 100,
+      "bestPractices": 74,
+      "seo": 100,
+      "lcpMs": 793,
+      "cls": 0.0001,
+      "tbtMs": 32,
+      "failedSeoAudits": [],
+      "failedPerfAudits": [
+        {
+          "id": "unsized-images",
+          "score": 0.5
+        }
+      ]
+    },
+    "catalog-mobile": {
+      "url": "/katalog",
+      "device": "mobile",
+      "performance": 58,
+      "accessibility": 100,
+      "bestPractices": 78,
+      "seo": 100,
+      "lcpMs": 5828,
+      "cls": 0.0109,
+      "tbtMs": 826,
+      "failedSeoAudits": [],
+      "failedPerfAudits": [
+        {
+          "id": "largest-contentful-paint",
+          "score": 0.15,
+          "displayValue": "5.8 s"
+        }
+      ]
+    },
+    "product-mobile": {
+      "url": "/produk/contoh-sepatu-voli-pro",
+      "device": "mobile",
+      "performance": 80,
+      "accessibility": 100,
+      "bestPractices": 78,
+      "seo": 100,
+      "lcpMs": 3489,
+      "cls": 0.0344,
+      "tbtMs": 305,
+      "failedSeoAudits": [],
+      "failedPerfAudits": [
+        {
+          "id": "largest-contentful-paint",
+          "score": 0.64,
+          "displayValue": "3.5 s"
+        },
+        {
+          "id": "unsized-images",
+          "score": 0.5
+        }
+      ]
+    },
+    "branches-mobile": {
+      "url": "/cabang",
+      "device": "mobile",
+      "performance": 85,
+      "accessibility": 100,
+      "bestPractices": 78,
+      "seo": 100,
+      "lcpMs": 3482,
+      "cls": 0,
+      "tbtMs": 271,
+      "failedSeoAudits": [],
+      "failedPerfAudits": [
+        {
+          "id": "largest-contentful-paint",
+          "score": 0.64,
+          "displayValue": "3.5 s"
+        }
+      ]
+    }
+  }
+}
