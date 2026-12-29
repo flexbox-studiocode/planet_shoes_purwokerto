@@ -2,12 +2,18 @@
 
 namespace Tests\Feature;
 
+use App\Models\Branch;
 use App\Models\Brand;
 use App\Models\Category;
+use App\Models\Customer;
 use App\Models\Event;
 use App\Models\Product;
+use App\Models\Review;
+use App\Models\User;
 use App\Services\SeoManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class SeoTest extends TestCase
@@ -180,7 +186,7 @@ class SeoTest extends TestCase
             'seo.ga4_measurement_id' => 'G-TEST1234',
         ]);
 
-        $customer = \App\Models\Customer::create([
+        $customer = Customer::create([
             'name' => 'SEO Customer',
             'email' => 'seo-customer@example.test',
             'password' => 'secret-password',
@@ -213,5 +219,238 @@ class SeoTest extends TestCase
         $this->assertSame('noindex, nofollow', $unknown['robots']);
         $this->assertFalse($unknown['indexable']);
         $this->assertNull($unknown['canonicalUrl']);
+    }
+
+    public function test_sitemap_includes_lastmod_and_image_entries_for_public_products_and_events(): void
+    {
+        config(['app.env' => 'production', 'seo.canonical_url' => 'https://planetshoes.id', 'seo.indexable' => true]);
+
+        $category = Category::create(['name' => 'Sepatu Running', 'slug' => 'sepatu-running', 'is_active' => true]);
+        $brand = Brand::create(['name' => 'Ortuseight', 'slug' => 'ortuseight', 'is_active' => true]);
+        $product = Product::create([
+            'category_id' => $category->id,
+            'brand_id' => $brand->id,
+            'name' => 'Ortuseight Hyperblast 2',
+            'slug' => 'ortuseight-hyperblast-2',
+            'status' => 'active',
+        ]);
+        $product->images()->create([
+            'path' => 'products/ortuseight-hyperblast-2-side.webp',
+            'alt' => 'Ortuseight Hyperblast 2 tampak samping',
+            'is_primary' => true,
+            'is_active' => true,
+        ]);
+        Event::create([
+            'slug' => 'purwokerto-fun-run-2026',
+            'title_id' => 'Purwokerto Fun Run 2026',
+            'banner_path' => 'events/purwokerto-fun-run-2026.webp',
+            'status' => 'published',
+            'is_published' => true,
+            'is_active' => true,
+        ]);
+
+        $sitemap = $this->get('https://planetshoes.id/sitemap.xml')->assertOk()->getContent();
+        $this->assertStringContainsString('xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"', $sitemap);
+        $this->assertStringContainsString('<lastmod>', $sitemap);
+        $this->assertStringContainsString('<image:loc>https://planetshoes.id/storage/products/ortuseight-hyperblast-2-side.webp</image:loc>', $sitemap);
+        $this->assertStringContainsString('<image:title>Ortuseight Hyperblast 2 tampak samping</image:title>', $sitemap);
+        $this->assertStringContainsString('<image:loc>https://planetshoes.id/storage/events/purwokerto-fun-run-2026.webp</image:loc>', $sitemap);
+    }
+
+    public function test_catalog_pagination_emits_self_canonical_and_prev_next_while_blocking_invalid_pages(): void
+    {
+        config(['app.env' => 'production', 'seo.canonical_url' => 'https://planetshoes.id', 'seo.indexable' => true]);
+
+        $category = Category::create(['name' => 'Sepatu Futsal', 'slug' => 'sepatu-futsal', 'is_active' => true]);
+        for ($i = 1; $i <= 18; $i++) {
+            Product::create([
+                'category_id' => $category->id,
+                'name' => "Specs Futsal {$i}",
+                'slug' => "specs-futsal-{$i}",
+                'status' => 'active',
+            ]);
+        }
+
+        $this->get('https://planetshoes.id/katalog')
+            ->assertOk()
+            ->assertSee('<link rel="canonical" href="https://planetshoes.id/katalog">', false)
+            ->assertSee('<link rel="next" href="https://planetshoes.id/katalog?page=2">', false);
+
+        $this->get('https://planetshoes.id/katalog?page=2')
+            ->assertOk()
+            ->assertSee('<link rel="canonical" href="https://planetshoes.id/katalog?page=2">', false)
+            ->assertSee('<link rel="prev" href="https://planetshoes.id/katalog">', false)
+            ->assertSee('<meta name="robots" content="index, follow, max-image-preview:large">', false)
+            ->assertSee('Halaman 2 — ', false);
+
+        $this->get('https://planetshoes.id/katalog?page=1')
+            ->assertOk()
+            ->assertHeader('X-Robots-Tag', 'noindex, follow')
+            ->assertSee('<link rel="canonical" href="https://planetshoes.id/katalog">', false);
+
+        $this->get('https://planetshoes.id/katalog?page=99')
+            ->assertOk()
+            ->assertHeader('X-Robots-Tag', 'noindex, follow')
+            ->assertSee('<link rel="canonical" href="https://planetshoes.id/katalog">', false);
+    }
+
+    public function test_multivariant_product_emits_product_group_genuine_reviews_policies_and_category_breadcrumb(): void
+    {
+        config(['app.env' => 'production', 'seo.canonical_url' => 'https://planetshoes.id', 'seo.indexable' => true]);
+
+        $category = Category::create(['name' => 'Sepatu Voli', 'slug' => 'sepatu-voli', 'is_active' => true]);
+        $brand = Brand::create(['name' => 'Mizuno', 'slug' => 'mizuno', 'is_active' => true]);
+        $product = Product::create([
+            'category_id' => $category->id,
+            'brand_id' => $brand->id,
+            'name' => 'Mizuno Wave Momentum 3',
+            'slug' => 'mizuno-wave-momentum-3',
+            'description' => 'Sepatu voli indoor dengan bantalan responsif untuk lompatan stabil.',
+            'status' => 'active',
+        ]);
+        $product->images()->create(['path' => 'products/mizuno-1.webp', 'alt' => 'Mizuno Wave Momentum 3 samping', 'is_primary' => true, 'is_active' => true]);
+        $product->images()->create(['path' => 'products/mizuno-2.webp', 'alt' => 'Mizuno Wave Momentum 3 outsole', 'is_primary' => false, 'is_active' => true]);
+
+        // Lowest-priced variant is out of stock while second variant IS in stock: product must stay in stock.
+        $v1 = $product->variants()->create(['sku' => 'MIZ-41', 'size' => '41', 'color' => 'Putih', 'price' => 1499000, 'is_active' => true]);
+        $v1->inventory()->create(['quantity_on_hand' => 0]);
+        $v2 = $product->variants()->create(['sku' => 'MIZ-42', 'size' => '42', 'color' => 'Biru', 'price' => 1599000, 'is_active' => true]);
+        $v2->inventory()->create(['quantity_on_hand' => 4]);
+
+        // Pending review must NOT be emitted; approved review MUST be emitted.
+        Review::create(['product_id' => $product->id, 'author_name' => 'Pending User', 'rating' => 1, 'comment' => 'Belum disetujui', 'is_approved' => false]);
+        Review::create(['product_id' => $product->id, 'author_name' => 'Raka Purwokerto', 'rating' => 5, 'comment' => 'Grip mantap di lapangan indoor.', 'is_approved' => true]);
+
+        $response = $this->get('https://planetshoes.id/produk/mizuno-wave-momentum-3')
+            ->assertOk()
+            ->assertSee('<meta property="product:availability" content="in stock">', false)
+            ->assertSee('<meta property="product:price:currency" content="IDR">', false)
+            ->assertSee('Mizuno Wave Momentum 3', false);
+
+        preg_match('~<script type="application/ld\+json">(.*?)</script>~s', $response->getContent(), $matches);
+        $graph = json_decode($matches[1], true)['@graph'];
+
+        $group = collect($graph)->firstWhere('@type', 'ProductGroup');
+        $this->assertNotNull($group);
+        $this->assertSame('mizuno-wave-momentum-3', $group['productGroupID']);
+        $this->assertContains('https://schema.org/size', $group['variesBy']);
+        $this->assertContains('https://schema.org/color', $group['variesBy']);
+        $this->assertCount(2, $group['hasVariant']);
+        $this->assertSame('https://schema.org/OutOfStock', $group['hasVariant'][0]['offers']['availability']);
+        $this->assertSame('https://schema.org/InStock', $group['hasVariant'][1]['offers']['availability']);
+        $this->assertSame('ID', $group['hasVariant'][1]['offers']['hasMerchantReturnPolicy']['applicableCountry']);
+        $this->assertSame(2, $group['hasVariant'][1]['offers']['hasMerchantReturnPolicy']['merchantReturnDays']);
+        $this->assertSame('ID', $group['hasVariant'][1]['offers']['shippingDetails']['shippingDestination']['addressCountry']);
+        $this->assertEquals(5.0, $group['aggregateRating']['ratingValue']);
+        $this->assertSame(1, $group['aggregateRating']['reviewCount']);
+        $this->assertCount(1, $group['review']);
+        $this->assertSame('Raka Purwokerto', $group['review'][0]['author']['name']);
+
+        $breadcrumb = collect($graph)->firstWhere('@type', 'BreadcrumbList');
+        $this->assertCount(4, $breadcrumb['itemListElement']);
+        $this->assertSame('Sepatu Voli', $breadcrumb['itemListElement'][2]['name']);
+    }
+
+    public function test_local_business_syncs_verified_branch_records_about_faqs_match_visible_html_and_event_schema_requires_date_and_location(): void
+    {
+        config(['app.env' => 'production', 'seo.canonical_url' => 'https://planetshoes.id', 'seo.indexable' => true]);
+
+        Branch::create([
+            'slug' => 'purwokerto',
+            'name' => 'Planet Shoes Purwokerto',
+            'address' => 'Jl. Dr. Angka, Purwokerto Timur',
+            'opening_hours' => 'Mo-Su 09:00-21:00',
+            'latitude' => -7.419,
+            'longitude' => 109.247,
+            'is_active' => true,
+            'sort_order' => 1,
+        ]);
+
+        $branchesHtml = $this->get('https://planetshoes.id/cabang')->assertOk()->getContent();
+        preg_match('~<script type="application/ld\+json">(.*?)</script>~s', $branchesHtml, $m);
+        $pwt = collect(json_decode($m[1], true)['@graph'])->firstWhere('name', 'Planet Shoes Purwokerto');
+        $this->assertSame('Jl. Dr. Angka, Purwokerto Timur', $pwt['address']['streetAddress']);
+        $this->assertSame('Mo-Su 09:00-21:00', $pwt['openingHours']);
+        $this->assertEquals(-7.419, $pwt['geo']['latitude']);
+
+        // About FAQPage must match visible HTML questions verbatim.
+        $aboutHtml = $this->get('https://planetshoes.id/tentang')->assertOk()->getContent();
+        preg_match('~<script type="application/ld\+json">(.*?)</script>~s', $aboutHtml, $am);
+        $faq = collect(json_decode($am[1], true)['@graph'])->firstWhere('@type', 'FAQPage');
+        $this->assertNotEmpty($faq['mainEntity']);
+        foreach ($faq['mainEntity'] as $q) {
+            $this->assertStringContainsString($q['name'], $aboutHtml);
+        }
+
+        // /asisten-ai must emit WebPage and BreadcrumbList.
+        $aiHtml = $this->get('https://planetshoes.id/asisten-ai')->assertOk()->getContent();
+        preg_match('~<script type="application/ld\+json">(.*?)</script>~s', $aiHtml, $aim);
+        $aiTypes = collect(json_decode($aim[1], true)['@graph'])->pluck('@type')->all();
+        $this->assertContains('WebPage', $aiTypes);
+        $this->assertContains('BreadcrumbList', $aiTypes);
+
+        // Event schema emitted only when date and location are confirmed.
+        Event::create([
+            'slug' => 'event-tbd',
+            'title_id' => 'Event TBD',
+            'status' => 'published',
+            'is_published' => true,
+            'is_active' => true,
+        ]);
+        Event::create([
+            'slug' => 'event-resmi',
+            'title_id' => 'Sunday 5K Purwokerto',
+            'description_id' => 'Lari bersama komunitas Purwokerto.',
+            'location' => 'Alun-Alun Purwokerto',
+            'starts_at' => now()->addDays(10),
+            'status' => 'published',
+            'is_published' => true,
+            'is_active' => true,
+        ]);
+
+        $tbdHtml = $this->get('https://planetshoes.id/kegiatan/event-tbd')->assertOk()->getContent();
+        preg_match('~<script type="application/ld\+json">(.*?)</script>~s', $tbdHtml, $tbdM);
+        $this->assertNotContains('Event', collect(json_decode($tbdM[1], true)['@graph'])->pluck('@type')->all());
+
+        $resmiHtml = $this->get('https://planetshoes.id/kegiatan/event-resmi')->assertOk()->getContent();
+        preg_match('~<script type="application/ld\+json">(.*?)</script>~s', $resmiHtml, $resmiM);
+        $eventNode = collect(json_decode($resmiM[1], true)['@graph'])->firstWhere('@type', 'Event');
+        $this->assertNotNull($eventNode);
+        $this->assertSame('Alun-Alun Purwokerto', $eventNode['location']['name']);
+    }
+
+    public function test_admin_product_image_upload_uses_meaningful_slug_filename_and_descriptive_alt(): void
+    {
+        Storage::fake('public');
+
+        $admin = User::create([
+            'name' => 'Admin SEO',
+            'email' => 'admin-seo@example.test',
+            'password' => bcrypt('password'),
+            'role' => User::ROLE_ADMIN,
+            'is_active' => true,
+        ]);
+        $category = Category::create(['name' => 'Sepatu Running', 'slug' => 'sepatu-running', 'is_active' => true]);
+        $brand = Brand::create(['name' => 'Nineten', 'slug' => 'nineten', 'is_active' => true]);
+        $product = Product::create([
+            'category_id' => $category->id,
+            'brand_id' => $brand->id,
+            'name' => 'Nineten Haze Veloce',
+            'slug' => 'nineten-haze-veloce',
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($admin)
+            ->post(route('admin.products.images.store', $product), [
+                'image' => UploadedFile::fake()->image('IMG_9981.png', 600, 600),
+                'alt' => '',
+                'is_primary' => true,
+            ])
+            ->assertRedirect();
+
+        $image = $product->images()->first();
+        $this->assertNotNull($image);
+        $this->assertMatchesRegularExpression('~^products/nineten-haze-veloce-[a-z0-9]{8}\.png$~', $image->path);
+        $this->assertSame('Nineten Haze Veloce — Sepatu Running', $image->alt);
     }
 }

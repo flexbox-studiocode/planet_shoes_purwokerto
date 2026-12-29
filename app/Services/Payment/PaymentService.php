@@ -10,6 +10,7 @@ use App\Models\PaymentNotification;
 use App\Models\User;
 use App\Services\Inventory\InventoryService;
 use App\Services\Mail\OrderEmailNotifier;
+use App\Services\Member\LoyaltyPointService;
 use App\Services\Shipping\BiteshipShipmentService;
 use App\Support\Money;
 use Illuminate\Http\Request;
@@ -329,6 +330,19 @@ class PaymentService
                 return;
             }
 
+            // A payment we already cancelled locally (admin/customer cancel flow)
+            // may still receive the provider's terminal webhook — e.g. DOIT maps
+            // its cancel endpoint to `expired`. Nothing new to learn: record it
+            // as stale and never downgrade the local Cancelled status or email
+            // the customer about an expiry they chose themselves. A late `paid`
+            // still passes through to the late-paid reconciliation below.
+            if (in_array($payment->status, [PaymentStatus::Cancelled, PaymentStatus::Expired, PaymentStatus::Failed, PaymentStatus::Refunded], true)
+                && $this->mapProviderStatus($event['status']) !== PaymentStatus::Paid) {
+                $notification->update(['processing_status' => 'stale', 'processed_at' => now()]);
+
+                return;
+            }
+
             // Provider retries can arrive out of order. Never roll a terminal status
             // back to pending; a late paid event is still reconciled below.
             if ($event['status'] === 'pending' && $payment->status !== PaymentStatus::Pending) {
@@ -526,6 +540,17 @@ class PaymentService
         ]);
 
         $this->inventory->deductForPaidOrder($order);
+
+        // Loyalty points are earned once, when the order is confirmed paid.
+        // Idempotent (UNIQUE customer/order/type) and never blocks payment.
+        try {
+            app(LoyaltyPointService::class)->earnForPaidOrder($order);
+        } catch (Throwable $exception) {
+            Log::warning('Gagal mencatat poin loyalty', [
+                'order_id' => $order->id,
+                'error' => class_basename($exception),
+            ]);
+        }
     }
 
     /**

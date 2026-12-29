@@ -8,6 +8,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Banner;
 use App\Models\Brand;
 use App\Models\Category;
+use App\Models\Event;
+use App\Models\Product;
 use App\Services\Admin\BulkArchiveService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -169,20 +171,20 @@ class BannerController extends Controller
         return match ($destinationType) {
             'home' => '/',
             'catalog' => route('catalog'),
-            'category' => $destinationId
-                ? route('catalog', ['category' => Category::find($destinationId)?->slug ?? ''])
+            'category' => ($catName = $destinationId ? Category::find($destinationId)?->name : null)
+                ? route('catalog', ['category' => $catName])
                 : '#',
-            'brand' => $destinationId
-                ? route('catalog', ['brand' => Brand::find($destinationId)?->slug ?? ''])
+            'brand' => ($brandName = $destinationId ? Brand::find($destinationId)?->name : null)
+                ? ($brandName === 'Adidas' ? route('brands') : route('brands', ['brand' => $brandName]))
                 : '#',
-            'product' => $destinationId
-                ? route('product', $destinationId)
+            'product' => ($productSlug = $destinationId ? Product::find($destinationId)?->slug : null)
+                ? route('product', $productSlug)
                 : '#',
             'branch' => route('branches'),
             'about' => route('about'),
             'contact' => route('contact'),
-            'event' => $destinationId
-                ? route('events.detail', $destinationId)
+            'event' => ($eventSlug = $destinationId ? Event::find($destinationId)?->slug : null)
+                ? route('events.detail', $eventSlug)
                 : '#',
             'external' => $destinationUrl ?? '#',
             default => '#',

@@ -552,6 +552,26 @@
 }
 
 @media (max-width: 760px) {
+  :is(.breadcrumbs, .account-hub-breadcrumb):has(> .chatbot-widget) {
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  :is(.breadcrumbs, .account-hub-breadcrumb) > .chatbot-widget {
+    position: static;
+    margin-inline-start: auto;
+    color: #171717;
+  }
+  :is(.breadcrumbs, .account-hub-breadcrumb) .chatbot-fab {
+    width: 44px;
+    height: 44px;
+    box-shadow: none;
+  }
+  :is(.breadcrumbs, .account-hub-breadcrumb) .chatbot-panel {
+    position: fixed;
+    right: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    z-index: 60;
+  }
   .chatbot-widget {
     right: 16px;
     bottom: calc(80px + env(safe-area-inset-bottom, 0px));
@@ -562,7 +582,8 @@
   }
   .chatbot-panel {
     width: calc(100vw - 32px);
-    height: min(620px, calc(100dvh - 210px));
+    /* Allow for the two-row header, launcher, gap and safe area. */
+    height: min(620px, calc(100dvh - 256px - env(safe-area-inset-bottom, 0px)));
   }
   .chatbot-launcher-bubble {
     display: none;
@@ -657,14 +678,15 @@ body[data-page="checkout-login"] .chatbot-widget {
   .chatbot-panel {
     width: min(420px, calc(100vw - 24px));
     height: calc(100dvh - 24px);
-    max-height: calc(100dvh - 24px);
+    /* The launcher is hidden here. Keep the header clear above the panel. */
+    max-height: max(200px, calc(100dvh - 130px - env(safe-area-inset-bottom, 0px)));
     transform-origin: bottom right;
   }
   .chatbot-panel-head {
     padding: 8px 12px;
   }
   .chatbot-panel-messages {
-    min-height: 90px;
+    min-height: 0;
     padding: 10px 12px;
   }
   .chatbot-panel-prompts {

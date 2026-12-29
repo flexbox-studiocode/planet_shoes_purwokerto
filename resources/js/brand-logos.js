@@ -24,6 +24,16 @@ export const additionalBrandLogos = {
   "Mikasa": "6dceadd8ca83ffe4.svg"
 };
 
+// Natural dimensions for uncropped brand logos so images avoid unsized-image warnings.
+export const brandLogoDimensions = Object.freeze({
+  'Piero': [1669, 526],
+  'MOLTEN': [101, 86],
+  'Yonex': [121, 50],
+  'KANKY': [256, 85],
+  'Eagle': [410, 320],
+  'Mikasa': [500, 140],
+});
+
 // Retailer originals are wide banners; show only the left logo region.
 export const croppedBrandLogos = ["Gumi","Ardiles","Avo","FAT","Asics","Fixch","Jonas","Hundred","VEGETO","Lycan","Unerd","Tecra","Nineten","Mizuno","Li-Ning","Karge"];
 

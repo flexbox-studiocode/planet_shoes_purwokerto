@@ -9,7 +9,9 @@ use App\Models\MembershipHistory;
 use App\Services\Member\MembershipService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * CMS for the manual membership workflow: dashboard, member list,
@@ -160,7 +162,31 @@ class MembershipController extends Controller
 
         return redirect()
             ->route('admin.members.applications.show', $application)
-            ->with('success', 'Permohonan '.$application->application_number.' disetujui. Membership pelanggan aktif selama '.MembershipService::DEFAULT_DURATION_MONTHS.' bulan.');
+            ->with('success', 'Permohonan '.$application->application_number.' disetujui. Membership pelanggan aktif selama '.MembershipService::DEFAULT_DURATION_MONTHS.' bulan (3 tahun).');
+    }
+
+    public function paymentProof(Request $request, MembershipApplication $application): StreamedResponse
+    {
+        if (! $application->hasPaymentProof()) {
+            abort(404);
+        }
+
+        $disk = Storage::disk(MembershipService::PROOF_DISK);
+        if (! $disk->exists($application->payment_proof_path)) {
+            abort(404);
+        }
+
+        $filename = $application->payment_proof_original_name ?: basename($application->payment_proof_path);
+        $headers = [
+            'Content-Type' => $application->payment_proof_mime ?: 'image/jpeg',
+            'X-Content-Type-Options' => 'nosniff',
+        ];
+
+        if ($request->boolean('download')) {
+            return $disk->download($application->payment_proof_path, $filename, $headers);
+        }
+
+        return $disk->response($application->payment_proof_path, $filename, $headers);
     }
 
     public function reject(Request $request, MembershipApplication $application): RedirectResponse

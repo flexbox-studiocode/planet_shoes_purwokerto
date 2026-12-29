@@ -122,6 +122,25 @@ class OrderEmailNotifier
         });
     }
 
+    public function orderCancelled(Order $order, string $reason): void
+    {
+        $this->safe(function () use ($order, $reason) {
+            $customer = $order->customer;
+            if (! $customer || ! $customer->email) {
+                return;
+            }
+
+            $order->loadMissing('items');
+
+            $this->mail->queue('order-cancelled', [
+                'name' => $customer->name,
+                'orderNumber' => $order->order_number,
+                'reason' => $reason,
+                'statusUrl' => EmailUrl::route('order.status', ['order' => $order->access_token]),
+            ], $customer->email, 'Pesanan '.$order->order_number.' Dibatalkan', $customer->name);
+        });
+    }
+
     private function safe(callable $callback): void
     {
         try {

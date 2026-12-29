@@ -51,10 +51,10 @@ class ChatbotFallbackEngine
      *
      * @return array{handled: bool, intent: ?string, text: ?string, products: list<array<string, mixed>>, facts: array<string, mixed>, ok: bool}
      */
-    public function answer(string $message, ?string $page = null): array
+    public function answer(string $message, ?string $page = null, ?array $context = null): array
     {
         try {
-            $intent = $this->detectIntent($message);
+            $intent = $this->detectIntent($message, $context);
         } catch (\Throwable) {
             // Even intent detection must never crash the endpoint.
             return $this->error();
@@ -70,9 +70,9 @@ class ChatbotFallbackEngine
                 'product_recommendation' => $this->productRecommendation($message),
                 'product_search' => $this->productSearch($message),
                 'product_detail' => $this->productDetail($message),
-                'product_price' => $this->productPrice($message),
-                'product_stock' => $this->productStock($message),
-                'product_variant' => $this->productVariant($message),
+                'product_price' => $this->productPrice($message, $context),
+                'product_stock' => $this->productStock($message, $context),
+                'product_variant' => $this->productVariant($message, $context),
                 'category_search' => $this->categorySearch($message),
                 'brand_search' => $this->brandSearch($message),
                 'promotion_search' => $this->promotionSearch(),
@@ -92,8 +92,15 @@ class ChatbotFallbackEngine
     /**
      * Deterministic intent routing. Returns null when the message is not a
      * catalog/service question (chit-chat handled by the AI).
+     *
+     * Key improvements:
+     * - "Cek stok" without product word → product_stock
+     * - "berapa harganya" / "harga [brand]" → product_price with brand filter
+     * - Size regex avoids matching on price numbers / phone numbers
+     * - 'merk' normalized alongside 'brand'/'merek'
+     * - Context-aware: last discussed product influences follow-up intents
      */
-    public function detectIntent(string $message): ?string
+    public function detectIntent(string $message, ?array $context = null): ?string
     {
         $text = Str::lower(trim($message));
 
@@ -122,8 +129,12 @@ class ChatbotFallbackEngine
         $wantsRecommendation = $this->containsAny($text, ['rekomendasi', 'saran', 'terbaik', 'bagus', 'cocok', 'pilih', 'pilihan', 'untuk', 'buat']);
         $wantsDiscovery = $this->containsAny($text, ['apa saja', 'apa aja', 'daftar', 'list', 'semua produk', 'seluruh', 'katalog', 'tersedia apa', 'yang tersedia', 'ada apa']);
         $wantsCategory = $this->containsAny($text, ['kategori', 'category', 'jenis']);
-        $wantsBrand = $this->containsAny($text, ['brand', 'merek']);
-        $hasSize = (bool) preg_match('/\b(3[5-9]|4[0-9]|5[0-9])\b/', $text);
+        $wantsBrand = $this->containsAny($text, ['brand', 'merek', 'merk']);
+        // Size detection: avoid matching on price numbers like "500.000", "Rp350.000",
+        // phone numbers like "08981103354", or generic 3-digit sequences.
+        // Only match standalone size numbers: 35-59 as whole words, e.g. "ukuran 42".
+        // Negative lookbehind ensures we don't match the "50" inside "Rp500.000".
+        $hasSize = (bool) preg_match('/(?<![0-9])(3[5-9]|4[0-9]|5[0-9])(?![0-9])/', $text);
 
         // Explicit precedence order: specific → general.
 
@@ -152,6 +163,13 @@ class ChatbotFallbackEngine
             return 'membership_information';
         }
 
+        // Return/exchange/refund policy questions are knowledge-base content
+        // (e.g. "Bagaimana cara tukar ukuran sepatu?"), not catalog lookups —
+        // leave them to the AI + active knowledge entries.
+        if ($this->containsAny($text, ['tukar', 'penukaran', 'retur', 'return', 'refund', 'klaim', 'garansi'])) {
+            return null;
+        }
+
         // "kategori apa saja" / "brand apa saja" → list the taxonomy, but only
         // when no specific product/price/size question is attached.
         if ($wantsCategory && ! $hasPrice && ! $hasStock && ! $hasSize && ! $hasPromo) {
@@ -160,6 +178,14 @@ class ChatbotFallbackEngine
 
         if ($wantsBrand && ! $hasPrice && ! $hasStock && ! $hasSize && ! $hasPromo) {
             return 'brand_search';
+        }
+
+        // Explicit price question that also names a size ("Berapa harga sepatu
+        // Nike ukuran 42?") → product_price (which filters variants by size),
+        // not product_stock.
+        $explicitPrice = $this->containsAny($text, ['harga', 'termurah', 'mahal', 'budget', 'bawah', 'dibawah', 'di bawah', 'murah']);
+        if ($hasSize && $explicitPrice) {
+            return 'product_price';
         }
 
         // Size/variant questions: "ada ukuran 42?", "ukuran apa saja",
@@ -173,7 +199,13 @@ class ChatbotFallbackEngine
         }
 
         if ($hasVariant && $hasProduct) {
-            return $hasStock ? 'product_stock' : 'product_variant';
+            // A specific color ("sepatu Nike warna merah?") is an availability
+            // question about that variant → product_stock (which filters by color).
+            if ($hasStock || $this->extractColor($text) !== null) {
+                return 'product_stock';
+            }
+
+            return 'product_variant';
         }
 
         // Product-related intents.
@@ -197,7 +229,57 @@ class ChatbotFallbackEngine
             return 'product_search';
         }
 
+        // "Cek stok" / "stock check" without explicit product word.
+        // When text contains 'stok' but no product word, still treat as product_stock
+        // so the engine can search by brand if present or list recent context.
+        if ($hasStock && ! $hasProduct) {
+            // If brand keyword present (brand/merek/merk), prefer brand_search;
+            // otherwise product_stock will use the brand filter from context later.
+            if ($wantsBrand) {
+                return 'brand_search';
+            }
+            return 'product_stock';
+        }
+
+        // Follow-up context: "berapa harganya?" / "kalau ukuran 42?" after a prior
+        // product answer. Only genuine follow-up questions (price/stock/size
+        // words, no product noun) are steered — plain chit-chat ("halo", "makasih")
+        // is still left to the AI.
+        if ($context !== null && $this->extractLastProductIds($context) !== []) {
+            $followUpPrice = $this->containsAny($text, ['harganya', 'harga', 'berapa']);
+            $followUpStock = $this->containsAny($text, ['stoknya', 'stok', 'ready', 'tersedia', 'ada']);
+            $followUpSize = (bool) preg_match('/(?<![0-9])(3[5-9]|4[0-9]|5[0-9])(?![0-9])/', $text);
+            $followUpColor = $this->extractColor($text) !== null;
+
+            if ($followUpPrice) {
+                return 'product_price';
+            }
+
+            if ($followUpStock || $followUpSize || $followUpColor) {
+                return 'product_stock';
+            }
+        }
+
         return null;
+    }
+
+    /** Extract product IDs from the last assistant message metadata. */
+    private function extractLastProductIds(?array $context): array
+    {
+        if ($context === null || ! isset($context['last_bot_product_ids'])) {
+            return [];
+        }
+        $ids = [];
+        foreach ($context['last_bot_product_ids'] as $item) {
+            // The service passes plain ids (list<int>), but accept card arrays
+            // (['id' => ...]) too for robustness.
+            if (is_array($item) && isset($item['id'])) {
+                $ids[] = $item['id'];
+            } elseif (is_int($item) || is_string($item)) {
+                $ids[] = $item;
+            }
+        }
+        return array_values(array_unique($ids));
     }
 
     // ---------------------------------------------------------------------
@@ -424,61 +506,169 @@ class ChatbotFallbackEngine
     }
 
     /** @return array<string, mixed> */
-    private function productPrice(string $message): array
+    private function productPrice(string $message, ?array $context = null): array
     {
         $text = Str::lower($message);
 
         // Parse "di bawah Rp500.000" / "bawah 500rb" / "budget 300000".
         $maxCents = $this->parseBudget($text);
 
-        $query = Product::query()->public()->with(['variants.inventory', 'category', 'brand', 'images']);
-        $products = $query->get()->filter(function (Product $p) use ($maxCents) {
-            $price = $this->minPriceCents($p);
+        // Extract brand/keyword so "Berapa harga sepatu Nike?" shows Nike products,
+        // not the entire catalog sorted by cheapest price.
+        $keyword = $this->extractKeyword($message);
+        $brandId = $this->resolveBrandId($keyword);
 
-            return $price !== null && ($maxCents === null || $price <= $maxCents);
+        // A specific size may be mentioned — filter variants by that size in price output.
+        $size = null;
+        if (preg_match('/(?<![0-9])(3[5-9]|4[0-9]|5[0-9])(?![0-9])/', $text, $match)) {
+            $size = $match[1];
+        }
+
+        // Context: if no keyword/brand/size, use last conversation product IDs.
+        $lastProductIds = $this->extractLastProductIds($context);
+
+        $query = Product::query()->public()->with(['variants.inventory', 'category', 'brand', 'images']);
+
+        if ($keyword !== null) {
+            $like = '%'.addcslashes($keyword, '%_\\').'%';
+            $query->where(function ($q) use ($like) {
+                $q->where('name', 'like', $like)
+                    ->orWhereHas('brand', fn ($b) => $b->where('name', 'like', $like)->orWhere('slug', 'like', $like))
+                    ->orWhereHas('category', fn ($c) => $c->where('name', 'like', $like)->orWhere('slug', 'like', $like));
+            });
+        } elseif ($lastProductIds !== []) {
+            // Follow-up question ("Berapa harganya?") with no keyword → scope to
+            // the products discussed in the previous assistant reply.
+            $query->whereIn('id', $lastProductIds);
+        }
+
+        $products = $query->get()->filter(function (Product $p) use ($maxCents, $size) {
+            $price = $this->minPriceCents($p);
+            if ($price === null) {
+                return false;
+            }
+            if ($maxCents !== null && $price > $maxCents) {
+                return false;
+            }
+            // If a size was requested, only include products that have an active variant in that size.
+            if ($size !== null) {
+                $hasSize = $p->variants
+                    ->filter(fn (ProductVariant $v) => $v->is_active !== false && (string) $v->size === $size)
+                    ->isNotEmpty();
+                if (! $hasSize) {
+                    return false;
+                }
+            }
+            return true;
         })->sortBy(fn (Product $p) => $this->minPriceCents($p) ?? PHP_INT_MAX)->take(self::MAX_DISCOVERY)->values();
 
+        // If keyword didn't match anything but context products exist, answer about those.
+        if ($products->isEmpty() && $keyword === null && $lastProductIds !== []) {
+            $products = Product::query()->public()->with(['variants.inventory', 'category', 'brand', 'images'])
+                ->whereIn('id', $lastProductIds)->get();
+        }
+
         if ($products->isEmpty()) {
+            $filterNote = $keyword ? ' untuk "'.$keyword.'"' : '';
             return [
                 'handled' => true,
                 'intent' => 'product_price',
-                'text' => 'Belum ada produk dengan harga yang sesuai pencarian tersebut di katalog Planet Shoes.',
+                'text' => 'Belum ada produk'.$filterNote.' dengan harga yang sesuai pencarian tersebut di katalog Planet Shoes.',
                 'products' => [],
-                'facts' => ['max_cents' => $maxCents],
+                'facts' => ['max_cents' => $maxCents, 'keyword' => $keyword],
                 'ok' => true,
             ];
         }
 
+        // Build per-product price detail lines + cards.
         $cards = $this->cards($products);
+        $lines = [];
+
+        foreach ($products as $index => $product) {
+            $activeVariants = $product->variants->filter(fn (ProductVariant $v) => $v->is_active !== false);
+            if ($size !== null) {
+                $activeVariants = $activeVariants->filter(fn (ProductVariant $v) => (string) $v->size === $size);
+            }
+
+            $prices = $activeVariants->pluck('price')->filter(fn ($p) => $p !== null);
+            if ($prices->isEmpty()) {
+                $lines[] = sprintf(
+                    "%d. %s\n   Brand: %s\n   Harga: Belum tersedia\n   Lihat produk: %s",
+                    $index + 1,
+                    $product->name,
+                    $product->brand?->name ?? '-',
+                    $cards[$index]['url'] ?? ''
+                );
+                continue;
+            }
+
+            $min = $prices->min();
+            $max = $prices->max();
+            $priceLabel = $min === $max
+                ? Money::rupiahFromAmount($min)
+                : Money::rupiahFromAmount($min).' – '.Money::rupiahFromAmount($max);
+
+            // Per-variant breakdown when multiple distinct prices or size filter.
+            $variantLines = [];
+            if ($activeVariants->count() > 1 && $min !== $max) {
+                $byPrice = $activeVariants->groupBy(fn (ProductVariant $v) => (string) $v->price);
+                foreach ($byPrice->sortKeys() as $priceVal => $vars) {
+                    $sizes = $vars->pluck('size')->filter()->unique()->values()->implode(', ');
+                    $variantLines[] = '     - '.Money::rupiahFromAmount($priceVal).($sizes !== '' ? ' (ukuran '.$sizes.')' : '');
+                }
+            }
+
+            $line = sprintf(
+                "%d. %s\n   Brand: %s\n   Harga: %s",
+                $index + 1,
+                $product->name,
+                $product->brand?->name ?? '-',
+                $priceLabel
+            );
+
+            if ($variantLines !== []) {
+                $line .= "\n".implode("\n", $variantLines);
+            }
+
+            $line .= "\n   Lihat produk: ".($cards[$index]['url'] ?? '');
+            $lines[] = $line;
+        }
 
         $prefix = $maxCents !== null
             ? 'Berikut produk dengan harga di bawah '.Money::rupiah($maxCents).':'
-            : 'Berikut produk beserta harganya di Planet Shoes:';
+            : ($keyword !== null
+                ? 'Berikut harga produk' . ($size !== null ? ' ukuran '.$size : '') . ' yang cocok di katalog Planet Shoes:'
+                : 'Berikut produk beserta harganya di Planet Shoes:');
 
         return [
             'handled' => true,
             'intent' => 'product_price',
-            'text' => $prefix."\n\n".$this->formatProductList($cards),
+            'text' => $prefix."\n\n".implode("\n\n", $lines),
             'products' => $cards,
-            'facts' => ['max_cents' => $maxCents],
+            'facts' => ['max_cents' => $maxCents, 'keyword' => $keyword, 'size' => $size],
             'ok' => true,
         ];
     }
 
     /** @return array<string, mixed> */
-    private function productStock(string $message): array
+    private function productStock(string $message, ?array $context = null): array
     {
         $text = Str::lower($message);
 
-        // Extract a size (e.g. "ukuran 42").
+        // Extract a size (e.g. "ukuran 42"). Same guard as detectIntent: avoid
+        // matching the digits inside a price or phone number.
         $size = null;
-        if (preg_match('/\b(3[5-9]|4[0-9]|5[0-9])\b/', $text, $match)) {
+        if (preg_match('/(?<![0-9])(3[5-9]|4[0-9]|5[0-9])(?![0-9])/', $text, $match)) {
             $size = $match[1];
         }
 
-        $keyword = $this->extractKeyword($message);
+        // Extract a color keyword ("warna hitam", "hitam").
+        $color = $this->extractColor($text);
 
-        $products = Product::query()->public()
+        $keyword = $this->extractKeyword($message);
+        $lastProductIds = $this->extractLastProductIds($context);
+
+        $query = Product::query()->public()
             ->with(['variants.inventory', 'category', 'brand', 'images'])
             ->when($keyword !== null, function ($query) use ($keyword) {
                 $like = '%'.addcslashes($keyword, '%_\\').'%';
@@ -487,9 +677,23 @@ class ChatbotFallbackEngine
                         ->orWhereHas('brand', fn ($b) => $b->where('name', 'like', $like)->orWhere('slug', 'like', $like))
                         ->orWhereHas('category', fn ($c) => $c->where('name', 'like', $like)->orWhere('slug', 'like', $like));
                 });
-            })
-            ->take(self::MAX_DISCOVERY)
-            ->get();
+            });
+
+        // Follow-up question ("Kalau ukuran 42?" after "Ada sepatu Nike?") — use
+        // the products from the previous assistant message as the scope.
+        if ($keyword === null && $lastProductIds !== []) {
+            $query->whereIn('id', $lastProductIds);
+        }
+
+        $products = $query->take(self::MAX_DISCOVERY)->get();
+
+        if ($products->isEmpty() && $keyword === null && $lastProductIds !== []) {
+            $products = Product::query()->public()
+                ->with(['variants.inventory', 'category', 'brand', 'images'])
+                ->whereIn('id', $lastProductIds)
+                ->take(self::MAX_DISCOVERY)
+                ->get();
+        }
 
         if ($products->isEmpty()) {
             return [
@@ -504,46 +708,123 @@ class ChatbotFallbackEngine
 
         $lines = [];
         $cards = [];
+        $anyMatch = false;
 
         foreach ($products as $product) {
-            $variants = $product->variants->filter(fn (ProductVariant $v) => $v->is_active !== false);
+            $activeVariants = $product->variants->filter(fn (ProductVariant $v) => $v->is_active !== false);
+            $variants = $activeVariants;
+
             if ($size !== null) {
                 $variants = $variants->filter(fn (ProductVariant $v) => (string) $v->size === $size);
             }
+            if ($color !== null) {
+                $variants = $variants->filter(fn (ProductVariant $v) => strcasecmp((string) $v->color, $color) === 0);
+            }
+
+            // When a size/color was requested, a product that has no matching
+            // active variant must NOT be reported as "in stock" (which the old
+            // code did by summing all variants).
+            if (($size !== null || $color !== null) && $variants->isEmpty()) {
+                continue;
+            }
 
             $available = $variants->sum(fn (ProductVariant $v) => max(0, (int) ($v->inventory?->quantity_on_hand ?? 0)));
+            $anyMatch = true;
 
             $card = $this->card($product);
             $card['stock_label'] = $available > 0 ? 'Tersedia' : 'Stok habis';
             $card['in_stock'] = $available > 0;
             $cards[] = $card;
 
+            $variantDetail = $variants
+                ->map(function (ProductVariant $v) {
+                    $stock = max(0, (int) ($v->inventory?->quantity_on_hand ?? 0));
+                    $price = $v->price !== null ? Money::rupiahFromAmount($v->price) : null;
+
+                    return sprintf(
+                        '   - Ukuran %s%s: %s%s',
+                        $v->size ?? '-',
+                        $v->color ? ' · '.$v->color : '',
+                        $stock > 0 ? 'stok '.$stock : 'stok habis',
+                        $price ? ' · '.$price : ''
+                    );
+                })
+                ->implode("\n");
+
             $sizeNote = $size !== null ? ' ukuran '.$size : '';
+            $colorNote = $color !== null ? ' warna '.$color : '';
+            $brandNote = $product->brand?->name ? ' ('.$product->brand->name.')' : '';
             $lines[] = sprintf(
-                '- %s%s: %s (%d tersedia) · %s',
+                '- %s%s%s%s: %s · %s',
                 $product->name,
+                $brandNote,
                 $sizeNote,
+                $colorNote,
                 $available > 0 ? 'Tersedia' : 'Stok habis',
-                $available,
                 $card['url']
-            );
+            )."\n".$variantDetail;
         }
+
+        if (! $anyMatch) {
+            $sizeNote = $size !== null ? ' ukuran '.$size : '';
+            $colorNote = $color !== null ? ' warna '.$color : '';
+            $name = $keyword !== null ? ' untuk "'.$keyword.'"' : '';
+
+            return [
+                'handled' => true,
+                'intent' => 'product_stock',
+                'text' => 'Maaf, saat ini belum ditemukan produk'.$name.$sizeNote.$colorNote
+                    .' yang tersedia di katalog kami. Kamu bisa mencoba ukuran atau warna lain.',
+                'products' => [],
+                'facts' => ['size' => $size, 'keyword' => $keyword, 'color' => $color],
+                'ok' => true,
+            ];
+        }
+
+        $header = ($size !== null ? 'Berikut hasil pengecekan ukuran '.$size : 'Berikut status stok')
+            .($color !== null ? ' warna '.$color : '')
+            .' untuk produk yang tersedia di katalog Planet Shoes:';
 
         return [
             'handled' => true,
             'intent' => 'product_stock',
-            'text' => ($size !== null ? 'Cek stok ukuran '.$size.":\n" : "Status stok produk:\n").implode("\n", $lines),
+            'text' => $header."\n\n".implode("\n\n", $lines),
             'products' => $cards,
-            'facts' => ['size' => $size, 'keyword' => $keyword],
+            'facts' => ['size' => $size, 'keyword' => $keyword, 'color' => $color],
             'ok' => true,
         ];
     }
 
+    /** Extract a color name from the message, if any. */
+    private function extractColor(string $text): ?string
+    {
+        $colors = ['hitam', 'putih', 'merah', 'biru', 'hijau', 'kuning', 'abu-abu', 'abu', 'ungu', 'pink', 'oranye', 'coklat', 'emas', 'silver', 'navy'];
+
+        foreach ($colors as $color) {
+            if (preg_match('/(?<![a-z])'.preg_quote($color, '/').'(?![a-z])/u', $text)) {
+                return $color;
+            }
+        }
+
+        return null;
+    }
+
     /** @return array<string, mixed> */
-    private function productVariant(string $message): array
+    private function productVariant(string $message, ?array $context = null): array
     {
         $keyword = $this->extractKeyword($message);
         $product = $keyword ? $this->findProduct($keyword) : null;
+
+        // Follow-up ("ukuran apa saja?" after a product answer) → use last product.
+        if (! $product) {
+            $lastProductIds = $this->extractLastProductIds($context);
+            if ($lastProductIds !== []) {
+                $product = Product::query()->public()
+                    ->with(['variants.inventory', 'category', 'brand', 'images'])
+                    ->whereIn('id', $lastProductIds)
+                    ->first();
+            }
+        }
 
         if (! $product) {
             // No specific product → list all available sizes across the catalog.
@@ -1045,6 +1326,23 @@ class ChatbotFallbackEngine
         );
     }
 
+    /** Resolve a keyword to an active brand ID, or null when it is not a known brand. */
+    private function resolveBrandId(?string $keyword): ?int
+    {
+        if ($keyword === null || trim($keyword) === '') {
+            return null;
+        }
+
+        $like = '%'.addcslashes($keyword, '%_\\').'%';
+
+        return Brand::query()
+            ->where('is_active', true)
+            ->where(function ($q) use ($like) {
+                $q->where('name', 'like', $like)->orWhere('slug', 'like', $like);
+            })
+            ->value('id');
+    }
+
     private function findProduct(string $keyword): ?Product
     {
         $like = '%'.addcslashes($keyword, '%_\\').'%';
@@ -1066,19 +1364,37 @@ class ChatbotFallbackEngine
             'tampilkan', 'produk', 'sepatu', 'ada', 'yang', 'saja', 'apa', 'apakah', 'saya', 'mau',
             'cari', 'carikan', 'tolong', 'dong', 'kak', 'min', 'harga', 'berapa', 'stok', 'cek',
             'ukuran', 'size', 'warna', 'varian', 'variant', 'di', 'bawah', 'dibawah', 'bawah',
-            'tersedia', 'ready', 'saja', 'aja', 'brand', 'merek', 'kategori', 'jenis', 'semua',
+            'tersedia', 'ready', 'saja', 'aja', 'brand', 'merek', 'merk', 'kategori', 'jenis', 'semua',
             'list', 'daftar', 'katalog', 'rekomendasi', 'saran', 'terbaik', 'bagus', 'cocok',
             'untuk', 'buat', 'dan', 'atau', 'ini', 'itu', 'dari', 'ke', 'pada', 'bisa', 'boleh',
             'lihat', 'tampil', 'info', 'informasi', 'tentang', 'nya', 'kah', 'ya', 'sih', 'deh',
+            'toko', 'planet', 'shoes', 'purwokerto', 'purbalingga', 'banyak', 'mana', 'punya',
+            'milik', 'nyari', 'nyarinya', 'ingin', 'pengen', 'pingin', 'kalau', 'kalo', 'jika',
+            'masih', 'sudah', 'belum', 'tidak', 'nggak', 'enggak', 'gak', 'ga', 'tau', 'tahu',
+            'punya', 'adakah', 'berapa', 'harganya', 'stoknya', 'saat', 'sekarang', 'kak', 'kakak',
         ];
 
         $tokens = preg_split('/[^\p{L}\p{N}]+/u', Str::lower($message)) ?: [];
         $tokens = array_values(array_filter($tokens, function ($t) use ($stop) {
+            // Drop numbers and currency-ish tokens ("rp500", "500rb") — those parse
+            // as prices, never as product keywords.
+            if (preg_match('/^\d+$/', $t) || preg_match('/^(rp|idr)/', $t) || preg_match('/^\d+(rb|ribu|jt|juta|k)$/', $t)) {
+                return false;
+            }
+
             return $t !== '' && mb_strlen($t) >= 3 && ! in_array($t, $stop, true);
         }));
 
         if ($tokens === []) {
             return null;
+        }
+
+        // Prefer a token that matches a known active brand (e.g. "merk nike" → "nike"),
+        // so brand-specific questions always resolve even with extra filler words.
+        foreach ($tokens as $token) {
+            if ($this->resolveBrandId($token) !== null) {
+                return $token;
+            }
         }
 
         // Prefer the longest token; also accept up to 2 tokens joined by space.

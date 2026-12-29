@@ -13,6 +13,15 @@ class MembershipApplication extends Model
 
     public const STATUS_REJECTED = 'rejected';
 
+    public const GENDER_MALE = 'male';
+
+    public const GENDER_FEMALE = 'female';
+
+    public const GENDERS = [
+        self::GENDER_MALE => 'Laki-laki',
+        self::GENDER_FEMALE => 'Perempuan',
+    ];
+
     protected $fillable = [
         'customer_id',
         'application_number',
@@ -20,8 +29,19 @@ class MembershipApplication extends Model
         'applicant_email',
         'applicant_phone',
         'full_name',
+        'gender',
+        'birth_date',
         'identity_number',
         'address',
+        'province',
+        'regency',
+        'district',
+        'postal_code',
+        'registration_fee',
+        'payment_proof_path',
+        'payment_proof_original_name',
+        'payment_proof_mime',
+        'payment_proof_size',
         'note',
         'terms_accepted',
         'terms_version',
@@ -38,6 +58,9 @@ class MembershipApplication extends Model
     protected function casts(): array
     {
         return [
+            'birth_date' => 'date',
+            'registration_fee' => 'integer',
+            'payment_proof_size' => 'integer',
             'terms_accepted' => 'boolean',
             'submitted_at' => 'datetime',
             'decided_at' => 'datetime',
@@ -64,5 +87,15 @@ class MembershipApplication extends Model
             self::STATUS_REJECTED => 'Ditolak',
             default => ucfirst((string) $this->status),
         };
+    }
+
+    public function genderLabel(): string
+    {
+        return self::GENDERS[$this->gender] ?? '—';
+    }
+
+    public function hasPaymentProof(): bool
+    {
+        return filled($this->payment_proof_path);
     }
 }

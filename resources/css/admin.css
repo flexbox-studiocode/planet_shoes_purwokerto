@@ -151,6 +151,9 @@ input[type=checkbox] { accent-color: var(--ink); width: 15px; height: 15px; }
 .admin-badge.green { background: #e8f0e6; color: #315d2e; }
 .admin-badge.yellow { background: var(--yellow); color: #111; }
 .admin-badge.red { background: #f8e7e6; color: #8a2722; }
+.admin-badge.blue { background: #e7eef8; color: #1f4b7a; }
+.admin-badge.purple { background: #efe7f8; color: #5b2a86; }
+.admin-badge.grey { background: #f0f0ee; color: #5a5a55; }
 .admin-pagination { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 15px 20px; color: var(--muted); font-size: 11px; }
 .admin-pagination a, .admin-pagination span[aria-current] { padding: 4px 7px; margin: 0 2px; text-decoration: none; }
 .admin-pagination span[aria-current] { color: #fff; background: #111; }

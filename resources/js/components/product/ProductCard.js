@@ -5,10 +5,17 @@ const CART_ICON_SVG = '<svg class="button-icon" viewBox="0 0 15 14.5" width="14"
 function defaultCreateImage(product) {
   if (!product?.imageUrl) return createProductPlaceholder('card');
   const img = document.createElement('img');
-  img.alt = product.name;
+  const photo = product.storefrontImage;
+  img.alt = photo?.alt || product.name;
+  img.width = Number(photo?.width) || 640;
+  img.height = Number(photo?.height) || 640;
   img.loading = 'lazy';
   img.decoding = 'async';
-  img.src = product.imageUrl;
+  img.src = photo?.src || product.imageUrl;
+  if (photo?.srcset) {
+    img.srcset = photo.srcset;
+    img.sizes = '(max-width: 760px) 45vw, 248px';
+  }
   img.addEventListener('error', () => {
     img.replaceWith(createProductPlaceholder('card'));
   }, { once: true });

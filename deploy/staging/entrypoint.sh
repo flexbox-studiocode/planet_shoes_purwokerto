@@ -35,9 +35,15 @@ if [ -d /opt/planetshoes-build ]; then
   chown -R www-data:www-data public/build 2>/dev/null || true
 fi
 
-# Public storage symlink (idempotent).
+# Public storage symlink (idempotent). Some images/deploys leave
+# public/storage as a plain directory; `storage:link --force` cannot replace
+# it, so clear any non-smlink leftover first. User uploads live under
+# storage/app/public, never in public/storage itself, so this is always safe.
 if [ ! -L public/storage ] && [ -d storage/app/public ]; then
+  rm -rf public/storage
   php artisan storage:link --force >/dev/null 2>&1 || true
+  # Fall back to a manual symlink if artisan is unavailable (e.g. no .env).
+  [ -L public/storage ] || ln -sfn storage/app/public public/storage
 fi
 
 # Rebuild caches with the current environment. Runs as www-data so the cache

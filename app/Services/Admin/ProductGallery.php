@@ -4,6 +4,8 @@ namespace App\Services\Admin;
 
 use App\Models\Product;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 final class ProductGallery
@@ -71,14 +73,15 @@ final class ProductGallery
             $main = $kept[$index];
         }
         $order = (int) $product->images()->max('sort_order');
+        $product->load(['brand:id,name', 'category:id,name']);
         foreach ($files as $position => $file) {
-            $path = $file->store('products', 'public');
+            $path = $this->storeNamedProductImage($file, $product);
             if (!$path) {
                 throw ValidationException::withMessages(['images' => 'Foto belum tersimpan. Silakan coba lagi.']);
             }
             $paths[] = $path;
             $photo = $product->images()->create([
-                'path' => $path, 'alt' => $product->name, 'is_primary' => false,
+                'path' => $path, 'alt' => $product->defaultImageAlt(), 'is_primary' => false,
                 'is_active' => true, 'sort_order' => ++$order,
             ]);
             $kept->put($photo->id, $photo);
@@ -92,5 +95,17 @@ final class ProductGallery
                 $photo->save();
             }
         }
+    }
+
+    public function storeNamedProductImage(UploadedFile $file, Product $product): string|false
+    {
+        $slug = Str::limit(Str::slug($product->slug ?: $product->name) ?: 'produk', 80, '');
+        $ext = strtolower((string) ($file->extension() ?: $file->getClientOriginalExtension() ?: 'jpg'));
+        if (! in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+            $ext = 'jpg';
+        }
+        $filename = $slug.'-'.Str::lower(Str::random(8)).'.'.$ext;
+
+        return $file->storeAs('products', $filename, 'public');
     }
 }

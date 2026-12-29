@@ -129,10 +129,10 @@
               <div class="header-search-tags">
                 <a href="/katalog?category=Running" class="header-search-tag">Sepatu Running</a>
                 <a href="/katalog?category=Futsal" class="header-search-tag">Sepatu Futsal</a>
-                <a href="/katalog?brand=Ortuseight" class="header-search-tag">Ortuseight</a>
-                <a href="/katalog?brand=Specs" class="header-search-tag">Specs</a>
-                <a href="/katalog?brand=Mills" class="header-search-tag">Mills</a>
-                <a href="/katalog?brand=Nineten" class="header-search-tag">Nineten</a>
+                <a href="/brand?brand=Ortuseight" class="header-search-tag">Ortuseight</a>
+                <a href="/brand?brand=Specs" class="header-search-tag">Specs</a>
+                <a href="/brand?brand=Mills" class="header-search-tag">Mills</a>
+                <a href="/brand?brand=Nineten" class="header-search-tag">Nineten</a>
                 <a href="/katalog?category=Sepak%20Bola" class="header-search-tag">Sepatu Bola</a>
                 <a href="/katalog?category=Jersey" class="header-search-tag">Jersey</a>
                 <a href="/katalog?category=Sandal" class="header-search-tag">Sandal</a>
@@ -141,12 +141,12 @@
             <div class="header-search-group">
               <p class="header-search-eyebrow">Brand Favorit</p>
               <div class="header-search-brands">
-                <a href="/katalog?brand=Specs">Specs</a>
-                <a href="/katalog?brand=Ortuseight">Ortuseight</a>
-                <a href="/katalog?brand=Mills">Mills</a>
-                <a href="/katalog?brand=Nineten">Nineten</a>
-                <a href="/katalog?brand=Eagle">Eagle</a>
-                <a href="/katalog?brand=Mizuno">Mizuno</a>
+                <a href="/brand?brand=Specs">Specs</a>
+                <a href="/brand?brand=Ortuseight">Ortuseight</a>
+                <a href="/brand?brand=Mills">Mills</a>
+                <a href="/brand?brand=Nineten">Nineten</a>
+                <a href="/brand?brand=Eagle">Eagle</a>
+                <a href="/brand?brand=Mizuno">Mizuno</a>
               </div>
             </div>
           </div>

@@ -12,6 +12,10 @@ await once(server, 'listening');
 const base = `http://127.0.0.1:${server.address().port}`;
 test.after(() => new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }));
 
+async function settle(page) {
+  await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
+}
+
 async function checkLayout(page, width) {
   await page.setViewportSize({ width, height: 850 });
   const fits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
@@ -26,6 +30,7 @@ async function fillRegistration(page, email = 'demo@example.test') {
   await page.locator('input[name="terms"]').check();
   await page.locator('form .account-submit').click();
   await page.waitForURL('**/akun/verifikasi-email');
+  await settle(page);
 }
 
 async function getCode(page) {
@@ -42,6 +47,7 @@ async function verify(page, code, next) {
   await page.locator('#demo-otp').fill(code);
   await page.locator('form .account-submit').click();
   await page.waitForURL(`**${next}`);
+  await settle(page);
 }
 
 for (const engine of selected) {
@@ -59,8 +65,11 @@ for (const engine of selected) {
     await page.clock.install();
 
     await page.goto(base + '/akun/reset-kata-sandi');
+    await settle(page);
     await page.waitForURL('**/akun/lupa-kata-sandi');
+    await settle(page);
     await page.goto(base + '/daftar');
+    await settle(page);
     await checkLayout(page, 1440);
     await fillRegistration(page);
     let code = await getCode(page);
@@ -70,6 +79,7 @@ for (const engine of selected) {
     assert.doesNotMatch(persisted, /Password123|Customer Demo|demo@example\.test/);
     await checkLayout(page, 320);
     await page.reload();
+    await settle(page);
     assert.equal(await getCode(page), code);
     await page.locator('#demo-otp').fill(code === '000000' ? '111111' : '000000');
     await page.locator('form .account-submit').click();
@@ -99,18 +109,22 @@ for (const engine of selected) {
     assert.equal(await page.locator('#demo-otp').inputValue(), newCode);
     await page.locator('form .account-submit').click();
     await page.waitForURL('**/akun/verifikasi-email/berhasil');
+    await settle(page);
     await page.locator('[data-demo-complete]').waitFor({ state: 'visible' });
     await checkLayout(page, 375);
     assert.match(await page.locator('h1').textContent(), /berhasil diverifikasi/);
     await page.getByRole('link', { name: 'Kembali ke halaman masuk' }).click();
     await page.waitForURL('**/masuk');
+    await settle(page);
 
     await page.getByRole('link', { name: 'Lupa kata sandi?' }).click();
     await page.waitForURL('**/akun/lupa-kata-sandi');
+    await settle(page);
     await checkLayout(page, 768);
     await page.locator('#forgot-email').fill('reset@example.test');
     await page.locator('form .account-submit').click();
     await page.waitForURL('**/akun/verifikasi-reset');
+    await settle(page);
     code = await getCode(page);
     await checkLayout(page, 375);
     for (let attempt = 0; attempt < 5; attempt++) {
@@ -118,6 +132,7 @@ for (const engine of selected) {
       await page.locator('form .account-submit').click();
     }
     await page.reload();
+    await settle(page);
     await page.locator('#demo-otp-error').waitFor({ state: 'visible' });
     assert.match(await page.locator('#demo-otp-error').textContent(), /Terlalu banyak percobaan/);
     assert.ok(await page.locator('[data-demo-resend]').isDisabled());
@@ -139,6 +154,7 @@ for (const engine of selected) {
     await page.waitForFunction(() => document.querySelector('#account-password').type === 'text');
     await page.locator('form .account-submit').click();
     await page.waitForURL('**/masuk');
+    await settle(page);
     await page.locator('[data-demo-status]').waitFor({ state: 'visible' });
     assert.match(await page.locator('[data-demo-status]').textContent(), /Demo reset kata sandi berhasil/);
     assert.equal(await page.evaluate(() => sessionStorage.getItem('planet-shoes:auth-demo')), null);
@@ -148,16 +164,22 @@ for (const engine of selected) {
     assert.match(await page.locator('[data-demo-status]').textContent(), /Demo masuk berhasil/);
     assert.equal(await page.locator('#account-password').inputValue(), '');
     await page.goto(base + '/akun/reset-kata-sandi');
+    await settle(page);
     await page.waitForURL('**/akun/lupa-kata-sandi');
+    await settle(page);
 
     await page.goto(base + '/daftar');
+    await settle(page);
     await fillRegistration(page, 'wrong@example.test');
     await getCode(page);
     await page.getByRole('link', { name: 'Ubah email' }).click();
     await page.waitForURL('**/daftar');
+    await settle(page);
     assert.equal(await page.evaluate(() => sessionStorage.getItem('planet-shoes:auth-demo')), null);
     await page.goto(base + '/akun/verifikasi-email');
+    await settle(page);
     await page.waitForURL('**/daftar');
+    await settle(page);
     assert.deepEqual(mutations, []);
     assert.deepEqual(pageErrors, []);
 

@@ -8,6 +8,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 /**
  * Biteship integration: rates, order creation, and tracking.
@@ -25,6 +26,10 @@ use Illuminate\Support\Facades\Log;
  */
 class BiteshipProvider implements ShippingRateProvider
 {
+    /** Friendly, provider-agnostic checkout message. The real failure
+     *  reason is logged server-side (sanitized, key never included). */
+    public const FRIENDLY_UNAVAILABLE_MESSAGE = 'Maaf, layanan pengiriman sedang mengalami kendala. Silakan coba kembali beberapa saat lagi.';
+
     /**
      * Detect the environment from the Biteship API key prefix.
      * Biteship issues keys as JWTs prefixed with "biteship_test." (sandbox) or
@@ -48,7 +53,68 @@ class BiteshipProvider implements ShippingRateProvider
 
     public function apiKey(): string
     {
-        return (string) config('shipping.biteship.api_key');
+        return self::sanitizeKey((string) config('shipping.biteship.api_key'));
+    }
+
+    /**
+     * Normalize a configured API key: strip a UTF-8 BOM, surrounding
+     * whitespace/newlines, matched surrounding quotes, and an accidental
+     * "Bearer " prefix. A stray quote or trailing newline from a copy-paste
+     * into .env otherwise reaches the Authorization header verbatim and
+     * Biteship rejects the whole key. The value itself is never logged.
+     */
+    public static function sanitizeKey(?string $key): string
+    {
+        $key = (string) $key;
+        $key = preg_replace('/^\xEF\xBB\xBF/', '', $key) ?? $key;
+        $key = trim($key, " \t\n\r\0\x0B");
+
+        if (strlen($key) >= 2
+            && ($key[0] === '"' || $key[0] === "'")
+            && str_ends_with($key, $key[0])) {
+            $key = substr($key, 1, -1);
+            $key = trim($key, " \t\n\r\0\x0B");
+        }
+
+        return trim((string) preg_replace('/^Bearer\s+/i', '', $key));
+    }
+
+    /**
+     * Safe key diagnostics for admin/log surfaces. NEVER returns the key
+     * itself — only its configuration status, detected environment, and a
+     * human-readable explanation.
+     *
+     * @return array{status: string, environment: ?string, message: string}
+     */
+    public function keyDiagnostics(): array
+    {
+        $key = $this->apiKey();
+
+        if ($key === '') {
+            return [
+                'status' => 'unconfigured',
+                'environment' => null,
+                'message' => 'BITESHIP_API_KEY belum diisi. Checkout tidak dapat menampilkan ongkir dan pemesanan kurir tidak aktif.',
+            ];
+        }
+
+        $environment = self::environmentFromKey($key);
+
+        if ($environment === 'unknown') {
+            return [
+                'status' => 'unknown_prefix',
+                'environment' => 'unknown',
+                'message' => 'API key tidak diawali "biteship_test." (sandbox) atau "biteship_live." (production). Salin ulang API key dari dashboard Biteship.',
+            ];
+        }
+
+        return [
+            'status' => $environment,
+            'environment' => $environment,
+            'message' => $environment === 'live'
+                ? 'API key production (biteship_live.) terpasang.'
+                : 'API key sandbox (biteship_test.) terpasang. Ongkir berjalan di mode uji Biteship.',
+        ];
     }
 
     public function apiEnvironment(): string
@@ -113,8 +179,15 @@ class BiteshipProvider implements ShippingRateProvider
                 $message .= ' '.json_encode($body['details']);
             }
 
+            // Sanitized operational log: same auth classification as rates.
+            // The API key is never written — only the non-secret marker prefix.
+            $authRejected = in_array($response->status(), [400, 401], true)
+                && str_contains(Str::lower((string) ($body['error'] ?? '')), 'authentication');
+
             Log::warning('Biteship create order gagal', [
                 'status' => $response->status(),
+                'reason' => $authRejected ? 'auth_rejected' : 'api_error',
+                'key_prefix' => substr($this->apiKey(), 0, 14),
                 'body' => mb_substr((string) $response->body(), 0, 800),
             ]);
 
@@ -289,24 +362,33 @@ class BiteshipProvider implements ShippingRateProvider
         } catch (ConnectionException $exception) {
             Log::warning('Biteship timeout/koneksi gagal', ['message' => $exception->getMessage()]);
 
-            throw new ShippingUnavailableException('Layanan cek ongkir sedang tidak dapat dihubungi. Coba lagi beberapa saat.');
+            throw new ShippingUnavailableException(self::FRIENDLY_UNAVAILABLE_MESSAGE);
         }
 
         if ($response->failed()) {
             $body = $response->json() ?? [];
-            $biteshipError = $body['error'] ?? $body['message'] ?? '';
+            $biteshipError = (string) ($body['error'] ?? $body['message'] ?? '');
+            $status = $response->status();
 
+            // Detect an authentication rejection (invalid/expired/revoked key).
+            // Biteship answers HTTP 400 with "Authentication for your key is failed."
+            $authRejected = in_array($status, [400, 401], true)
+                && str_contains(Str::lower($biteshipError), 'authentication');
+
+            // Log the sanitized detail server-side: status, detected reason and
+            // response body. The API key itself is NEVER included — only the
+            // non-secret prefix marker (biteship_test./biteship_live.).
             Log::warning('Biteship mengembalikan error', [
-                'status' => $response->status(),
+                'status' => $status,
+                'reason' => $authRejected ? 'auth_rejected' : 'api_error',
+                'key_prefix' => str_contains($this->apiKey(), ' ')
+                    ? 'invalid_whitespace' : substr($this->apiKey(), 0, 14),
                 'body' => mb_substr((string) $response->body(), 0, 500),
             ]);
 
-            $message = 'Provider ongkir gagal merespons (HTTP '.$response->status().')';
-            if ($biteshipError) {
-                $message .= ': '.$biteshipError;
-            }
-
-            throw new ShippingUnavailableException($message);
+            // The customer sees one friendly, provider-agnostic message. Never
+            // the raw provider error, never a fake rate.
+            throw new ShippingUnavailableException(self::FRIENDLY_UNAVAILABLE_MESSAGE);
         }
 
         $pricing = $response->json('pricing', []);

@@ -288,12 +288,12 @@ class AiCmsAndPageTest extends TestCase
 
         Http::fake([
             'api.openai.com/*' => Http::response([
-                'choices' => [['message' => ['content' => '{"answer":"Silakan cek katalog running kami."}']]],
+                'choices' => [['message' => ['content' => '{"answer":"Halo! Ada yang bisa saya bantu?"}']]],
             ]),
         ]);
 
         $this->actingAs($customer, 'customer')
-            ->postJson(route('chatbot.message'), ['message' => 'Rekomendasi sepatu lari dong'])
+            ->postJson(route('chatbot.message'), ['message' => 'Halo, apa kabar?'])
             ->assertOk();
 
         $conversation = ChatbotConversation::firstOrFail();
@@ -304,8 +304,8 @@ class AiCmsAndPageTest extends TestCase
         $this->actingAs($customer, 'customer')
             ->get(route('ai.chat'))
             ->assertOk()
-            ->assertSee('Rekomendasi sepatu lari dong')
-            ->assertSee('Silakan cek katalog running kami.');
+            ->assertSee('Halo, apa kabar?')
+            ->assertSee('Halo! Ada yang bisa saya bantu?');
 
         // Reset session starts a new empty conversation on /asisten-ai.
         $this->actingAs($customer, 'customer')
@@ -316,17 +316,17 @@ class AiCmsAndPageTest extends TestCase
         $this->actingAs($customer, 'customer')
             ->get(route('ai.chat'))
             ->assertOk()
-            ->assertDontSee('Silakan cek katalog running kami.');
+            ->assertDontSee('Halo! Ada yang bisa saya bantu?');
 
         // Admin can inspect and delete conversation logs.
         $this->actingAs($admin, 'web')->get(route('admin.ai.conversations.index', ['visitor_type' => 'customer']))
             ->assertOk()
             ->assertSee('Rina Pelanggan')
-            ->assertSee('Rekomendasi sepatu lari dong');
+            ->assertSee('Halo, apa kabar?');
 
         $this->actingAs($admin, 'web')->get(route('admin.ai.conversations.show', $conversation))
             ->assertOk()
-            ->assertSee('Silakan cek katalog running kami.');
+            ->assertSee('Halo! Ada yang bisa saya bantu?');
 
         $this->actingAs($admin, 'web')->delete(route('admin.ai.conversations.destroy', $conversation))
             ->assertRedirect(route('admin.ai.conversations.index'));

@@ -83,6 +83,7 @@ export function initAccountHub() {
   const panels = [...root.querySelectorAll('[data-account-panel]')];
   const sidebarLinks = [...root.querySelectorAll('.account-hub-nav [data-account-nav]')];
   let ensureAddressesReady = () => {};
+  let ensureMemberFormReady = () => {};
 
   function showFeedback(message, isError = false) {
     if (!feedbackEl) return;
@@ -137,6 +138,7 @@ export function initAccountHub() {
       history.pushState({ section: key }, '', `#${key}`);
     }
     if (key === 'alamat') ensureAddressesReady();
+    if (key === 'member') ensureMemberFormReady();
     document.dispatchEvent(new Event('storefront:account-section-changed'));
 
     if (focusTargetId) {
@@ -1063,6 +1065,258 @@ export function initAccountHub() {
       select.value = event.detail.language;
     }
   });
+
+  // 8. Membership registration form (cascading regions + payment proof dropzone)
+  const memberForm = root.querySelector('[data-member-form]');
+  if (memberForm) {
+    let memberReady = false;
+    const regionEndpoints = (() => {
+      try { return JSON.parse(memberForm.dataset.regionEndpoints || '{}'); }
+      catch { return {}; }
+    })();
+
+    const normalizeName = value => String(value || '').trim().toLowerCase();
+    const formatSize = bytes => {
+      if (bytes >= 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+      return Math.max(1, Math.round(bytes / 1024)) + ' KB';
+    };
+
+    const initRegions = async () => {
+      const levels = {
+        province: {
+          el: memberForm.querySelector('[data-member-region="province"]'),
+          status: memberForm.querySelector('[data-member-region-status="province"]'),
+          placeholder: 'Pilih provinsi',
+        },
+        regency: {
+          el: memberForm.querySelector('[data-member-region="regency"]'),
+          status: memberForm.querySelector('[data-member-region-status="regency"]'),
+          placeholder: 'Pilih kabupaten / kota',
+        },
+        district: {
+          el: memberForm.querySelector('[data-member-region="district"]'),
+          status: memberForm.querySelector('[data-member-region-status="district"]'),
+          placeholder: 'Pilih kecamatan',
+        },
+      };
+      if (!levels.province.el || !regionEndpoints.provinces) return;
+
+      const setStatus = (level, msg, isErr = false) => {
+        const s = levels[level]?.status;
+        if (!s) return;
+        s.textContent = msg;
+        s.classList.toggle('is-error', isErr);
+      };
+
+      const replaceWithTextInput = level => {
+        const el = levels[level]?.el;
+        if (!el || el.tagName === 'INPUT') return el;
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.id = el.id;
+        input.name = el.name;
+        input.required = true;
+        input.maxLength = 100;
+        input.value = el.dataset.old || '';
+        input.placeholder = levels[level].placeholder;
+        input.dataset.memberRegion = level;
+        el.replaceWith(input);
+        levels[level].el = input;
+        return input;
+      };
+
+      const populateSelect = (level, items, selectedName = '') => {
+        const el = levels[level]?.el;
+        if (!el || el.tagName !== 'SELECT') return null;
+        el.innerHTML = '';
+        const blank = document.createElement('option');
+        blank.value = '';
+        blank.textContent = levels[level].placeholder;
+        el.append(blank);
+        let matchedId = null;
+        const target = normalizeName(selectedName);
+        for (const item of items) {
+          const opt = document.createElement('option');
+          opt.value = item.name;
+          opt.textContent = item.name;
+          opt.dataset.regionId = String(item.id);
+          if (target && normalizeName(item.name) === target) {
+            opt.selected = true;
+            matchedId = item.id;
+          }
+          el.append(opt);
+        }
+        el.disabled = false;
+        return matchedId;
+      };
+
+      const resetChild = (level, placeholder) => {
+        const el = levels[level]?.el;
+        if (!el || el.tagName !== 'SELECT') return;
+        el.innerHTML = '';
+        const blank = document.createElement('option');
+        blank.value = '';
+        blank.textContent = placeholder;
+        el.append(blank);
+        el.disabled = true;
+        setStatus(level, '');
+      };
+
+      const fetchList = async (url, params = {}) => {
+        const qs = new URLSearchParams(params).toString();
+        const full = qs ? url + (url.includes('?') ? '&' : '?') + qs : url;
+        const res = await fetch(full, { headers: { Accept: 'application/json' } });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const json = await res.json();
+        return Array.isArray(json?.data) ? json.data : [];
+      };
+
+      const loadDistricts = async (regencyId, oldDistrict = '') => {
+        if (!regencyId) {
+          resetChild('district', 'Pilih kabupaten terlebih dahulu');
+          return;
+        }
+        setStatus('district', 'Memuat kecamatan…');
+        try {
+          const list = await fetchList(regionEndpoints.districts, { regency_id: regencyId });
+          populateSelect('district', list, oldDistrict);
+          setStatus('district', '');
+        } catch {
+          replaceWithTextInput('district');
+          setStatus('district', 'Daftar kecamatan tidak dapat dimuat. Silakan ketik manual.', true);
+        }
+      };
+
+      const loadRegencies = async (provinceId, oldRegency = '', oldDistrict = '') => {
+        resetChild('district', 'Pilih kabupaten terlebih dahulu');
+        if (!provinceId) {
+          resetChild('regency', 'Pilih provinsi terlebih dahulu');
+          return;
+        }
+        setStatus('regency', 'Memuat kabupaten…');
+        try {
+          const list = await fetchList(regionEndpoints.regencies, { province_id: provinceId });
+          const matchedId = populateSelect('regency', list, oldRegency);
+          setStatus('regency', '');
+          if (matchedId) await loadDistricts(matchedId, oldDistrict);
+        } catch {
+          replaceWithTextInput('regency');
+          replaceWithTextInput('district');
+          setStatus('regency', 'Daftar kabupaten tidak dapat dimuat. Silakan ketik manual.', true);
+        }
+      };
+
+      try {
+        setStatus('province', 'Memuat provinsi…');
+        const provinces = await fetchList(regionEndpoints.provinces);
+        if (!provinces.length) throw new Error('empty');
+        const oldProv = levels.province.el.dataset.old || '';
+        const oldReg = levels.regency.el?.dataset.old || '';
+        const oldDist = levels.district.el?.dataset.old || '';
+        const matchedProv = populateSelect('province', provinces, oldProv);
+        setStatus('province', '');
+        if (matchedProv) await loadRegencies(matchedProv, oldReg, oldDist);
+
+        levels.province.el.addEventListener('change', event => {
+          const opt = event.target.selectedOptions?.[0];
+          loadRegencies(opt?.dataset.regionId || '');
+        });
+        levels.regency.el?.addEventListener('change', event => {
+          const opt = event.target.selectedOptions?.[0];
+          loadDistricts(opt?.dataset.regionId || '');
+        });
+      } catch {
+        replaceWithTextInput('province');
+        replaceWithTextInput('regency');
+        replaceWithTextInput('district');
+        setStatus('province', 'Daftar wilayah tidak dapat dimuat. Silakan ketik manual.', true);
+      }
+    };
+
+    const initProofUpload = () => {
+      const dropzone = memberForm.querySelector('[data-proof-dropzone]');
+      const input = memberForm.querySelector('[data-proof-input]');
+      const placeholder = memberForm.querySelector('[data-proof-placeholder]');
+      const preview = memberForm.querySelector('[data-proof-preview]');
+      const previewImg = memberForm.querySelector('[data-proof-preview-img]');
+      const filenameEl = memberForm.querySelector('[data-proof-filename]');
+      const filesizeEl = memberForm.querySelector('[data-proof-filesize]');
+      const clearBtn = memberForm.querySelector('[data-proof-clear]');
+      const errEl = memberForm.querySelector('[data-proof-error]');
+      if (!dropzone || !input) return;
+
+      const MAX_BYTES = 10 * 1024 * 1024;
+      let objectUrl = null;
+
+      const setErr = msg => {
+        if (!errEl) return;
+        errEl.textContent = msg;
+        errEl.hidden = !msg;
+      };
+
+      const clearPreview = () => {
+        if (objectUrl) { URL.revokeObjectURL(objectUrl); objectUrl = null; }
+        input.value = '';
+        if (preview) preview.hidden = true;
+        if (placeholder) placeholder.hidden = false;
+        if (previewImg) previewImg.removeAttribute('src');
+        setErr('');
+      };
+
+      const applyFile = file => {
+        if (!file) { clearPreview(); return; }
+        if (!/^image\/(jpeg|png|webp|gif)$/i.test(file.type)) {
+          clearPreview();
+          setErr('Format file harus berupa gambar (JPG, PNG, WebP, atau GIF).');
+          return;
+        }
+        if (file.size > MAX_BYTES) {
+          clearPreview();
+          setErr('Ukuran file melebihi batas maksimal 10 MB.');
+          return;
+        }
+        setErr('');
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+        objectUrl = URL.createObjectURL(file);
+        if (previewImg) previewImg.src = objectUrl;
+        if (filenameEl) filenameEl.textContent = file.name;
+        if (filesizeEl) filesizeEl.textContent = formatSize(file.size);
+        if (placeholder) placeholder.hidden = true;
+        if (preview) preview.hidden = false;
+      };
+
+      input.addEventListener('change', () => applyFile(input.files?.[0] || null));
+      clearBtn?.addEventListener('click', clearPreview);
+
+      for (const evt of ['dragenter', 'dragover']) {
+        dropzone.addEventListener(evt, e => {
+          e.preventDefault();
+          dropzone.classList.add('is-dragover');
+        });
+      }
+      for (const evt of ['dragleave', 'drop']) {
+        dropzone.addEventListener(evt, e => {
+          e.preventDefault();
+          dropzone.classList.remove('is-dragover');
+        });
+      }
+      dropzone.addEventListener('drop', e => {
+        const file = e.dataTransfer?.files?.[0];
+        if (!file) return;
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        input.files = dt.files;
+        applyFile(file);
+      });
+    };
+
+    ensureMemberFormReady = () => {
+      if (memberReady) return;
+      memberReady = true;
+      initRegions();
+      initProofUpload();
+    };
+  }
 
   showSection(resolveSectionFromHash(), { updateHash: false, keepFeedback: true });
 }

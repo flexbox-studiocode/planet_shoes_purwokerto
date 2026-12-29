@@ -163,6 +163,33 @@ export function normalizeProduct(raw) {
     image: typeof raw.image === 'string' ? raw.image : '',
     imageUrl: resolveProductImageUrl(raw),
     storefrontImage: raw.storefront_image || null,
+    storefrontImages: Array.isArray(raw.storefront_images) && raw.storefront_images.length > 0
+      ? raw.storefront_images
+        .filter(item => item && (item.src || item.original || item.thumbnail))
+        .map(item => ({
+          id: item.id ?? null,
+          src: String(item.src || item.original || ''),
+          thumbnail: String(item.thumbnail || item.src || item.original || ''),
+          original: String(item.original || item.src || ''),
+          srcset: String(item.srcset || ''),
+          width: Number.isFinite(Number(item.width)) ? Number(item.width) : null,
+          height: Number.isFinite(Number(item.height)) ? Number(item.height) : null,
+          alt: String(item.alt || raw.name || ''),
+          isPrimary: Boolean(item.is_primary ?? item.isPrimary),
+        }))
+      : (raw.storefront_image?.src || raw.storefront_image?.original
+        ? [{
+          id: null,
+          src: String(raw.storefront_image.src || raw.storefront_image.original || ''),
+          thumbnail: String(raw.storefront_image.thumbnail || raw.storefront_image.src || raw.storefront_image.original || ''),
+          original: String(raw.storefront_image.original || raw.storefront_image.src || ''),
+          srcset: String(raw.storefront_image.srcset || ''),
+          width: Number.isFinite(Number(raw.storefront_image.width)) ? Number(raw.storefront_image.width) : null,
+          height: Number.isFinite(Number(raw.storefront_image.height)) ? Number(raw.storefront_image.height) : null,
+          alt: String(raw.storefront_image.alt || raw.name || ''),
+          isPrimary: true,
+        }]
+        : []),
     price,
     oldPrice: oldPrice > price ? oldPrice : price,
     discount,

@@ -125,6 +125,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::middleware('admin:manage-members')->group(function () {
             Route::get('members', [MembershipController::class, 'index'])->name('members.index');
             Route::get('members/applications/{application}', [MembershipController::class, 'show'])->name('members.applications.show');
+            Route::get('members/applications/{application}/bukti-pembayaran', [MembershipController::class, 'paymentProof'])->name('members.applications.proof');
             Route::post('members/applications/{application}/approve', [MembershipController::class, 'approve'])->name('members.applications.approve');
             Route::post('members/applications/{application}/reject', [MembershipController::class, 'reject'])->name('members.applications.reject');
             Route::post('members/{customer}/suspend', [MembershipController::class, 'suspend'])->name('members.suspend');
@@ -132,6 +133,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('members/{customer}/extend', [MembershipController::class, 'extend'])->name('members.extend');
             Route::get('members/discount', [OperationsController::class, 'memberDiscount'])->name('members.discount');
             Route::post('members/discount', [OperationsController::class, 'memberDiscountSave'])->name('members.discount.save');
+            Route::get('members/loyalty', [OperationsController::class, 'loyaltySettings'])->name('members.loyalty');
+            Route::post('members/loyalty', [OperationsController::class, 'loyaltySettingsSave'])->name('members.loyalty.save');
+            Route::post('members/loyalty/adjust', [OperationsController::class, 'loyaltyAdjust'])->name('members.loyalty.adjust');
             Route::get('members/accessories', [OperationsController::class, 'memberAccessories'])->name('members.accessories');
             Route::post('members/accessories/allocate', [OperationsController::class, 'memberGiftAllocate'])->name('members.accessories.allocate');
         });

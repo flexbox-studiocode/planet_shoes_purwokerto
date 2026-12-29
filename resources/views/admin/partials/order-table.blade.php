@@ -6,8 +6,8 @@
     <td>{{ $order->recipient_name }}</td>
     <td class="admin-col-nowrap">{{ $order->items_sum_quantity ?? 0 }} item</td>
     <td class="admin-col-nowrap">Rp{{ number_format((float)$order->grand_total, 0, ',', '.') }}</td>
-    <td><span class="admin-badge {{ $order->isPaid() ? 'green' : ($order->payment_status->value === 'pending' ? 'yellow' : '') }}">{{ $order->payment_status->label() }}</span></td>
-    <td><span class="admin-badge {{ $order->order_status->value === 'processing' ? 'yellow' : '' }}">{{ $order->order_status->label() }}</span></td>
+    <td><span class="{{ \App\Support\StatusPresentation::adminPaymentBadge($order->payment_status) }}">{{ $order->payment_status->label() }}</span></td>
+    <td><span class="{{ \App\Support\StatusPresentation::adminOrderBadge($order->order_status) }}">{{ $order->order_status->label() }}</span></td>
     <td class="admin-col-nowrap"><a href="{{ route('admin.orders.show', $order) }}">Lihat detail</a></td>
   </tr>
 @empty

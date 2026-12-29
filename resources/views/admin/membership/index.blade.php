@@ -6,7 +6,11 @@
     <h1>Membership</h1>
     <p class="admin-description">Kelola permohonan membership pelanggan dan status keanggotaan Planet Shoes.</p>
   </div>
-  <a class="button" href="{{ route('admin.members.discount') }}">Program benefit</a>
+  <div class="admin-title-actions">
+    <a class="button" href="{{ route('admin.members.discount') }}">Program benefit</a>
+    <a class="button" href="{{ route('admin.members.accessories') }}">Hadiah aksesori</a>
+    <a class="button" href="{{ route('admin.members.loyalty') }}">Poin loyalitas</a>
+  </div>
 </div>
 
 <div class="admin-cards">

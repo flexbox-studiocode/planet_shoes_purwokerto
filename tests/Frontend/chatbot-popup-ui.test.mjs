@@ -169,3 +169,49 @@ test('chatbot popup uses spring bloom motion, FAB icon morph, and prefers-reduce
   assert.match(js, /restoreFocus/);
   assert.match(js, /addEventListener\('pagehide'/);
 });
+
+test('chatbot product cards render image, name, brand, price, stock state and product link', async () => {
+  const js = await read('resources/js/chatbot.js');
+
+  // Card is an anchor to the product page.
+  assert.match(js, /card\.className = 'chatbot-product-card'/);
+  assert.match(js, /card\.href = product\.url \|\| '#'/);
+
+  // Thumbnail only when an actual image URL exists — no hardcoded placeholder
+  // image, no broken img for products without a photo.
+  assert.match(js, /if \(product\.image\) \{/);
+  assert.match(js, /img\.className = 'chatbot-product-thumb'/);
+  assert.match(js, /img\.loading = 'lazy'/);
+  assert.doesNotMatch(js, /placeholder.*\.(svg|png|jpg)/i);
+
+  // Name, brand + price meta, and stock label per card.
+  assert.match(js, /chatbot-product-name/);
+  assert.match(js, /chatbot-product-meta/);
+  assert.match(js, /\[product\.brand, product\.price\]\.filter\(Boolean\)/);
+  assert.match(js, /product\.in_stock \? ' is-in' : ' is-out'/);
+  assert.match(js, /product\.stock_label \|\| \(product\.in_stock \? 'Tersedia' : 'Stok habis'\)/);
+});
+
+test('chatbot widget shows a loading state and never renders raw provider or exception text', async () => {
+  const js = await read('resources/js/chatbot.js');
+
+  // Typing indicator while a single request is in flight.
+  assert.match(js, /chatbot-typing/);
+  assert.match(js, /setBusy\(true\)/);
+  assert.match(js, /setBusy\(false\)/);
+
+  // Errors are always replaced by friendly copy.
+  assert.match(js, /Maaf, terjadi kendala\. Coba lagi\./);
+  assert.match(js, /Maaf, koneksi terputus\. Coba lagi\./);
+
+  // One action = one request: busy guard + quick chips call the same guarded
+  // sendMessage path, and the form submit handler does not fire a second send.
+  const submitBlock = js.slice(js.indexOf("form?.addEventListener('submit'"));
+  assert.match(submitBlock, /event\.preventDefault\(\)/);
+  assert.match(js, /if \(btn\.disabled\) return;/);
+  assert.match(js, /if \(!message \|\| !aiEnabled \|\| busy\) return;/);
+
+  // No raw exception/provider error strings get interpolated into the bubble.
+  assert.doesNotMatch(js, /error\.message/);
+  assert.doesNotMatch(js, /exception\.message/);
+});

@@ -141,8 +141,8 @@ test('branch modal, navbar switcher, preview JS module, and English translations
   assert.equal(branchJs.status, 200);
   assert.equal(branchJs.headers['content-type'], 'text/javascript; charset=utf-8');
 
-  assert.equal(translate('Pilih cabang toko.', 'en'), 'Choose a store.');
-  assert.equal(translate('Pilih salah satu cabang untuk melanjutkan.', 'en'), 'Select a store to continue.');
+  assert.equal(translate('Pilih cabang toko', 'en'), 'Choose a store');
+  assert.equal(translate('Pilih lokasi toko untuk mulai belanja.', 'en'), 'Choose a store to start shopping.');
   assert.equal(translate('Kab. Banyumas', 'en'), 'Banyumas Regency');
   assert.equal(translate('Kab. Purbalingga', 'en'), 'Purbalingga Regency');
   assert.equal(translate('Cabang pilihan: Planet Shoes Purwokerto.', 'en'), 'Preferred store: Planet Shoes Purwokerto.');

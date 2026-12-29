@@ -50,10 +50,14 @@ function markLoadedOnReady(img) {
   }, { once: true });
 }
 
-function image(file, alt = '', className = '', { eager = false } = {}) {
+function image(file, alt = '', className = '', { eager = false, width = null, height = null } = {}) {
   const img = document.createElement('img');
   img.alt = alt;
   img.className = className;
+  if (Number.isFinite(Number(width)) && Number(width) > 0 && Number.isFinite(Number(height)) && Number(height) > 0) {
+    img.width = Number(width);
+    img.height = Number(height);
+  }
   img.loading = eager ? 'eager' : 'lazy';
   img.fetchPriority = eager ? 'auto' : 'low';
   img.decoding = 'async';
@@ -492,7 +496,17 @@ function createProductImage(product, kind = 'card') {
   if (product?.imageUrl) {
     const img = document.createElement('img');
     const photo = product.storefrontImage;
-    img.alt = product.name || '';
+    img.alt = kind === 'thumbnail' ? '' : (photo?.alt || product.name || '');
+    if (kind === 'thumbnail') {
+      img.width = 76;
+      img.height = 76;
+    } else if (Number.isFinite(Number(photo?.width)) && Number(photo.width) > 0 && Number.isFinite(Number(photo?.height)) && Number(photo.height) > 0) {
+      img.width = Number(photo.width);
+      img.height = Number(photo.height);
+    } else {
+      img.width = 640;
+      img.height = 640;
+    }
     img.loading = kind === 'detail' ? 'eager' : 'lazy';
     if (kind === 'detail') img.fetchPriority = 'high';
     img.decoding = 'async';
@@ -508,18 +522,70 @@ function createProductImage(product, kind = 'card') {
     return img;
   }
   if (product?.image && preferredAsset(product.image)) {
-    return image(product.image, product?.name || '');
+    return image(product.image, kind === 'thumbnail' ? '' : (product?.name || ''));
   }
   return createProductPlaceholder(kind);
 }
 
-function previewProductPhoto(product, trigger) {
+let activePhotoLightboxKeyHandler = null;
+function previewProductPhoto(product, trigger, galleryContext = null) {
   const preview = byId('photo-preview');
-  if (!preview) return;
-  const photo = createProductImage(product, 'zoom');
-  photo.loading = 'eager';
-  preview.replaceChildren(photo);
-  openDialog(byId('photo-dialog'), trigger);
+  const dialog = byId('photo-dialog');
+  if (!preview || !dialog) return;
+  if (activePhotoLightboxKeyHandler) {
+    window.removeEventListener('keydown', activePhotoLightboxKeyHandler);
+    activePhotoLightboxKeyHandler = null;
+  }
+  const slides = Array.isArray(galleryContext?.slides) && galleryContext.slides.length > 1
+    ? galleryContext.slides
+    : null;
+  if (!slides) {
+    const photo = createProductImage(product, 'zoom');
+    photo.loading = 'eager';
+    preview.replaceChildren(photo);
+    openDialog(dialog, trigger);
+    return;
+  }
+  let currentIndex = Math.max(0, Math.min(slides.length - 1, Number(galleryContext.index) || 0));
+  const counter = document.createElement('span');
+  counter.className = 'photo-lightbox-counter';
+  counter.setAttribute('aria-live', 'polite');
+  const prevBtn = document.createElement('button');
+  prevBtn.type = 'button';
+  prevBtn.className = 'photo-lightbox-nav is-prev';
+  prevBtn.setAttribute('aria-label', 'Foto sebelumnya');
+  prevBtn.textContent = '‹';
+  const nextBtn = document.createElement('button');
+  nextBtn.type = 'button';
+  nextBtn.className = 'photo-lightbox-nav is-next';
+  nextBtn.setAttribute('aria-label', 'Foto berikutnya');
+  nextBtn.textContent = '›';
+  const renderCurrent = () => {
+    const photo = createProductImage(slides[currentIndex], 'zoom');
+    photo.loading = 'eager';
+    counter.textContent = `${currentIndex + 1} / ${slides.length}`;
+    preview.replaceChildren(photo, prevBtn, nextBtn, counter);
+  };
+  const step = delta => {
+    currentIndex = (currentIndex + delta + slides.length) % slides.length;
+    renderCurrent();
+  };
+  prevBtn.addEventListener('click', () => step(-1));
+  nextBtn.addEventListener('click', () => step(1));
+  activePhotoLightboxKeyHandler = event => {
+    if (!dialog.open) return;
+    if (event.key === 'ArrowLeft') { event.preventDefault(); step(-1); }
+    else if (event.key === 'ArrowRight') { event.preventDefault(); step(1); }
+  };
+  window.addEventListener('keydown', activePhotoLightboxKeyHandler);
+  dialog.addEventListener('close', () => {
+    if (activePhotoLightboxKeyHandler) {
+      window.removeEventListener('keydown', activePhotoLightboxKeyHandler);
+      activePhotoLightboxKeyHandler = null;
+    }
+  }, { once: true });
+  renderCurrent();
+  openDialog(dialog, trigger);
 }
 
 function readRealCatalogProducts() {
@@ -607,7 +673,7 @@ const extraCategoryArtwork = {
 };
 
 if (byId('brand-list') || byId('brand-directory')) {
-  import('./brand-logos.js').then(({ additionalBrandLogos, croppedBrandLogos, createBrandWordmark }) => {
+  import('./brand-logos.js').then(({ additionalBrandLogos, brandLogoDimensions, croppedBrandLogos, createBrandWordmark }) => {
     const brands = buildBrandsList(additionalBrandLogos);
     const brandList = byId('brand-list');
     if (brandList) {
@@ -618,7 +684,8 @@ if (byId('brand-list') || byId('brand-directory')) {
         link.className = 'brand-tile brand-' + brand.toLowerCase().replaceAll(' ', '-');
         link.setAttribute('aria-label', 'Lihat koleksi ' + brand);
         if (file) {
-          const logo = image(file, brand, additionalBrandLogos[brand] ? 'brand-logo' : '', { eager: index < 12 });
+          const dims = brandLogoDimensions[brand];
+          const logo = image(file, brand, additionalBrandLogos[brand] ? 'brand-logo' : '', { eager: index < 12, ...(dims ? { width: dims[0], height: dims[1] } : {}) });
           if (croppedBrandLogos.includes(brand)) {
             const logoWindow = document.createElement('span');
             logoWindow.className = 'brand-logo-window';
@@ -1448,8 +1515,11 @@ function renderManagedEvents() {
     if (event.banner_path) {
       const cover = document.createElement('img');
       cover.src = '/storage/' + event.banner_path.split('/').map(encodeURIComponent).join('/');
-      cover.alt = '';
+      cover.alt = event.title_id || '';
+      cover.width = 640;
+      cover.height = 360;
       cover.loading = 'lazy';
+      cover.decoding = 'async';
       markLoadedOnReady(cover);
       poster.append(cover);
     } else {
@@ -1458,7 +1528,7 @@ function renderManagedEvents() {
       const texture = document.createElement('div');
       texture.className = 'event-texture';
       texture.setAttribute('aria-hidden', 'true');
-      const textureImg = image('b7915770d5f246e6.png');
+      const textureImg = image('b7915770d5f246e6.png', '', '', { width: 640, height: 854 });
       texture.append(textureImg);
       const kicker = document.createElement('p');
       kicker.className = 'event-kicker';

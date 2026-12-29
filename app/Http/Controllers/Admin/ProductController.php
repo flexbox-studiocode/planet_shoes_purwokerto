@@ -21,6 +21,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -434,7 +435,7 @@ class ProductController extends Controller
 
         // Store the file first so a failed upload never corrupts existing DB rows.
         try {
-            $path = $request->file('image')->store('products', 'public');
+            $path = app(ProductGallery::class)->storeNamedProductImage($request->file('image'), $product);
         } catch (\Throwable $exception) {
             return back()->withInput()->withErrors(['image' => 'Gagal menyimpan gambar. Coba lagi.']);
         }
@@ -442,6 +443,8 @@ class ProductController extends Controller
         if (! $path) {
             return back()->withInput()->withErrors(['image' => 'Gagal menyimpan gambar.']);
         }
+
+        $product->loadMissing(['brand:id,name', 'category:id,name']);
 
         try {
             DB::transaction(function () use ($product, $request, $path) {
@@ -456,7 +459,7 @@ class ProductController extends Controller
                 }
                 $product->images()->create([
                     'path' => $path,
-                    'alt' => $request->input('alt') ?: $product->name,
+                    'alt' => $product->defaultImageAlt($request->input('alt')),
                     'is_primary' => $isPrimary,
                     'is_active' => true,
                     'sort_order' => (int) $product->images()->max('sort_order') + 1,

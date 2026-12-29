@@ -21,3 +21,6 @@
 /.vscode/
 OPERATIONAL_DOCUMENTATION.md
 test-results/
+
+# Local database dumps must never be committed
+/storage/backups/

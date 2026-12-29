@@ -9,6 +9,8 @@ use App\Models\Branch;
 use App\Models\Customer;
 use App\Models\Event;
 use App\Models\InventoryMovement;
+use App\Models\LoyaltyPointsEntry;
+use App\Models\LoyaltySetting;
 use App\Models\MemberBenefitClaim;
 use App\Models\MemberBenefitProgram;
 use App\Models\OrderStatusHistory;
@@ -18,6 +20,7 @@ use App\Models\ProductVariant;
 use App\Models\User;
 use App\Services\Admin\BulkArchiveService;
 use App\Services\Inventory\InventoryService;
+use App\Services\Member\LoyaltyPointService;
 use App\Services\Member\MemberBenefitService;
 use App\Services\Payment\DoitPaymentGateway;
 use App\Services\Payment\PaymentService;
@@ -25,6 +28,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Route;
 use Illuminate\View\View;
 
 class OperationsController extends Controller
@@ -108,6 +112,64 @@ class OperationsController extends Controller
         }
 
         return redirect()->route('admin.members.discount')->with('success', 'Program benefit disimpan.');
+    }
+
+    /**
+     * Loyalty points configuration (Milestone 5). Singleton row; edits apply
+     * to the next checkout immediately.
+     */
+    public function loyaltySettings(): View
+    {
+        return view('admin.operations.loyalty', [
+            'settings' => LoyaltySetting::settings(),
+            'recent' => LoyaltyPointsEntry::query()->with(['customer', 'order'])->latest('id')->limit(25)->get(),
+        ]);
+    }
+
+    public function loyaltySettingsSave(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'is_enabled' => ['nullable', 'boolean'],
+            'earn_points_per_10000' => ['required', 'integer', 'min:0', 'max:100000'],
+            'redeem_rupiah_per_100_points' => ['required', 'integer', 'min:0', 'max:100000'],
+            'min_redeem_points' => ['required', 'integer', 'min:1', 'max:1000000'],
+            'max_redeem_percent' => ['required', 'integer', 'min:0', 'max:100'],
+        ]);
+
+        $settings = LoyaltySetting::settings();
+        $settings->update([
+            'is_enabled' => $request->boolean('is_enabled'),
+            'earn_points_per_10000' => (int) $data['earn_points_per_10000'],
+            'redeem_rupiah_per_100_points' => (int) $data['redeem_rupiah_per_100_points'],
+            'min_redeem_points' => (int) $data['min_redeem_points'],
+            'max_redeem_percent' => (int) $data['max_redeem_percent'],
+            'updated_by' => $request->user()?->id,
+        ]);
+
+        return redirect()->route('admin.members.loyalty')->with('success', 'Pengaturan poin loyalitas disimpan.');
+    }
+
+    /** Manual points adjustment by an admin (audited ledger row). */
+    public function loyaltyAdjust(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'customer_id' => ['required', 'integer', 'exists:customers,id'],
+            'points' => ['required', 'integer', 'not_in:0', 'between:-1000000,1000000'],
+            'note' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        try {
+            app(LoyaltyPointService::class)->adjust(
+                Customer::query()->findOrFail($data['customer_id']),
+                (int) $data['points'],
+                $request->user(),
+                $data['note'] ?? null,
+            );
+        } catch (\DomainException $exception) {
+            return back()->withErrors(['points' => $exception->getMessage()])->withInput();
+        }
+
+        return back()->with('success', 'Poin pelanggan diperbarui.');
     }
 
     public function memberAccessories(): View
@@ -350,10 +412,10 @@ class OperationsController extends Controller
         }
 
         $url = route('webhooks.payment', ['provider' => 'doit']);
-        $testRequest = \Illuminate\Http\Request::create($url, 'POST');
+        $testRequest = Request::create($url, 'POST');
 
         try {
-            $route = \Illuminate\Support\Facades\Route::getRoutes()->match($testRequest);
+            $route = Route::getRoutes()->match($testRequest);
         } catch (\Throwable) {
             return back()->with('error', 'Route webhook do-it tidak terdaftar. Periksa routes/web.php.');
         }
@@ -372,7 +434,7 @@ class OperationsController extends Controller
         $timestamp = (string) time();
         $signature = hash_hmac('sha256', $timestamp.'.'.$body, trim((string) config('payment.doit.webhook_secret')));
 
-        $request = \Illuminate\Http\Request::create(
+        $request = Request::create(
             $url,
             'POST',
             [],

@@ -31,12 +31,7 @@
     \App\Enums\OrderStatus::Processing, \App\Enums\OrderStatus::ReadyToShip => 2,
     default => $paid ? 1 : 0,
   };
-  $trackingBadgeClass = match ($order->order_status) {
-    \App\Enums\OrderStatus::Completed => 'section-one-badge-success',
-    \App\Enums\OrderStatus::Cancelled => 'section-one-badge-danger',
-    \App\Enums\OrderStatus::Processing, \App\Enums\OrderStatus::ReadyToShip, \App\Enums\OrderStatus::Shipped => 'section-one-badge-accent',
-    default => '',
-  };
+  $trackingBadgeClass = \App\Support\StatusPresentation::storefrontOrderBadge($order->order_status);
 @endphp
 @if($chooseMethod && !$detail)
   <div class="section-one-stepper"><nav class="checkout-stepper" aria-label="Progres checkout"><span class="checkout-step"><span class="checkout-step-circle">1</span>Keranjang</span><span class="checkout-step-line"></span><span class="checkout-step"><span class="checkout-step-circle">2</span>Pengiriman</span><span class="checkout-step-line"></span><span class="checkout-step is-active" aria-current="step"><span class="checkout-step-circle">3</span>Pembayaran</span></nav></div>
@@ -51,7 +46,7 @@
     <div class="page-heading"><div><h1>Tracking pesanan</h1><p class="muted">Pantau perkembangan pesananmu, mulai dari pembayaran hingga tiba di tujuan.</p></div></div>
     @unless($cancelled)
       <section class="section-one-panel order-tracking-progress">
-      <div class="status-box-head"><div><p class="muted">PESANAN</p><h2>{{ $order->order_number }}</h2></div><span class="section-one-badge {{ $trackingBadgeClass }}">{{ $order->order_status->label() }}</span></div>
+      <div class="status-box-head"><div><p class="muted">PESANAN</p><h2>{{ $order->order_number }}</h2></div><span class="{{ $trackingBadgeClass }}">{{ $order->order_status->label() }}</span></div>
       <ol class="order-tracking-steps" aria-label="Progres pesanan">
         @foreach($trackingSteps as $label)
           <li @class(['is-complete' => $loop->iteration < $trackingStep, 'is-current' => $loop->iteration === $trackingStep]) @if($loop->iteration === $trackingStep) aria-current="step" @endif><span aria-hidden="true">{{ $loop->iteration < $trackingStep ? '✓' : $loop->iteration }}</span><strong>{{ $label }}</strong></li>
@@ -153,7 +148,15 @@
         <p class="muted status-subnote">Alamat: {{ $order->address }}, {{ $order->city }}<br>{{ $order->shipping_service }}@if($shipment?->estimated_delivery_at) · Estimasi tiba {{ $shipment->estimated_delivery_at->format('d M Y') }}@endif</p>
       </article>
       <article class="status-box section-six-tracking-extra"><h2>Tracking pesanan</h2><p class="muted">Status pesanan: {{ $order->order_status->label() }}<br>Nomor resi: {{ $order->shipment?->tracking_number ?? 'Belum tersedia' }}</p><a class="button" href="{{ $orderLink }}?lacak=1">Lacak pesanan</a></article>
-      <div class="status-actions"><a class="button" href="{{ $orderLink }}?detail=1">Lihat detail pesanan</a><a class="button section-one-outline" href="/katalog">Lanjut belanja</a></div>
+      <div class="status-actions">
+        @unless($paid || $expired || $cancelled)
+          <form method="post" action="{{ route('order.cancel', $order) }}" onsubmit="return confirm('Pesanan akan dibatalkan dan status pembayaran diselaraskan. Lanjutkan?');" style="display:inline">
+            @csrf
+            <button class="button checkout-secondary-btn" type="submit">Batal pesanan</button>
+          </form>
+        @endunless
+        <a class="button section-one-outline" href="/katalog">Lanjut belanja</a>
+      </div>
       <a class="text-link section-six-desktop-tracking" href="{{ $orderLink }}?lacak=1">Lacak pengiriman</a>
     </section>
   @elseif($failed || $expired || $cancelled || $status === \App\Enums\PaymentStatus::Refunded)
@@ -190,7 +193,7 @@
           }
         @endphp
         <article class="status-box">
-          <div class="status-box-head"><h2>{{ $methodLabel }}</h2><span class="section-one-badge">{{ $record->status->label() }}</span></div>
+          <div class="status-box-head"><h2>{{ $methodLabel }}</h2><span class="{{ \App\Support\StatusPresentation::storefrontPaymentBadge($record->status) }}">{{ $record->status->label() }}</span></div>
           @if($displayInstructions)<pre class="payment-instructions" id="payment-instructions-{{ $record->id }}">{{ $displayInstructions }}</pre><button class="text-button" type="button" data-copy-target="payment-instructions-{{ $record->id }}">Salin instruksi pembayaran</button>@endif
           @if($record->provider === 'doit')
             @php
@@ -223,7 +226,7 @@
     <details class="section-one-order-details" id="order-details">
       <summary>Detail pesanan {{ $order->order_number }}</summary>
       <section class="order-status-grid">
-        <article class="order-status-card"><h2>Status</h2><p>Pesanan: {{ $order->order_status->label() }}<br>Pembayaran: {{ $order->payment_status->label() }}</p>@if($order->shipment?->tracking_number)<a class="text-link" href="{{ $orderLink }}?lacak=1">Lacak pengiriman · {{ $order->shipment->tracking_number }}</a>@endif</article>
+        <article class="order-status-card"><h2>Status</h2><p>Pesanan: <span class="{{ \App\Support\StatusPresentation::storefrontOrderBadge($order->order_status) }}">{{ $order->order_status->label() }}</span><br>Pembayaran: <span class="{{ \App\Support\StatusPresentation::storefrontPaymentBadge($order->payment_status) }}">{{ $order->payment_status->label() }}</span></p>@if($order->shipment?->tracking_number)<a class="text-link" href="{{ $orderLink }}?lacak=1">Lacak pengiriman · {{ $order->shipment->tracking_number }}</a>@endif</article>
         <article class="order-status-card"><h2>Penerima</h2><p>{{ $order->recipient_name }}<br>{{ $order->recipient_phone }}<br>{{ $order->address }}<br>{{ $order->district }}, {{ $order->city }}, {{ $order->province }} {{ $order->postal_code }}</p></article>
       </section>
       <section class="order-items"><h2>Produk</h2>

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Branch;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Certificate;
@@ -9,6 +10,7 @@ use App\Models\Event;
 use App\Models\Product;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 
 class SeoManager
 {
@@ -158,15 +160,20 @@ class SeoManager
         // Tracking parameters describe attribution, not a different collection.
         $query = array_filter($query, static fn ($key) => ! str_starts_with((string) $key, 'utm_') && ! in_array($key, ['gclid', 'fbclid', 'msclkid'], true), ARRAY_FILTER_USE_KEY);
 
+        $prevUrl = null;
+        $nextUrl = null;
+
         if ($page === 'catalog') {
-            $resolved = $this->resolveCatalog($query, $pageMeta, $live);
+            $resolved = $this->resolveCatalog($query, $pageMeta, $live, $product['pagination'] ?? null);
             $title = $resolved['title'];
             $description = $resolved['description'];
             $robots = $resolved['robots'];
             $canonicalPath = $resolved['canonicalPath'];
             $breadcrumbItems = $resolved['breadcrumbs'];
+            $prevPath = $resolved['prevPath'] ?? null;
+            $nextPath = $resolved['nextPath'] ?? null;
         } elseif ($page === 'brands') {
-            $resolved = $this->resolveBrands($query, $pageMeta, $live);
+            $resolved = $this->resolveBrands($query, $pageMeta, $live, $product);
             $title = $resolved['title'];
             $description = $resolved['description'];
             $robots = $resolved['robots'];
@@ -195,17 +202,22 @@ class SeoManager
         } elseif ($page === 'product' && $product !== []) {
             $name = (string) ($product['name'] ?? 'Detail Produk');
             $slug = (string) ($product['slug'] ?? $product['id'] ?? '');
-            $brand = (string) ($product['brand'] ?? '');
-            $title = trim(strip_tags((string) ($product['metaTitle'] ?? '')))
-                ?: $name.($brand !== '' ? ' — '.$brand : '').' | Planet Shoes Purwokerto';
-            $description = trim(strip_tags((string) (($product['metaDescription'] ?? '') ?: ($product['description'] ?? '')))) ?: 'Temukan '.$name.' di Planet Shoes Purwokerto & Purbalingga.';
+            $category = trim((string) ($product['category'] ?? ''));
+            $title = $this->buildProductTitle($product);
+            $description = $this->buildProductDescription($product);
             $canonicalPath = '/produk/'.rawurlencode($slug);
             $robots = 'index, follow, max-image-preview:large';
             $breadcrumbItems = [
                 ['name' => 'Beranda', 'path' => '/'],
                 ['name' => 'Katalog', 'path' => '/katalog'],
-                ['name' => $name, 'path' => $canonicalPath],
             ];
+            if ($category !== '') {
+                $breadcrumbItems[] = [
+                    'name' => $category,
+                    'path' => '/katalog?category='.rawurlencode($category),
+                ];
+            }
+            $breadcrumbItems[] = ['name' => $name, 'path' => $canonicalPath];
         }
 
         if (! $knownPage || $page === 'event' || ($page === 'product' && $product === [])) {
@@ -217,8 +229,12 @@ class SeoManager
 
         $siteUrl = $this->isSiteIndexable($request) ? $this->resolveSiteUrl() : null;
         $canonicalUrl = $siteUrl !== null && $canonicalPath !== '' ? $siteUrl.$canonicalPath : null;
+        $prevUrl = $siteUrl !== null && ! empty($prevPath) ? $siteUrl.$prevPath : null;
+        $nextUrl = $siteUrl !== null && ! empty($nextPath) ? $siteUrl.$nextPath : null;
         $ogImageUrl = ($siteUrl ?? '').($this->metadata['site']['ogImagePath'] ?? '/assets/og-planet-shoes.jpg');
-        $productImage = $page === 'product' ? $this->absoluteImageUrl($product['image'] ?? '', $siteUrl) : null;
+        $customOgImage = in_array($page, ['product', 'managed-event', 'certificate'], true)
+            ? $this->absoluteImageUrl((string) ($product['image'] ?? ''), $siteUrl)
+            : null;
         $indexable = ! str_contains($robots, 'noindex');
 
         $schemas = $indexable
@@ -232,9 +248,12 @@ class SeoManager
             'robots' => $robots,
             'ogType' => $ogType,
             'canonicalUrl' => $canonicalUrl,
-            'ogImageUrl' => $productImage ?? $ogImageUrl,
-            'productImage' => $productImage,
+            'prevUrl' => $prevUrl,
+            'nextUrl' => $nextUrl,
+            'ogImageUrl' => $customOgImage ?? $ogImageUrl,
+            'productImage' => $customOgImage,
             'productName' => $product['name'] ?? '',
+            'product' => $page === 'product' ? $product : [],
             'schemas' => $schemas,
         ]);
 
@@ -287,38 +306,96 @@ class SeoManager
             ];
         }
 
-        $paths = [];
+        $urlEntries = [];
+        $registerUrl = static function (string $path, ?string $lastmod = null, array $images = []) use (&$urlEntries): void {
+            if (! isset($urlEntries[$path])) {
+                $urlEntries[$path] = ['lastmod' => $lastmod, 'images' => $images];
+
+                return;
+            }
+            if ($lastmod !== null && ($urlEntries[$path]['lastmod'] === null || $lastmod > $urlEntries[$path]['lastmod'])) {
+                $urlEntries[$path]['lastmod'] = $lastmod;
+            }
+            if ($images !== []) {
+                $urlEntries[$path]['images'] = array_merge($urlEntries[$path]['images'], $images);
+            }
+        };
+
         foreach (($this->metadata['pages'] ?? []) as $key => $page) {
             if (($page['sitemap'] ?? false) && $key !== 'event') {
-                $paths[] = $page['path'];
+                $registerUrl($page['path']);
             }
         }
         foreach ($this->publicCategories() as $category) {
-            $paths[] = '/katalog?category='.rawurlencode($category->name);
+            $lastmod = $category->updated_at?->toAtomString();
+            $registerUrl('/katalog?category='.rawurlencode($category->name), $lastmod);
         }
         foreach ($this->publicBrands() as $brand) {
             if ($brand->name !== 'Adidas') {
-                $paths[] = '/brand?brand='.rawurlencode($brand->name);
+                $lastmod = $brand->updated_at?->toAtomString();
+                $registerUrl('/brand?brand='.rawurlencode($brand->name), $lastmod);
             }
         }
-        foreach (Product::query()->public()->select('id', 'slug')->lazyById() as $product) {
-            $paths[] = '/produk/'.rawurlencode($product->slug);
+        foreach (Product::query()->public()
+            ->with(['images' => fn ($q) => $q->where('is_active', true)->orderByDesc('is_primary')->orderBy('sort_order')])
+            ->select('id', 'slug', 'name', 'updated_at')
+            ->lazyById() as $product) {
+            $images = [];
+            foreach ($product->images as $img) {
+                $pathValue = (string) $img->path;
+                $rawPath = (str_starts_with($pathValue, 'https://') || str_starts_with($pathValue, 'http://') || str_starts_with($pathValue, '/'))
+                    ? $pathValue
+                    : '/storage/'.ltrim($pathValue, '/');
+                $loc = $this->absoluteImageUrl($rawPath, $siteUrl);
+                if ($loc !== null) {
+                    $images[] = ['loc' => $loc, 'title' => trim((string) ($img->alt ?: $product->name))];
+                }
+            }
+            $registerUrl('/produk/'.rawurlencode($product->slug), $product->updated_at?->toAtomString(), $images);
         }
-        foreach (Event::query()->public()->select('id', 'slug')->lazyById() as $event) {
-            $paths[] = '/kegiatan/'.rawurlencode($event->slug);
+        foreach (Event::query()->public()->select('id', 'slug', 'title_id', 'banner_path', 'updated_at')->lazyById() as $event) {
+            $images = [];
+            if (! empty($event->banner_path)) {
+                $loc = $this->absoluteImageUrl('/storage/'.ltrim($event->banner_path, '/'), $siteUrl);
+                if ($loc !== null) {
+                    $images[] = ['loc' => $loc, 'title' => (string) $event->title_id];
+                }
+            }
+            $registerUrl('/kegiatan/'.rawurlencode($event->slug), $event->updated_at?->toAtomString(), $images);
         }
         foreach (Certificate::publishedRecords() as $certificate) {
-            $paths[] = '/sertifikat/'.rawurlencode($certificate->slug);
+            $images = [];
+            $certImg = $certificate->imageUrl();
+            if ($certImg !== null) {
+                $loc = $this->absoluteImageUrl($certImg, $siteUrl);
+                if ($loc !== null) {
+                    $images[] = ['loc' => $loc, 'title' => (string) $certificate->name];
+                }
+            }
+            $registerUrl('/sertifikat/'.rawurlencode($certificate->slug), $certificate->updated_at?->toAtomString(), $images);
         }
 
-        $entries = array_map(static function (string $path) use ($siteUrl): string {
-            $loc = htmlspecialchars($siteUrl.$path, ENT_XML1 | ENT_COMPAT, 'UTF-8');
-
-            return "  <url><loc>{$loc}</loc></url>";
-        }, array_unique($paths));
+        $escapeXml = static fn (string $value): string => htmlspecialchars($value, ENT_XML1 | ENT_COMPAT, 'UTF-8');
+        $entries = [];
+        foreach ($urlEntries as $path => $meta) {
+            $loc = $escapeXml($siteUrl.$path);
+            $parts = ["<loc>{$loc}</loc>"];
+            if (! empty($meta['lastmod'])) {
+                $parts[] = '<lastmod>'.$escapeXml($meta['lastmod']).'</lastmod>';
+            }
+            foreach ($meta['images'] as $image) {
+                $imgXml = '<image:image><image:loc>'.$escapeXml($image['loc']).'</image:loc>';
+                if ($image['title'] !== '') {
+                    $imgXml .= '<image:title>'.$escapeXml($image['title']).'</image:title>';
+                }
+                $imgXml .= '</image:image>';
+                $parts[] = $imgXml;
+            }
+            $entries[] = '  <url>'.implode('', $parts).'</url>';
+        }
 
         $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n"
-            .'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'."\n"
+            .'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'."\n"
             .implode("\n", $entries)."\n"
             .'</urlset>'."\n";
 
@@ -329,20 +406,129 @@ class SeoManager
     {
         $slug = (string) ($product['slug'] ?? $product['id'] ?? '');
         $url = ($siteUrl ?? '').'/produk/'.rawurlencode($slug);
-        $schema = [
-            '@type' => 'Product',
-            'name' => (string) ($product['name'] ?? ''),
-            'url' => $url,
+        $name = (string) ($product['name'] ?? '');
+
+        $rawImages = is_array($product['images'] ?? null) ? $product['images'] : [];
+        if (! empty($product['image'])) {
+            array_unshift($rawImages, (string) $product['image']);
+        }
+        $images = array_values(array_unique(array_filter(array_map(
+            fn (string $img) => $this->absoluteImageUrl($img, $siteUrl),
+            array_filter($rawImages, 'is_string')
+        ))));
+        $imageValue = count($images) === 1 ? $images[0] : ($images !== [] ? $images : null);
+
+        $variants = array_values(array_filter(
+            is_array($product['variants'] ?? null) ? $product['variants'] : [],
+            static fn ($v) => is_array($v) && isset($v['price']) && is_numeric($v['price']) && (float) $v['price'] > 0
+        ));
+
+        $returnPolicy = $this->buildMerchantReturnPolicy($siteUrl);
+        $shippingDetails = [
+            '@type' => 'OfferShippingDetails',
+            'shippingDestination' => [
+                '@type' => 'DefinedRegion',
+                'addressCountry' => 'ID',
+            ],
         ];
 
-        if (! empty($product['description'])) {
-            $schema['description'] = (string) $product['description'];
-        }
-        if (! empty($product['image'])) {
-            $image = $this->absoluteImageUrl($product['image'], $siteUrl);
-            if ($image !== null) {
-                $schema['image'] = $image;
+        $buildOffer = static function (float $price, bool $inStock) use ($url, $siteUrl, $returnPolicy, $shippingDetails): array {
+            $offer = [
+                '@type' => 'Offer',
+                'priceCurrency' => 'IDR',
+                'price' => $price,
+                'availability' => $inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+                'itemCondition' => 'https://schema.org/NewCondition',
+                'url' => $url,
+                'hasMerchantReturnPolicy' => $returnPolicy,
+                'shippingDetails' => $shippingDetails,
+            ];
+            if ($siteUrl !== null) {
+                $offer['seller'] = ['@id' => $siteUrl.'/#organization'];
             }
+
+            return $offer;
+        };
+
+        $reviewBlock = $this->buildGenuineReviewSchema($product);
+
+        if (count($variants) > 1) {
+            $distinctSizes = array_values(array_unique(array_filter(array_column($variants, 'size'))));
+            $distinctColors = array_values(array_unique(array_filter(array_column($variants, 'color'))));
+            $variesBy = [];
+            if (count($distinctSizes) > 1) {
+                $variesBy[] = 'https://schema.org/size';
+            }
+            if (count($distinctColors) > 1) {
+                $variesBy[] = 'https://schema.org/color';
+            }
+
+            $hasVariant = [];
+            foreach ($variants as $variant) {
+                $variantLabelParts = array_filter([$name, $variant['color'] ?? '', ! empty($variant['size']) ? 'EU '.$variant['size'] : '']);
+                $item = [
+                    '@type' => 'Product',
+                    'name' => implode(' — ', $variantLabelParts),
+                    'url' => $url,
+                    'offers' => $buildOffer((float) $variant['price'], (bool) ($variant['inStock'] ?? false)),
+                ];
+                if (! empty($variant['sku'])) {
+                    $item['sku'] = (string) $variant['sku'];
+                }
+                if ($imageValue !== null) {
+                    $item['image'] = $imageValue;
+                }
+                if (! empty($variant['size'])) {
+                    $item['size'] = (string) $variant['size'];
+                }
+                if (! empty($variant['color'])) {
+                    $item['color'] = (string) $variant['color'];
+                }
+                $hasVariant[] = $item;
+            }
+
+            $group = [
+                '@type' => 'ProductGroup',
+                'name' => $name,
+                'url' => $url,
+                'productGroupID' => $slug,
+            ];
+            if (! empty($product['description'])) {
+                $group['description'] = trim(strip_tags((string) $product['description']));
+            }
+            if ($imageValue !== null) {
+                $group['image'] = $imageValue;
+            }
+            if (! empty($product['brand'])) {
+                $group['brand'] = [
+                    '@type' => 'Brand',
+                    'name' => (string) $product['brand'],
+                ];
+            }
+            if (! empty($product['category'])) {
+                $group['category'] = (string) $product['category'];
+            }
+            if ($variesBy !== []) {
+                $group['variesBy'] = $variesBy;
+            }
+            $group['hasVariant'] = $hasVariant;
+
+            return array_merge($group, $reviewBlock);
+        }
+
+        $schema = [
+            '@type' => 'Product',
+            'name' => $name,
+            'url' => $url,
+        ];
+        if (! empty($product['sku'])) {
+            $schema['sku'] = (string) $product['sku'];
+        }
+        if (! empty($product['description'])) {
+            $schema['description'] = trim(strip_tags((string) $product['description']));
+        }
+        if ($imageValue !== null) {
+            $schema['image'] = $imageValue;
         }
         if (! empty($product['brand'])) {
             $schema['brand'] = [
@@ -355,27 +541,89 @@ class SeoManager
         }
         if (isset($product['price']) && is_numeric($product['price']) && (float) $product['price'] > 0) {
             $inStock = ($product['soldOut'] ?? true) === false;
-            $offer = [
-                '@type' => 'Offer',
-                'priceCurrency' => 'IDR',
-                'price' => (float) $product['price'],
-                'availability' => $inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-                'url' => $url,
-            ];
-            if ($siteUrl !== null) {
-                $offer['seller'] = ['@id' => $siteUrl.'/#organization'];
-            }
-            $schema['offers'] = $offer;
+            $schema['offers'] = $buildOffer((float) $product['price'], $inStock);
         }
 
-        return $schema;
+        return array_merge($schema, $reviewBlock);
     }
 
-    private function resolveCatalog(array $query, array $pageMeta, bool $live): array
+    private function buildMerchantReturnPolicy(?string $siteUrl): array
+    {
+        $policy = [
+            '@type' => 'MerchantReturnPolicy',
+            'applicableCountry' => 'ID',
+            'returnPolicyCategory' => 'https://schema.org/MerchantReturnFiniteReturnWindow',
+            'merchantReturnDays' => 2,
+            'returnMethod' => 'https://schema.org/ReturnByMail',
+        ];
+        if ($siteUrl !== null) {
+            $policy['url'] = $siteUrl.'/kebijakan-retur';
+        }
+
+        return $policy;
+    }
+
+    private function buildGenuineReviewSchema(array $product): array
+    {
+        $reviewCount = (int) ($product['reviewCount'] ?? 0);
+        $ratingAverage = isset($product['ratingAverage']) && is_numeric($product['ratingAverage'])
+            ? (float) $product['ratingAverage']
+            : null;
+        if ($reviewCount < 1 || $ratingAverage === null || $ratingAverage < 1 || $ratingAverage > 5) {
+            return [];
+        }
+
+        $result = [
+            'aggregateRating' => [
+                '@type' => 'AggregateRating',
+                'ratingValue' => round($ratingAverage, 1),
+                'reviewCount' => $reviewCount,
+                'bestRating' => 5,
+                'worstRating' => 1,
+            ],
+        ];
+
+        $rawReviews = is_array($product['reviews'] ?? null) ? array_slice($product['reviews'], 0, 5) : [];
+        $formatted = [];
+        foreach ($rawReviews as $review) {
+            if (! is_array($review) || empty($review['author_name']) || ! isset($review['rating'])) {
+                continue;
+            }
+            $rating = max(1, min(5, (int) $review['rating']));
+            $entry = [
+                '@type' => 'Review',
+                'author' => [
+                    '@type' => 'Person',
+                    'name' => (string) $review['author_name'],
+                ],
+                'reviewRating' => [
+                    '@type' => 'Rating',
+                    'ratingValue' => $rating,
+                    'bestRating' => 5,
+                    'worstRating' => 1,
+                ],
+            ];
+            $comment = trim((string) ($review['comment'] ?? ''));
+            if ($comment !== '') {
+                $entry['reviewBody'] = $comment;
+            }
+            if (! empty($review['created_at']) && is_string($review['created_at'])) {
+                $entry['datePublished'] = substr($review['created_at'], 0, 10);
+            }
+            $formatted[] = $entry;
+        }
+        if ($formatted !== []) {
+            $result['review'] = $formatted;
+        }
+
+        return $result;
+    }
+
+    private function resolveCatalog(array $query, array $pageMeta, bool $live, ?array $pagination = null): array
     {
         $categoryMap = $live ? $this->publicCategoryMap() : $this->categoryMap();
         $validBrands = $live ? $this->publicBrands()->pluck('name')->all() : $this->brandNames();
-        $allowedKeys = ['category', 'brand', 'q', 'size', 'minimum', 'maximum', 'sort'];
+        $allowedKeys = ['category', 'brand', 'q', 'size', 'minimum', 'maximum', 'sort', 'page'];
 
         $rawCategory = is_string($query['category'] ?? null) ? trim($query['category']) : '';
         $rawBrand = is_string($query['brand'] ?? null) ? trim($query['brand']) : '';
@@ -384,6 +632,12 @@ class SeoManager
         $rawMin = is_string($query['minimum'] ?? null) ? trim($query['minimum']) : '';
         $rawMax = is_string($query['maximum'] ?? null) ? trim($query['maximum']) : '';
         $rawSort = is_string($query['sort'] ?? null) ? trim($query['sort']) : '';
+        $rawPage = isset($query['page']) && (is_string($query['page']) || is_int($query['page'])) ? trim((string) $query['page']) : '';
+
+        $invalidPage = $rawPage !== '' && ! preg_match('/^[1-9][0-9]*$/', $rawPage);
+        $pageNumber = $rawPage !== '' && ! $invalidPage ? (int) $rawPage : 1;
+        $lastPage = is_array($pagination) ? max(1, (int) ($pagination['lastPage'] ?? 1)) : null;
+        $outOfRangePage = $rawPage !== '' && ! $invalidPage && $lastPage !== null && $pageNumber > $lastPage;
 
         $hasUnknownParam = false;
         foreach ($query as $key => $value) {
@@ -399,7 +653,7 @@ class SeoManager
         $invalidBrand = $rawBrand !== '' && $validBrand === null;
         $hasFacetParams = $rawSearch !== '' || $rawSize !== '' || $rawMin !== '' || $rawMax !== '' || ($rawSort !== '' && $rawSort !== 'featured');
 
-        if ($hasUnknownParam || $invalidCategory || $invalidBrand || $hasFacetParams) {
+        if ($hasUnknownParam || $invalidCategory || $invalidBrand || $hasFacetParams || $invalidPage || $outOfRangePage) {
             $canonicalPath = $categoryMeta !== null && $validBrand === null && $rawSearch === ''
                 ? '/katalog?category='.rawurlencode($categoryMeta['value'])
                 : ($validBrand !== null && $categoryMeta === null && $rawSearch === ''
@@ -449,26 +703,51 @@ class SeoManager
             ];
         }
 
+        $basePath = $categoryMeta !== null
+            ? '/katalog?category='.rawurlencode($categoryMeta['value'])
+            : '/katalog';
+        $pageUrl = static function (int $targetPage) use ($basePath, $categoryMeta): string {
+            if ($targetPage <= 1) {
+                return $basePath;
+            }
+
+            return $basePath.($categoryMeta !== null ? '&page=' : '?page=').$targetPage;
+        };
+
+        $prevPath = $pageNumber > 1 ? $pageUrl($pageNumber - 1) : null;
+        $nextPath = ($lastPage !== null && $pageNumber < $lastPage) ? $pageUrl($pageNumber + 1) : null;
+
         if ($categoryMeta !== null) {
+            $isCanonicalCategory = $rawCategory === $categoryMeta['value'];
+            $isDuplicatePageOne = $rawPage === '1';
+            $baseTitle = $categoryMeta['title'] ?? $categoryMeta['label'].' | Planet Shoes Purwokerto';
+            $baseDesc = $categoryMeta['description'] ?? 'Temukan koleksi '.$categoryMeta['label'].' di Planet Shoes Purwokerto & Purbalingga.';
+
             return [
-                'title' => $categoryMeta['title'] ?? $categoryMeta['label'].' | Planet Shoes Purwokerto',
-                'description' => $categoryMeta['description'] ?? 'Temukan koleksi '.$categoryMeta['label'].' di Planet Shoes Purwokerto & Purbalingga.',
-                'robots' => $rawCategory === $categoryMeta['value'] ? 'index, follow, max-image-preview:large' : 'noindex, follow',
-                'canonicalPath' => '/katalog?category='.rawurlencode($categoryMeta['value']),
+                'title' => $pageNumber > 1 ? 'Halaman '.$pageNumber.' — '.$baseTitle : $baseTitle,
+                'description' => $baseDesc,
+                'robots' => ($isCanonicalCategory && ! $isDuplicatePageOne) ? 'index, follow, max-image-preview:large' : 'noindex, follow',
+                'canonicalPath' => $pageUrl($pageNumber),
+                'prevPath' => $prevPath,
+                'nextPath' => $nextPath,
                 'breadcrumbs' => $this->catalogBreadcrumbs($categoryMeta),
             ];
         }
 
+        $isDuplicatePageOne = $rawPage === '1';
+
         return [
-            'title' => $pageMeta['title'],
+            'title' => $pageNumber > 1 ? 'Halaman '.$pageNumber.' — '.$pageMeta['title'] : $pageMeta['title'],
             'description' => $pageMeta['description'],
-            'robots' => $pageMeta['robots'] ?? 'index, follow, max-image-preview:large',
-            'canonicalPath' => '/katalog',
+            'robots' => $isDuplicatePageOne ? 'noindex, follow' : ($pageMeta['robots'] ?? 'index, follow, max-image-preview:large'),
+            'canonicalPath' => $pageUrl($pageNumber),
+            'prevPath' => $prevPath,
+            'nextPath' => $nextPath,
             'breadcrumbs' => $this->catalogBreadcrumbs(null),
         ];
     }
 
-    private function resolveBrands(array $query, array $pageMeta, bool $live): array
+    private function resolveBrands(array $query, array $pageMeta, bool $live, array $context = []): array
     {
         $rawBrand = is_string($query['brand'] ?? null) ? trim($query['brand']) : '';
         $hasOtherParams = false;
@@ -501,10 +780,17 @@ class SeoManager
         }
 
         $canonicalPath = $rawBrand === 'Adidas' ? '/brand' : '/brand?brand='.rawurlencode($rawBrand);
+        $brandCategories = array_values(array_filter(
+            is_array($context['brandCategories'] ?? null) ? $context['brandCategories'] : [],
+            static fn ($item) => is_string($item) && trim($item) !== ''
+        ));
+        $categoryHighlight = $brandCategories !== []
+            ? ' ('.implode(', ', array_slice($brandCategories, 0, 3)).')'
+            : '';
 
         return [
-            'title' => $rawBrand.' — Koleksi Brand di Planet Shoes Purwokerto',
-            'description' => 'Jelajahi koleksi sepatu, apparel, dan perlengkapan olahraga '.$rawBrand.' di Planet Shoes Purwokerto & Purbalingga.',
+            'title' => $rawBrand.' Purwokerto & Purbalingga — Koleksi Sepatu & Olahraga | Planet Shoes',
+            'description' => 'Temukan koleksi '.$rawBrand.$categoryHighlight.' original di Planet Shoes Purwokerto & Purbalingga. Cek harga, pilihan ukuran EU, dan ketersediaan stok.',
             'robots' => 'index, follow, max-image-preview:large',
             'canonicalPath' => $canonicalPath,
             'breadcrumbs' => [
@@ -549,6 +835,10 @@ class SeoManager
                 $org['logo'] = [
                     '@type' => 'ImageObject',
                     'url' => $siteUrl.($site['logoPath'] ?? '/assets/551d40425f15fd56.png'),
+                ];
+                $org['subOrganization'] = [
+                    ['@id' => $siteUrl.'/cabang#purwokerto'],
+                    ['@id' => $siteUrl.'/cabang#purbalingga'],
                 ];
             }
             $graph[] = $org;
@@ -637,13 +927,39 @@ class SeoManager
         }
 
         if ($page === 'brands' || $page === 'catalog' || $page === 'events') {
-            $graph[] = [
+            $collection = [
                 '@type' => 'CollectionPage',
                 'name' => $title,
                 'description' => $description,
                 'inLanguage' => 'id-ID',
                 ...($canonicalUrl !== null ? ['url' => $canonicalUrl] : []),
             ];
+            $listedItems = is_array($product['items'] ?? null) ? $product['items'] : [];
+            if (($page === 'catalog' || $page === 'brands') && $listedItems !== []) {
+                $itemListElements = [];
+                foreach (array_values($listedItems) as $idx => $item) {
+                    if (! is_array($item) || empty($item['name']) || empty($item['slug'])) {
+                        continue;
+                    }
+                    $entry = [
+                        '@type' => 'ListItem',
+                        'position' => $idx + 1,
+                        'name' => (string) $item['name'],
+                    ];
+                    if ($siteUrl !== null) {
+                        $entry['url'] = $siteUrl.'/produk/'.rawurlencode((string) $item['slug']);
+                    }
+                    $itemListElements[] = $entry;
+                }
+                if ($itemListElements !== []) {
+                    $collection['mainEntity'] = [
+                        '@type' => 'ItemList',
+                        'numberOfItems' => count($itemListElements),
+                        'itemListElement' => $itemListElements,
+                    ];
+                }
+            }
+            $graph[] = $collection;
         }
 
         if ($page === 'contact') {
@@ -656,7 +972,7 @@ class SeoManager
             ];
         }
 
-        if ($page === 'sizeguide' || str_starts_with($page, 'policies.')) {
+        if ($page === 'sizeguide' || $page === 'ai.chat' || str_starts_with($page, 'policies.')) {
             $graph[] = [
                 '@type' => 'WebPage',
                 'name' => $title,
@@ -674,6 +990,39 @@ class SeoManager
                 'inLanguage' => 'id-ID',
                 ...($canonicalUrl !== null ? ['url' => $canonicalUrl] : []),
             ];
+            if ($page === 'managed-event' && ! empty($product['startsAt']) && ! empty($product['location'])) {
+                $eventSchema = [
+                    '@type' => 'Event',
+                    'name' => (string) ($product['name'] ?? $title),
+                    'description' => $description,
+                    'startDate' => (string) $product['startsAt'],
+                    'eventStatus' => 'https://schema.org/EventScheduled',
+                    'eventAttendanceMode' => 'https://schema.org/OfflineEventAttendanceMode',
+                    'location' => [
+                        '@type' => 'Place',
+                        'name' => (string) $product['location'],
+                        'address' => [
+                            '@type' => 'PostalAddress',
+                            'addressRegion' => 'Jawa Tengah',
+                            'addressCountry' => 'ID',
+                        ],
+                    ],
+                ];
+                if (! empty($product['endsAt'])) {
+                    $eventSchema['endDate'] = (string) $product['endsAt'];
+                }
+                if ($canonicalUrl !== null) {
+                    $eventSchema['url'] = $canonicalUrl;
+                }
+                if ($siteUrl !== null) {
+                    $eventSchema['organizer'] = ['@id' => $orgId];
+                }
+                $eventImg = $this->absoluteImageUrl((string) ($product['image'] ?? ''), $siteUrl);
+                if ($eventImg !== null) {
+                    $eventSchema['image'] = $eventImg;
+                }
+                $graph[] = $eventSchema;
+            }
         }
 
         if ($page === 'product' && $product !== []) {
@@ -715,26 +1064,36 @@ class SeoManager
             }
         }
 
+        $dbBranch = $this->findActiveDbBranch($branchId);
         $override = $this->config['branches'][$branchId] ?? [];
+        $streetAddress = trim((string) ($dbBranch?->address ?: ($override['street_address'] ?? '')));
+        $postalCode = trim((string) ($override['postal_code'] ?? ''));
+        $mapsUrl = trim((string) ($dbBranch?->google_maps_url ?: ($override['maps_url'] ?? ($branch['mapsUrl'] ?? ''))));
+        $openingHours = trim((string) ($dbBranch?->opening_hours ?: ($override['opening_hours'] ?? '')));
+        $telephone = trim((string) ($dbBranch?->phone ?: ($dbBranch?->whatsapp ?: ($branch['telephone'] ?? ''))));
+        $lat = $dbBranch?->latitude ?? ($override['latitude'] ?? null);
+        $lng = $dbBranch?->longitude ?? ($override['longitude'] ?? null);
+
         $address = [
             '@type' => 'PostalAddress',
             'addressLocality' => $branch['locality'] ?? '',
             'addressRegion' => $branch['region'] ?? 'Jawa Tengah',
             'addressCountry' => $branch['country'] ?? 'ID',
         ];
-        if (! empty($override['street_address'])) {
-            $address['streetAddress'] = (string) $override['street_address'];
+        if ($streetAddress !== '') {
+            $address['streetAddress'] = $streetAddress;
         }
-        if (! empty($override['postal_code'])) {
-            $address['postalCode'] = (string) $override['postal_code'];
+        if ($postalCode !== '') {
+            $address['postalCode'] = $postalCode;
         }
 
         $schema = [
             '@type' => 'SportingGoodsStore',
-            'name' => $branch['name'] ?? 'Planet Shoes',
+            'name' => (string) ($dbBranch?->name ?: ($branch['name'] ?? 'Planet Shoes')),
             'address' => $address,
             'areaServed' => $branch['areaServed'] ?? [],
-            'hasMap' => ! empty($override['maps_url']) ? (string) $override['maps_url'] : ($branch['mapsUrl'] ?? ''),
+            'currenciesAccepted' => 'IDR',
+            'hasMap' => $mapsUrl,
             'sameAs' => array_values(array_filter([$branch['instagram'] ?? null])),
         ];
 
@@ -744,21 +1103,34 @@ class SeoManager
             $schema['image'] = $siteUrl.'/assets/04d1f2180453be51.png';
             $schema['parentOrganization'] = ['@id' => $orgId];
         }
-        if (! empty($branch['telephone'])) {
-            $schema['telephone'] = $branch['telephone'];
+        if ($telephone !== '') {
+            $schema['telephone'] = $telephone;
         }
-        if (isset($override['latitude'], $override['longitude']) && is_numeric($override['latitude']) && is_numeric($override['longitude'])) {
+        if ($lat !== null && $lng !== null && is_numeric($lat) && is_numeric($lng)) {
             $schema['geo'] = [
                 '@type' => 'GeoCoordinates',
-                'latitude' => (float) $override['latitude'],
-                'longitude' => (float) $override['longitude'],
+                'latitude' => (float) $lat,
+                'longitude' => (float) $lng,
             ];
         }
-        if (! empty($override['opening_hours'])) {
-            $schema['openingHours'] = (string) $override['opening_hours'];
+        if ($openingHours !== '') {
+            $schema['openingHours'] = $openingHours;
         }
 
         return $schema;
+    }
+
+    private function findActiveDbBranch(string $slug): ?Branch
+    {
+        try {
+            if (! Schema::hasTable('branches')) {
+                return null;
+            }
+
+            return Branch::query()->where('slug', $slug)->where('is_active', true)->first();
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     private function renderHeadHtml(array $data): string
@@ -785,6 +1157,12 @@ class SeoManager
         if (! empty($data['canonicalUrl'])) {
             $lines[] = '<link rel="canonical" href="'.$e($data['canonicalUrl']).'">';
         }
+        if (! empty($data['prevUrl'])) {
+            $lines[] = '<link rel="prev" href="'.$e($data['prevUrl']).'">';
+        }
+        if (! empty($data['nextUrl'])) {
+            $lines[] = '<link rel="next" href="'.$e($data['nextUrl']).'">';
+        }
 
         $lines[] = '<meta property="og:type" content="'.$e($data['ogType']).'">';
         $lines[] = '<meta property="og:locale" content="'.$e($locale).'">';
@@ -803,6 +1181,19 @@ class SeoManager
             $lines[] = '<meta property="og:image:alt" content="'.$e($data['productImage'] ? $data['productName'] : $ogImageAlt).'">';
         }
 
+        $productMeta = is_array($data['product'] ?? null) ? $data['product'] : [];
+        if ($data['page'] === 'product' && $productMeta !== []) {
+            if (! empty($productMeta['brand'])) {
+                $lines[] = '<meta property="product:brand" content="'.$e((string) $productMeta['brand']).'">';
+            }
+            if (isset($productMeta['price']) && is_numeric($productMeta['price']) && (float) $productMeta['price'] > 0) {
+                $lines[] = '<meta property="product:price:amount" content="'.$e((string) (float) $productMeta['price']).'">';
+                $lines[] = '<meta property="product:price:currency" content="IDR">';
+                $availability = ($productMeta['soldOut'] ?? true) === false ? 'in stock' : 'out of stock';
+                $lines[] = '<meta property="product:availability" content="'.$availability.'">';
+            }
+        }
+
         $lines[] = '<meta name="twitter:card" content="summary_large_image">';
         $lines[] = '<meta name="twitter:title" content="'.$e($data['title']).'">';
         $lines[] = '<meta name="twitter:description" content="'.$e($data['description']).'">';
@@ -813,6 +1204,12 @@ class SeoManager
         if ($data['page'] === 'home') {
             $lines[] = '<link rel="preload" as="image" href="/assets/6f5515a5e2a7de21.webp" imagesrcset="/assets/6f5515a5e2a7de21-1280.webp 1280w, /assets/6f5515a5e2a7de21.webp 1920w" imagesizes="100vw" media="(min-width: 651px)" fetchpriority="high">';
             $lines[] = '<link rel="preload" as="image" href="/assets/3a00c57e38c5087c.webp" media="(max-width: 650px)" fetchpriority="high">';
+        } elseif ($data['page'] === 'product' && is_array($productMeta['storefrontImage'] ?? null) && ! empty($productMeta['storefrontImage']['src'])) {
+            $preloadAttrs = 'rel="preload" as="image" href="'.$e((string) $productMeta['storefrontImage']['src']).'"';
+            if (! empty($productMeta['storefrontImage']['srcset'])) {
+                $preloadAttrs .= ' imagesrcset="'.$e((string) $productMeta['storefrontImage']['srcset']).'" imagesizes="'.$e(ProductImageDelivery::DETAIL_SIZES).'"';
+            }
+            $lines[] = '<link '.$preloadAttrs.' fetchpriority="high">';
         }
 
         $ga4 = trim((string) ($this->config['ga4_measurement_id'] ?? ''));
@@ -848,13 +1245,81 @@ class SeoManager
     private function publicCategories(): Collection
     {
         return Category::query()->where('is_active', true)
-            ->whereHas('products', fn ($query) => $query->public())->orderBy('name')->get(['name', 'slug']);
+            ->whereHas('products', fn ($query) => $query->public())->orderBy('name')->get(['name', 'slug', 'updated_at']);
     }
 
     private function publicBrands(): Collection
     {
         return Brand::query()->where('is_active', true)
-            ->whereHas('products', fn ($query) => $query->public())->orderBy('name')->get(['name']);
+            ->whereHas('products', fn ($query) => $query->public())->orderBy('name')->get(['name', 'updated_at']);
+    }
+
+    private function buildProductTitle(array $product): string
+    {
+        $custom = trim(strip_tags((string) ($product['metaTitle'] ?? '')));
+        if ($custom !== '') {
+            return $custom;
+        }
+
+        $name = trim(strip_tags((string) ($product['name'] ?? 'Detail Produk')));
+        $brand = trim(strip_tags((string) ($product['brand'] ?? '')));
+        $category = trim(strip_tags((string) ($product['category'] ?? '')));
+
+        $suffixParts = [];
+        if ($brand !== '' && mb_stripos($name, $brand) === false) {
+            $suffixParts[] = $brand;
+        }
+        if ($category !== '' && mb_stripos($name, $category) === false && mb_strlen($name.' '.implode(' ', $suffixParts)) < 36) {
+            $suffixParts[] = $category;
+        }
+
+        $descriptor = $suffixParts !== [] ? ' — '.implode(' ', $suffixParts) : '';
+
+        return $name.$descriptor.' | Planet Shoes Purwokerto';
+    }
+
+    private function buildProductDescription(array $product): string
+    {
+        $custom = trim(strip_tags((string) ($product['metaDescription'] ?? '')));
+        if ($custom !== '') {
+            return $custom;
+        }
+
+        $name = trim(strip_tags((string) ($product['name'] ?? 'Produk')));
+        $brand = trim(strip_tags((string) ($product['brand'] ?? '')));
+        $rawDesc = preg_replace('/\s+/', ' ', trim(strip_tags((string) ($product['description'] ?? '')))) ?? '';
+
+        $facts = [];
+        if (isset($product['price']) && is_numeric($product['price']) && (float) $product['price'] > 0) {
+            $facts[] = 'Harga Rp'.number_format((float) $product['price'], 0, ',', '.');
+        }
+        $sizes = array_values(array_filter(
+            is_array($product['sizes'] ?? null) ? $product['sizes'] : [],
+            static fn ($s) => is_string($s) && trim($s) !== ''
+        ));
+        if ($sizes !== []) {
+            $sizeText = count($sizes) > 1
+                ? 'Ukuran '.($sizes[0] === 'One size' ? 'One size' : $sizes[0].'–'.$sizes[count($sizes) - 1])
+                : 'Ukuran '.$sizes[0];
+            $facts[] = $sizeText;
+        }
+        if (array_key_exists('soldOut', $product)) {
+            $facts[] = ($product['soldOut'] === false) ? 'Stok tersedia' : 'Stok habis';
+        }
+
+        $factSentence = $facts !== [] ? implode(', ', $facts).'. ' : '';
+        $storeTail = 'Tersedia di Planet Shoes Purwokerto & Purbalingga.';
+
+        if ($rawDesc !== '') {
+            $base = rtrim($rawDesc, '. ').'. ';
+            $combined = trim($base.$factSentence.$storeTail);
+
+            return mb_strlen($combined) > 160 ? rtrim(mb_substr($combined, 0, 157)).'...' : $combined;
+        }
+
+        $brandText = ($brand !== '' && mb_stripos($name, $brand) === false) ? ' '.$brand : '';
+
+        return trim("Beli {$name}{$brandText} original di Planet Shoes Purwokerto & Purbalingga. {$factSentence}Cek detail & pesan online.");
     }
 
     private function publicCategoryMap(): array
@@ -864,17 +1329,23 @@ class SeoManager
         $aliases = [];
         foreach ($this->publicCategories() as $category) {
             $name = $category->name;
-            $meta = $static[$name] ?? collect($static)->firstWhere('label', $name) ?? [
-                'value' => $name, 'label' => $name,
-                'title' => $name.' | Planet Shoes Purwokerto',
-                'description' => 'Temukan koleksi '.$name.' di Planet Shoes Purwokerto & Purbalingga.',
-            ];
+            $meta = $static[$name]
+                ?? collect($static)->first(static fn (array $item): bool => mb_strtolower((string) ($item['label'] ?? '')) === mb_strtolower($name))
+                ?? [
+                    'value' => $name,
+                    'label' => $name,
+                    'title' => $name.' Purwokerto & Purbalingga — Koleksi | Planet Shoes',
+                    'description' => 'Temukan koleksi '.$name.' original di Planet Shoes Purwokerto & Purbalingga. Cek harga, ukuran, dan ketersediaan stok.',
+                ];
             // Index the name used by the real catalog; existing slug/label aliases
             // canonicalize to this single collection URL.
             $alias = $meta['value'];
             $meta['value'] = $name;
             $map[$name] = $meta;
             $aliases[$alias] = $aliases[$category->slug] = $meta;
+            if (! empty($meta['label']) && $meta['label'] !== $name) {
+                $aliases[$meta['label']] = $meta;
+            }
         }
 
         return $map + $aliases;
@@ -901,6 +1372,7 @@ class SeoManager
             'branches' => 'Cabang',
             'about' => 'Tentang Kami',
             'contact' => 'Kontak',
+            'ai.chat' => 'Planet AI',
             'sizeguide' => 'Panduan Ukuran',
             'policies.privacy' => 'Kebijakan Privasi',
             'policies.terms' => 'Syarat dan Ketentuan',

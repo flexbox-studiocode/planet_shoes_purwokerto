@@ -238,4 +238,270 @@ class ChatbotOfflineCatalogTest extends TestCase
         $this->assertStringNotContainsString('0898', $reply['text']);
         $this->assertStringNotContainsString('WhatsApp', $reply['text']);
     }
+
+    // ------------------------------------------------------------------
+    // Regression suite: reported production issues (quick prompts, price,
+    // stock, size filtering, brand normalization, conversation context).
+    // ------------------------------------------------------------------
+
+    /**
+     * Regression (production screenshot): the quick prompt "Cek stok" used to
+     * return intent null (no product noun in the message) → fell through to a
+     * failing AI provider → "asisten sedang tidak dapat dihubungi". It must
+     * now be a deterministic product_stock answer from the DB.
+     */
+    public function test_quick_prompt_cek_stok_answers_deterministically_without_ai(): void
+    {
+        $this->product('Sepatu Stok Ada', stock: 4);
+        $this->product('Sepatu Stok Kosong', stock: 0);
+
+        ChatbotSetting::updateOrCreate(
+            ['provider' => 'openai'],
+            ['encrypted_api_key' => 'sk-broken', 'is_enabled' => true],
+        );
+        Http::fake(['api.openai.com/*' => Http::response(['error' => 'down'], 500)]);
+
+        $response = $this->postJson(route('chatbot.message'), ['message' => 'Cek stok'])->assertOk();
+
+        $response->assertJsonPath('source', 'catalog');
+        $this->assertStringNotContainsString('tidak dapat dihubungi', $response->json('text'));
+        $this->assertStringContainsString('Sepatu Stok Ada', $response->json('text'));
+
+        Http::assertNothingSent();
+    }
+
+    /**
+     * Regression: the quick prompt "Cari produk" used to produce intent
+     * product_search with a null keyword → spurious "belum menemukan produk".
+     * With an empty keyword it must now list the catalog.
+     */
+    public function test_quick_prompt_cari_produk_lists_catalog_without_ai(): void
+    {
+        $this->product('Sepatu Katalog Satu');
+        $this->product('Sepatu Katalog Dua');
+
+        ChatbotSetting::updateOrCreate(
+            ['provider' => 'openai'],
+            ['encrypted_api_key' => 'sk-broken', 'is_enabled' => true],
+        );
+        Http::fake(['api.openai.com/*' => Http::response(['error' => 'down'], 500)]);
+
+        $response = $this->postJson(route('chatbot.message'), ['message' => 'Cari produk'])->assertOk();
+
+        $response->assertJsonPath('source', 'catalog');
+        $this->assertStringContainsString('Sepatu Katalog Satu', $response->json('text'));
+        $this->assertNotEmpty($response->json('products'));
+        Http::assertNothingSent();
+    }
+
+    public function test_price_question_with_brand_filters_to_that_brand_not_whole_catalog(): void
+    {
+        $this->product('Sepatu Nike Air', brand: 'Nike', price: '900000.00');
+        $this->product('Sepatu Adidas Boost', brand: 'Adidas', price: '100000.00');
+
+        $result = $this->engine()->answer('Berapa harga sepatu Nike?');
+
+        $this->assertSame('product_price', $result['intent']);
+        $names = collect($result['products'])->pluck('name')->all();
+        $this->assertSame(['Sepatu Nike Air'], $names);
+        $this->assertStringContainsString('Rp900.000', $result['text']);
+        $this->assertStringNotContainsString('Adidas Boost', $result['text']);
+    }
+
+    public function test_price_question_with_brand_and_size_shows_only_matching_variant_price(): void
+    {
+        $nike = $this->product('Sepatu Nike Air', brand: 'Nike', price: '900000.00', size: '42');
+
+        $extra = ProductVariant::create([
+            'product_id' => $nike->id, 'sku' => 'NIKE-44', 'size' => '44',
+            'color' => 'Putih', 'price' => '1100000.00', 'is_active' => true,
+        ]);
+        Inventory::create(['product_variant_id' => $extra->id, 'quantity_on_hand' => 2]);
+
+        $this->product('Sepatu Nike Lain', brand: 'Nike', price: '800000.00', size: '40');
+
+        $result = $this->engine()->answer('Berapa harga sepatu Nike ukuran 42?');
+
+        $this->assertSame('product_price', $result['intent']);
+        $names = collect($result['products'])->pluck('name')->all();
+        $this->assertContains('Sepatu Nike Air', $names);
+        $this->assertNotContains('Sepatu Nike Lain', $names);
+        $this->assertStringContainsString('Rp900.000', $result['text']);
+        $this->assertStringNotContainsString('Rp1.100.000', $result['text']);
+    }
+
+    public function test_size_question_answers_only_products_with_that_size_variant(): void
+    {
+        $this->product('Sepatu Ukuran 43', brand: 'Adidas', size: '43');
+        $this->product('Sepatu Ukuran 38', brand: 'Adidas', size: '38');
+
+        $result = $this->engine()->answer('Apakah ada Adidas ukuran 43?');
+
+        $this->assertSame('product_stock', $result['intent']);
+        $names = collect($result['products'])->pluck('name')->all();
+        $this->assertContains('Sepatu Ukuran 43', $names);
+        $this->assertNotContains('Sepatu Ukuran 38', $names);
+    }
+
+    public function test_size_question_for_missing_size_returns_honest_no_match(): void
+    {
+        $this->product('Sepatu Adidas', brand: 'Adidas', size: '42');
+
+        $result = $this->engine()->answer('Apakah ada Adidas ukuran 43?');
+
+        $this->assertSame([], $result['products']);
+        $this->assertStringContainsString('belum ditemukan', $result['text']);
+        $this->assertStringNotContainsString('Rp', $result['text']);
+    }
+
+    /**
+     * Regression: size detection used to match the "50" inside a price
+     * ("Rp500.000") and the "35" inside "08981103354", misreading price and
+     * phone numbers as shoe sizes.
+     */
+    public function test_size_detection_does_not_confuse_prices_or_phone_numbers(): void
+    {
+        $this->product('Sepatu Murah', price: '150000.00', size: '41');
+        $this->product('Sepatu Mahal', price: '2500000.00', size: '41');
+
+        // "Below Rp500.000" contains 500 → the old regex matched "50".
+        $result = $this->engine()->answer('harga sepatu di bawah Rp500.000');
+
+        $this->assertSame('product_price', $result['intent']);
+        $names = collect($result->products ?? [])->pluck('name')->all();
+        $this->assertSame(['Sepatu Murah'], collect($result['products'])->pluck('name')->all());
+        $this->assertNull($result['facts']['size'] ?? null);
+
+        // A phone number contains 35 → must not be read as size 35.
+        $stockResult = $this->engine()->answer('cek stok sepatu, wa saya 08981103354');
+        $this->assertNotSame('35', (string) ($stockResult['facts']['size'] ?? ''));
+    }
+
+    public function test_brand_detection_handles_informal_merk_nike_variants(): void
+    {
+        $this->product('Sepatu Nike Air', brand: 'Nike', price: '900000.00');
+        $this->product('Sepatu Puma Run', brand: 'Puma', price: '500000.00');
+
+        foreach (['merk nike', 'nike', 'NIKE', 'brand nike', 'merek nike'] as $phrase) {
+            $result = $this->engine()->answer('Ada sepatu '.$phrase.'?');
+            $names = collect($result['products'])->pluck('name')->all();
+            $this->assertContains('Sepatu Nike Air', $names, 'Pesan: '.$phrase);
+            $this->assertNotContains('Sepatu Puma Run', $names, 'Pesan: '.$phrase);
+        }
+    }
+
+    /**
+     * Follow-up context: "Berapa harganya?" after a product answer must stay
+     * scoped to the products that were just discussed — not the whole catalog.
+     */
+    public function test_follow_up_price_question_uses_conversation_context(): void
+    {
+        $this->product('Sepatu Nike Air', brand: 'Nike', price: '900000.00');
+        $this->product('Sepatu Adidas Boost', brand: 'Adidas', price: '100000.00');
+
+        $context = ['last_bot_product_ids' => [['id' => Product::query()->where('name', 'Sepatu Nike Air')->value('id')]]];
+
+        $result = $this->engine()->answer('Berapa harganya?', null, $context);
+
+        $this->assertSame('product_price', $result['intent']);
+        $names = collect($result['products'])->pluck('name')->all();
+        $this->assertSame(['Sepatu Nike Air'], $names);
+
+        // And a follow-up about size stays scoped to the context product too.
+        $sizeResult = $this->engine()->answer('Kalau ukuran 42?', null, $context);
+        $this->assertSame('product_stock', $sizeResult['intent']);
+        $names = collect($sizeResult['products'])->pluck('name')->all();
+        $this->assertSame(['Sepatu Nike Air'], $names);
+    }
+
+    public function test_follow_up_without_context_does_not_hijack_chit_chat(): void
+    {
+        $this->product('Sepatu Nike Air', brand: 'Nike', price: '900000.00');
+
+        // Chit-chat must still be left to the AI (intent null) even after products exist.
+        $this->assertNull($this->engine()->detectIntent('Halo'));
+        $this->assertNull($this->engine()->detectIntent('makasih ya'));
+    }
+
+    /**
+     * The stock answer must show name, brand, size, color, availability,
+     * price, and a product link per variant — each from the DB.
+     */
+    public function test_stock_answer_includes_brand_size_color_price_and_link(): void
+    {
+        $product = $this->product('Sepatu Lari Pro', brand: 'Nike', price: '750000.00', stock: 2, size: '42');
+
+        $result = $this->engine()->answer('Berapa stok sepatu Nike?');
+
+        $text = $result['text'];
+        $this->assertStringContainsString('Sepatu Lari Pro', $text);
+        $this->assertStringContainsString('Nike', $text);
+        $this->assertStringContainsString('42', $text);
+        $this->assertStringContainsString('Hitam', $text);
+        $this->assertStringContainsString('Rp750.000', $text);
+        $this->assertStringContainsString('/produk/sepatu-lari-pro', $text);
+    }
+
+    public function test_stock_question_for_missing_size_or_color_is_honest(): void
+    {
+        $this->product('Sepatu Nike Air', brand: 'Nike', size: '42', price: '900000.00');
+
+        $byColor = $this->engine()->answer('ada sepatu Nike warna merah?');
+        $this->assertStringContainsString('belum ditemukan', $byColor['text']);
+        $this->assertStringNotContainsString('Rp', $byColor['text']);
+    }
+
+    public function test_catalog_questions_never_call_ai_even_when_provider_works(): void
+    {
+        $this->product('Sepatu Nike Air', brand: 'Nike', price: '900000.00', stock: 3);
+
+        ChatbotSetting::updateOrCreate(
+            ['provider' => 'openai'],
+            ['encrypted_api_key' => 'sk-works', 'is_enabled' => true],
+        );
+
+        Http::fake([
+            'api.openai.com/*' => Http::response(
+                $this->openAiAnswer('{"answer":"JANGAN PAKAI INI"}'),
+            ),
+        ]);
+
+        $response = $this->postJson(route('chatbot.message'), ['message' => 'Berapa harga sepatu Nike?'])->assertOk();
+
+        $response->assertJsonPath('source', 'catalog');
+        $this->assertStringNotContainsString('JANGAN PAKAI INI', $response->json('text'));
+        $this->assertStringContainsString('Rp900.000', $response->json('text'));
+        Http::assertNothingSent();
+
+        // Chit-chat still goes to the AI provider.
+        $this->postJson(route('chatbot.message'), ['message' => 'Halo apa kabar?'])
+            ->assertOk()
+            ->assertJsonPath('provider', 'openai');
+    }
+
+    /**
+     * End-to-end conversation context: the endpoint persists product cards in
+     * assistant metadata, and the next "Berapa harganya?" must be scoped to
+     * exactly those products.
+     */
+    public function test_conversation_context_round_trip_through_message_endpoint(): void
+    {
+        $this->product('Sepatu Nike Air', brand: 'Nike', price: '900000.00');
+        $this->product('Sepatu Adidas Boost', brand: 'Adidas', price: '100000.00');
+
+        $first = $this->postJson(route('chatbot.message'), ['message' => 'Ada sepatu Nike?'])->assertOk();
+        $this->assertSame(['Sepatu Nike Air'], collect($first->json('products'))->pluck('name')->all());
+
+        $second = $this->postJson(route('chatbot.message'), ['message' => 'Berapa harganya?'])->assertOk();
+
+        $second->assertJsonPath('source', 'catalog');
+        $this->assertSame(['Sepatu Nike Air'], collect($second->json('products'))->pluck('name')->all());
+        $this->assertStringContainsString('Rp900.000', $second->json('text'));
+        $this->assertStringNotContainsString('Adidas Boost', $second->json('text'));
+    }
+
+    private function openAiAnswer(string $content): array
+    {
+        return ['choices' => [['message' => ['content' => $content]]]];
+    }
 }

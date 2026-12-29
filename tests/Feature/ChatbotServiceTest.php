@@ -76,30 +76,19 @@ class ChatbotServiceTest extends TestCase
         $variant = ProductVariant::create(['product_id' => $product->id, 'sku' => 'SLH-42', 'size' => '42', 'color' => 'Hitam', 'price' => '500000.00', 'is_active' => true]);
         Inventory::create(['product_variant_id' => $variant->id, 'quantity_on_hand' => 3]);
 
-        $calls = 0;
-        Http::fake([
-            'api.openai.com/*' => function () use (&$calls) {
-                $calls++;
-                if ($calls === 1) {
-                    return Http::response($this->openAiAnswer('{"tool":"search_products","args":{"query":"Lari"}}'));
-                }
+        // Catalog questions are answered deterministically from the DB (never via
+        // AI), so no provider call may happen even though a provider is enabled.
+        Http::fake();
 
-                return Http::response($this->openAiAnswer('{"answer":"Ada Sepatu Lari Hebat seharga Rp500.000."}'));
-            },
-        ]);
-
-        $this->postJson(route('chatbot.message'), ['message' => 'Ada sepatu lari?'])
+        $response = $this->postJson(route('chatbot.message'), ['message' => 'Ada sepatu lari?'])
             ->assertOk()
-            ->assertJsonPath('text', 'Ada Sepatu Lari Hebat seharga Rp500.000.');
+            ->assertJsonPath('source', 'catalog');
 
-        // Verify the tool result (from DB) was fed back to the model.
-        Http::assertSentCount(2);
-        Http::assertSent(function ($request) {
-            $messages = json_encode($request['messages']);
+        $text = $response->json('text');
+        $this->assertStringContainsString('Sepatu Lari Hebat', $text);
+        $this->assertStringContainsString('Rp500.000', $text);
 
-            return str_contains($messages, 'HASIL TOOL search_products')
-                && str_contains($messages, 'Sepatu Lari Hebat');
-        });
+        Http::assertNothingSent();
     }
 
     public function test_unknown_tool_is_rejected_and_never_executed(): void
@@ -304,22 +293,19 @@ class ChatbotServiceTest extends TestCase
         ]);
         Inventory::create(['product_variant_id' => $variant->id, 'quantity_on_hand' => 3]);
 
-        Http::fake([
-            'api.openai.com/v1/chat/completions' => Http::sequence()
-                ->push($this->openAiAnswer('{"tool":"search_products","args":{"query":"Lari"}}'))
-                ->push($this->openAiAnswer('{"answer":"Ada sepatu lari yang cocok untuk Anda."}')),
-        ]);
+        // Catalog questions are answered deterministically from the DB, so no
+        // provider call should be made even when a provider is enabled.
+        Http::fake();
 
         $response = $this->postJson(route('chatbot.message'), ['message' => 'Cari sepatu lari'])
             ->assertOk()
-            ->assertJsonPath('text', 'Ada sepatu lari yang cocok untuk Anda.');
+            ->assertJsonPath('source', 'catalog');
 
-        $products = $response->json('products');
-        $this->assertNotEmpty($products);
-        $this->assertSame('Sepatu Lari Cepat', $products[0]['name']);
-        $this->assertTrue($products[0]['in_stock']);
-        $this->assertStringContainsString('/produk/sepatu-lari-cepat', $products[0]['url']);
-        $this->assertSame('Rp500.000', $products[0]['price']);
+        $text = $response->json('text');
+        $this->assertStringContainsString('Sepatu Lari Cepat', $text);
+        $this->assertStringContainsString('Rp500.000', $text);
+
+        Http::assertNothingSent();
     }
 
     public function test_models_endpoint_returns_provider_model_list_without_exposing_key(): void

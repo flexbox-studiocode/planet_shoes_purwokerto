@@ -18,8 +18,8 @@
   @if($errors->any())
     <div class="cart-reminder" role="alert"><strong>Periksa kembali pesananmu</strong><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul><a class="text-link" href="{{ route('cart') }}">Periksa keranjang</a></div>
   @endif
-  <div class="checkout-layout section-one-checkout-grid">
-    <form method="post" action="{{ route('checkout.store') }}" class="checkout-form section-one-fields" id="checkout-form" data-has-old-address="{{ old('address') !== null ? '1' : '0' }}" data-region-endpoints='@json($addressEndpoints)' data-cart-fingerprint="{{ $cartFingerprint ?? '' }}">
+  <form method="post" action="{{ route('checkout.store') }}" class="checkout-layout section-one-checkout-grid" id="checkout-form" data-has-old-address="{{ old('address') !== null ? '1' : '0' }}" data-region-endpoints='@json($addressEndpoints)' data-cart-fingerprint="{{ $cartFingerprint ?? '' }}">
+    <div class="checkout-form section-one-fields">
       @csrf
       <input type="hidden" name="checkout_token" value="{{ $checkoutToken }}">
       @auth('customer')
@@ -120,7 +120,6 @@
         <input type="hidden" name="longitude" value="{{ old('longitude') }}">
         <div class="checkout-shipping-toolbar">
           <button class="button section-one-outline" type="button" id="calculate-shipping">Hitung ongkir</button>
-          <button class="button section-one-outline" type="button" id="refresh-shipping">Perbarui ongkir</button>
           <span class="checkout-shipping-status" id="shipping-status" role="status" aria-live="polite" hidden>
             <span class="checkout-spinner" aria-hidden="true"></span><span id="shipping-status-text">Menghitung ongkir…</span>
           </span>
@@ -132,9 +131,7 @@
           @endforeach
         </div>
       </fieldset>
-      <label class="checkout-confirm-check policy-check"><input name="terms" type="checkbox" value="1" @checked(old('terms')) required><span>Saya menyetujui <a href="/syarat-dan-ketentuan" target="_blank" rel="noopener">Syarat dan Ketentuan</a> dan telah membaca <a href="/kebijakan-privasi" target="_blank" rel="noopener">Kebijakan Privasi</a>, <a href="/kebijakan-pengiriman" target="_blank" rel="noopener">Pengiriman</a>, serta <a href="/kebijakan-retur" target="_blank" rel="noopener">Retur dan Refund</a>.</span></label>
-      <button class="button checkout-primary-btn" type="submit" @disabled($cartTotals['lines']->isEmpty())>Lanjut ke pembayaran</button>
-    </form>
+    </div>
     <aside class="cart-summary section-one-checkout-summary">
       <h2>Pesananmu</h2>
       <ul class="checkout-summary-items">@foreach($cartTotals['lines'] as $line)
@@ -145,17 +142,43 @@
         </li>
       @endforeach</ul>
       <div class="checkout-promo-box"><label for="promotion-code" class="checkout-promo-title">Kode voucher</label><div class="checkout-promo-row"><input id="promotion-code" form="checkout-form" name="promotion_code" value="{{ old('promotion_code') }}" maxlength="64" placeholder="Masukkan kode voucher"><button type="button" id="apply-promotion" class="button">Terapkan</button></div><p class="checkout-promo-hint muted" id="promotion-message" role="status" aria-live="polite">Belum ada kode yang diterapkan.</p></div>
+      @if($loyaltyEnabled)
+      <div class="checkout-promo-box checkout-loyalty-box">
+        <label for="loyalty-points" class="checkout-promo-title">Poin loyalitas</label>
+        @auth('customer')
+          @php $loyaltyMin = $loyaltyMinRedeem ?? 100; @endphp
+          <p class="checkout-promo-hint">Saldo poin: <strong>{{ number_format($loyaltyBalance, 0, ',', '.') }} poin</strong> · 100 poin = Rp{{ number_format($loyaltyRupiahPer100, 0, ',', '.') }}@if($loyaltyMaxRedeemable > 0) · maks {{ number_format($loyaltyMaxRedeemable, 0, ',', '.') }} poin untuk pesanan ini @endif</p>
+          @if($loyaltyMaxRedeemable > 0)
+          <div class="checkout-promo-row">
+            <input id="loyalty-points" form="checkout-form" name="loyalty_points" type="number" min="0" max="{{ $loyaltyMaxRedeemable }}" step="{{ $loyaltyMin }}" value="{{ old('loyalty_points', 0) }}" inputmode="numeric" placeholder="0">
+            <button type="button" id="apply-loyalty" class="button">Pakai poin</button>
+          </div>
+          <p class="checkout-promo-hint muted" id="loyalty-message" role="status" aria-live="polite">Masukkan jumlah poin yang ingin dipakai (minimal {{ $loyaltyMin }} poin, kelipatan {{ $loyaltyMin }} poin).</p>
+          @elseif($loyaltyBalance < $loyaltyMin)
+          <p class="checkout-promo-hint muted">Poin belum dapat dipakai. Kumpulkan minimal {{ number_format($loyaltyMin, 0, ',', '.') }} poin dari pesanan yang lunas.</p>
+          @else
+          <p class="checkout-promo-hint muted">Poin belum dapat dipakai untuk pesanan ini.</p>
+          @endif
+        @else
+          <p class="checkout-promo-hint muted">Masuk sebagai pelanggan untuk melihat dan memakai poin loyalitas. <a href="{{ route('checkout.login') }}" class="text-link">Masuk</a></p>
+        @endauth
+      </div>
+      @endif
       <dl>
         <div><dt>Harga retail ({{ $cartTotals['quantity'] }} item)</dt><dd>{{ \App\Support\Money::rupiah($cartTotals['retail_cents']) }}</dd></div>
         <div class="cart-discount"><dt>Diskon produk</dt><dd>−{{ \App\Support\Money::rupiah($cartTotals['discount_cents']) }}</dd></div>
         <div><dt>Subtotal</dt><dd>{{ \App\Support\Money::rupiah($cartTotals['subtotal_cents']) }}</dd></div>
-        <div><dt>Pengiriman</dt><dd id="checkout-shipping-total">Hitung ongkir</dd></div>
+        <div><dt>Pengiriman</dt><dd id="checkout-shipping-total">Belum dihitung</dd></div>
         <div class="cart-discount"><dt>Diskon voucher</dt><dd id="checkout-voucher-total">−Rp 0</dd></div>
-        <div class="cart-grand"><dt>Total</dt><dd id="checkout-estimate" data-subtotal="{{ $cartTotals['subtotal_cents'] }}" data-discount="{{ $cartTotals['discount_cents'] }}">{{ \App\Support\Money::rupiah($cartTotals['subtotal_cents']) }}</dd></div>
+        @if($loyaltyEnabled && $loyaltyBalance > 0)<div class="cart-discount" id="checkout-loyalty-row"><dt>Diskon poin</dt><dd id="checkout-loyalty-total">−Rp 0</dd></div>@endif
+        <div class="cart-grand" aria-live="polite"><dt id="checkout-total-label">Total sementara</dt><dd id="checkout-estimate" data-subtotal="{{ $cartTotals['subtotal_cents'] }}" data-discount="{{ $cartTotals['discount_cents'] }}">{{ \App\Support\Money::rupiah($cartTotals['subtotal_cents']) }}</dd></div>
       </dl>
-      <p class="muted">Ongkir dan voucher dihitung ulang server saat membuat pesanan.</p>
+      <p id="shipping-hint" class="checkout-promo-hint">Belum termasuk ongkir. Pilih layanan pengiriman untuk melihat total akhir.</p>
+      <label class="checkout-confirm-check policy-check"><input name="terms" type="checkbox" value="1" @checked(old('terms')) required><span>Saya menyetujui <a href="/syarat-dan-ketentuan" target="_blank" rel="noopener">Syarat dan Ketentuan</a> dan telah membaca <a href="/kebijakan-privasi" target="_blank" rel="noopener">Kebijakan Privasi</a>, <a href="/kebijakan-pengiriman" target="_blank" rel="noopener">Pengiriman</a>, serta <a href="/kebijakan-retur" target="_blank" rel="noopener">Retur dan Refund</a>.</span></label>
+      <button class="button checkout-primary-btn" type="submit" @disabled($cartTotals['lines']->isEmpty())>Lanjut ke pembayaran</button>
+      <p class="muted checkout-disclaimer">Ongkir dan voucher dihitung ulang server saat membuat pesanan.</p>
     </aside>
-  </div>
+  </form>
 </main>@include('partials.footer')@include('partials.dialogs')
 <script>
 (async () => {
@@ -183,6 +206,13 @@
   let voucherDiscount = 0;
   let voucherRequest = 0;
 
+  // ---- Loyalty points (client estimate only; server recalculates) ----
+  const loyaltyInput = document.getElementById('loyalty-points');
+  const loyaltyButton = document.getElementById('apply-loyalty');
+  const loyaltyMessage = document.getElementById('loyalty-message');
+  let loyaltyDiscount = 0;
+  const loyaltyPer100 = {{ (int) $loyaltyRupiahPer100 }};
+
   // Subtotal/discount are rendered server-side (data attributes) and used only
   // for the client-side estimate. The real total is always recalculated on the
   // server when the order is placed.
@@ -206,10 +236,18 @@
   function updateTotal() {
     const cost = selectedOption?.costCents ?? 0;
     const shippingTotal = document.getElementById('checkout-shipping-total');
-    if (shippingTotal) shippingTotal.textContent = selectedOption ? currencyFromCents(cost) : 'Hitung ongkir';
+    const hasRates = !!rates.querySelector('input[type="radio"]:enabled');
+    button.textContent = hasRates ? 'Perbarui ongkir' : 'Hitung ongkir';
+    document.getElementById('checkout-total-label').textContent = selectedOption ? 'Total' : 'Total sementara';
+    document.getElementById('shipping-hint').hidden = !!selectedOption;
+    shippingTotal.textContent = selectedOption ? currencyFromCents(cost) : (hasRates ? 'Pilih layanan' : 'Belum dihitung');
     const voucherTotal = document.getElementById('checkout-voucher-total');
     if (voucherTotal) voucherTotal.textContent = '−' + currencyFromCents(voucherDiscount);
-    if (estimate) estimate.textContent = currencyFromCents(Number(estimate.dataset.subtotal) + cost - voucherDiscount);
+    const loyaltyRow = document.getElementById('checkout-loyalty-row');
+    const loyaltyTotal = document.getElementById('checkout-loyalty-total');
+    if (loyaltyRow) loyaltyRow.hidden = loyaltyDiscount <= 0;
+    if (loyaltyTotal) loyaltyTotal.textContent = '−' + currencyFromCents(loyaltyDiscount);
+    if (estimate) estimate.textContent = currencyFromCents(Number(estimate.dataset.subtotal) + cost - voucherDiscount - loyaltyDiscount);
     if (submit) submit.disabled = !selectedOption;
   }
 
@@ -238,10 +276,8 @@
   function setLoading(loading, text = 'Menghitung ongkir…') {
     if (statusEl) statusEl.hidden = !loading;
     if (statusText) statusText.textContent = text;
-    if (button) {
-      button.disabled = loading;
-      button.setAttribute('aria-busy', loading ? 'true' : 'false');
-    }
+    button.disabled = loading;
+    button.setAttribute('aria-busy', loading ? 'true' : 'false');
   }
 
   // ---- Voucher ----
@@ -280,6 +316,45 @@
         updateTotal();
       }
     }
+  });
+
+  // ---- Loyalty points ----
+  function loyaltyCentsFor(points) {
+    points = Math.max(0, Math.floor(Number(points) || 0));
+    return Math.floor(points * loyaltyPer100 / 100) * 100;
+  }
+
+  loyaltyInput?.addEventListener('input', () => {
+    loyaltyDiscount = 0;
+    if (loyaltyMessage) loyaltyMessage.textContent = 'Masukkan jumlah poin yang ingin dipakai.';
+    updateTotal();
+  });
+
+  const loyaltyMin = {{ (int) ($loyaltyMinRedeem ?? 100) }};
+
+  loyaltyButton?.addEventListener('click', () => {
+    const raw = Math.floor(Number(loyaltyInput.value) || 0);
+    const max = Number(loyaltyInput.max || 0);
+    if (raw <= 0) {
+      loyaltyDiscount = 0;
+      if (loyaltyMessage) loyaltyMessage.textContent = 'Masukkan jumlah poin yang ingin dipakai.';
+      updateTotal();
+      return;
+    }
+    if (raw < loyaltyMin) {
+      loyaltyDiscount = 0;
+      if (loyaltyMessage) loyaltyMessage.textContent = 'Minimal ' + loyaltyMin + ' poin untuk ditukar.';
+      updateTotal();
+      return;
+    }
+    if (raw > max) {
+      loyaltyInput.value = max;
+      if (loyaltyMessage) loyaltyMessage.textContent = 'Poin disesuaikan ke batas pesanan ini (' + max + ' poin).';
+    } else if (loyaltyMessage) {
+      loyaltyMessage.textContent = 'Poin diterapkan. Total diperiksa ulang saat checkout.';
+    }
+    loyaltyDiscount = loyaltyCentsFor(Number(loyaltyInput.value));
+    updateTotal();
   });
 
   /* ---- Region chain: Province → City/District/Village (checkout) ----
@@ -563,6 +638,7 @@
 
   function invalidateRates() {
     // Cancel any in-flight request and clear cached quotes for the old key.
+    rateRequestSequence++;
     if (activeController) activeController.abort();
     activeController = null;
     if (debounceTimer) { clearTimeout(debounceTimer); debounceTimer = null; }
@@ -745,7 +821,16 @@
     }
 
     const hasInstant = !!result.instant?.available;
-    if (!hasInstant && couriers.length === 0) {
+    const flatRates = !hasInstant && couriers.length === 0 && Array.isArray(result.rates) ? result.rates : [];
+    if (flatRates.length > 0) {
+      flatRates.forEach(rate => {
+        const card = document.createElement('label');
+        card.className = 'checkout-option-card checkout-shipping-card';
+        const checked = selectedOption?.service === rate.service ? 'checked' : '';
+        card.innerHTML = `<input type="radio" name="shipping_service" value="${esc(rate.service)}" data-cost="${Number(rate.cost_cents || 0)}" data-provider="${esc(rate.provider || '')}" ${checked}><span class="checkout-option-copy"><strong>${esc(rate.label || rate.service)}</strong>${rate.is_mock ? '<span>(MOCK DEVELOPMENT)</span>' : ''}</span><strong class="checkout-option-price">${esc(rate.cost || currencyFromCents(Number(rate.cost_cents || 0)))}</strong>`;
+        rates.append(card);
+      });
+    } else if (!hasInstant && couriers.length === 0) {
       const noCourier = document.createElement('p');
       noCourier.className = 'muted';
       noCourier.textContent = 'Tidak ada layanan tersedia untuk alamat tujuan.';
@@ -773,10 +858,10 @@
     }
 
     if (activeController) activeController.abort();
-    activeController = new AbortController();
+    const controller = new AbortController();
+    activeController = controller;
     const sequence = ++rateRequestSequence;
     const key = rateRequestKey();
-    const timeoutId = setTimeout(() => activeController?.abort(), RATE_TIMEOUT_MS);
 
     setLoading(true, 'Menghitung ongkir…');
     if (message) message.textContent = '';
@@ -790,6 +875,8 @@
       }
     }
 
+    if (sequence !== rateRequestSequence) return;
+    const timeoutId = setTimeout(() => controller.abort(), RATE_TIMEOUT_MS);
     const payload = Object.fromEntries(new FormData(form));
     // Never submit the voucher code to the rates endpoint.
     delete payload.promotion_code;
@@ -800,7 +887,7 @@
       const response = await fetch(@json(route('checkout.shipping-rates')), {
         method: 'POST',
         credentials: 'same-origin',
-        signal: activeController.signal,
+        signal: controller.signal,
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken },
         body: JSON.stringify(payload),
       });
@@ -813,30 +900,26 @@
       lastRateCacheKey = key;
       renderTieredRates(result);
 
-      const hasService = !!result.instant?.available || (result.grouped?.couriers || []).some(c => c.available);
+      const hasService = !!result.instant?.available || (result.grouped?.couriers || []).some(c => c.available) || (Array.isArray(result.rates) && result.rates.length > 0);
       message.textContent = hasService ? 'Pilih layanan pengiriman.' : 'Tidak ada layanan tersedia untuk alamat tujuan.';
     } catch (error) {
-      if (error.name === 'AbortError') return;
       if (sequence !== rateRequestSequence) return;
-      message.textContent = error.message || 'Ongkir tidak dapat dihitung. Coba lagi.';
+      message.textContent = error.name === 'AbortError'
+        ? 'Waktu permintaan habis. Hitung ongkir lagi.'
+        : error.message || 'Ongkir tidak dapat dihitung. Coba lagi.';
       rates.replaceChildren();
+      clearSelection();
     } finally {
       clearTimeout(timeoutId);
       if (sequence === rateRequestSequence) setLoading(false);
     }
   }
-
-  const refreshButton = document.getElementById('refresh-shipping');
-
   function forceRateRefresh() {
-    if (debounceTimer) { clearTimeout(debounceTimer); debounceTimer = null; }
-    rateCache.clear();
-    lastRateCacheKey = null;
+    invalidateRates();
     requestRates({ auto: false });
   }
 
-  button?.addEventListener('click', forceRateRefresh);
-  refreshButton?.addEventListener('click', forceRateRefresh);
+  button.addEventListener('click', forceRateRefresh);
 
   // Sync hidden shipping_service/provider whenever a radio changes (server
   // rendered fallback view).
@@ -851,8 +934,8 @@
   // that selection so the form is consistent on load.
   async function hydrateRegionsFromPrefill() {
     const provinceName = regionSelects.province?.value || '';
-    if (!provinceName) return;
     await ensureProvinces(true);
+    if (!provinceName) return;
     if (!regionSelects.province.value) regionSelects.province.value = provinceName;
     const already = regionSelects.city?.value || '';
     if (already) {

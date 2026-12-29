@@ -124,7 +124,69 @@ class Product extends Model
 
     public function getStorefrontImageAttribute(): ?array
     {
-        return app(ProductImageDelivery::class)->presentation($this->primaryImageRecord());
+        $image = $this->primaryImageRecord();
+        $photo = app(ProductImageDelivery::class)->presentation($image);
+
+        return $photo ? $photo + ['alt' => $this->imageAlt($image)] : null;
+    }
+
+    public function defaultImageAlt(?string $customAlt = null): string
+    {
+        $trimmed = trim((string) ($customAlt ?? ''));
+        if ($trimmed !== '' && $trimmed !== $this->name) {
+            return $trimmed;
+        }
+
+        $label = trim((string) $this->name);
+        foreach (['brand', 'category'] as $relation) {
+            $term = $this->relationLoaded($relation)
+                ? $this->getRelation($relation)?->name
+                : $this->{$relation}()->value('name');
+            if (filled($term) && mb_stripos($label, (string) $term) === false) {
+                $label .= ' — '.$term;
+            }
+        }
+
+        return $label;
+    }
+
+    private function imageAlt(ProductImage $image): string
+    {
+        if (filled($image->alt) && $image->alt !== $this->name) {
+            return $image->alt;
+        }
+
+        $label = $this->name;
+        foreach (['brand', 'category'] as $relation) {
+            $term = $this->relationLoaded($relation) ? $this->getRelation($relation)?->name : null;
+            if (filled($term) && mb_stripos($label, $term) === false) {
+                $label .= ' — '.$term;
+            }
+        }
+
+        return $label;
+    }
+
+    public function getStorefrontImagesAttribute(): array
+    {
+        $delivery = app(ProductImageDelivery::class);
+
+        return $this->orderedActiveImageRecords()
+            ->map(function (ProductImage $image) use ($delivery) {
+                $presentation = $delivery->presentation($image);
+                if (! $presentation) {
+                    return null;
+                }
+
+                return $presentation + [
+                    'id' => $image->id,
+                    'alt' => $this->imageAlt($image),
+                    'is_primary' => (bool) $image->is_primary,
+                ];
+            })
+            ->filter()
+            ->values()
+            ->all();
     }
 
     public function getStorefrontThumbnailAttribute(): ?string
@@ -141,11 +203,21 @@ class Product extends Model
         return $delivery->presentation($image)['thumbnail'];
     }
 
+    private function orderedActiveImageRecords()
+    {
+        return $this->images
+            ->where('is_active', true)
+            ->sortBy([
+                fn (ProductImage $a, ProductImage $b) => ((int) $b->is_primary) <=> ((int) $a->is_primary),
+                ['sort_order', 'asc'],
+                ['id', 'asc'],
+            ])
+            ->values();
+    }
+
     private function primaryImageRecord(): ?ProductImage
     {
-        $active = $this->images->where('is_active', true)->values();
-
-        return $active->firstWhere('is_primary', true) ?? $active->first();
+        return $this->orderedActiveImageRecords()->first();
     }
 
     public function getDiscountPercentAttribute(): ?int

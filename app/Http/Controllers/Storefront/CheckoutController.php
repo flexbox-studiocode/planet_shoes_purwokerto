@@ -5,13 +5,16 @@ namespace App\Http\Controllers\Storefront;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Storefront\Concerns\RendersStorefrontPage;
 use App\Models\District;
+use App\Models\LoyaltySetting;
 use App\Models\Province;
 use App\Models\Regency;
 use App\Models\Village;
 use App\Services\Cart\CartService;
 use App\Services\Checkout\CheckoutService;
+use App\Services\Member\LoyaltyPointService;
 use App\Services\Payment\PaymentService;
 use App\Services\Promotion\PromotionService;
+use App\Services\Shipping\RateMapper\ServiceCatalogue;
 use App\Services\Shipping\ShippingAddress;
 use App\Services\Shipping\ShippingService;
 use App\Services\Shipping\ShippingUnavailableException;
@@ -131,6 +134,17 @@ class CheckoutController extends Controller
         $cart = $this->cart->current();
         $cartFingerprint = $cart ? $this->shipping->cartFingerprint($cart) : '';
 
+        // Loyalty points panel data: shown to every logged-in customer whenever
+        // the program is enabled (balance 0 shows a short explainer instead).
+        $loyalty = app(LoyaltyPointService::class);
+        $loyaltyEnabled = $loyalty->enabled();
+        $loyaltyBalance = $customer ? (int) $customer->membership_points : 0;
+        $loyaltyMaxRedeemable = $customer && $loyaltyEnabled
+            ? $loyalty->maxRedeemablePoints($customer, (int) $totals['subtotal_cents'])
+            : 0;
+        $loyaltyRupiahPer100 = (int) LoyaltySetting::settings()->redeem_rupiah_per_100_points;
+        $loyaltyMinRedeem = (int) LoyaltySetting::settings()->min_redeem_points;
+
         $response = $this->renderStorefront('checkout', 'checkout', $request, [
             'cartTotals' => $totals,
             'checkoutToken' => $token,
@@ -141,6 +155,11 @@ class CheckoutController extends Controller
             'hasOldAddress' => $hasOldAddress,
             'prefill' => $prefill,
             'cartFingerprint' => $cartFingerprint,
+            'loyaltyEnabled' => $loyaltyEnabled,
+            'loyaltyBalance' => $loyaltyBalance,
+            'loyaltyMaxRedeemable' => $loyaltyMaxRedeemable,
+            'loyaltyRupiahPer100' => $loyaltyRupiahPer100,
+            'loyaltyMinRedeem' => $loyaltyMinRedeem,
         ]);
 
         $response->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
@@ -225,21 +244,21 @@ class CheckoutController extends Controller
         }
 
         $mappedRates = array_map(fn (array $rate) => [
-            'service'     => $rate['service'],
-            'label'       => $rate['label'],
-            'cost'        => Money::rupiah($rate['cost_cents']),
-            'cost_cents'  => $rate['cost_cents'],
-            'etd'         => $rate['etd'],
-            'is_mock'     => $rate['is_mock'],
-            'courier'     => $rate['courier'] ?? ($rate['courier_code'] ?? null),
-            'provider'    => $rate['provider'] ?? null,
+            'service' => $rate['service'],
+            'label' => $rate['label'],
+            'cost' => Money::rupiah($rate['cost_cents']),
+            'cost_cents' => $rate['cost_cents'],
+            'etd' => $rate['etd'],
+            'is_mock' => $rate['is_mock'],
+            'courier' => $rate['courier'] ?? ($rate['courier_code'] ?? null),
+            'provider' => $rate['provider'] ?? null,
             'description' => $descriptionMap[$rate['service']] ?? '',
         ], $rates);
 
         // Tiered grouping (Instant Planet Shoes / Grab / J&T / JNE) for the
         // checkout UI. This is built from the same stored rates — the frontend
         // never sees prices that aren't already server-validated.
-        $grouped = \App\Services\Shipping\RateMapper\ServiceCatalogue::group($rates);
+        $grouped = ServiceCatalogue::group($rates);
 
         return response()->json([
             'rates' => $mappedRates,
@@ -247,7 +266,7 @@ class CheckoutController extends Controller
             'instant' => $instantInfo === null ? null : [
                 'available' => $instantInfo['available'],
                 'distance_km' => $instantInfo['distance_km'],
-                'reason'    => $instantInfo['reason'],
+                'reason' => $instantInfo['reason'],
             ],
         ]);
     }
@@ -287,6 +306,7 @@ class CheckoutController extends Controller
             'notes' => ['nullable', 'string', 'max:500'],
             'shipping_service' => ['required', 'string', 'max:100'],
             'promotion_code' => ['nullable', 'string', 'max:64'],
+            'loyalty_points' => ['nullable', 'integer', 'min:0', 'max:10000000'],
             'saved_address_id' => ['nullable', 'integer', Rule::exists('customer_addresses', 'id')
                 ->where(function ($query) use ($request) {
                     $customer = $request->user('customer');

@@ -119,3 +119,17 @@ test('customer-facing payment copy removes DOIT branding while keeping gateway f
     'QRIS is available on the payment page. Use the "Continue payment" button to open the full payment page.',
   );
 });
+
+test('checkout renders terms checkbox and submit button below total inside order summary', async () => {
+  const checkoutBlade = await read('resources/views/checkout.blade.php');
+  assert.match(checkoutBlade, /<form[^>]*class="checkout-layout section-one-checkout-grid"[^>]*id="checkout-form"/);
+  const asideMatch = checkoutBlade.match(/<aside class="cart-summary section-one-checkout-summary">([\s\S]*?)<\/aside>/);
+  assert.ok(asideMatch, 'checkout order summary aside must exist');
+  const aside = asideMatch[1];
+  const totalIndex = aside.indexOf('id="checkout-estimate"');
+  const termsIndex = aside.indexOf('name="terms"');
+  const submitIndex = aside.indexOf('Lanjut ke pembayaran');
+  assert.ok(totalIndex >= 0, 'total estimate must live inside order summary');
+  assert.ok(termsIndex > totalIndex, 'terms checkbox must render after total estimate');
+  assert.ok(submitIndex > termsIndex, 'submit button must render after terms checkbox');
+});

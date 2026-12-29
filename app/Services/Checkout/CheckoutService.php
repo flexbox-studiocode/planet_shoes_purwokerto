@@ -8,6 +8,9 @@ use App\Models\Cart;
 use App\Models\Order;
 use App\Models\Promotion;
 use App\Services\Cart\CartService;
+use App\Services\Mail\OrderEmailNotifier;
+use App\Services\Member\LoyaltyPointService;
+use App\Services\Member\MemberBenefitService;
 use App\Services\Promotion\PromotionService;
 use App\Services\Shipping\ShippingAddress;
 use App\Services\Shipping\ShippingService;
@@ -27,7 +30,7 @@ class CheckoutService
         private readonly CartService $cartService,
         private readonly PromotionService $promotionService,
         private readonly ShippingService $shippingService,
-        private readonly \App\Services\Mail\OrderEmailNotifier $emails,
+        private readonly OrderEmailNotifier $emails,
     ) {}
 
     /**
@@ -96,7 +99,7 @@ class CheckoutService
 
         // Member discount applies automatically for active members.
         if ($customer && $customer->isMember()) {
-            $memberDiscountInfo = app(\App\Services\Member\MemberBenefitService::class)
+            $memberDiscountInfo = app(MemberBenefitService::class)
                 ->discountFor($customer, $subtotal);
             if ($memberDiscountInfo) {
                 $memberDiscount = $memberDiscountInfo['cents'];
@@ -122,7 +125,23 @@ class CheckoutService
         }
 
         $shipping = (int) $rate['cost_cents'];
-        $totalDiscount = min($subtotal, $discount + $memberDiscount);
+
+        // Loyalty points redemption: only for logged-in customers with a
+        // positive balance. Validate the request against the config caps up
+        // front (before any rows are written); the ledger row itself is
+        // written after the order exists.
+        $loyalty = app(LoyaltyPointService::class);
+        $loyaltyPoints = max(0, (int) ($data['loyalty_points'] ?? 0));
+        $loyaltyDiscount = 0;
+        if ($loyaltyPoints > 0) {
+            if (! $customer) {
+                throw new \DomainException('Poin hanya dapat dipakai setelah masuk sebagai pelanggan.');
+            }
+            $loyalty->assertRedeemable($customer, $loyaltyPoints, $subtotal);
+            $loyaltyDiscount = $loyalty->discountCentsForPoints($loyaltyPoints);
+        }
+
+        $totalDiscount = min($subtotal, $discount + $memberDiscount + $loyaltyDiscount);
         $grand = max(0, $subtotal - $totalDiscount + $shipping);
 
         $order = Order::create([
@@ -176,8 +195,12 @@ class CheckoutService
         }
 
         if ($memberDiscountInfo && $customer && $memberDiscount > 0) {
-            app(\App\Services\Member\MemberBenefitService::class)
+            app(MemberBenefitService::class)
                 ->recordDiscountClaim($customer, $order, $memberDiscountInfo['program'], $memberDiscount);
+        }
+
+        if ($loyaltyPoints > 0 && $customer) {
+            $loyalty->redeemForCheckout($customer, $order, $loyaltyPoints, $subtotal);
         }
 
         $order->histories()->create([
