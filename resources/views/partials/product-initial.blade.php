@@ -47,7 +47,7 @@
   <div class="detail-media-col">
     <div class="detail-gallery {{ $product->is_sold_out ? 'is-sold-out' : '' }}">
       @if($product->is_sold_out)<span class="detail-sold-badge">STOK<br>HABIS</span>@endif
-      @if($photo)<img class="detail-main-image is-loaded" src="{{ $photo['src'] }}" @if($photo['srcset']) srcset="{{ $photo['srcset'] }}" sizes="{{ \App\Services\ProductImageDelivery::DETAIL_SIZES }}" @endif alt="{{ $photo['alt'] }}" width="600" height="600" fetchpriority="high" decoding="async">@else @include('partials.product-placeholder')@endif
+      @if($photo)<img class="detail-main-image is-loaded" src="{{ $photo['src'] }}" @if($photo['srcset']) srcset="{{ $photo['srcset'] }}" sizes="{{ \App\Services\ProductImageDelivery::DETAIL_SIZES }}" @endif alt="{{ $photo['alt'] }}" width="{{ $photo['width'] ?? 600 }}" height="{{ $photo['height'] ?? 600 }}" fetchpriority="high" decoding="async">@else @include('partials.product-placeholder')@endif
     </div>
     <div class="detail-thumbnails">
       @if($galleryImages->count() > 1)

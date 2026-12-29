@@ -130,6 +130,26 @@ class Product extends Model
         return $photo ? $photo + ['alt' => $this->imageAlt($image)] : null;
     }
 
+    public function defaultImageAlt(?string $customAlt = null): string
+    {
+        $trimmed = trim((string) ($customAlt ?? ''));
+        if ($trimmed !== '' && $trimmed !== $this->name) {
+            return $trimmed;
+        }
+
+        $label = trim((string) $this->name);
+        foreach (['brand', 'category'] as $relation) {
+            $term = $this->relationLoaded($relation)
+                ? $this->getRelation($relation)?->name
+                : $this->{$relation}()->value('name');
+            if (filled($term) && mb_stripos($label, (string) $term) === false) {
+                $label .= ' — '.$term;
+            }
+        }
+
+        return $label;
+    }
+
     private function imageAlt(ProductImage $image): string
     {
         if (filled($image->alt) && $image->alt !== $this->name) {

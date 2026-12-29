@@ -24,7 +24,7 @@ class ProductImageDelivery
         $original = $this->originalUrl($image);
         $source = $this->source($image);
         if ($source === null || ! function_exists('imagewebp')) {
-            return ['src' => $original, 'thumbnail' => $original, 'original' => $original, 'srcset' => ''];
+            return ['src' => $original, 'thumbnail' => $original, 'original' => $original, 'srcset' => '', 'width' => $source['width'] ?? null, 'height' => $source['height'] ?? null];
         }
 
         $url = fn (int $width) => route('product.image', ['image' => $image->id, 'version' => $source['version'], 'width' => $width], false);
@@ -38,6 +38,8 @@ class ProductImageDelivery
             'thumbnail' => $url(160),
             'original' => $original,
             'srcset' => implode(', ', array_map(fn ($candidate, $width) => "$candidate {$width}w", $candidates, array_keys($candidates))),
+            'width' => $source['width'],
+            'height' => $source['height'],
         ];
     }
 

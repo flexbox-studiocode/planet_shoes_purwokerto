@@ -1,5 +1,5 @@
 import { brandNames } from './taxonomy.js';
-import { additionalBrandLogos, croppedBrandLogos, createBrandWordmark } from './brand-logos.js';
+import { additionalBrandLogos, brandLogoDimensions, croppedBrandLogos, createBrandWordmark } from './brand-logos.js';
 import { filterProducts } from './catalog.js';
 import { renderProductGrid } from './components/product/ProductGrid.js';
 
@@ -18,7 +18,8 @@ export function initBrands({ image, brands, catalog = [], createProductImage, fo
     const tile = document.createElement('span');
     tile.className = 'brand-tile brand-' + name.toLowerCase().replaceAll(' ', '-');
     if (file) {
-      const logo = image(file, name, additionalBrandLogos[name] ? 'brand-logo' : '');
+      const dims = brandLogoDimensions[name];
+      const logo = image(file, name, additionalBrandLogos[name] ? 'brand-logo' : '', dims ? { width: dims[0], height: dims[1] } : {});
       if (croppedBrandLogos.includes(name)) {
         const window = document.createElement('span');
         window.className = 'brand-logo-window'; window.append(logo); tile.append(window);
