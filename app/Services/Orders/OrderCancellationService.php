@@ -130,10 +130,10 @@ class OrderCancellationService
             // table exists yet; kept as a seam for the future).
             $this->releaseReservations($locked);
 
-            // Return any loyalty points the customer redeemed on this order.
-            // Earned points are not clawed back here (the order was never paid
-            // through this path); refunds are a manual admin adjustment.
-            app(LoyaltyPointService::class)->refundRedeemedPoints($locked);
+            // Return redeemed points and reverse any earned points if present.
+            $loyalty = app(LoyaltyPointService::class);
+            $loyalty->refundRedeemedPoints($locked);
+            $loyalty->reverseEarnedPoints($locked, 'pesanan dibatalkan');
 
             return ['ok' => true, 'message' => 'Pesanan dibatalkan.', 'provider_cancelled' => false];
         });

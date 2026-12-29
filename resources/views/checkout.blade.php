@@ -23,7 +23,7 @@
       @csrf
       <input type="hidden" name="checkout_token" value="{{ $checkoutToken }}">
       @auth('customer')
-        <p class="checkout-mode-banner">Masuk sebagai <strong>{{ auth('customer')->user()->name }}</strong> · <a href="/akun#alamat" class="text-link">Alamat tersimpan</a></p>
+        <p class="checkout-mode-banner">Masuk sebagai <strong>{{ auth('customer')->user()->name }}</strong>@if(!empty($isMember)) @include('partials.member-crown-mark', ['size' => 16, 'label' => 'Member Aktif'])@endif · <a href="/akun#alamat" class="text-link">Alamat tersimpan</a></p>
         @if ($savedAddresses->isNotEmpty())
           <fieldset class="checkout-address-selector" data-saved-address-selector>
             <legend>Gunakan alamat tersimpan</legend>
@@ -141,6 +141,39 @@
           <strong class="checkout-summary-price">{{ \App\Support\Money::rupiah($line['line_total_cents']) }}</strong>
         </li>
       @endforeach</ul>
+      @auth('customer')
+        @if (!empty($isMember))
+          <div class="checkout-member-strip">
+            <div class="checkout-member-strip-copy">
+              <span class="checkout-member-strip-title">@include('partials.member-crown-mark', ['size' => 16, 'decorative' => true])<strong>Member Aktif</strong></span>
+              @if (($estimatedEarnPoints ?? 0) > 0)
+                <span>Estimasi dapat +{{ number_format((int) $estimatedEarnPoints, 0, ',', '.') }} poin saat pembayaran lunas</span>
+              @else
+                <span>Poin dihitung per kelipatan Rp 10.000 = 100 poin saat lunas</span>
+              @endif
+            </div>
+            @if (!empty($memberDiscount['program']))
+              @php
+                $discProg = $memberDiscount['program'];
+                $discBadge = $discProg->type === \App\Models\MemberBenefitProgram::TYPE_DISCOUNT_PERCENT
+                  ? 'Diskon '.rtrim(rtrim((string) $discProg->value, '0'), '.').'%'
+                  : 'Potongan Rp'.number_format((float) $discProg->value, 0, ',', '.');
+              @endphp
+              <span class="checkout-member-strip-badge">{{ $discBadge }}</span>
+            @else
+              <span class="checkout-member-strip-badge">Member</span>
+            @endif
+          </div>
+        @else
+          <div class="checkout-member-strip is-regular">
+            <div class="checkout-member-strip-copy">
+              <strong>Akun Reguler</strong>
+              <span>Daftar Member (Rp 15.000 / 3 thn) untuk diskon khusus &amp; poin tiap belanja.</span>
+            </div>
+            <a class="checkout-member-strip-link" href="{{ route('customer.profile') }}#member">Daftar</a>
+          </div>
+        @endif
+      @endauth
       <div class="checkout-promo-box"><label for="promotion-code" class="checkout-promo-title">Kode voucher</label><div class="checkout-promo-row"><input id="promotion-code" form="checkout-form" name="promotion_code" value="{{ old('promotion_code') }}" maxlength="64" placeholder="Masukkan kode voucher"><button type="button" id="apply-promotion" class="button">Terapkan</button></div><p class="checkout-promo-hint muted" id="promotion-message" role="status" aria-live="polite">Belum ada kode yang diterapkan.</p></div>
       @if($loyaltyEnabled)
       <div class="checkout-promo-box checkout-loyalty-box">

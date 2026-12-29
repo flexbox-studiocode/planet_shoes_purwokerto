@@ -1,0 +1,751 @@
+/* Clean Signature Member Identity (Logo 3: Minimalist Crown) & In-App Notification Center (Option 2)
+   Flat, gradient-free design aligned with Planet Shoes monochrome + #ffea00 palette. */
+
+.ps-member-crown-mark {
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+}
+
+/* Header Compact Member Avatar + Corner Minimalist Crown */
+.site-header .header-actions .account-auth-trigger.is-member-crown {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.site-header .header-actions .account-auth-trigger.is-member-crown:hover {
+  background: transparent;
+}
+
+.account-member-crown-avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: #171717;
+  border: 2px solid #171717;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  flex: none;
+  transition: box-shadow 150ms ease, transform 150ms ease;
+}
+
+.account-member-crown-corner {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  line-height: 1;
+}
+
+.account-auth-trigger.is-member-crown:hover .account-member-crown-avatar,
+.account-auth-trigger.is-member-crown[aria-expanded="true"] .account-member-crown-avatar,
+.account-auth-trigger.is-member-crown[aria-current="page"] .account-member-crown-avatar {
+  box-shadow: 0 0 0 3px rgba(23, 23, 23, 0.14);
+}
+
+.account-member-tooltip {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  z-index: 48;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: #171717;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(4px);
+  transition: opacity 140ms ease, transform 140ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .account-menu-dropdown:hover .account-member-tooltip {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .account-auth-trigger[aria-expanded="true"] ~ .account-member-tooltip {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .site-header .header-actions .account-auth-trigger.is-member-crown,
+  .account-member-crown-avatar {
+    width: 32px;
+    height: 32px;
+    font-size: 11px;
+  }
+  .account-member-tooltip {
+    display: none;
+  }
+}
+
+.account-popover-avatar-wrap {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+/* Account Popover — Clean Member Stats */
+.account-popover-head.is-member-head {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  padding: 14px;
+  background: #ffffff;
+  border: 1px solid #e5e5e0;
+  border-radius: 14px;
+}
+
+.account-popover-head-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.account-popover-avatar.is-clean-member {
+  background: #171717;
+  border: 0;
+  color: #ffffff;
+}
+
+.account-popover-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ps-member-pill-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: #ffea00;
+  color: #171717;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.checkout-mode-banner .ps-member-pill-badge {
+  background: #171717;
+  color: #ffea00;
+  margin-left: 4px;
+}
+
+.ps-regular-pill-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: #f1f1ed;
+  color: #555555;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.account-popover-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid #ecece6;
+}
+
+.account-popover-stat {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #fafaf7;
+  border: 1px solid #ecece6;
+}
+
+.account-popover-stat span {
+  display: block;
+  font-size: 11px;
+  color: #666666;
+  line-height: 1.3;
+}
+
+.account-popover-stat strong {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #171717;
+}
+
+.account-popover-item-meta {
+  margin-left: auto;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #646464;
+  white-space: nowrap;
+}
+
+/* Header Notification Bell & Popover */
+.notif-menu-dropdown {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+
+.site-header .header-actions .notif-bell-trigger {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid #e5e5e0;
+  background: #ffffff;
+  color: #171717;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.site-header .header-actions .notif-bell-trigger:hover,
+.site-header .header-actions .notif-bell-trigger[aria-expanded="true"] {
+  border-color: #171717;
+  background: #fafaf7;
+}
+
+.notif-bell-trigger svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.notif-unread-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  border: 1.5px solid #ffffff;
+}
+
+.notif-unread-badge[hidden] {
+  display: none;
+}
+
+.notif-popover {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  left: auto;
+  z-index: 55;
+  width: min(360px, calc(100vw - 24px));
+  max-height: min(460px, calc(100vh - 100px));
+  background: #ffffff;
+  border: 1px solid #e5e5e0;
+  border-radius: 16px;
+  box-shadow: 0 14px 36px rgba(23, 23, 23, 0.14);
+  color: #171717;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  text-align: left;
+}
+
+.notif-popover[hidden] {
+  display: none;
+}
+
+.notif-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 16px;
+  border-bottom: 1px solid #ecece6;
+  background: #ffffff;
+}
+
+.notif-popover-title {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #171717;
+}
+
+.notif-read-all-btn {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #555555;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.notif-read-all-btn:hover {
+  color: #171717;
+}
+
+.notif-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.notif-item {
+  border-bottom: 1px solid #f1f1ed;
+}
+
+.notif-item:last-child {
+  border-bottom: 0;
+}
+
+.notif-item-link {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 12px 16px;
+  text-decoration: none;
+  color: inherit;
+  background: #ffffff;
+  transition: background-color 140ms ease;
+}
+
+.notif-item.is-unread .notif-item-link {
+  background: #fefce8;
+}
+
+.notif-item-link:hover {
+  background: #fafaf7;
+}
+
+.notif-item-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: #f4f4f0;
+  color: #171717;
+  display: grid;
+  place-items: center;
+  flex: none;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.notif-item-icon.is-points {
+  background: #ffea00;
+  color: #171717;
+}
+
+.notif-item-icon.is-reversal {
+  background: #f4f4f0;
+  color: #555555;
+}
+
+.notif-item-icon.is-member {
+  background: #171717;
+  color: #ffea00;
+}
+
+.notif-item-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.notif-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.notif-item-title {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #171717;
+}
+
+.notif-unread-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #dc2626;
+  flex: none;
+}
+
+.notif-item-body {
+  margin: 3px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #555555;
+}
+
+.notif-item-time {
+  display: block;
+  margin-top: 5px;
+  font-size: 11px;
+  color: #888888;
+}
+
+.notif-empty {
+  padding: 24px 16px;
+  text-align: center;
+  font-size: 12.5px;
+  color: #666666;
+}
+
+/* Auto-Toast Notification (Flat Clean Design) */
+.ps-notif-toast {
+  position: fixed;
+  top: 76px;
+  right: 20px;
+  z-index: 90;
+  width: min(390px, calc(100vw - 24px));
+  background: #ffffff;
+  color: #171717;
+  border: 1px solid #e5e5e0;
+  border-left: 4px solid #171717;
+  border-radius: 12px;
+  box-shadow: 0 12px 30px rgba(23, 23, 23, 0.14);
+  padding: 14px 16px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.ps-notif-toast[hidden] {
+  display: none;
+}
+
+.ps-notif-toast-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: #ffea00;
+  color: #171717;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 800;
+  flex: none;
+}
+
+.ps-notif-toast-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.ps-notif-toast-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #171717;
+  line-height: 1.35;
+}
+
+.ps-notif-toast-text {
+  margin: 3px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #555555;
+}
+
+.ps-notif-toast-link {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #171717;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.ps-notif-toast-close {
+  border: 0;
+  background: transparent;
+  color: #666666;
+  font-size: 18px;
+  line-height: 1;
+  padding: 2px 4px;
+  cursor: pointer;
+}
+
+.ps-notif-toast-close:hover {
+  color: #171717;
+}
+
+/* Sidebar & Profile Clean Member Identity */
+.account-hub-identity.is-clean-member .account-hub-member-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.account-hub-points-strip {
+  margin-top: 10px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: #fafaf7;
+  border: 1px solid #e5e5e0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.account-hub-points-strip span {
+  color: #646464;
+}
+
+.account-hub-points-strip strong {
+  color: #171717;
+  font-weight: 700;
+}
+
+.account-hub-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.account-hub-member-sub {
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 600;
+  color: #555555;
+}
+
+.account-nav-member-mark {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+
+.account-panel-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.account-profile-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px 3px 5px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid #e5e5e0;
+  background: #fafaf7;
+  color: #171717;
+}
+
+.account-profile-status-pill.is-regular {
+  padding: 3px 10px;
+  background: #f5f5f2;
+  border-color: #e5e5e0;
+  color: #646464;
+}
+
+/* Clean Flat Member Banner on Profile (replaces dark gradient/heavy block) */
+.account-member-banner.is-clean-flat {
+  background: #ffffff;
+  color: #171717;
+  border: 1px solid #e5e5e0;
+  border-left: 4px solid #171717;
+  border-radius: 12px;
+  padding: 20px 22px;
+}
+
+.account-member-banner.is-clean-flat .account-banner-eyebrow {
+  color: #646464;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.account-member-banner.is-clean-flat h2 {
+  color: #171717;
+  font-size: 17px;
+  line-height: 1.4;
+}
+
+.account-member-banner.is-clean-flat p:last-child {
+  color: #646464;
+}
+
+/* Clean Flat Active Member Card in Member Section (zero gradient, zero glow) */
+.account-member-card.is-clean-flat {
+  background: #171717;
+  box-shadow: none;
+  border: 1px solid #262626;
+}
+
+.account-member-card.is-clean-flat::after {
+  display: none;
+}
+
+/* Clean Flat Checkout Member Strip */
+.checkout-member-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  border-radius: 10px;
+  border: 1px solid #e5e5e0;
+  border-left: 4px solid #171717;
+  background: #fafaf7;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.checkout-member-strip.is-regular {
+  border-left: 1px dashed #c8c8c2;
+  border-style: dashed;
+  background: #ffffff;
+}
+
+.checkout-member-strip-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.checkout-member-strip-copy strong {
+  display: inline-block;
+  color: #171717;
+  font-weight: 700;
+}
+
+.checkout-member-strip-copy span {
+  display: block;
+  margin-top: 2px;
+  color: #555555;
+  font-size: 12px;
+}
+
+.checkout-member-strip-badge {
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: #ffea00;
+  color: #171717;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex: none;
+}
+
+.checkout-member-strip-link {
+  font-size: 12px;
+  font-weight: 700;
+  color: #171717;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+  flex: none;
+}
+
+/* Clean Flat Order Paid Points Reward Card */
+.order-points-reward-card {
+  width: 100%;
+  margin: 0 0 18px;
+  padding: 16px 18px;
+  border-radius: 12px;
+  border: 1px solid #e5e5e0;
+  border-left: 4px solid #171717;
+  background: #fafaf7;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  text-align: left;
+  flex-wrap: wrap;
+}
+
+.order-points-reward-copy {
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+.order-points-reward-copy h2 {
+  margin: 6px 0 4px;
+  font-size: 16px;
+  line-height: 1.35;
+  font-weight: 800;
+  color: #171717;
+}
+
+.order-points-reward-copy p {
+  margin: 0;
+  font-size: 12.5px;
+  color: #555555;
+}
+
+.order-points-inline-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid #ecece6;
+  font-size: 13px;
+}
+
+.order-points-inline-pill {
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: #ffea00;
+  color: #171717;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Mobile Menu Member Badge */
+.mobile-nav-account-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}

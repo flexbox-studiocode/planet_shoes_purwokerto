@@ -7,6 +7,7 @@ use App\Models\LoyaltyPointsEntry;
 use App\Models\LoyaltySetting;
 use App\Models\Order;
 use App\Models\User;
+use App\Services\Notifications\CustomerNotificationService;
 use App\Support\Money;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -121,7 +122,7 @@ class LoyaltyPointService
         }
 
         $customer = $order->customer;
-        if (! $customer || $customer->membership_points === null) {
+        if (! $customer || ! $customer->isMember() || $customer->membership_points === null) {
             return null;
         }
 
@@ -131,7 +132,7 @@ class LoyaltyPointService
         }
 
         try {
-            return $this->append(
+            $entry = $this->append(
                 $customer,
                 LoyaltyPointsEntry::TYPE_EARN,
                 $points,
@@ -139,10 +140,26 @@ class LoyaltyPointService
                 Money::toCents($order->grand_total),
                 'Poin dari pesanan '.$order->order_number,
             );
+
+            try {
+                app(CustomerNotificationService::class)->notifyPointsEarned(
+                    $customer,
+                    $order,
+                    (int) $entry->points,
+                    (int) $entry->balance_after,
+                );
+            } catch (Throwable $notifyError) {
+                Log::warning('Gagal membuat notifikasi poin loyalty', [
+                    'order_id' => $order->id,
+                    'error' => class_basename($notifyError),
+                ]);
+            }
+
+            return $entry;
         } catch (Throwable $exception) {
             // Duplicate key = already granted; anything else is logged, never
             // thrown — the payment is already recorded as paid.
-            if (! str_contains($exception->getMessage(), 'Duplicate entry')) {
+            if (! $this->isDuplicateConstraint($exception)) {
                 Log::warning('Gagal mencatat poin loyalty', [
                     'order_id' => $order->id,
                     'error' => class_basename($exception),
@@ -151,6 +168,124 @@ class LoyaltyPointService
 
             return null;
         }
+    }
+
+    /**
+     * Automatically reverse earned points when a paid order is cancelled or
+     * refunded. Idempotent via UNIQUE(customer_id, order_id, type='earn_reversal').
+     * Clamps deduction to the customer's current balance so balance never goes
+     * negative, and never throws to avoid breaking cancellation/refund flows.
+     */
+    public function reverseEarnedPoints(Order $order, string $reason = 'pesanan dibatalkan atau di-refund'): ?LoyaltyPointsEntry
+    {
+        $customer = $order->customer;
+        if (! $customer) {
+            return null;
+        }
+
+        $earned = LoyaltyPointsEntry::query()
+            ->where('customer_id', $customer->id)
+            ->where('order_id', $order->id)
+            ->where('type', LoyaltyPointsEntry::TYPE_EARN)
+            ->first();
+
+        if (! $earned || (int) $earned->points <= 0) {
+            return null;
+        }
+
+        try {
+            $entry = DB::transaction(function () use ($customer, $order, $earned, $reason) {
+                $existing = LoyaltyPointsEntry::query()
+                    ->where('customer_id', $customer->id)
+                    ->where('order_id', $order->id)
+                    ->where('type', LoyaltyPointsEntry::TYPE_EARN_REVERSAL)
+                    ->first();
+                if ($existing) {
+                    return null;
+                }
+
+                $locked = Customer::query()->lockForUpdate()->findOrFail($customer->id);
+                $currentBalance = max(0, (int) $locked->membership_points);
+                $deduct = min((int) $earned->points, $currentBalance);
+                $balanceAfter = max(0, $currentBalance - $deduct);
+
+                $row = LoyaltyPointsEntry::create([
+                    'customer_id' => $locked->id,
+                    'order_id' => $order->id,
+                    'type' => LoyaltyPointsEntry::TYPE_EARN_REVERSAL,
+                    'points' => -$deduct,
+                    'balance_after' => $balanceAfter,
+                    'value_cents' => (int) $earned->value_cents,
+                    'note' => 'Poin dibatalkan ('.$reason.'): '.$order->order_number,
+                ]);
+
+                $locked->update(['membership_points' => $balanceAfter]);
+
+                return $row;
+            });
+
+            if ($entry && abs((int) $entry->points) > 0) {
+                try {
+                    app(CustomerNotificationService::class)->notifyPointsReversed(
+                        $customer,
+                        $order,
+                        abs((int) $entry->points),
+                        (int) $entry->balance_after,
+                        $reason,
+                    );
+                } catch (Throwable $notifyError) {
+                    Log::warning('Gagal membuat notifikasi pembatalan poin', [
+                        'order_id' => $order->id,
+                        'error' => class_basename($notifyError),
+                    ]);
+                }
+            }
+
+            return $entry;
+        } catch (Throwable $exception) {
+            if (! $this->isDuplicateConstraint($exception)) {
+                Log::warning('Gagal membatalkan poin loyalty saat cancel/refund', [
+                    'order_id' => $order->id,
+                    'error' => class_basename($exception),
+                ]);
+            }
+
+            return null;
+        }
+    }
+
+    public function earnedPointsForOrder(Order $order): int
+    {
+        if (! $order->customer_id) {
+            return 0;
+        }
+
+        return (int) LoyaltyPointsEntry::query()
+            ->where('customer_id', $order->customer_id)
+            ->where('order_id', $order->id)
+            ->where('type', LoyaltyPointsEntry::TYPE_EARN)
+            ->value('points');
+    }
+
+    public function isEarnedPointsReversedForOrder(Order $order): bool
+    {
+        if (! $order->customer_id) {
+            return false;
+        }
+
+        return LoyaltyPointsEntry::query()
+            ->where('customer_id', $order->customer_id)
+            ->where('order_id', $order->id)
+            ->where('type', LoyaltyPointsEntry::TYPE_EARN_REVERSAL)
+            ->exists();
+    }
+
+    private function isDuplicateConstraint(Throwable $exception): bool
+    {
+        $message = $exception->getMessage();
+
+        return str_contains($message, 'Duplicate entry')
+            || str_contains($message, 'UNIQUE constraint failed');
     }
 
     /**

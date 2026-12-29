@@ -1,5 +1,6 @@
 import './cookie-consent.js';
 import { initNavigation, initBrandRail, initRailScrollbar } from './navigation.js';
+import { initCustomerNotifications } from './notifications.js';
 import { initMotion } from './motion.js';
 import { brandNames, navigationCategories, catalogContext } from './taxonomy.js';
 import {
@@ -1700,6 +1701,7 @@ function syncMobileLanguage(language) {
     button.setAttribute('aria-pressed', String(button.dataset.mobileLanguage === language));
   }
 }
+initCustomerNotifications();
 syncMobileLanguage(initialLang);
 document.addEventListener('storefront:language-changed', event => syncMobileLanguage(event.detail.language));
 for (const button of document.querySelectorAll('[data-mobile-language]')) {
