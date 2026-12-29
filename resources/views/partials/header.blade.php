@@ -140,18 +140,20 @@
         </div>
         <div class="account-menu-dropdown" data-account-dropdown>
           <button
-            class="icon-button account-auth-trigger is-authenticated{{ $headerIsMember ? ' is-member-pill' : '' }}"
+            class="icon-button account-auth-trigger is-authenticated{{ $headerIsMember ? ' is-member-crown' : '' }}"
             id="open-account"
             type="button"
             data-account-toggle="header-account-menu"
-            aria-label="{{ $headerIsMember ? 'Menu akun Member' : 'Menu akun' }}"
+            aria-label="{{ $headerIsMember ? 'Menu akun Member ('.number_format($headerPoints, 0, ',', '.').' poin)' : 'Menu akun' }}"
             aria-expanded="false"
             aria-controls="header-account-menu"
             aria-haspopup="menu"@if (request()->routeIs('customer.profile')) aria-current="page"@endif
           >
             @if ($headerIsMember)
-              <span class="account-member-pill-avatar" aria-hidden="true">{{ $headerInitials }}</span>
-              <span class="account-member-pill-label"><span class="account-member-dot" aria-hidden="true"></span>Member</span>
+              <span class="account-member-crown-avatar" aria-hidden="true">
+                {{ $headerInitials }}
+                <span class="account-member-crown-corner">@include('partials.member-crown-mark', ['size' => 16, 'decorative' => true])</span>
+              </span>
             @else
               <span class="account-auth-ring" aria-hidden="true">
                 <svg class="account-auth-silhouette" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 19.5c0-3.6 3.4-6 7.5-6s7.5 2.4 7.5 6v.5h-15v-.5Z"/></svg>
@@ -159,15 +161,21 @@
               </span>
             @endif
           </button>
+          @if ($headerIsMember)
+            <span class="account-member-tooltip" aria-hidden="true">Member Aktif · {{ number_format($headerPoints, 0, ',', '.') }} Poin</span>
+          @endif
           <div id="header-account-menu" class="account-popover" role="menu" aria-label="Menu akun" hidden>
             @if ($headerIsMember)
               <div class="account-popover-head is-member-head">
                 <div class="account-popover-head-row">
-                  <span class="account-popover-avatar is-clean-member" aria-hidden="true">{{ $headerInitials }}</span>
+                  <span class="account-popover-avatar-wrap" aria-hidden="true">
+                    <span class="account-popover-avatar is-clean-member">{{ $headerInitials }}</span>
+                    <span class="account-member-crown-corner">@include('partials.member-crown-mark', ['size' => 16, 'decorative' => true])</span>
+                  </span>
                   <div class="account-popover-identity">
                     <div class="account-popover-name-row">
                       <p class="account-popover-name">{{ $headerCustomer->name }}</p>
-                      <span class="ps-member-pill-badge">Member</span>
+                      @include('partials.member-crown-mark', ['size' => 16, 'label' => 'Member Aktif'])
                     </div>
                     <p class="account-popover-email">{{ $headerCustomer->email }}</p>
                   </div>

@@ -22,8 +22,11 @@
       <div class="account-hub-member-row">
         <span class="phase-four-account-avatar" aria-hidden="true">{{ $sidebarInitials }}</span>
         <div>
-          <p class="account-hub-name">{{ $customer->name }}</p>
-          <span class="ps-member-pill-badge">Member Aktif</span>
+          <div class="account-hub-name-row">
+            <p class="account-hub-name">{{ $customer->name }}</p>
+            @include('partials.member-crown-mark', ['size' => 17, 'label' => 'Member Aktif'])
+          </div>
+          <p class="account-hub-member-sub">Member Aktif · {{ $memberCode ?? '#'.$customer->id }}</p>
         </div>
       </div>
       <p class="account-hub-email" title="{{ $customer->email }}">{{ $customer->email }}</p>
@@ -53,7 +56,7 @@
         <img src="{{ asset('assets/'.$item['icon']) }}" alt="" width="22" height="22">
         <span>{{ $item['label'] }}</span>
         @if ($item['key'] === 'member' && $sidebarIsMember)
-          <span class="account-nav-member-pill">Aktif</span>
+          <span class="account-nav-member-mark">@include('partials.member-crown-mark', ['size' => 15, 'decorative' => true])</span>
         @endif
       </a>
     @endforeach

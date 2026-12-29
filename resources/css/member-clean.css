@@ -1,77 +1,107 @@
-/* Clean Signature Member Identity (Option B) & In-App Notification Center (Option 2)
+/* Clean Signature Member Identity (Logo 3: Minimalist Crown) & In-App Notification Center (Option 2)
    Flat, gradient-free design aligned with Planet Shoes monochrome + #ffea00 palette. */
 
-/* Header Clean Member Pill */
-.site-header .header-actions .account-auth-trigger.is-member-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 36px;
-  padding: 3px 12px 3px 4px;
-  background: #ffffff;
-  border: 1px solid #d4d4d0;
-  border-radius: 999px;
-  color: #171717;
-  width: auto;
-  min-width: 0;
-  transition: border-color 150ms ease, background-color 150ms ease;
+.ps-member-crown-mark {
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
 }
 
-.site-header .header-actions .account-auth-trigger.is-member-pill:hover,
-.site-header .header-actions .account-auth-trigger.is-member-pill[aria-expanded="true"],
-.site-header .header-actions .account-auth-trigger.is-member-pill[aria-current="page"] {
-  background: #fafaf7;
-  border-color: #171717;
-}
-
-.account-member-pill-avatar {
-  width: 26px;
-  height: 26px;
-  border-radius: 999px;
-  background: #171717;
-  color: #ffffff;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+/* Header Compact Member Avatar + Corner Minimalist Crown */
+.site-header .header-actions .account-auth-trigger.is-member-crown {
+  position: relative;
   display: grid;
   place-items: center;
-  flex: none;
-}
-
-.account-member-pill-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1;
-  color: #171717;
-  white-space: nowrap;
-}
-
-.account-member-dot {
-  width: 8px;
-  height: 8px;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
   border-radius: 999px;
-  background: #eab308;
+  cursor: pointer;
+}
+
+.site-header .header-actions .account-auth-trigger.is-member-crown:hover {
+  background: transparent;
+}
+
+.account-member-crown-avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: #171717;
+  border: 2px solid #171717;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
   flex: none;
+  transition: box-shadow 150ms ease, transform 150ms ease;
+}
+
+.account-member-crown-corner {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  line-height: 1;
+}
+
+.account-auth-trigger.is-member-crown:hover .account-member-crown-avatar,
+.account-auth-trigger.is-member-crown[aria-expanded="true"] .account-member-crown-avatar,
+.account-auth-trigger.is-member-crown[aria-current="page"] .account-member-crown-avatar {
+  box-shadow: 0 0 0 3px rgba(23, 23, 23, 0.14);
+}
+
+.account-member-tooltip {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  z-index: 48;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: #171717;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(4px);
+  transition: opacity 140ms ease, transform 140ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .account-menu-dropdown:hover .account-member-tooltip {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .account-auth-trigger[aria-expanded="true"] ~ .account-member-tooltip {
+    opacity: 0;
+  }
 }
 
 @media (max-width: 640px) {
-  .site-header .header-actions .account-auth-trigger.is-member-pill {
-    padding: 3px 8px 3px 4px;
+  .site-header .header-actions .account-auth-trigger.is-member-crown,
+  .account-member-crown-avatar {
+    width: 32px;
     height: 32px;
-    gap: 5px;
-  }
-  .account-member-pill-avatar {
-    width: 24px;
-    height: 24px;
-    font-size: 10px;
-  }
-  .account-member-pill-label {
     font-size: 11px;
-    gap: 4px;
   }
+  .account-member-tooltip {
+    display: none;
+  }
+}
+
+.account-popover-avatar-wrap {
+  position: relative;
+  display: inline-flex;
+  flex: none;
 }
 
 /* Account Popover — Clean Member Stats */
@@ -509,15 +539,25 @@
   font-weight: 700;
 }
 
-.account-nav-member-pill {
+.account-hub-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.account-hub-member-sub {
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 600;
+  color: #555555;
+}
+
+.account-nav-member-mark {
   margin-left: auto;
-  padding: 2px 7px;
-  border-radius: 4px;
-  background: #ffea00;
-  color: #171717;
-  font-size: 10.5px;
-  font-weight: 700;
-  line-height: 1.3;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
 }
 
 .account-panel-title-row {
@@ -531,16 +571,17 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 10px;
+  padding: 3px 9px 3px 5px;
   border-radius: 999px;
   font-size: 12px;
   font-weight: 600;
-  border: 1px solid #d4d4d0;
-  background: #ffffff;
+  border: 1px solid #e5e5e0;
+  background: #fafaf7;
   color: #171717;
 }
 
 .account-profile-status-pill.is-regular {
+  padding: 3px 10px;
   background: #f5f5f2;
   border-color: #e5e5e0;
   color: #646464;
@@ -606,8 +647,14 @@
   background: #ffffff;
 }
 
+.checkout-member-strip-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .checkout-member-strip-copy strong {
-  display: block;
+  display: inline-block;
   color: #171717;
   font-weight: 700;
 }

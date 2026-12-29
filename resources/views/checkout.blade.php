@@ -23,7 +23,7 @@
       @csrf
       <input type="hidden" name="checkout_token" value="{{ $checkoutToken }}">
       @auth('customer')
-        <p class="checkout-mode-banner">Masuk sebagai <strong>{{ auth('customer')->user()->name }}</strong>@if(!empty($isMember)) <span class="ps-member-pill-badge">Member</span>@endif · <a href="/akun#alamat" class="text-link">Alamat tersimpan</a></p>
+        <p class="checkout-mode-banner">Masuk sebagai <strong>{{ auth('customer')->user()->name }}</strong>@if(!empty($isMember)) @include('partials.member-crown-mark', ['size' => 16, 'label' => 'Member Aktif'])@endif · <a href="/akun#alamat" class="text-link">Alamat tersimpan</a></p>
         @if ($savedAddresses->isNotEmpty())
           <fieldset class="checkout-address-selector" data-saved-address-selector>
             <legend>Gunakan alamat tersimpan</legend>
@@ -145,7 +145,7 @@
         @if (!empty($isMember))
           <div class="checkout-member-strip">
             <div class="checkout-member-strip-copy">
-              <strong>Member Aktif</strong>
+              <span class="checkout-member-strip-title">@include('partials.member-crown-mark', ['size' => 16, 'decorative' => true])<strong>Member Aktif</strong></span>
               @if (($estimatedEarnPoints ?? 0) > 0)
                 <span>Estimasi dapat +{{ number_format((int) $estimatedEarnPoints, 0, ',', '.') }} poin saat pembayaran lunas</span>
               @else

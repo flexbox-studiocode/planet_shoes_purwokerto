@@ -3,7 +3,7 @@
     <div class="account-panel-title-row">
       <h1 id="heading-profil">Profil saya</h1>
       @if ($isMember)
-        <span class="account-profile-status-pill"><span class="account-member-dot" aria-hidden="true"></span>Member · {{ $memberCode }}</span>
+        <span class="account-profile-status-pill">@include('partials.member-crown-mark', ['size' => 16, 'decorative' => true])<span>{{ $memberCode }}</span></span>
       @else
         <span class="account-profile-status-pill is-regular">Akun Reguler</span>
       @endif
@@ -83,10 +83,10 @@
   <div class="account-member-banner is-clean-flat">
     <div class="account-member-banner-copy">
       <p class="account-banner-eyebrow">
-        <span>MEMBER PLANET SHOES</span>
         @if ($isMember)
-          <span class="ps-member-pill-badge">Aktif</span>
+          @include('partials.member-crown-mark', ['size' => 16, 'decorative' => true])
         @endif
+        <span>MEMBER PLANET SHOES</span>
       </p>
       @if ($isMember)
         <h2>{{ number_format((int) $customer->membership_points, 0, ',', '.') }} Poin @if ($customer->membership_ends_at)· Berlaku s.d. {{ $customer->membership_ends_at->locale('id')->translatedFormat('j F Y') }}@endif</h2>

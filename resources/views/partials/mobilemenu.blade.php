@@ -66,7 +66,7 @@
               <div class="mobile-nav-account-name-row">
                 <p class="mobile-nav-account-name">{{ $mobileCustomer->name }}</p>
                 @if ($mobileIsMember)
-                  <span class="ps-member-pill-badge">Member</span>
+                  @include('partials.member-crown-mark', ['size' => 16, 'label' => 'Member Aktif'])
                 @else
                   <span class="ps-regular-pill-badge">Reguler</span>
                 @endif
