@@ -2583,3 +2583,705 @@ html.has-modal-open {
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   Membership Registration 3-Step QRIS Wizard (Konsep B, flat black-yellow)
+   ========================================================================== */
+.member-wizard-shell {
+  padding: 0 !important;
+  overflow: hidden;
+  border: 1px solid #e2e2da;
+  border-radius: 16px;
+  background: #ffffff;
+}
+.member-wizard-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 20px 26px;
+  background: #171717;
+  color: #ffffff;
+}
+.member-wizard-header-copy {
+  min-width: 0;
+  flex: 1 1 260px;
+}
+.member-wizard-header h2 {
+  margin: 0 0 4px;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: #ffffff;
+}
+.member-wizard-header p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #d6d6ce;
+}
+.member-wizard-fee-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: #ffea00;
+  color: #111111;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* Horizontal 3-step stepper */
+.member-wizard-stepper {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-bottom: 1px solid #ececea;
+  background: #fafaf7;
+}
+.member-wizard-step-tab {
+  appearance: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 14px 18px;
+  text-align: left;
+  color: #646464;
+  font: inherit;
+  cursor: pointer;
+  min-width: 0;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.member-wizard-step-tab:hover {
+  background: #f2f2ec;
+  color: #171717;
+}
+.member-wizard-step-tab:focus-visible {
+  outline: 2px solid #776900;
+  outline-offset: -2px;
+}
+.member-wizard-step-tab.is-done {
+  color: #14532d;
+}
+.member-wizard-step-tab.is-current {
+  background: #ffffff;
+  color: #171717;
+  border-bottom-color: #171717;
+}
+.member-wizard-step-circle {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 800;
+  flex: none;
+  background: #e6e6de;
+  color: #4f4f48;
+}
+.member-wizard-step-tab.is-done .member-wizard-step-circle {
+  background: #16a34a;
+  color: #ffffff;
+}
+.member-wizard-step-tab.is-current .member-wizard-step-circle {
+  background: #ffea00;
+  color: #111111;
+  border: 1.5px solid #171717;
+}
+.member-wizard-step-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.member-wizard-step-text strong {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.member-wizard-step-text small {
+  font-size: 11px;
+  font-weight: 500;
+  opacity: 0.78;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.member-wizard-form {
+  display: block;
+}
+.member-wizard-panel[hidden] {
+  display: none;
+}
+.member-wizard-panel-body {
+  padding: 22px 26px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.member-wizard-req-legend {
+  margin: 0;
+}
+.member-wizard-section-first {
+  border-top: 0;
+  padding-top: 0;
+}
+.member-section-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.member-section-head-row .member-form-section-title {
+  margin-bottom: 0;
+}
+.member-autofill-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #eef7ee;
+  color: #166534;
+  font-size: 11px;
+  font-weight: 600;
+}
+.member-qol-address-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid #d4c200;
+  background: #fff9c4;
+  color: #171717;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.member-qol-address-btn[hidden] {
+  display: none;
+}
+.member-qol-address-btn:hover {
+  background: #ffea00;
+  border-color: #171717;
+}
+.member-qol-address-btn:focus-visible {
+  outline: 2px solid #776900;
+  outline-offset: 2px;
+}
+.member-wizard-step-error {
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid #f0b7b3;
+  background: #fff3f2;
+  color: #8f1d17;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.member-wizard-step-error[hidden] {
+  display: none;
+}
+
+/* Step 2: QRIS Payment Layout */
+.member-wizard-qris-grid {
+  padding: 24px 26px;
+  display: grid;
+  grid-template-columns: minmax(240px, 285px) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.member-qris-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border: 1.5px solid #171717;
+  border-radius: 14px;
+  background: #fafaf7;
+}
+.member-qris-image-trigger {
+  appearance: none;
+  border: 1px solid #e2e2da;
+  border-radius: 10px;
+  padding: 6px;
+  background: #ffffff;
+  width: 100%;
+  cursor: zoom-in;
+  display: block;
+  transition: border-color 0.15s ease;
+}
+.member-qris-image-trigger:hover {
+  border-color: #171717;
+}
+.member-qris-image-trigger:focus-visible {
+  outline: 2px solid #776900;
+  outline-offset: 2px;
+}
+.member-qris-image-trigger img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 6px;
+}
+.member-qris-stage-actions {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.member-qris-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.member-qris-action-btn.is-dark {
+  background: #171717;
+  color: #ffea00;
+  border: 1px solid #171717;
+}
+.member-qris-action-btn.is-dark:hover {
+  background: #2b2b27;
+}
+.member-qris-action-btn.is-light {
+  background: #ffffff;
+  color: #171717;
+  border: 1px solid #d7d7d0;
+}
+.member-qris-action-btn.is-light:hover {
+  border-color: #171717;
+  background: #f5f5f0;
+}
+
+.member-qris-details {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.member-qris-amount-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 15px 18px;
+  border-radius: 12px;
+  background: #fffde7;
+  border: 1.5px solid #e6d400;
+}
+.member-qris-amount-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #5c5300;
+  margin-bottom: 2px;
+}
+.member-qris-amount-value {
+  display: block;
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: #171717;
+}
+.member-qris-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 9px 14px;
+  border-radius: 8px;
+  border: 0;
+  background: #171717;
+  color: #ffffff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.member-qris-copy-btn.is-copied {
+  background: #166534;
+  color: #ffffff;
+}
+.member-qris-verify-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.member-qris-verify-card {
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid #ececea;
+  background: #fafaf7;
+  min-width: 0;
+}
+.member-qris-verify-card > span {
+  display: block;
+  font-size: 11px;
+  color: #646464;
+  margin-bottom: 3px;
+}
+.member-qris-verify-card strong {
+  font-size: 13px;
+  font-weight: 700;
+  color: #171717;
+  overflow-wrap: anywhere;
+}
+.member-qris-nmid-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.member-qris-mini-copy {
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid #d7d7d0;
+  background: #ffffff;
+  color: #171717;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.member-qris-mini-copy.is-copied {
+  background: #166534;
+  border-color: #166534;
+  color: #ffffff;
+}
+
+/* Guide tabs inside Step 2 */
+.member-qris-guide {
+  border: 1px solid #e6e6de;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #ffffff;
+}
+.member-qris-guide-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  background: #fafaf7;
+  border-bottom: 1px solid #e6e6de;
+}
+.member-qris-guide-tab {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 11px 12px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  color: #646464;
+  cursor: pointer;
+  text-align: center;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.member-qris-guide-tab.is-active {
+  background: #171717;
+  color: #ffea00;
+}
+.member-qris-guide-tab:focus-visible {
+  outline: 2px solid #776900;
+  outline-offset: -2px;
+}
+.member-qris-guide-body {
+  padding: 14px 16px;
+  font-size: 13px;
+  color: #2f2f29;
+}
+.member-qris-guide-body[hidden] {
+  display: none;
+}
+.member-qris-guide-body ol {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  line-height: 1.5;
+}
+.member-qris-guide-body code {
+  font-size: 12px;
+  background: #f3f3ed;
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+/* Step 3: Paste hint + Live review card */
+.member-proof-paste-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #e2e2da;
+  font-size: 11px;
+  color: #646464;
+}
+.member-qris-inline-link {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 4px 2px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  color: #171717;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.member-wizard-review {
+  border: 1px solid #e6e6de;
+  border-radius: 12px;
+  padding: 16px;
+  background: #fafaf7;
+}
+.member-wizard-review-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.member-wizard-review-head h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #171717;
+}
+.member-wizard-review-list {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.member-wizard-review-wide {
+  grid-column: 1 / -1;
+}
+
+/* Wizard footer */
+.member-wizard-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 16px 26px;
+  border-top: 1px solid #ececea;
+  background: #fafaf7;
+}
+.member-wizard-draft-note {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #4f4f48;
+}
+.member-wizard-draft-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #16a34a;
+  flex: none;
+}
+
+/* Accessible QRIS Zoom Modal */
+.member-qris-modal {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  width: min(92vw, 440px);
+  max-width: 92vw;
+  max-height: 92dvh;
+  margin: auto;
+  overflow: visible;
+}
+.member-qris-modal::backdrop {
+  background: rgba(17, 17, 17, 0.72);
+}
+.member-qris-modal-card {
+  background: #ffffff;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid #e2e2da;
+  display: flex;
+  flex-direction: column;
+  max-height: 92dvh;
+}
+.member-qris-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px;
+  background: #171717;
+  color: #ffffff;
+}
+.member-qris-modal-head h3 {
+  margin: 0 0 2px;
+  font-size: 15px;
+  font-weight: 800;
+  color: #ffffff;
+}
+.member-qris-modal-head p {
+  margin: 0;
+  font-size: 12px;
+  color: #d6d6ce;
+}
+.member-qris-modal-head strong {
+  color: #ffea00;
+}
+.member-qris-modal-close {
+  appearance: none;
+  border: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  flex: none;
+}
+.member-qris-modal-body {
+  padding: 16px 18px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  background: #fafaf7;
+}
+.member-qris-modal-body img {
+  width: 100%;
+  max-width: 340px;
+  height: auto;
+  border-radius: 10px;
+  border: 1px solid #e2e2da;
+  background: #ffffff;
+}
+.member-qris-modal-note {
+  margin: 0;
+  font-size: 12px;
+  color: #4f4f48;
+  text-align: center;
+}
+.member-qris-modal-foot {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 14px 18px;
+  border-top: 1px solid #ececea;
+  background: #ffffff;
+}
+
+/* Responsive Breakpoints for 3-Step Wizard */
+@media (max-width: 960px) {
+  .member-wizard-qris-grid {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  .member-qris-stage {
+    max-width: 320px;
+    width: 100%;
+    margin: 0 auto;
+  }
+}
+@media (max-width: 680px) {
+  .member-wizard-header {
+    padding: 18px;
+  }
+  .member-wizard-header h2 {
+    font-size: 18px;
+  }
+  .member-wizard-step-tab {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 6px;
+    padding: 12px 8px;
+  }
+  .member-wizard-step-text strong {
+    font-size: 11px;
+    white-space: normal;
+    line-height: 1.25;
+  }
+  .member-wizard-step-text small {
+    display: none;
+  }
+  .member-wizard-panel-body,
+  .member-wizard-qris-grid {
+    padding: 18px 16px;
+  }
+  .member-wizard-footer {
+    padding: 14px 16px;
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  .member-wizard-footer .account-btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .member-wizard-draft-note {
+    justify-content: center;
+    text-align: center;
+  }
+  .member-proof-paste-hint {
+    display: none;
+  }
+}
+@media (max-width: 520px) {
+  .member-qris-verify-grid,
+  .member-qris-guide-tabs {
+    grid-template-columns: 1fr;
+  }
+  .member-qris-amount-banner {
+    padding: 14px;
+  }
+  .member-qris-amount-value {
+    font-size: 22px;
+  }
+  .member-qris-copy-btn {
+    width: 100%;
+  }
+}
+@media (max-width: 380px) {
+  .member-qris-stage-actions {
+    grid-template-columns: 1fr;
+  }
+}
