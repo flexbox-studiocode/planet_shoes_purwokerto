@@ -6,6 +6,7 @@ use App\Models\Customer;
 use App\Models\MembershipApplication;
 use App\Models\MembershipHistory;
 use App\Models\User;
+use App\Services\Notifications\CustomerNotificationService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -163,6 +164,15 @@ class MembershipService
                 'note' => $note ?: 'Permohonan disetujui.',
             ]);
         });
+
+        $customer = Customer::query()->find($application->customer_id);
+        if ($customer) {
+            try {
+                app(CustomerNotificationService::class)->notifyMembershipApproved($customer, $customer->membership_ends_at);
+            } catch (\Throwable) {
+                // Notification failure never blocks approval.
+            }
+        }
     }
 
     /**
@@ -201,6 +211,15 @@ class MembershipService
                 'note' => $reason,
             ]);
         });
+
+        $customer = Customer::query()->find($application->customer_id);
+        if ($customer) {
+            try {
+                app(CustomerNotificationService::class)->notifyMembershipRejected($customer, $reason);
+            } catch (\Throwable) {
+                // Notification failure never blocks rejection.
+            }
+        }
     }
 
     /** Suspend an active membership (admin only). */

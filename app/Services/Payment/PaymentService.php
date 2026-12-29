@@ -324,7 +324,9 @@ class PaymentService
                 return; // duplicate event id — already processed, return 2xx
             }
 
-            if ($payment->status === PaymentStatus::Paid) {
+            $incomingStatus = $this->mapProviderStatus($event['status']);
+
+            if ($payment->status === PaymentStatus::Paid && $incomingStatus !== PaymentStatus::Refunded) {
                 $notification->update(['processing_status' => 'duplicate', 'processed_at' => now()]);
 
                 return;
@@ -419,6 +421,22 @@ class PaymentService
             if ($status === PaymentStatus::Paid) {
                 $this->markOrderPaid($payment->order, null, 'Pembayaran terverifikasi via webhook '.$provider.'.');
                 $becamePaid = true;
+            } elseif ($status === PaymentStatus::Refunded) {
+                $order = $payment->order;
+                if ($order) {
+                    $before = $order->order_status;
+                    $order->update([
+                        'payment_status' => PaymentStatus::Refunded,
+                        'order_status' => OrderStatus::Cancelled,
+                    ]);
+                    $order->histories()->create([
+                        'from_status' => $before?->value,
+                        'to_status' => OrderStatus::Cancelled->value,
+                        'note' => 'Pembayaran di-refund via webhook '.$provider.'.',
+                        'changed_by' => null,
+                    ]);
+                    app(LoyaltyPointService::class)->reverseEarnedPoints($order, 'pembayaran di-refund');
+                }
             } elseif (in_array($status, [PaymentStatus::Failed, PaymentStatus::Expired], true)) {
                 $order = $payment->order;
                 if ($order) {
@@ -648,7 +666,7 @@ class PaymentService
         DB::transaction(function () use ($payment, $newStatus, $result, &$updated, &$becamePaid, &$lateCancelled) {
             $locked = Payment::query()->lockForUpdate()->findOrFail($payment->id);
 
-            if ($locked->status === PaymentStatus::Paid) {
+            if ($locked->status === PaymentStatus::Paid && $newStatus !== PaymentStatus::Refunded) {
                 return;
             }
 
@@ -693,6 +711,19 @@ class PaymentService
             if ($newStatus === PaymentStatus::Paid) {
                 $this->markOrderPaid($locked->order, null, 'Pembayaran terverifikasi via rekonsiliasi DOIT.id.');
                 $becamePaid = true;
+            } elseif ($newStatus === PaymentStatus::Refunded) {
+                $before = $order->order_status;
+                $order->update([
+                    'payment_status' => PaymentStatus::Refunded,
+                    'order_status' => OrderStatus::Cancelled,
+                ]);
+                $order->histories()->create([
+                    'from_status' => $before?->value,
+                    'to_status' => OrderStatus::Cancelled->value,
+                    'note' => 'Pembayaran di-refund via rekonsiliasi DOIT.id.',
+                    'changed_by' => null,
+                ]);
+                app(LoyaltyPointService::class)->reverseEarnedPoints($order, 'pembayaran di-refund');
             } elseif (in_array($newStatus, [PaymentStatus::Failed, PaymentStatus::Expired], true)) {
                 $before = $order->order_status;
                 $otherPending = $order->payments()

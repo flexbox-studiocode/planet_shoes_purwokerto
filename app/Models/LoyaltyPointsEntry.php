@@ -9,6 +9,8 @@ class LoyaltyPointsEntry extends Model
 {
     public const TYPE_EARN = 'earn';
 
+    public const TYPE_EARN_REVERSAL = 'earn_reversal';
+
     public const TYPE_REDEEM = 'redeem';
 
     public const TYPE_REDEEM_REFUND = 'redeem_refund';
@@ -58,6 +60,7 @@ class LoyaltyPointsEntry extends Model
     {
         return match ($this->type) {
             self::TYPE_EARN => 'Poin didapat',
+            self::TYPE_EARN_REVERSAL => 'Poin dibatalkan',
             self::TYPE_REDEEM => 'Poin dipakai',
             self::TYPE_REDEEM_REFUND => 'Poin dikembalikan',
             self::TYPE_ADJUST => 'Penyesuaian admin',

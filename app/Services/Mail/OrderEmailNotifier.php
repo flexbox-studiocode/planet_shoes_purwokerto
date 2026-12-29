@@ -5,6 +5,7 @@ namespace App\Services\Mail;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Order;
+use App\Services\Member\LoyaltyPointService;
 use App\Support\EmailUrl;
 use App\Support\Money;
 use Illuminate\Support\Facades\Log;
@@ -56,14 +57,23 @@ class OrderEmailNotifier
                 return;
             }
 
+            $pointsEarned = app(LoyaltyPointService::class)->earnedPointsForOrder($order);
+            $freshCustomer = $customer->fresh();
+            $subjectSuffix = $pointsEarned > 0
+                ? ' (+'.number_format($pointsEarned, 0, ',', '.').' Poin!)'
+                : '';
+
             $this->mail->queue('payment-success', [
                 'name' => $customer->name,
                 'orderNumber' => $order->order_number,
                 'method' => $method ?: ($order->payment_method ?: 'Transfer'),
                 'amount' => $amount ?: Money::rupiahFromAmount($order->grand_total),
                 'paidAt' => now()->locale('id')->translatedFormat('j F Y H:i'),
+                'pointsEarned' => $pointsEarned,
+                'pointsBalance' => (int) ($freshCustomer?->membership_points ?? $customer->membership_points ?? 0),
+                'memberUrl' => EmailUrl::route('customer.profile').'#member',
                 'statusUrl' => EmailUrl::route('order.status', ['order' => $order->access_token]),
-            ], $customer->email, 'Pembayaran Pesanan '.$order->order_number.' Berhasil', $customer->name);
+            ], $customer->email, 'Pembayaran Pesanan '.$order->order_number.' Berhasil'.$subjectSuffix, $customer->name);
         });
     }
 
