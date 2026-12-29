@@ -9,6 +9,7 @@ use App\Models\Inventory;
 use App\Models\InventoryMovement;
 use App\Models\ProductVariant;
 use App\Services\Admin\BulkArchiveService;
+use App\Services\Branch\BranchScope;
 use App\Services\Inventory\InventoryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -19,10 +20,20 @@ class InventoryController extends Controller
 {
     use HandlesBulkArchive;
 
+    public function __construct(private readonly BranchScope $scope) {}
+
+    private function branchId(): ?int
+    {
+        return $this->scope->activeBranchId(request(), request()->user());
+    }
+
     public function index(Request $request): View
     {
+        $branchId = $this->branchId();
+
         $variants = ProductVariant::query()
-            ->with(['product.category', 'product.images', 'inventory'])
+            ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
+            ->with(['product.category', 'product.images', 'inventory', 'branch'])
             ->when($request->filled('q'), function ($query) use ($request) {
                 $term = '%'.$request->string('q')->trim().'%';
                 $query->where(fn ($q) => $q->where('sku', 'like', $term)->orWhereHas('product', fn ($p) => $p->where('name', 'like', $term)));
@@ -36,23 +47,29 @@ class InventoryController extends Controller
 
         return view('admin.inventory.index', [
             'variants' => $variants,
-            'activeCount' => ProductVariant::where('is_active', true)->count(),
-            'availableCount' => Inventory::sum('quantity_on_hand'),
-            'lowCount' => Inventory::whereBetween('quantity_on_hand', [1, 4])->count(),
-            'emptyCount' => Inventory::where('quantity_on_hand', 0)->count(),
+            'activeCount' => ProductVariant::query()->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))->where('is_active', true)->count(),
+            'availableCount' => Inventory::query()->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))->sum('quantity_on_hand'),
+            'lowCount' => Inventory::query()->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))->whereBetween('quantity_on_hand', [1, 4])->count(),
+            'emptyCount' => Inventory::query()->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))->where('quantity_on_hand', 0)->count(),
         ]);
     }
 
     public function showAdjustment(ProductVariant $variant): View
     {
+        $this->scope->authorize(request()->user(), $variant->branch_id ?? $variant->product?->branch_id);
+
         return view('admin.inventory.adjust', [
             'variant' => $variant->load(['product', 'inventory']),
-            'movements' => InventoryMovement::where('product_variant_id', $variant->id)->with('actor')->latest()->paginate(15),
+            'movements' => InventoryMovement::where('product_variant_id', $variant->id)
+                ->when($this->branchId() !== null, fn ($q) => $q->where('branch_id', $this->branchId()))
+                ->with('actor')->latest()->paginate(15),
         ]);
     }
 
     public function adjust(Request $request, ProductVariant $variant, InventoryService $inventory): RedirectResponse
     {
+        $this->scope->authorize($request->user(), $variant->branch_id ?? $variant->product?->branch_id);
+
         $data = $request->validate([
             'quantity' => ['required', 'integer', 'min:-1000000', 'max:1000000'],
             'direction' => ['nullable', 'in:in,out'],
@@ -80,7 +97,10 @@ class InventoryController extends Controller
 
     public function movements(): View
     {
+        $branchId = $this->branchId();
+
         $movements = InventoryMovement::query()
+            ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
             ->with(['variant.product', 'actor'])
             ->latest()
             ->paginate(50);
@@ -103,6 +123,7 @@ class InventoryController extends Controller
         }
 
         $result = $archiver->archive(ProductVariant::class, $parsed['ids'], function (ProductVariant $variant) {
+            $this->scope->authorize(request()->user(), $variant->branch_id ?? $variant->product?->branch_id);
             if (! $variant->is_active) {
                 return $variant->sku.' sudah nonaktif.';
             }

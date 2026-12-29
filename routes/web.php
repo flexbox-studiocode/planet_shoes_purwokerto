@@ -7,6 +7,7 @@ use App\Http\Controllers\CustomerComplaintController;
 use App\Http\Controllers\CustomerNotificationController;
 use App\Http\Controllers\CustomerProfileController;
 use App\Http\Controllers\Storefront\AiChatController;
+use App\Http\Controllers\Storefront\BranchSwitchController;
 use App\Http\Controllers\Storefront\CartController;
 use App\Http\Controllers\Storefront\CheckoutController;
 use App\Http\Controllers\Storefront\HomeController;
@@ -50,6 +51,7 @@ Route::post('/produk/{product}/ulasan', [ProductReviewController::class, 'store'
     ->middleware(['auth:customer', 'customer.active', 'customer.verified', 'throttle:10,1'])
     ->name('product.reviews.store');
 Route::get('/cabang', [HomeController::class, 'branches'])->name('branches');
+Route::match(['get', 'post'], '/pilih-cabang', BranchSwitchController::class)->name('branch.switch');
 
 // Canonical customer auth URLs (Bahasa Indonesia). Named routes point here so
 // every link and form in the storefront targets a single, working endpoint.

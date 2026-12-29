@@ -91,6 +91,10 @@
       <span class="branch-option-arrow" aria-hidden="true">&#8594;</span>
     </button>
   </div>
+  <form id="branch-switch-form" method="post" action="{{ route('branch.switch') }}" hidden>
+    @csrf
+    <input type="hidden" name="branch" value="">
+  </form>
 </dialog>
 <dialog id="cart-success-dialog" class="info-dialog cart-success-dialog" aria-labelledby="cart-success-title" aria-describedby="cart-success-desc" aria-modal="true">
   <div class="cart-strip-head">

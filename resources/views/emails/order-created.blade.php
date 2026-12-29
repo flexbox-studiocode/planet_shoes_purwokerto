@@ -9,6 +9,10 @@
 
 <p style="margin:0 0 16px;">Terima kasih sudah berbelanja di Planet Shoes. Pesanan <strong style="color:#111111;">{{ $orderNumber }}</strong> berhasil kami terima.</p>
 
+@if (!empty($branchName))
+<p style="margin:0 0 16px;color:#555555;">Cabang pelayanan pesanan Anda: <strong style="color:#111111;">{{ $branchName }}</strong>@if (!empty($branchAddress))<br><span style="font-size:13px;">{{ $branchAddress }}</span>@endif</p>
+@endif
+
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:20px 0;background-color:#f4f4f2;border-radius:10px;font-family:'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:14px;line-height:22px;color:#333333;">
   <tr>
     <td class="email-meta-key" style="padding:10px 14px 2px;color:#777777;">Tanggal</td>

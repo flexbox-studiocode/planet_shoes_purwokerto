@@ -28,6 +28,17 @@
         <label for="password">Kata sandi</label>
         <input id="password" name="password" type="password" required autocomplete="current-password">
         @error('password')<p class="form-error" role="alert">{{ $message }}</p>@enderror
+        @php($loginBranches = \App\Models\Branch::query()->ordered()->get())
+        @if($loginBranches->isNotEmpty())
+          <label for="login_branch">Cabang</label>
+          <select id="login_branch" name="branch">
+            <option value="">Semua cabang (Super Admin)</option>
+            @foreach($loginBranches as $loginBranch)
+              <option value="{{ $loginBranch->slug }}" @selected(old('branch', request('cabang')) === $loginBranch->slug)>{{ $loginBranch->code() }} · {{ $loginBranch->name }}</option>
+            @endforeach
+          </select>
+          <p class="muted">Akun admin cabang otomatis terkunci ke cabangnya sendiri.</p>
+        @endif
         <div class="admin-login-options">
           <label class="check"><input type="checkbox" name="remember" value="1"> Ingat saya</label>
           <details><summary>Lupa kata sandi?</summary><p class="muted">Hubungi penanggung jawab toko untuk pemulihan akun.</p></details>

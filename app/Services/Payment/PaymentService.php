@@ -120,6 +120,7 @@ class PaymentService
     {
         return Payment::create([
             'order_id' => $order->id,
+            'branch_id' => $order->branch_id,
             'provider' => 'manual',
             'method' => 'manual',
             'amount' => $order->grand_total,
@@ -140,6 +141,7 @@ class PaymentService
     {
         $payment = Payment::create([
             'order_id' => $order->id,
+            'branch_id' => $order->branch_id,
             'provider' => $provider,
             'method' => $method,
             'amount' => $order->grand_total,

@@ -9,6 +9,10 @@
 
 <p style="margin:0 0 16px;">Kabar baik! Pesanan <strong style="color:#111111;">{{ $orderNumber }}</strong> sudah <strong style="color:#111111;">dikirim</strong>.</p>
 
+@if (!empty($branchName))
+<p style="margin:0 0 16px;color:#555555;">Dikirim dari cabang: <strong style="color:#111111;">{{ $branchName }}</strong>@if (!empty($branchAddress))<br><span style="font-size:13px;">{{ $branchAddress }}</span>@endif</p>
+@endif
+
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:20px 0;background-color:#f4f4f2;border-radius:10px;font-family:'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:14px;line-height:22px;color:#333333;">
   <tr>
     <td class="email-meta-key" style="padding:10px 14px 2px;color:#777777;">Kurir</td>

@@ -3,19 +3,83 @@
 namespace App\Services\Cart;
 
 use App\Enums\ProductStatus;
+use App\Models\Branch;
 use App\Models\Cart;
 use App\Models\CartItem;
 use App\Models\ProductVariant;
+use App\Services\Branch\BranchContext;
 use App\Support\Money;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
+/**
+ * Per-branch cart service.
+ *
+ * One cart exists per (identity, branch) pair:
+ *   - Guest  → session token + branch (token is random & server-issued).
+ *   - Login  → the customer's server-side cart for that branch.
+ *
+ * Switching branches never deletes or merges carts: the customer simply gets
+ * a different cart row for the other branch. A customer can hold an
+ * independent cart in Purwokerto and Purbalingga at the same time.
+ */
 class CartService
 {
+    /** Session key for the guest cart token (one token, reused across branches). */
     private const SESSION_KEY = 'guest_cart_token';
 
-    public function current(bool $create = false): ?Cart
+    public function __construct(private readonly BranchContext $branches) {}
+
+    /**
+     * The cart for the current identity and the given (or active) branch.
+     */
+    public function current(bool $create = false, ?Branch $branch = null): ?Cart
+    {
+        $branch ??= $this->branches->current();
+
+        $customerId = Auth::guard('customer')->id();
+
+        if ($customerId) {
+            $cart = $this->customerCart((int) $customerId, $branch, $create);
+
+            if ($cart) {
+                return $cart;
+            }
+
+            // A logged-in customer with no branch cart yet: fall back to a
+            // pre-existing guest token cart for this branch so an in-session
+            // "add to cart then login" flow never loses items.
+            return $this->guestCart($branch, false);
+        }
+
+        return $this->guestCart($branch, $create);
+    }
+
+    private function customerCart(int $customerId, ?Branch $branch, bool $create): ?Cart
+    {
+        $query = Cart::query()->where('customer_id', $customerId);
+
+        // A customer cart is scoped to a branch. When no branch exists (e.g.
+        // legacy/anon contexts) we still key by branch_id IS NULL.
+        $branch ? $query->where('branch_id', $branch->id) : $query->whereNull('branch_id');
+
+        $cart = $query->first();
+
+        if (! $cart && $create) {
+            $cart = Cart::create([
+                'customer_id' => $customerId,
+                'branch_id' => $branch?->id,
+                'token' => $this->freshToken(),
+                'expires_at' => now()->addDays(90),
+            ]);
+        }
+
+        return $this->touch($cart);
+    }
+
+    private function guestCart(?Branch $branch, bool $create): ?Cart
     {
         $token = session(self::SESSION_KEY);
 
@@ -24,36 +88,140 @@ class CartService
                 return null;
             }
 
-            $token = Str::random(48);
+            $token = $this->freshToken();
             session([self::SESSION_KEY => $token]);
         }
 
-        $cart = Cart::query()->where('token', $token)->first();
+        $query = Cart::query()
+            ->whereNull('customer_id')
+            ->where('token', $token);
 
-        if ($cart && $cart->expires_at && $cart->expires_at->isPast()) {
-            $cart->items()->delete();
-            $cart->delete();
-            $cart = null;
+        $branch ? $query->where('branch_id', $branch->id) : $query->whereNull('branch_id');
+
+        $cart = $query->first();
+
+        // Legacy compatibility: a token cart created before branch scoping has
+        // branch_id = null. When we have a branch and no branch cart exists yet,
+        // adopt that legacy row rather than silently dropping the customer's
+        // items. It is re-tagged with the active branch.
+        if (! $cart && $branch) {
+            $legacy = Cart::query()
+                ->whereNull('customer_id')
+                ->where('token', $token)
+                ->whereNull('branch_id')
+                ->first();
+
+            if ($legacy) {
+                $legacy->update(['branch_id' => $branch->id]);
+                $cart = $legacy;
+            }
         }
 
         if (! $cart && $create) {
             $cart = Cart::create([
+                'branch_id' => $branch?->id,
                 'token' => $token,
                 'expires_at' => now()->addDays(30),
             ]);
         }
 
-        if ($cart) {
-            $cart->update(['expires_at' => now()->addDays(30)]);
+        return $this->touch($cart);
+    }
+
+    private function touch(?Cart $cart): ?Cart
+    {
+        if (! $cart) {
+            return null;
         }
+
+        if ($cart->expires_at && $cart->expires_at->isPast()) {
+            $cart->items()->delete();
+            $cart->delete();
+
+            return null;
+        }
+
+        $cart->update(['expires_at' => now()->addDays($cart->customer_id ? 90 : 30)]);
 
         return $cart;
     }
 
-    public function add(ProductVariant $variant, int $quantity): CartItem
+    private function freshToken(): string
     {
+        return Str::random(48);
+    }
+
+    /**
+     * Move a guest cart's items into the customer's cart for the same branch
+     * after login — but ONLY for that branch, and never merging across
+     * branches. Called once on login.
+     */
+    public function adoptGuestCart(int $customerId, Branch $branch): void
+    {
+        $token = session(self::SESSION_KEY);
+
+        if (! $token) {
+            return;
+        }
+
+        $guestCart = Cart::query()
+            ->whereNull('customer_id')
+            ->where('branch_id', $branch->id)
+            ->where('token', $token)
+            ->first();
+
+        if (! $guestCart || $guestCart->items()->count() === 0) {
+            return;
+        }
+
+        DB::transaction(function () use ($guestCart, $customerId, $branch) {
+            $customerCart = Cart::query()
+                ->where('customer_id', $customerId)
+                ->where('branch_id', $branch->id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $customerCart) {
+                $customerCart = Cart::create([
+                    'customer_id' => $customerId,
+                    'branch_id' => $branch->id,
+                    'token' => $this->freshToken(),
+                    'expires_at' => now()->addDays(90),
+                ]);
+            }
+
+            foreach ($guestCart->items()->get() as $item) {
+                $existing = CartItem::query()
+                    ->where('cart_id', $customerCart->id)
+                    ->where('product_variant_id', $item->product_variant_id)
+                    ->first();
+
+                if ($existing) {
+                    $existing->update(['quantity' => min(99, $existing->quantity + $item->quantity)]);
+                } else {
+                    CartItem::create([
+                        'cart_id' => $customerCart->id,
+                        'product_variant_id' => $item->product_variant_id,
+                        'quantity' => $item->quantity,
+                    ]);
+                }
+            }
+
+            $guestCart->items()->delete();
+            $guestCart->delete();
+        });
+    }
+
+    public function add(ProductVariant $variant, int $quantity, ?Branch $branch = null): CartItem
+    {
+        // The branch that owns the variant is authoritative: a variant can only
+        // ever land in its own branch's cart, no matter which tab the customer
+        // sent the request from.
+        $branch ??= $this->branchOf($variant) ?? $this->branches->current();
+        $this->assertBranchOwnership($variant, $branch);
         $this->assertPurchasable($variant, $quantity);
-        $cart = $this->current(create: true);
+
+        $cart = $this->current(create: true, branch: $branch);
 
         return DB::transaction(function () use ($cart, $variant, $quantity) {
             $item = CartItem::query()
@@ -97,23 +265,29 @@ class CartService
     }
 
     /**
-     * @return Collection<int, array{item: CartItem, variant: ProductVariant, product_name: string, sku: string, size: string, color: ?string, unit_price_cents: int, line_total_cents: int}>
+     * Return selected cart item IDs, or all IDs when no selection exists.
      */
-    /** Return selected cart item IDs, or all IDs when no selection exists. */
     public function selectedItemIds(?Cart $cart = null): array
     {
         $cart ??= $this->current();
-        if (! $cart) return [];
+        if (! $cart) {
+            return [];
+        }
 
         $stored = session('cart_selection');
         $all = $cart->items()->pluck('id')->all();
         // No selection saved yet, or it belongs to a previous cart: everything is selected.
-        if (! is_array($stored) || ($stored['cart_id'] ?? null) !== $cart->id) return $all;
+        if (! is_array($stored) || ($stored['cart_id'] ?? null) !== $cart->id) {
+            return $all;
+        }
 
         $ids = array_values(array_filter(array_map('intval', (array) ($stored['item_ids'] ?? []))));
-        if ($ids === []) return [];
+        if ($ids === []) {
+            return [];
+        }
 
         $valid = $cart->items()->whereIn('id', $ids)->pluck('id')->all();
+
         // Stored ids all vanished (items removed): treat as no selection.
         return $valid === [] ? $all : $valid;
     }
@@ -138,7 +312,9 @@ class CartService
     {
         $cart ??= $this->current();
         $stored = session('cart_selection');
-        if (! is_array($stored) || ($stored['cart_id'] ?? null) !== ($cart?->id ?? null)) return;
+        if (! is_array($stored) || ($stored['cart_id'] ?? null) !== ($cart?->id ?? null)) {
+            return;
+        }
 
         $this->setSelection(array_values(array_diff(array_map('intval', (array) ($stored['item_ids'] ?? [])), [$itemId])), $cart);
     }
@@ -152,7 +328,9 @@ class CartService
         }
 
         $query = $cart->items()->with(['variant.product.category', 'variant.inventory']);
-        if ($itemIds !== null) $query->whereIn('id', $itemIds);
+        if ($itemIds !== null) {
+            $query->whereIn('id', $itemIds);
+        }
         $items = $query->get();
 
         return $items->filter(fn (CartItem $item) => $this->isPurchasable($item->variant))
@@ -227,5 +405,42 @@ class CartService
         if ($this->available($variant) < $quantity) {
             throw new \DomainException('Stok tidak mencukupi untuk ukuran yang dipilih.');
         }
+    }
+
+    /**
+     * A variant may only be added to a cart belonging to the branch that owns
+     * it. Prevents a Purwokerto cart from receiving a Purbalingga variant.
+     */
+    private function assertBranchOwnership(ProductVariant $variant, ?Branch $branch): void
+    {
+        if (! $branch) {
+            return;
+        }
+
+        $variantBranch = $this->branchIdOf($variant);
+
+        if ($variantBranch !== null && (int) $variantBranch !== (int) $branch->id) {
+            throw new \DomainException('Produk ini berasal dari cabang lain. Ganti cabang aktif untuk membelinya.');
+        }
+    }
+
+    /**
+     * The branch id that owns a variant (variant row first, then its product).
+     */
+    public function branchIdOf(ProductVariant $variant): ?int
+    {
+        $id = $variant->branch_id ?? $variant->product?->branch_id;
+
+        return $id !== null ? (int) $id : null;
+    }
+
+    /**
+     * The branch model owning a variant, or null for legacy unassigned rows.
+     */
+    public function branchOf(ProductVariant $variant): ?Branch
+    {
+        $id = $this->branchIdOf($variant);
+
+        return $id !== null ? Branch::query()->find($id) : null;
     }
 }

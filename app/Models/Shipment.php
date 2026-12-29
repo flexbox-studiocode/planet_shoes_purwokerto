@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -18,6 +19,8 @@ class Shipment extends Model
 
     protected $fillable = [
         'order_id',
+        'branch_id',
+        'origin_snapshot',
         'provider',
         'service',
         'tracking_number',
@@ -62,6 +65,7 @@ class Shipment extends Model
             'shipping_fee' => 'decimal:2',
             'raw_response' => 'array',
             'metadata' => 'array',
+            'origin_snapshot' => 'array',
             'creation_attempts' => 'integer',
         ];
     }
@@ -69,6 +73,20 @@ class Shipment extends Model
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);
+    }
+
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
+    }
+
+    public function scopeForBranch(Builder $query, Branch|int|null $branch): void
+    {
+        if ($branch === null) {
+            return;
+        }
+
+        $query->where('shipments.branch_id', $branch instanceof Branch ? $branch->id : $branch);
     }
 
     public function trackingHistories(): HasMany

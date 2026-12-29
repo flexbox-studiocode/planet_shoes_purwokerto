@@ -51,6 +51,12 @@ return [
 
     'default_item_weight_grams' => (int) env('SHIPPING_ITEM_WEIGHT_GRAMS', env('SHIPPING_DEFAULT_ITEM_WEIGHT_GRAMS', 1000)),
 
+    /*
+     * Legacy global origin. Kept as a fallback only — the authoritative origin
+     * for a shipment is the branch master data (branches table). See
+     * Branch::shippingOrigin(). Nothing should read this for a branch-scoped
+     * order except as a last-resort fallback.
+     */
     'origin' => [
         'name' => env('SHIPPING_ORIGIN_NAME', 'Planet Shoes Purwokerto'),
         'phone' => env('SHIPPING_ORIGIN_PHONE', ''),

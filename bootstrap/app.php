@@ -4,6 +4,8 @@ use App\Http\Middleware\EnsureActiveCustomer;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureVerifiedCustomer;
 use App\Http\Middleware\PreventUnintendedIndexing;
+use App\Http\Middleware\ResolveAdminBranch;
+use App\Http\Middleware\ResolveStorefrontBranch;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -34,6 +36,13 @@ $app = Application::configure(basePath: dirname(__DIR__))
         $middleware->append(SecurityHeaders::class);
         $middleware->append(PreventUnintendedIndexing::class);
 
+        // Resolve the server-validated storefront branch for every web request
+        // so storefront views (and controllers) share a single source of truth.
+        $middleware->web(append: [
+            ResolveStorefrontBranch::class,
+            ResolveAdminBranch::class,
+        ]);
+
         // Payment/shipping webhooks are called by external providers (DOIT,
         // Biteship) and carry no CSRF token — they are authenticated by
         // provider signature instead. Laravel 13 renamed the CSRF middleware to
@@ -48,6 +57,8 @@ $app = Application::configure(basePath: dirname(__DIR__))
             'admin' => EnsureAdmin::class,
             'customer.active' => EnsureActiveCustomer::class,
             'customer.verified' => EnsureVerifiedCustomer::class,
+            'branch.context' => ResolveStorefrontBranch::class,
+            'admin.branch' => ResolveAdminBranch::class,
         ]);
 
         $middleware->redirectGuestsTo(fn () => route('customer.login'));

@@ -14,13 +14,13 @@ use App\Models\ProductImage;
 use App\Models\ProductVariant;
 use App\Services\Admin\BulkArchiveService;
 use App\Services\Admin\ProductGallery;
+use App\Services\Branch\BranchScope;
 use App\Services\Inventory\InventoryService;
 use App\Support\Money;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -31,6 +31,16 @@ class ProductController extends Controller
 {
     use HandlesBulkArchive;
     use ManagesResourceActions;
+
+    public function __construct(private readonly BranchScope $scope) {}
+
+    /**
+     * The branch id limiting this admin's catalog view (null = all branches).
+     */
+    private function branchId(): ?int
+    {
+        return $this->scope->activeBranchId(request(), request()->user());
+    }
 
     protected function model(): string
     {
@@ -59,6 +69,8 @@ class ProductController extends Controller
 
     public function forceDestroy(Product $product): RedirectResponse
     {
+        $this->scope->authorize(request()->user(), $product->branch_id);
+
         $redirect = redirect()->route('admin.products.index');
         $paths = DB::transaction(function () use ($product) {
             $locked = Product::lockForUpdate()->findOrFail($product->id);
@@ -93,6 +105,8 @@ class ProductController extends Controller
     /** Restore product: re-activate archived (inactive) product. */
     public function restore(Product $product): RedirectResponse
     {
+        $this->scope->authorize(request()->user(), $product->branch_id);
+
         if ($product->status === ProductStatus::Active) {
             return redirect()->route('admin.products.index')->with('error', 'Produk masih aktif.');
         }
@@ -103,8 +117,11 @@ class ProductController extends Controller
 
     public function index(Request $request): View
     {
+        $branchId = $this->branchId();
+
         $catalog = Product::query()
-            ->with(['category', 'brand', 'variants.inventory', 'images'])
+            ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
+            ->with(['category', 'brand', 'variants.inventory', 'images', 'branch'])
             ->when($request->filled('q'), function ($query) use ($request) {
                 $term = '%'.$request->string('q')->trim().'%';
                 $query->where(fn ($q) => $q->where('name', 'like', $term)->orWhere('slug', 'like', $term)->orWhereHas('variants', fn ($variants) => $variants->where('sku', 'like', $term)));
@@ -147,6 +164,7 @@ class ProductController extends Controller
     {
         $data = $this->validated($request);
         $data['slug'] = ($data['slug'] ?? null) ?: Str::slug($data['name']);
+        $data['branch_id'] = $this->branchId();
         $rows = $request->input('variants', []);
         if (is_array($rows)) {
             foreach ($rows as &$row) {
@@ -207,6 +225,7 @@ class ProductController extends Controller
                 foreach ($initial['variants'] ?? [] as $index => $row) {
                     $sku = $row['sku'] ?: 'PS-'.$product->id.'-'.($index + 1).'-'.Str::upper(Str::random(6));
                     $variant = $product->variants()->create([
+                        'branch_id' => $product->branch_id,
                         'sku' => $sku, 'size' => $row['size'], 'color' => $row['color'],
                         'price' => $row['price'], 'compare_at_price' => $row['compare_at_price'] ?? null, 'is_active' => true,
                     ]);
@@ -226,6 +245,8 @@ class ProductController extends Controller
 
     public function show(Product $product): View
     {
+        $this->scope->authorize(request()->user(), $product->branch_id);
+
         if (request()->user()->canManage('manage-catalog')) {
             return $this->edit($product);
         }
@@ -235,6 +256,8 @@ class ProductController extends Controller
 
     public function edit(Product $product): View
     {
+        $this->scope->authorize(request()->user(), $product->branch_id);
+
         $product->load(['variants.inventory', 'images']);
 
         return view('admin.products.form', [
@@ -246,6 +269,8 @@ class ProductController extends Controller
 
     public function update(Request $request, Product $product): RedirectResponse
     {
+        $this->scope->authorize($request->user(), $product->branch_id);
+
         $data = $this->validated($request, $product);
         $data['slug'] = ($data['slug'] ?? null) ?: Str::slug($data['name']);
         $updates = $request->validate([
@@ -299,6 +324,8 @@ class ProductController extends Controller
      */
     public function destroy(Product $product): RedirectResponse
     {
+        $this->scope->authorize(request()->user(), $product->branch_id);
+
         $product->update(['status' => ProductStatus::Inactive]);
 
         return redirect()->route('admin.products.index')->with('success', 'Produk dinonaktifkan (arsip) agar histori transaksi tetap aman.');
@@ -331,6 +358,8 @@ class ProductController extends Controller
 
     public function storeVariant(Request $request, Product $product): RedirectResponse
     {
+        $this->scope->authorize($request->user(), $product->branch_id);
+
         $this->normalizeMoneyInput($request, ['price', 'compare_at_price']);
         // Trim and normalize SKU for consistent uniqueness validation
         $sku = $request->input('sku');
@@ -365,7 +394,7 @@ class ProductController extends Controller
 
         try {
             $variant = DB::transaction(function () use ($product, $data, $quantity, $request) {
-                $variant = $product->variants()->create($data);
+                $variant = $product->variants()->create($data + ['branch_id' => $product->branch_id]);
                 app(InventoryService::class)->adjust($variant, $quantity, InventoryMovementType::InitialStock, $request->user(), 'Stok awal varian');
 
                 return $variant;
@@ -381,6 +410,8 @@ class ProductController extends Controller
 
     public function updateVariant(Request $request, Product $product, ProductVariant $variant): RedirectResponse
     {
+        $this->scope->authorize($request->user(), $product->branch_id);
+
         abort_unless($variant->product_id === $product->id, 404);
         $this->normalizeMoneyInput($request, ['price', 'compare_at_price']);
         $sku = $request->input('sku');
@@ -419,6 +450,8 @@ class ProductController extends Controller
 
     public function destroyVariant(Product $product, ProductVariant $variant): RedirectResponse
     {
+        $this->scope->authorize(request()->user(), $product->branch_id);
+
         abort_unless($variant->product_id === $product->id, 404);
         $variant->update(['is_active' => false]);
 
@@ -427,6 +460,8 @@ class ProductController extends Controller
 
     public function storeImage(Request $request, Product $product): RedirectResponse
     {
+        $this->scope->authorize($request->user(), $product->branch_id);
+
         $request->validate([
             'image' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'alt' => ['nullable', 'string', 'max:255'],
@@ -472,6 +507,7 @@ class ProductController extends Controller
             if ($exception instanceof ValidationException) {
                 throw $exception;
             }
+
             return back()->withInput()->withErrors(['image' => 'Gagal menyimpan data gambar.']);
         }
 
@@ -480,11 +516,13 @@ class ProductController extends Controller
 
     public function destroyImage(Product $product, ProductImage $image): RedirectResponse
     {
+        $this->scope->authorize(request()->user(), $product->branch_id);
+
         abort_unless($image->product_id === $product->id, 404);
         DB::transaction(function () use ($product, $image) {
             $product->newQuery()->whereKey($product->id)->lockForUpdate()->firstOrFail();
             $image->update(['is_active' => false, 'is_primary' => false]);
-            if (!$product->activeImages()->where('is_primary', true)->exists()) {
+            if (! $product->activeImages()->where('is_primary', true)->exists()) {
                 $product->activeImages()->first()?->update(['is_primary' => true]);
             }
         });

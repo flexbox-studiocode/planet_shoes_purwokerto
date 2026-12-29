@@ -4,11 +4,14 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Promotion extends Model
 {
     protected $fillable = [
+        'branch_id',
+        'applies_to_all_branches',
         'code',
         'name',
         'type',
@@ -23,7 +26,23 @@ class Promotion extends Model
 
     protected function casts(): array
     {
-        return ['value' => 'decimal:2', 'minimum_purchase' => 'decimal:2', 'is_active' => 'boolean', 'starts_at' => 'datetime', 'ends_at' => 'datetime'];
+        return ['value' => 'decimal:2', 'minimum_purchase' => 'decimal:2', 'is_active' => 'boolean', 'starts_at' => 'datetime', 'ends_at' => 'datetime', 'applies_to_all_branches' => 'boolean'];
+    }
+
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
+    }
+
+    public function scopeForBranch(Builder $query, Branch|int|null $branch): void
+    {
+        if ($branch === null) {
+            return;
+        }
+
+        $id = $branch instanceof Branch ? $branch->id : $branch;
+
+        $query->where(fn (Builder $q) => $q->where('branch_id', $id)->orWhere('applies_to_all_branches', true)->orWhereNull('branch_id'));
     }
 
     public function usages(): HasMany

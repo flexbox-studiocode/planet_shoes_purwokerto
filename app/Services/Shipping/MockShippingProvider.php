@@ -8,7 +8,7 @@ namespace App\Services\Shipping;
  */
 class MockShippingProvider implements ShippingRateProvider
 {
-    public function rates(ShippingAddress $address, array $packages): array
+    public function rates(ShippingAddress $address, array $packages, ?array $origin = null): array
     {
         if (! app()->environment(['local', 'testing'])) {
             throw new ShippingUnavailableException('Mock shipping provider hanya tersedia di local/testing.');

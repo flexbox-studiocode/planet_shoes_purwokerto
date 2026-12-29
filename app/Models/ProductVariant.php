@@ -12,6 +12,7 @@ class ProductVariant extends Model
     protected $appends = ['color_hex'];
 
     protected $fillable = [
+        'branch_id',
         'product_id',
         'sku',
         'size',
@@ -56,6 +57,20 @@ class ProductVariant extends Model
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
+    }
+
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
+    }
+
+    public function scopeForBranch(Builder $query, Branch|int|null $branch): void
+    {
+        if ($branch === null) {
+            return;
+        }
+
+        $query->where('product_variants.branch_id', $branch instanceof Branch ? $branch->id : $branch);
     }
 
     public function orderItems(): HasMany

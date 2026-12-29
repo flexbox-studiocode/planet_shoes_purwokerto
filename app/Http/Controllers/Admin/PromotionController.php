@@ -15,6 +15,11 @@ class PromotionController extends ResourceController
 {
     use HandlesBulkArchive;
 
+    protected function branchOwned(): bool
+    {
+        return true;
+    }
+
     protected function model(): string
     {
         return Promotion::class;

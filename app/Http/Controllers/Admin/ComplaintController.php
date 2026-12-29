@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Complaint;
 use App\Models\ComplaintAttachment;
 use App\Models\User;
+use App\Services\Branch\BranchScope;
 use App\Services\Support\ComplaintService;
 use DomainException;
 use Illuminate\Database\Eloquent\Collection;
@@ -21,11 +22,18 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class ComplaintController extends Controller
 {
-    public function __construct(private ComplaintService $service) {}
+    public function __construct(
+        private ComplaintService $service,
+        private readonly BranchScope $scope,
+    ) {}
 
     public function index(Request $request): View
     {
-        $query = Complaint::query()->with(['customer:id,name,email', 'order:id,order_number', 'assignee:id,name']);
+        $branchId = $this->scope->activeBranchId($request, $request->user());
+
+        $query = Complaint::query()
+            ->with(['customer:id,name,email', 'order:id,order_number', 'assignee:id,name'])
+            ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId));
 
         if ($request->filled('q')) {
             $term = '%'.$request->string('q')->trim().'%';
@@ -61,12 +69,14 @@ class ComplaintController extends Controller
         return view('admin.operations.complaints', [
             'complaints' => $complaints,
             'supportUsers' => $this->supportUsers(),
-            'openCount' => Complaint::whereIn('status', ['open', 'in_progress', 'waiting_customer'])->count(),
+            'openCount' => Complaint::query()->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))->whereIn('status', ['open', 'in_progress', 'waiting_customer'])->count(),
         ]);
     }
 
     public function show(Complaint $complaint): View
     {
+        $this->scope->authorize(request()->user(), $complaint->branch_id);
+
         $complaint->load([
             'customer',
             'order',
@@ -83,6 +93,8 @@ class ComplaintController extends Controller
 
     public function reply(Request $request, Complaint $complaint): RedirectResponse
     {
+        $this->scope->authorize($request->user(), $complaint->branch_id);
+
         $validated = $request->validate([
             'message' => ['required', 'string', 'max:5000'],
             'is_internal_note' => ['nullable', 'boolean'],
@@ -115,6 +127,8 @@ class ComplaintController extends Controller
 
     public function update(Request $request, Complaint $complaint): RedirectResponse
     {
+        $this->scope->authorize($request->user(), $complaint->branch_id);
+
         $validated = $request->validate([
             'status' => ['nullable', 'string', 'in:'.implode(',', array_keys(Complaint::STATUSES))],
             'priority' => ['nullable', 'string', 'in:'.implode(',', array_keys(Complaint::PRIORITIES))],
@@ -128,6 +142,8 @@ class ComplaintController extends Controller
 
     public function attachment(Complaint $complaint, ComplaintAttachment $attachment): StreamedResponse
     {
+        $this->scope->authorize(request()->user(), $complaint->branch_id);
+
         if ($attachment->complaint_id !== $complaint->id) {
             abort(404);
         }

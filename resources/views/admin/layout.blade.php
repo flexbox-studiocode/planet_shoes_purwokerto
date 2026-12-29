@@ -68,7 +68,23 @@
 </script>
 <div class="admin-workspace">
   <header class="admin-topbar">
-    <div><strong>Planet Shoes Purwokerto</strong><span class="admin-tag">ADMIN</span></div>
+    <div>
+      <strong>{{ ($adminActiveBranch ?? null)?->name ?: 'Planet Shoes (Semua Cabang)' }}</strong>
+      <span class="admin-tag">{{ ($adminActiveBranch ?? null)?->code() ?: 'ADMIN' }}</span>
+      @if($user?->isSuperAdmin())
+        @php($adminBranchOptions = $adminAllowedBranches ?? collect())
+        <form class="admin-branch-switcher" method="get" action="{{ request()->url() }}">
+          <label class="sr-only" for="admin-branch-switch">Cabang aktif admin</label>
+          <select id="admin-branch-switch" name="cabang" onchange="this.form.submit()">
+            <option value="" @selected(($adminActiveBranchId ?? null) === null)>Semua cabang</option>
+            @foreach($adminBranchOptions as $branchOption)
+              <option value="{{ $branchOption->slug }}" @selected(($adminActiveBranchId ?? null) === $branchOption->id)>{{ $branchOption->code() }} · {{ $branchOption->name }}</option>
+            @endforeach
+          </select>
+          <noscript><button type="submit">Ganti</button></noscript>
+        </form>
+      @endif
+    </div>
     <div class="admin-topbar-actions">
       <a class="admin-website-link" href="{{ route('home') }}" target="_blank" rel="noopener" aria-label="Lihat website di tab baru">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6m0-6L10 14m0-9H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-5"/></svg>

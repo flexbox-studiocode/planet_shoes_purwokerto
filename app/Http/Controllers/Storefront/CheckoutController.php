@@ -9,6 +9,7 @@ use App\Models\LoyaltySetting;
 use App\Models\Province;
 use App\Models\Regency;
 use App\Models\Village;
+use App\Services\Branch\BranchContext;
 use App\Services\Cart\CartService;
 use App\Services\Checkout\CheckoutService;
 use App\Services\Member\LoyaltyPointService;
@@ -35,6 +36,7 @@ class CheckoutController extends Controller
         private readonly CartService $cart,
         private readonly ShippingService $shipping,
         private readonly PromotionService $promotions,
+        private readonly BranchContext $branchContext,
     ) {}
 
     public function show(Request $request): Response|RedirectResponse
@@ -290,7 +292,7 @@ class CheckoutController extends Controller
         }
 
         try {
-            $promotion = $this->promotions->resolve(trim($data['code']), $totals['subtotal_cents']);
+            $promotion = $this->promotions->resolve(trim($data['code']), $totals['subtotal_cents'], $this->branchContext->current());
         } catch (\DomainException $error) {
             return response()->json(['message' => $error->getMessage()], 422);
         }

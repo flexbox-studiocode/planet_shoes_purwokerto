@@ -270,7 +270,25 @@ export function initBranchSelection({ toast, closeOverlays } = {}) {
     if (notify && toast) {
       toast('Cabang pilihan: ' + BRANCHES[currentBranch].name + '.');
     }
+
+    // The browser preference is only a convenience. The server is the source
+    // of truth for the active branch: submit the validated switch form so the
+    // session (and the cart/branch scoping) follow the choice.
+    submitServerBranchSwitch(currentBranch);
+
     return true;
+  }
+
+  function submitServerBranchSwitch(branchId) {
+    const form = document.getElementById('branch-switch-form');
+    if (!form || !isValidBranchId(branchId)) return;
+    const input = form.querySelector('input[name="branch"]');
+    if (input) input.value = branchId;
+    if (typeof form.requestSubmit === 'function') {
+      form.requestSubmit();
+    } else {
+      form.submit();
+    }
   }
 
   function openModal(triggerEl = null) {

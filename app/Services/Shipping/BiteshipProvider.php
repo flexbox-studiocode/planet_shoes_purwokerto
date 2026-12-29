@@ -4,8 +4,9 @@ namespace App\Services\Shipping;
 
 use App\Models\Order;
 use App\Models\Shipment;
+use App\Services\Shipping\RateMapper\ServiceCatalogue;
 use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -136,7 +137,7 @@ class BiteshipProvider implements ShippingRateProvider
      * Build a Biteship HTTP client with the correct Authorization header.
      * Biteship uses `Authorization: <key>`, not `Bearer`.
      */
-    private function client(): \Illuminate\Http\Client\PendingRequest
+    private function client(): PendingRequest
     {
         $key = $this->apiKey();
 
@@ -201,20 +202,20 @@ class BiteshipProvider implements ShippingRateProvider
         }
 
         return [
-            'order_id'        => (string) ($data['id'] ?? ''),
-            'tracking_id'     => isset($data['courier']['tracking_id']) ? (string) $data['courier']['tracking_id'] : null,
-            'waybill_id'      => isset($data['courier']['waybill_id']) ? (string) $data['courier']['waybill_id'] : null,
+            'order_id' => (string) ($data['id'] ?? ''),
+            'tracking_id' => isset($data['courier']['tracking_id']) ? (string) $data['courier']['tracking_id'] : null,
+            'waybill_id' => isset($data['courier']['waybill_id']) ? (string) $data['courier']['waybill_id'] : null,
             'courier_company' => (string) ($data['courier']['company'] ?? ''),
             'courier_service_code' => (string) ($data['courier']['type'] ?? ''),
             'courier_service_name' => $data['courier']['name'] ?? null,
-            'price'           => (int) ($data['price'] ?? 0),
-            'status'          => (string) ($data['status'] ?? 'confirmed'),
-            'driver_name'     => $data['courier']['driver_name'] ?? null,
-            'driver_phone'    => $data['courier']['driver_phone'] ?? null,
+            'price' => (int) ($data['price'] ?? 0),
+            'status' => (string) ($data['status'] ?? 'confirmed'),
+            'driver_name' => $data['courier']['driver_name'] ?? null,
+            'driver_phone' => $data['courier']['driver_phone'] ?? null,
             'driver_plate_number' => $data['courier']['driver_plate_number'] ?? null,
             'driver_photo_url' => $data['courier']['driver_photo_url'] ?? null,
-            'link'            => $data['courier']['link'] ?? null,
-            'raw'             => $data,
+            'link' => $data['courier']['link'] ?? null,
+            'raw' => $data,
         ];
     }
 
@@ -282,10 +283,11 @@ class BiteshipProvider implements ShippingRateProvider
      *
      * @throws ShippingUnavailableException
      */
-    public function rates(ShippingAddress $address, array $packages): array
+    public function rates(ShippingAddress $address, array $packages, ?array $origin = null): array
     {
-        $originLat = config('shipping.origin.latitude');
-        $originLng = config('shipping.origin.longitude');
+        $origin = $origin ?? (array) config('shipping.origin', []);
+        $originLat = $origin['latitude'] ?? null;
+        $originLng = $origin['longitude'] ?? null;
 
         if ($originLat === null || $originLng === null) {
             throw new ShippingUnavailableException('Biteship belum dikonfigurasi lengkap: koordinat asal wajib.');
@@ -430,29 +432,29 @@ class BiteshipProvider implements ShippingRateProvider
             // Use the catalogue name/description when known, without overwriting
             // the courier's own service name from the API.
             $catalogueKey = $courierCode.':'.$serviceCode;
-            $catalogueService = \App\Services\Shipping\RateMapper\ServiceCatalogue::SERVICES[$catalogueKey] ?? null;
+            $catalogueService = ServiceCatalogue::SERVICES[$catalogueKey] ?? null;
 
             $rates[] = [
-                'provider'                        => 'biteship',
-                'courier'                         => $courierCode,
-                'courier_code'                    => $courierCode,
-                'courier_name'                    => $courierName,
-                'courier_service_code'            => $serviceCode,
-                'courier_service_name'            => $catalogueService['name'] ?? $serviceName,
-                'service'                         => $courierCode.':'.$serviceCode,
-                'label'                           => $courierName.' - '.($catalogueService['name'] ?? $serviceName),
-                'service_description'             => $catalogueService['description'] ?? $serviceDescription,
-                'service_icon'                    => $catalogueService['icon'] ?? null,
-                'cost_cents'                      => $price * 100,
-                'etd'                             => $duration ? $this->formatDuration($duration) : null,
-                'is_mock'                         => false,
-                'insurance_fee'                   => (int) ($rate['insurance_fee'] ?? 0),
-                'available_for_insurance'         => (bool) ($rate['available_for_insurance'] ?? false),
-                'available_for_cash_on_delivery'  => (bool) ($rate['available_for_cash_on_delivery'] ?? false),
-                'service_type'                    => $rate['service_type'] ?? null,
-                'shipping_type'                   => $rate['shipping_type'] ?? null,
-                'shipping_fee'                    => (int) ($rate['shipping_fee'] ?? $price),
-                'raw'                             => $rate,
+                'provider' => 'biteship',
+                'courier' => $courierCode,
+                'courier_code' => $courierCode,
+                'courier_name' => $courierName,
+                'courier_service_code' => $serviceCode,
+                'courier_service_name' => $catalogueService['name'] ?? $serviceName,
+                'service' => $courierCode.':'.$serviceCode,
+                'label' => $courierName.' - '.($catalogueService['name'] ?? $serviceName),
+                'service_description' => $catalogueService['description'] ?? $serviceDescription,
+                'service_icon' => $catalogueService['icon'] ?? null,
+                'cost_cents' => $price * 100,
+                'etd' => $duration ? $this->formatDuration($duration) : null,
+                'is_mock' => false,
+                'insurance_fee' => (int) ($rate['insurance_fee'] ?? 0),
+                'available_for_insurance' => (bool) ($rate['available_for_insurance'] ?? false),
+                'available_for_cash_on_delivery' => (bool) ($rate['available_for_cash_on_delivery'] ?? false),
+                'service_type' => $rate['service_type'] ?? null,
+                'shipping_type' => $rate['shipping_type'] ?? null,
+                'shipping_fee' => (int) ($rate['shipping_fee'] ?? $price),
+                'raw' => $rate,
             ];
         }
 

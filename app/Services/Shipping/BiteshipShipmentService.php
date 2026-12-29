@@ -3,9 +3,11 @@
 namespace App\Services\Shipping;
 
 use App\Enums\OrderStatus;
+use App\Models\Branch;
 use App\Models\Order;
 use App\Models\Shipment;
 use App\Models\ShipmentTrackingHistory;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -60,6 +62,7 @@ class BiteshipShipmentService
 
             return Shipment::create([
                 'order_id' => $order->id,
+                'branch_id' => $order->branch_id,
                 'provider' => 'biteship',
                 'courier_code' => $order->shipping_rate_snapshot['courier'] ?? null,
                 'courier_service_code' => $this->serviceCodeFromSnapshot($order),
@@ -138,6 +141,7 @@ class BiteshipShipmentService
 
             $shipment = Shipment::create([
                 'order_id' => $order->id,
+                'branch_id' => $order->branch_id,
                 'provider' => 'planet-shoes-instant',
                 'courier_code' => 'instant',
                 'courier_service_code' => 'instant',
@@ -247,7 +251,7 @@ class BiteshipShipmentService
                     continue;
                 }
 
-                $occurredAt = isset($entry['updated_at']) ? \Illuminate\Support\Carbon::parse($entry['updated_at']) : now();
+                $occurredAt = isset($entry['updated_at']) ? Carbon::parse($entry['updated_at']) : now();
 
                 $exists = ShipmentTrackingHistory::query()
                     ->where('shipment_id', $shipment->id)
@@ -506,13 +510,48 @@ class BiteshipShipmentService
     }
 
     /**
+     * Resolve the shipping origin for an order. The order's branch master
+     * data always wins (so the shipment never ships from the wrong store);
+     * config is only a fallback for legacy orders with no branch.
+     *
+     * @return array{name: string, phone: string, address: string, postal_code: string, latitude: ?float, longitude: ?float}
+     */
+    private function resolveOrigin(Order $order): array
+    {
+        $branch = $order->branch_id
+            ? Branch::query()->find($order->branch_id)
+            : null;
+
+        if ($branch) {
+            return $branch->shippingOrigin();
+        }
+
+        $fallback = (array) config('shipping.origin', []);
+
+        return [
+            'name' => $fallback['name'] ?? 'Planet Shoes Purwokerto',
+            'phone' => $fallback['phone'] ?? '',
+            'address' => $fallback['address'] ?? '',
+            'postal_code' => $fallback['postal_code'] ?? '',
+            'latitude' => $fallback['latitude'] ?? null,
+            'longitude' => $fallback['longitude'] ?? null,
+        ];
+    }
+
+    /**
      * Build the POST /v1/orders payload from an Order.
      *
-     * The store address is read from config (shipping.origin) and the branch.
+     * The store address is read from the ORDER'S BRANCH master data, so a
+     * Purbalingga order ships from Purbalingga and a Purwokerto order ships
+     * from Purwokerto. The active browser branch is never consulted here.
      */
     private function buildOrderPayload(Order $order, Shipment $shipment): array
     {
-        $origin = config('shipping.origin', []);
+        $origin = $this->resolveOrigin($order);
+
+        // Snapshot the origin on the shipment so later branch edits can never
+        // rewrite history.
+        $shipment->update(['origin_snapshot' => $origin]);
 
         $items = $order->items()->with('variant')->get()->map(function ($item) {
             $variant = $item->variant;
@@ -532,15 +571,22 @@ class BiteshipShipmentService
             ], fn ($value) => $value !== null && $value !== '');
         })->all();
 
+        // Branch master data is authoritative; env/config is a last-resort
+        // fallback for legacy orders that have no branch row.
+        $shipperName = $origin['name'] ?: config('shipping.biteship.shipper_name', 'Planet Shoes');
+        $shipperPhone = $origin['phone'] ?: config('shipping.biteship.shipper_phone', '');
+        $shipperAddress = $origin['address'] ?: config('shipping.biteship.shipper_address', '');
+        $shipperPostal = $origin['postal_code'] ?: config('shipping.biteship.shipper_postal_code');
+
         $payload = [
-            'shipper_contact_name' => config('shipping.biteship.shipper_name', $origin['name'] ?? 'Planet Shoes Purwokerto'),
-            'shipper_contact_phone' => config('shipping.biteship.shipper_phone', $origin['phone'] ?? ''),
+            'shipper_contact_name' => $shipperName,
+            'shipper_contact_phone' => $shipperPhone,
             'shipper_contact_email' => config('shipping.biteship.shipper_email', config('mail.from.address')),
-            'shipper_organization' => config('shipping.biteship.shipper_organization', 'Planet Shoes Purwokerto'),
-            'origin_contact_name' => config('shipping.biteship.shipper_name', $origin['name'] ?? 'Planet Shoes Purwokerto'),
-            'origin_contact_phone' => config('shipping.biteship.shipper_phone', $origin['phone'] ?? ''),
-            'origin_address' => trim((string) ((($origin['address'] ?? '') ?: config('shipping.biteship.shipper_address', '')))),
-            'origin_postal_code' => $origin['postal_code'] ?? config('shipping.biteship.shipper_postal_code'),
+            'shipper_organization' => config('shipping.biteship.shipper_organization', $shipperName),
+            'origin_contact_name' => $shipperName,
+            'origin_contact_phone' => $shipperPhone,
+            'origin_address' => trim((string) $shipperAddress),
+            'origin_postal_code' => $shipperPostal,
             'origin_coordinate' => ($origin['latitude'] ?? null) !== null && ($origin['longitude'] ?? null) !== null
                 ? ['latitude' => (float) $origin['latitude'], 'longitude' => (float) $origin['longitude']]
                 : null,
