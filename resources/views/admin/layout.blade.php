@@ -9,7 +9,7 @@
   @vite('resources/css/admin.css')
   @vite('resources/js/admin.js')
 </head>
-<body class="admin-page">
+<body class="admin-page{{ request()->routeIs('admin.products.*') ? ' admin-products-workspace' : '' }}">
 @php
   $user = auth()->user();
   $membershipPage = request()->routeIs('admin.members.*');
@@ -57,11 +57,6 @@
       @endforeach
     </nav>
   </details>
-  @if($user)
-    <div class="admin-sidebar-user"><strong>{{ $user->roleLabel() }}</strong><span title="{{ $user->email }}">{{ $user->email }}</span>
-      <form method="post" action="{{ route('admin.logout') }}">@csrf<button type="submit" class="admin-link">Keluar dari admin</button></form>
-    </div>
-  @endif
 </aside>
 <script>
   const menu = document.querySelector('.admin-mobile-nav');
@@ -74,7 +69,39 @@
 <div class="admin-workspace">
   <header class="admin-topbar">
     <div><strong>Planet Shoes Purwokerto</strong><span class="admin-tag">ADMIN</span></div>
-    <div><a href="{{ route('home') }}">Lihat website</a>@if($user)<span class="admin-avatar" aria-label="{{ $user->roleLabel() }}">{{ $user->isAdmin() ? 'SA' : 'AD' }}</span>@endif</div>
+    <div class="admin-topbar-actions">
+      <a class="admin-website-link" href="{{ route('home') }}" target="_blank" rel="noopener" aria-label="Lihat website di tab baru">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6m0-6L10 14m0-9H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-5"/></svg>
+        Lihat website
+      </a>
+      @if($user)
+        <details class="admin-account">
+          <summary aria-label="Profil {{ $user->name }}, {{ $user->roleLabel() }}">
+            <span class="admin-avatar">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg>
+            </span>
+            <span class="admin-profile-name">{{ $user->name }}</span>
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>
+          </summary>
+          <div class="admin-account-panel">
+            <div class="admin-account-info">
+              <strong>{{ $user->name }}</strong>
+              <span>{{ $user->roleLabel() }}</span>
+              <span>{{ $user->email }}</span>
+            </div>
+            <a href="{{ route('admin.dashboard') }}">Dashboard</a>
+            <a href="{{ route('admin.dashboard', ['period' => 'yesterday']) }}">Ringkasan kemarin</a>
+            @if($user->canManage('manage-settings'))
+              <a href="{{ route('admin.settings.index') }}">Pengaturan toko</a>
+            @endif
+            <form method="post" action="{{ route('admin.logout') }}">
+              @csrf
+              <button type="submit">Keluar dari admin</button>
+            </form>
+          </div>
+        </details>
+      @endif
+    </div>
   </header>
   <main class="admin-main" id="main" tabindex="-1">
     <div class="admin-breadcrumb"><a href="{{ route('admin.dashboard') }}">Admin</a><span>/</span><span>@yield('title', 'Admin')</span></div>

@@ -286,7 +286,25 @@ function initDateInputs(root = document) {
   });
 }
 
+function initAccountMenu() {
+  const account = document.querySelector('.admin-account');
+  if (!account) return;
+
+  document.addEventListener('click', event => {
+    if (!account.contains(event.target)) account.open = false;
+  });
+  account.addEventListener('focusout', event => {
+    if (event.relatedTarget && !account.contains(event.relatedTarget)) account.open = false;
+  });
+  account.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !account.open) return;
+    account.open = false;
+    account.querySelector('summary').focus();
+  });
+}
+
 function initAll() {
+  initAccountMenu();
   document.querySelectorAll('[data-bulk-scope]').forEach(initAdminBulk);
   bindInlineDeleteForms(document);
   bindAiSettingsControls(document);

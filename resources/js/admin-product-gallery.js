@@ -1,0 +1,161 @@
+const maxSize = 2 * 1024 * 1024;
+
+async function preparePhoto(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    if (file.size <= maxSize) return file;
+    const canvas = document.createElement('canvas');
+    const scale = Math.min(1, 1800 / Math.max(image.naturalWidth, image.naturalHeight));
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+    canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+    for (const quality of [0.9, 0.78, 0.65]) {
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', quality));
+      if (blob?.type === 'image/webp' && blob.size <= maxSize) {
+        return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.webp', { type: blob.type });
+      }
+    }
+    throw new Error('Ukuran foto terlalu besar');
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+async function fingerprint(file) {
+  if (!globalThis.crypto?.subtle) return [file.name, file.size, file.lastModified].join(':');
+  const hash = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
+  return Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+export function initProductGallery(editor, showPreview, syncChanges) {
+  const gallery = editor.querySelector('[data-gallery]');
+  if (!gallery) return;
+  const upload = gallery.querySelector('[data-product-images]');
+  const slot = gallery.querySelector('[data-upload-slot]');
+  const fields = gallery.querySelector('[data-gallery-fields]');
+  const message = gallery.querySelector('[data-image-feedback]');
+  const count = gallery.querySelector('[data-photo-count]');
+  const photos = [...gallery.querySelectorAll('[data-saved-photo]')].map(figure => ({
+    id: figure.dataset.savedPhoto,
+    hash: figure.dataset.hash,
+    url: figure.querySelector('img').src,
+    alt: figure.querySelector('img').alt,
+    figure,
+  }));
+  const removed = new Set();
+  let main = photos.find(photo => photo.figure.dataset.main === 'yes') || photos[0];
+  let busy = false;
+  const addField = (name, value) => {
+    const field = document.createElement('input');
+    field.type = 'hidden';
+    field.name = name;
+    field.value = value;
+    field.setAttribute('form', 'product-form');
+    fields.append(field);
+  };
+  const render = () => {
+    const transfer = new DataTransfer();
+    fields.replaceChildren();
+    for (const id of removed) addField('remove_images[]', id);
+    photos.forEach((photo, index) => {
+      const active = main === photo;
+      if (photo.file) transfer.items.add(photo.file);
+      if (active) addField('primary_photo', photo.id ? 'saved:' + photo.id : 'new:' + (transfer.files.length - 1));
+      const figure = photo.figure || document.createElement('figure');
+      photo.figure = figure;
+      figure.dataset.main = active ? 'yes' : 'no';
+      const image = document.createElement('img');
+      image.src = photo.url;
+      image.alt = photo.alt || 'Foto produk ' + (index + 1);
+      const caption = document.createElement('figcaption');
+      const choose = document.createElement('button');
+      choose.type = 'button';
+      choose.textContent = active ? 'Foto utama' : 'Jadikan utama';
+      choose.disabled = active || busy;
+      choose.setAttribute('aria-label', active ? 'Foto utama' : 'Jadikan foto ' + (index + 1) + ' sebagai utama');
+      choose.addEventListener('click', () => {
+        main = photo;
+        render();
+        message.textContent = 'Foto utama dipilih. Simpan produk untuk menerapkan.';
+      });
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'seller-photo-remove';
+      remove.disabled = busy;
+      remove.textContent = '×';
+      remove.setAttribute('aria-label', 'Hapus foto ' + (index + 1));
+      remove.addEventListener('click', () => {
+        photos.splice(index, 1);
+        figure.remove();
+        if (photo.id) removed.add(photo.id);
+        else URL.revokeObjectURL(photo.url);
+        if (main === photo) main = photos[0];
+        render();
+        message.textContent = photo.id ? 'Foto dihapus saat produk disimpan.' : '';
+      });
+      caption.append(choose);
+      figure.replaceChildren(image, caption, remove);
+      slot.before(figure);
+    });
+    upload.files = transfer.files;
+    slot.hidden = photos.length >= 9;
+    count.textContent = photos.length + ' / 9';
+    showPreview(main?.url);
+    syncChanges();
+  };
+  upload.addEventListener('change', async () => {
+    const files = [...upload.files];
+    busy = true;
+    upload.disabled = true;
+    const save = editor.querySelector('[data-save-product]');
+    save.disabled = true;
+    message.textContent = 'Menyiapkan foto…';
+    render();
+    const skipped = [];
+    let resized = 0;
+    try {
+      for (const file of files) {
+        if (photos.length >= 9) {
+          skipped.push('Maksimal 9 foto.');
+          break;
+        }
+        if (!/\.(jpe?g|png|webp)$/i.test(file.name) || (file.type && !/^image\/(jpeg|png|webp)$/.test(file.type))) {
+          skipped.push(file.name + ' bukan JPG, PNG, atau WebP.');
+          continue;
+        }
+        try {
+          const hash = await fingerprint(file);
+          if (photos.some(photo => photo.hash === hash)) {
+            skipped.push(file.name + ' sudah dipilih.');
+            continue;
+          }
+          const prepared = await preparePhoto(file);
+          const savedHash = prepared === file ? hash : await fingerprint(prepared);
+          if (photos.some(photo => (photo.savedHash || photo.hash) === savedHash)) {
+            skipped.push(file.name + ' sudah ada di galeri.');
+            continue;
+          }
+          if (prepared !== file) resized++;
+          const photo = { file: prepared, hash, savedHash, url: URL.createObjectURL(prepared) };
+          photos.push(photo);
+          main ??= photo;
+        } catch {
+          skipped.push(file.name + ' tidak dapat diproses.');
+        }
+      }
+    } finally {
+      busy = false;
+      upload.disabled = false;
+      save.disabled = false;
+      render();
+      message.textContent = [resized ? resized + ' foto diperkecil.' : '', ...skipped].filter(Boolean).join(' ');
+    }
+  });
+  window.addEventListener('pagehide', event => {
+    if (!event.persisted) photos.filter(photo => photo.file).forEach(photo => URL.revokeObjectURL(photo.url));
+  });
+  render();
+}

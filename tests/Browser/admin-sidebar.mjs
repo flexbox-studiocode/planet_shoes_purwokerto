@@ -131,7 +131,7 @@ async function runEngine(name, engine) {
               text: el.querySelector('.admin-nav-text').textContent.trim(), ...rect(el),
               icon: rect(el.querySelector('img')), badge: el.querySelector('.admin-nav-badge')?.getBoundingClientRect().toJSON(),
             })),
-            logo: rect(aside.querySelector('.admin-logo')), account: rect(aside.querySelector('.admin-sidebar-user')),
+            logo: rect(aside.querySelector('.admin-logo')),
           };
         });
         assert.deepEqual(geometry.labels.map(el => el.text), ['Operasional Toko', 'Layanan & Konten', 'Menu AI', 'Pengelolaan']);
@@ -162,7 +162,6 @@ async function runEngine(name, engine) {
           near(row.icon.width, 17);
           near(row.icon.height, 17);
         }
-        near(geometry.account.y, 983 + navOffset);
         for (const row of [geometry.rows[5], geometry.rows[10]]) {
           assert(row.badge, 'Badge is missing');
           near(row.badge.height, 17);
@@ -179,8 +178,10 @@ async function runEngine(name, engine) {
       await page.mouse.move(100, 500);
       await page.mouse.wheel(0, 3000);
       await page.waitForFunction(() => document.querySelector('.admin-sidebar').scrollTop > 0);
-      await page.getByRole('button', { name: 'Keluar dari admin' }).hover();
+      await page.locator('.admin-account summary').click();
       assert(await page.getByRole('button', { name: 'Keluar dari admin' }).isVisible());
+      await page.keyboard.press('Escape');
+      assert(!await page.getByRole('button', { name: 'Keluar dari admin' }).isVisible());
     });
     for (const route of ['/admin', '/admin/products', '/admin/products/1/edit', '/admin/orders', '/admin/inventory', '/admin/settings']) {
       await check('Scroll viewport: ' + route, async () => {
@@ -301,6 +302,7 @@ async function runEngine(name, engine) {
       assert.match(page.url(), /status=draft/);
     });
     await check('Logout and unauthenticated access', async () => {
+      await page.locator('.admin-account summary').click();
       await page.getByRole('button', { name: 'Keluar dari admin' }).click();
       await page.waitForURL(base + '/admin/login');
       await page.goto(base + '/admin/products');
