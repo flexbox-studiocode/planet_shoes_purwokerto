@@ -238,6 +238,18 @@ class DoitPaymentGateway implements PaymentGateway
     }
 
     /**
+     * Cancel a still-pending DOIT invoice (POST /v1/payments/{id}/cancel).
+     * Per DOIT docs this is safe to repeat: cancelling an already-expired
+     * invoice returns the object as-is with no second webhook. A non-pending
+     * invoice is rejected with `payment_not_cancellable` (409) — the caller
+     * treats that as "nothing more to do", not an error.
+     */
+    public function cancelInvoice(string $providerId): void
+    {
+        $this->client()->post('/v1/payments/'.rawurlencode($providerId).'/cancel')->throw();
+    }
+
+    /**
      * Safe connection/health probe for the admin CMS.
      *
      * Uses GET /v1/status (rail health, no payment is created) plus
