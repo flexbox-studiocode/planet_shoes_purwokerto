@@ -40,7 +40,7 @@
     @include('customer.partials.member-registration-form', [
       'formIdPrefix' => 'member-new',
       'formHeading' => 'Daftar membership',
-      'formSubtitle' => 'Isi data diri, alamat, dan unggah bukti pembayaran Rp 15.000. Admin akan memverifikasi dan mengaktifkan membership selama 3 tahun.',
+      'formSubtitle' => '3 langkah singkat: isi data, bayar Rp 15.000 via QRIS Planet Shoes, lalu unggah bukti pembayaran.',
     ])
   @elseif ($membershipStatus === 'pending')
     {{-- PENDING: waiting admin approval --}}
@@ -101,7 +101,7 @@
     @include('customer.partials.member-registration-form', [
       'formIdPrefix' => 'member-reapply',
       'formHeading' => 'Ajukan ulang membership',
-      'formSubtitle' => 'Perbaiki data dan unggah kembali bukti pembayaran Rp 15.000 untuk mengirim permohonan baru.',
+      'formSubtitle' => 'Perbaiki data, bayar atau gunakan bukti QRIS Rp 15.000, lalu kirim ulang permohonan.',
     ])
   @elseif ($membershipStatus === 'expired')
     {{-- EXPIRED --}}
