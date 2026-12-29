@@ -51,7 +51,9 @@ class ProductMultiPhotoGalleryTest extends TestCase
             'sort_order' => 5,
         ]);
 
-        $images = $product->fresh(['images'])->storefront_images;
+        $loaded = $product->fresh(['images']);
+        $this->assertSame('Foto Utama', $loaded->storefront_image['alt']);
+        $images = $loaded->storefront_images;
 
         $this->assertCount(3, $images);
         $this->assertSame(['Foto Utama', 'Sudut Depan', 'Sudut Belakang'], array_column($images, 'alt'));

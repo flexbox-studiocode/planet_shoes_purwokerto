@@ -492,7 +492,7 @@ function createProductImage(product, kind = 'card') {
   if (product?.imageUrl) {
     const img = document.createElement('img');
     const photo = product.storefrontImage;
-    img.alt = product.name || '';
+    img.alt = photo?.alt || product.name || '';
     img.loading = kind === 'detail' ? 'eager' : 'lazy';
     if (kind === 'detail') img.fetchPriority = 'high';
     img.decoding = 'async';

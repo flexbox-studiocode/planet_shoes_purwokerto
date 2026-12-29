@@ -182,7 +182,7 @@ export function normalizeProduct(raw) {
           thumbnail: String(raw.storefront_image.thumbnail || raw.storefront_image.src || raw.storefront_image.original || ''),
           original: String(raw.storefront_image.original || raw.storefront_image.src || ''),
           srcset: String(raw.storefront_image.srcset || ''),
-          alt: String(raw.name || ''),
+          alt: String(raw.storefront_image.alt || raw.name || ''),
           isPrimary: true,
         }]
         : []),
