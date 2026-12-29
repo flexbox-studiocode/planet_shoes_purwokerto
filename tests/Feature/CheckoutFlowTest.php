@@ -363,6 +363,68 @@ class CheckoutFlowTest extends TestCase
         $this->assertSame(0, Order::count());
     }
 
+    /**
+     * Regression: Biteship rejects the key with HTTP 400 "Authentication for
+     * your key is failed.". The checkout must show the friendly message, never
+     * the raw provider error, never a Rp0 rate, and must keep the cart intact
+     * so the customer can retry.
+     */
+    public function test_shipping_rates_failure_shows_friendly_message_and_keeps_cart(): void
+    {
+        config([
+            'shipping.provider' => 'biteship',
+            'shipping.instant.enabled' => false,
+            'shipping.biteship.api_key' => 'biteship_test_invalid',
+            'shipping.biteship.base_url' => 'https://api.biteship.com',
+            'shipping.biteship.couriers' => ['jne'],
+            'shipping.biteship.max_couriers' => 3,
+            'shipping.origin.latitude' => -7.4249,
+            'shipping.origin.longitude' => 109.2396,
+        ]);
+
+        \Illuminate\Support\Facades\Http::fake([
+            'api.biteship.com/v1/rates/couriers' => \Illuminate\Support\Facades\Http::response([
+                'success' => false,
+                'error' => 'Authentication for your key is failed.',
+            ], 400),
+        ]);
+
+        $cart = Cart::create(['token' => 'cart-token', 'expires_at' => now()->addDay()]);
+        CartItem::create(['cart_id' => $cart->id, 'product_variant_id' => $this->variant->id, 'quantity' => 1]);
+
+        $customer = Customer::create([
+            'name' => 'Pembeli Ongkir',
+            'email' => 'pembeli-ongkir@example.test',
+            'password' => 'Password123!',
+            'is_active' => true,
+            'email_verified_at' => now(),
+        ]);
+        $this->actingAs($customer, 'customer');
+        $this->withSession(['guest_cart_token' => 'cart-token', 'checkout_token' => 'checkout-token']);
+
+        $response = $this->postJson(route('checkout.shipping-rates'), [
+            'province' => 'Jawa Tengah',
+            'city' => 'Purwokerto',
+            'district' => 'Baturraden',
+            'village' => 'Purwokerto Kulon',
+            'address' => 'Jalan Uji 1',
+            'postal_code' => '53151',
+            'latitude' => -7.4249,
+            'longitude' => 109.2396,
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('message', 'Maaf, layanan pengiriman sedang mengalami kendala. Silakan coba kembali beberapa saat lagi.');
+
+        // Raw provider error must never be exposed to the customer.
+        $this->assertStringNotContainsString('Authentication', $response->getContent());
+        $this->assertStringNotContainsString('biteship_test', $response->getContent());
+
+        // Cart must survive the failure so the customer can retry.
+        $this->assertSame(1, CartItem::query()->count());
+        $this->assertSame(1, (int) CartItem::query()->value('quantity'));
+    }
+
     public function test_customer_cannot_open_another_customers_order(): void
     {
         $owner = Customer::create(['name' => 'Owner', 'email' => 'owner@example.test', 'password' => 'Password123!', 'is_active' => true, 'email_verified_at' => now()]);
