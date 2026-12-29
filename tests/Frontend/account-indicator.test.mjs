@@ -24,7 +24,7 @@ test('header.blade.php implements Concept 4 yellow auth ring and popover without
   const header = await read('resources/views/partials/header.blade.php');
   assert.doesNotMatch(header, /class="icon-button header-logout"/);
   assert.match(header, /class="account-menu-dropdown" data-account-dropdown/);
-  assert.match(header, /class="icon-button account-auth-trigger is-authenticated" id="open-account" type="button" data-account-toggle="header-account-menu"/);
+  assert.match(header, /class="icon-button account-auth-trigger is-authenticated\{\{ \$headerIsMember[^}]*\}\}"\s+id="open-account"\s+type="button"\s+data-account-toggle="header-account-menu"/);
   assert.match(header, /id="open-account"[^>]*@if \(request\(\)->routeIs\('customer\.profile'\)\) aria-current="page"@endif/);
   assert.match(header, /class="account-auth-ring"/);
   assert.match(header, /class="account-auth-check"/);
@@ -57,7 +57,7 @@ test('preview server keeps / as guest and supports local-only ?preview_auth=1 in
 
   const auth = await request('/?preview_auth=1');
   assert.equal(auth.status, 200);
-  assert.match(auth.body, /class="icon-button account-auth-trigger is-authenticated" id="open-account"/);
+  assert.match(auth.body, /class="icon-button account-auth-trigger is-authenticated"\s+id="open-account"/);
   assert.match(auth.body, /class="account-auth-ring"/);
   assert.match(auth.body, /id="header-account-menu" class="account-popover"/);
   assert.match(auth.body, /class="account-popover-item account-popover-logout"/);

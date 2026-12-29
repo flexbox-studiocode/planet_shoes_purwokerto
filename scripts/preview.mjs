@@ -113,6 +113,25 @@ async function getCompiledTemplate(view, depth = 0) {
   if (depth > 8 || !/^[a-z0-9-]+(?:\.[a-z0-9-]+)*$/i.test(view)) throw new Error('Unsupported view');
   if (templateCache.has(view)) return templateCache.get(view);
   let html = await readFile(path.join(views, ...view.split('.')) + '.blade.php', 'utf8');
+  // Static previews have no customer database. The demo account is a regular
+  // customer with an empty notification list, and guests see the guest menu.
+  if (view === 'partials.header' || view === 'partials.mobilemenu') {
+    html = html
+      .replace(/@php\b[\s\S]*?@endphp/g, '')
+      .replace(/@if \(!empty\(\$pendingNotificationToast\)\)[\s\S]*?<\/div>\s*@endif(?=\s*<a class="skip")/g, '')
+      .replace(/@if \(\$headerNotifUnread > 0\)[\s\S]*?@endif/g, '')
+      .replace(/@if \(\$headerNotifItems->isNotEmpty\(\)\)[\s\S]*?@else([\s\S]*?)@endif/g, '$1')
+      .replace(/@if \(\$headerNotifUnread === 0\) hidden @endif/g, 'hidden')
+      .replace(/\{\{ \$headerNotifUnread > 0 [^}]*\}\}/g, '')
+      .replace(/\{\{ \$headerNotifUnread > 99 [^}]*\}\}/g, '0')
+      .replace(/@if \(\$(?:header|mobile)IsMember\)([\s\S]*?)@endif/g, (_, content) => content.split('@else')[1] ?? '')
+      .replace(/\{\{ \$headerIsMember \? [^}]* : '([^']*)' \}\}/g, '$1')
+      .replace(/\{\{ \$mobileIsMember \? [^}]* : \$mobileCustomer->email \}\}/g, 'rainer@planetshoes.id')
+      .replace(/\{\{ \$mobileIsMember \? [^}]* : '([^']*)' \}\}/g, '$1')
+      .replace(/\{\{ \$(?:header|mobile)Customer->name \}\}/g, 'Rainer Simanjuntak')
+      .replace('{{ $headerCustomer->email }}', 'rainer@planetshoes.id')
+      .replace('{{ $headerInitials }}', 'RS');
+  }
   const includes = [...html.matchAll(/@include\('([a-z0-9.-]+)'\)/gi)];
   for (const match of includes) {
     // Database-backed initial content is intentionally empty in static previews.
