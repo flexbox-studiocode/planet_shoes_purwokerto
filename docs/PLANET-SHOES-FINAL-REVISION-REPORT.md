@@ -108,7 +108,10 @@
 ## Conclusion
 The **codebase** is in a clean state: all milestones delivered, all test suites pass (PHPUnit 480/480 + npm 219/219), and every feature is backed by unit tests. All code is pushed to `main` (`21363e7`).
 
-**Production state (verified 2026-12-29):**
+**Production state (verified 2026-12-29, after follow-up hardening):**
+- **Deployed**: production now runs image `61bf37c93bb1bcb68d3429081650035fac025ddc` (containers `*-20261229T101156`), deployed through the Coolify API. Verified: `StatusPresentation.php` + `LoyaltyPointService.php` present, `/storage/products/…jpg` → 200 image/jpeg 125,355 bytes (M3 symlink fix live), `php artisan migrate --force` → "Nothing to migrate".
 - Migration `2026_12_29_000001_sync_cancelled_order_payment_status` was run against the production database (`planet_shoes_production`): 5 orders in `cancelled` + `payment` pending state were repaired to `payment_status = cancelled` (verified: 5 → 0 remaining).
-- The production app container still runs the previous image (`26836b1e…`) — the GitHub→Coolify auto-deploy webhook did not fire on push (no webhook delivery in Coolify logs; Coolify `:8080` is not publicly reachable). A manual deploy via the Coolify dashboard (or fixing the webhook) is required to roll out the code changes (entrypoint symlink fix, cancellation service, payment guards, loyalty points). The migration file is already in place in the production DB; after redeploy, `php artisan migrate --force` is safe (migration already recorded).
-- The remaining blockers are **infrastructure‑level** (public MySQL port DOM‑01, exposed Coolify UI DOM‑03, inactive firewall DOM‑02, DOIT sandbox key DOM‑06, Biteship key A‑12) and require the platform operator/owner — no code change can remedy those.
+- **DOM-01 fixed**: the stray standalone `planet_mysql` container (published `0.0.0.0:3306`) was stopped and its restart policy disabled. Data remains in its named volume (`docker start planet_mysql` restores it). The live app was never on this container — it uses `mysql-8gv81…` (internal Docker network, no published port).
+- **DOM-02 fixed**: `ufw` is active — default deny incoming, allowing only 22/tcp, 80/tcp, 443/tcp, 443/udp (v4+v6). Verified from the public IP: only 80 and 443 open; 22, 3306, 8080, 8000, 6001, 6002 all closed.
+- **DOM-03 verified closed**: Coolify UI/API ports are not reachable from the public IP (network-level + ufw).
+- Remaining owner actions: DOIT live key (DOM-06, still sandbox `pb_test_`), Biteship API key (A-12), 11 of 12 public products still have no photo (data gap).
