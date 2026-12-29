@@ -156,4 +156,9 @@ class Customer extends Authenticatable
     {
         return $this->hasMany(MembershipHistory::class);
     }
+
+    public function customerNotifications()
+    {
+        return $this->hasMany(CustomerNotification::class);
+    }
 }

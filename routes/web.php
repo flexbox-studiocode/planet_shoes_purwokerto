@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\ChatbotController;
 use App\Http\Controllers\CustomerAddressController;
 use App\Http\Controllers\CustomerAuthController;
 use App\Http\Controllers\CustomerComplaintController;
+use App\Http\Controllers\CustomerNotificationController;
 use App\Http\Controllers\CustomerProfileController;
 use App\Http\Controllers\Storefront\AiChatController;
 use App\Http\Controllers\Storefront\CartController;
@@ -79,6 +80,11 @@ Route::prefix('akun')->name('customer.')->group(function () {
         Route::post('/verifikasi', [CustomerAuthController::class, 'verifyEmail'])->middleware('throttle:10,1')->name('verify.submit');
         Route::post('/verifikasi/ulang', [CustomerAuthController::class, 'resendVerification'])->middleware('throttle:5,1')->name('verify.resend');
         Route::post('/verifikasi/ganti-email', [CustomerAuthController::class, 'changeVerificationEmail'])->middleware('throttle:5,1')->name('verify.email');
+
+        Route::get('/notifikasi', [CustomerNotificationController::class, 'index'])->middleware('throttle:60,1')->name('notifications.index');
+        Route::post('/notifikasi/baca-semua', [CustomerNotificationController::class, 'markAllRead'])->middleware('throttle:30,1')->name('notifications.read-all');
+        Route::post('/notifikasi/{notification}/baca', [CustomerNotificationController::class, 'markRead'])->middleware('throttle:60,1')->name('notifications.read');
+        Route::post('/notifikasi/{notification}/toast-dilihat', [CustomerNotificationController::class, 'markToastShown'])->middleware('throttle:60,1')->name('notifications.toast-seen');
     });
 
     // Protected account features require a verified email.
