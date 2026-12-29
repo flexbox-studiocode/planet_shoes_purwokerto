@@ -140,10 +140,16 @@ for (const engine of [chromium, firefox, webkit]) {
     await page.locator('[name="address"]').fill('Jl. Jenderal Soedirman No. 10');
     await fillRegionSelects(page);
     await page.locator('[name="postal_code"]').fill('53111');
-    await page.getByRole('button', { name: 'Hitung ongkir' }).click();
+    const shippingAction = page.locator('#calculate-shipping');
+    assert.equal(await page.locator('.checkout-shipping-toolbar button:visible').count(), 1);
+    assert.equal(await page.locator('#checkout-total-label').innerText(), 'Total sementara');
+    await shippingAction.click();
     const rateRadio = page.locator('.instant-card input[type="radio"], .service-badge input[type="radio"], #shipping-rates input[type="radio"]').first();
     await rateRadio.waitFor({ state: 'visible' });
+    assert.equal(await shippingAction.innerText(), 'Perbarui ongkir');
     await rateRadio.check();
+    assert.equal(await page.locator('#checkout-total-label').innerText(), 'Total');
+    assert.equal(await page.locator('#shipping-hint').isVisible(), false);
 
     const submitBtn = page.getByRole('button', { name: 'Lanjut ke pembayaran' });
     await page.waitForFunction(() => {

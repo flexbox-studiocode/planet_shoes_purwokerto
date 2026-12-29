@@ -443,7 +443,9 @@ class InstantDeliveryTest extends TestCase
         // inputs are present in the rendered checkout page.
         $response->assertSee('shipping-status', false)
             ->assertSee('calculate-shipping', false)
-            ->assertSee('refresh-shipping', false)
+            ->assertDontSee('id="refresh-shipping"', false)
+            ->assertSee('Perbarui ongkir')
+            ->assertSee('Total sementara')
             ->assertSee('AbortController', false)
             ->assertSee('/assets/courier-instant.svg', false)
             ->assertSee('name="latitude"', false)
