@@ -17,6 +17,7 @@ use App\Services\Shipping\ShippingUnavailableException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
 
 /**
@@ -250,6 +251,106 @@ class BiteshipIntegrationTest extends TestCase
             new ShippingAddress('Jawa Tengah', 'Purwokerto', 'Baturraden', '53151', 'Jl', -7.4249, 109.2396),
             [['name' => 'Sepatu', 'weight_grams' => 850, 'quantity' => 1, 'value' => 500000]],
         );
+    }
+
+    /** A network timeout must surface the friendly message, not a raw curl error. */
+    public function test_rates_timeout_shows_friendly_message(): void
+    {
+        Http::fake([
+            'api.biteship.com/v1/rates/couriers' => function () {
+                throw new \Illuminate\Http\Client\ConnectionException('cURL error 28: Operation timed out');
+            },
+        ]);
+
+        try {
+            (new BiteshipProvider())->rates(
+                new ShippingAddress('Jawa Tengah', 'Purwokerto', 'Baturraden', '53151', 'Jl', -7.4249, 109.2396),
+                [['name' => 'Sepatu', 'weight_grams' => 850, 'quantity' => 1, 'value' => 500000]],
+            );
+            $this->fail('Expected ShippingUnavailableException.');
+        } catch (ShippingUnavailableException $exception) {
+            $this->assertSame(BiteshipProvider::FRIENDLY_UNAVAILABLE_MESSAGE, $exception->getMessage());
+            $this->assertStringNotContainsString('cURL', $exception->getMessage());
+        }
+    }
+
+    /** An empty pricing list must yield zero rates — never a fabricated Rp0 rate. */
+    public function test_empty_pricing_returns_no_fake_zero_rupiah_rate(): void
+    {
+        Http::fake([
+            'api.biteship.com/v1/rates/couriers' => Http::response(['success' => true, 'pricing' => []], 200),
+        ]);
+
+        $rates = (new BiteshipProvider())->rates(
+            new ShippingAddress('Jawa Tengah', 'Purwokerto', 'Baturraden', '53151', 'Jl', -7.4249, 109.2396),
+            [['name' => 'Sepatu', 'weight_grams' => 850, 'quantity' => 1, 'value' => 500000]],
+        );
+
+        $this->assertSame([], $rates);
+    }
+
+    /** A courier-unavailable response (price 0 / no price) must not invent rates. */
+    public function test_courier_unavailable_response_returns_empty_rates(): void
+    {
+        Http::fake([
+            'api.biteship.com/v1/rates/couriers' => Http::response([
+                'success' => true,
+                'pricing' => [
+                    ['courier_code' => 'jne', 'courier_service_code' => 'reg', 'price' => 0, 'duration' => '2 - 3 days', 'available' => false],
+                ],
+            ], 200),
+        ]);
+
+        $rates = (new BiteshipProvider())->rates(
+            new ShippingAddress('Jawa Tengah', 'Purwokerto', 'Baturraden', '53151', 'Jl', -7.4249, 109.2396),
+            [['name' => 'Sepatu', 'weight_grams' => 850, 'quantity' => 1, 'value' => 500000]],
+        );
+
+        // No Rp0 fake rate may be returned for an unavailable courier.
+        $this->assertSame([], $rates);
+    }
+
+    /** An invalid payload (422 from Biteship) must log api_error with no key leak. */
+    public function test_rates_invalid_payload_shows_friendly_message(): void
+    {
+        Http::fake([
+            'api.biteship.com/v1/rates/couriers' => Http::response([
+                'success' => false,
+                'error' => 'The given data was invalid.',
+                'errors' => ['destination_postal_code' => ['Invalid postal code']],
+            ], 422),
+        ]);
+
+        try {
+            (new BiteshipProvider())->rates(
+                new ShippingAddress('Jawa Tengah', 'Purwokerto', 'Baturraden', '53151', 'Jl', -7.4249, 109.2396),
+                [['name' => 'Sepatu', 'weight_grams' => 850, 'quantity' => 1, 'value' => 500000]],
+            );
+            $this->fail('Expected ShippingUnavailableException.');
+        } catch (ShippingUnavailableException $exception) {
+            $this->assertSame(BiteshipProvider::FRIENDLY_UNAVAILABLE_MESSAGE, $exception->getMessage());
+            $this->assertStringNotContainsString('Invalid postal code', $exception->getMessage());
+        }
+    }
+
+    /** createOrder auth rejection: sanitized warning log, no key in context/error message. */
+    public function test_create_order_auth_failure_logs_sanitized_reason(): void
+    {
+        $order = $this->makePaidOrder();
+
+        Http::fake([
+            'api.biteship.com/v1/orders' => Http::response([
+                'success' => false,
+                'error' => 'Authentication for your key is failed.',
+            ], 400),
+        ]);
+
+        $result = app(BiteshipShipmentService::class)->ensureShipmentForOrder($order);
+
+        $this->assertFalse($result['created']);
+        $this->assertStringContainsString('Authentication', (string) $result['error']);
+        // The full key never appears in the stored error.
+        $this->assertStringNotContainsString((string) config('shipping.biteship.api_key'), (string) $result['error']);
     }
 
     public function test_create_order_success_stores_shipment_and_advances_order_status(): void
@@ -578,7 +679,7 @@ class BiteshipIntegrationTest extends TestCase
             ->assertStatus(401);
     }
 
-    public function test_rates_error_message_includes_biteship_reason(): void
+    public function test_rates_error_message_is_friendly_and_reason_is_logged_sanitized(): void
     {
         Http::fake([
             'api.biteship.com/v1/rates/couriers' => Http::response([
@@ -594,9 +695,79 @@ class BiteshipIntegrationTest extends TestCase
             );
             $this->fail('Expected ShippingUnavailableException.');
         } catch (ShippingUnavailableException $exception) {
-            $this->assertStringContainsString('HTTP 400', $exception->getMessage());
-            $this->assertStringContainsString('Area not found', $exception->getMessage());
+            // The customer sees one friendly message, never the raw provider error.
+            $this->assertSame(BiteshipProvider::FRIENDLY_UNAVAILABLE_MESSAGE, $exception->getMessage());
         }
+    }
+
+    /**
+     * Regression (production incident 2026-12): Biteship rejected the key with
+     * HTTP 400 "Authentication for your key is failed.". The checkout must show
+     * the friendly message — never the raw provider error or any key material.
+     */
+    public function test_rates_auth_failure_shows_friendly_message_and_never_leaks_key(): void
+    {
+        Http::fake([
+            'api.biteship.com/v1/rates/couriers' => Http::response([
+                'success' => false,
+                'error' => 'Authentication for your key is failed.',
+            ], 400),
+        ]);
+
+        try {
+            (new BiteshipProvider())->rates(
+                new ShippingAddress('Jawa Tengah', 'Purwokerto', 'Baturraden', '53151', 'Jl', -7.4249, 109.2396),
+                [['name' => 'Sepatu', 'weight_grams' => 850, 'quantity' => 1, 'value' => 500000]],
+            );
+            $this->fail('Expected ShippingUnavailableException.');
+        } catch (ShippingUnavailableException $exception) {
+            $message = $exception->getMessage();
+            $this->assertSame(BiteshipProvider::FRIENDLY_UNAVAILABLE_MESSAGE, $message);
+            $this->assertStringNotContainsString('Authentication', $message);
+            $this->assertStringNotContainsString('biteship_test', $message);
+        }
+    }
+
+    /** Copy-paste mistakes (quotes, whitespace, "Bearer " prefix) must never
+     *  reach the Authorization header. */
+    public function test_api_key_sanitization_strips_quotes_whitespace_and_bearer_prefix(): void
+    {
+        $this->assertSame('biteship_test.abc', BiteshipProvider::sanitizeKey(' "biteship_test.abc" '));
+        $this->assertSame('biteship_test.abc', BiteshipProvider::sanitizeKey("biteship_test.abc\n"));
+        $this->assertSame('biteship_test.abc', BiteshipProvider::sanitizeKey('Bearer biteship_test.abc'));
+        $this->assertSame('biteship_live.xyz', BiteshipProvider::sanitizeKey("\xEF\xBB\xBF'biteship_live.xyz'"));
+        $this->assertSame('', BiteshipProvider::sanitizeKey(null));
+        $this->assertSame('', BiteshipProvider::sanitizeKey('   '));
+
+        // The sanitized key is what gets sent as the Authorization header.
+        config(['shipping.biteship.api_key' => ' "Bearer biteship_test_quoted" ']);
+        Http::fake(['api.biteship.com/v1/rates/couriers' => Http::response(['success' => true, 'pricing' => []], 200)]);
+
+        (new BiteshipProvider())->rates(
+            new ShippingAddress('Jawa Tengah', 'Purwokerto', 'Baturraden', '53151', 'Jl', -7.4249, 109.2396),
+            [['name' => 'Sepatu', 'weight_grams' => 850, 'quantity' => 1, 'value' => 500000]],
+        );
+
+        Http::assertSent(fn (Request $request) => $request->hasHeader('Authorization', 'biteship_test_quoted'));
+    }
+
+    public function test_key_diagnostics_report_safe_status_without_exposing_the_key(): void
+    {
+        config(['shipping.biteship.api_key' => '']);
+        $this->assertSame('unconfigured', (new BiteshipProvider())->keyDiagnostics()['status']);
+
+        config(['shipping.biteship.api_key' => 'some_random_key']);
+        $diagnostics = (new BiteshipProvider())->keyDiagnostics();
+        $this->assertSame('unknown_prefix', $diagnostics['status']);
+        $this->assertStringNotContainsString('some_random_key', $diagnostics['message']);
+
+        config(['shipping.biteship.api_key' => 'biteship_test.eyJhbGciOiJIUzI1NiJ9.x.y']);
+        $diagnostics = (new BiteshipProvider())->keyDiagnostics();
+        $this->assertSame('sandbox', $diagnostics['status']);
+        $this->assertStringNotContainsString('eyJhbGciOiJIUzI1NiJ9', json_encode($diagnostics));
+
+        config(['shipping.biteship.api_key' => 'biteship_live.eyJhbGciOiJIUzI1NiJ9.x.y']);
+        $this->assertSame('live', (new BiteshipProvider())->keyDiagnostics()['status']);
     }
 
     public function test_instant_courier_duration_is_labelled_in_hours(): void

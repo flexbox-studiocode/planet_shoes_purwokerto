@@ -114,29 +114,37 @@ class ChatbotService
     public function reply(ChatbotConversation $conversation, ?Customer $customer, string $userMessage): array
     {
         $setting = ChatbotSetting::query()->where('is_enabled', true)->first();
-        $chain = $this->providerChain($setting);
         $widgetConfig = ChatbotSetting::widgetConfig();
 
-        // Deterministic, database-backed answer (used only when AI is unavailable).
-        $fallback = $this->fallback->answer($userMessage);
+        // === DETERMINISTIC PATH: catalog/factual questions answered from DB first ===
+        // The fallback engine detects intent and returns a grounded answer from the
+        // database. This is always attempted before any AI provider, so that product
+        // names, prices, and stock information always come from the DB even when
+        // AI providers are configured and (partially) functional.
+        $context = ['last_bot_product_ids' => $this->lastAssistantProductIds($conversation)];
+        $fallback = $this->fallback->answer($userMessage, null, $context);
 
-        if ($chain === []) {
-            if ($fallback['handled'] === true) {
-                if (blank($conversation->title)) {
-                    $conversation->update(['title' => Str::limit(trim($userMessage), 80)]);
-                }
-
-                return [
-                    'text' => (string) $fallback['text'],
-                    'provider' => null,
-                    'products' => $fallback['products'] ?? [],
-                    'source' => 'catalog',
-                    'intent' => $fallback['intent'] ?? null,
-                ];
+        // If the fallback engine produced a deterministic answer for a catalog intent,
+        // return it immediately — regardless of whether AI providers are configured.
+        if ($fallback['handled'] === true && ($fallback['intent'] ?? null) !== null) {
+            if (blank($conversation->title)) {
+                $conversation->update(['title' => Str::limit(trim($userMessage), 80)]);
             }
 
-            // No AI provider configured and the message is not a catalog
-            // question (e.g. general chit-chat).
+            return [
+                'text' => (string) $fallback['text'],
+                'provider' => null,
+                'products' => $fallback['products'] ?? [],
+                'source' => 'catalog',
+                'intent' => $fallback['intent'],
+            ];
+        }
+
+        // === AI PATH: general chit-chat, rephrasing, recommendations ===
+        $chain = $this->providerChain($setting);
+
+        if ($chain === []) {
+            // No AI provider configured and message is not a catalog question.
             return [
                 'text' => 'Asisten AI Planet Shoes belum diaktifkan oleh admin. Untuk pertanyaan seputar produk, stok, harga, cabang, atau promo, silakan tanyakan langsung.',
                 'provider' => null,
@@ -193,20 +201,46 @@ class ChatbotService
             }
         }
 
-        // Semua provider AI gagal. Bila pesan tadi pertanyaan katalog dan
-        // engine deterministik menghasilkan jawaban (meski error DB tidak),
-        // kembalikan itu agar chatbot tetap berguna.
-        if ($fallback['handled'] === true) {
-            return [
-                'text' => (string) $fallback['text'],
-                'provider' => null,
-                'products' => $fallback['products'] ?? [],
-                'source' => 'catalog',
-                'intent' => $fallback['intent'] ?? null,
-            ];
+        // Semua provider AI gagal dan pesan bukan pertanyaan katalog →
+        // pesan "layanan AI tidak tersedia" yang dapat diatur admin.
+        return ['text' => $this->serviceUnavailableMessage($setting), 'provider' => null, 'products' => []];
+    }
+
+    /**
+     * Product IDs referenced by the most recent assistant reply in this
+     * conversation, so follow-up questions ("Berapa harganya?", "Kalau ukuran
+     * 42?") can be scoped to the products that were just discussed.
+     *
+     * @return list<int|string>
+     */
+    private function lastAssistantProductIds(ChatbotConversation $conversation): array
+    {
+        $message = $conversation->messages()
+            ->where('role', ChatbotMessage::ROLE_ASSISTANT)
+            ->latest('id')
+            ->first();
+
+        if (! $message) {
+            return [];
         }
 
-        return ['text' => $this->serviceUnavailableMessage($setting), 'provider' => null, 'products' => []];
+        $products = $message->metadata['products'] ?? [];
+
+        if (! is_array($products)) {
+            return [];
+        }
+
+        $ids = [];
+
+        foreach ($products as $product) {
+            if (is_array($product) && isset($product['id'])) {
+                $ids[] = $product['id'];
+            } elseif (is_int($product) || is_string($product)) {
+                $ids[] = $product;
+            }
+        }
+
+        return array_values(array_unique($ids));
     }
 
     /**
