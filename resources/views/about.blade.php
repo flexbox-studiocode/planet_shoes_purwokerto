@@ -95,31 +95,31 @@
     </div>
   </section>
 
-  <section class="about-info-grid" aria-label="Informasi toko Planet Shoes">
-    <article class="about-info-card" data-reveal>
-      <div class="about-info-head">
-        <img class="is-loaded" src="/assets/9176afcd0c705e8f.svg" data-asset="9176afcd0c705e8f.svg" alt="" width="22" height="22">
-        <h2>Jam buka</h2>
+  <section class="about-visit" aria-labelledby="visit-title">
+    <div>
+      <h2 id="visit-title">Mau <span>mampir?</span></h2>
+      <p>Cek jam buka atau tanya stok sebelum datang.</p>
+    </div>
+    <dl>
+      <div>
+        <dt><img src="/assets/5b7d0812cdacee5e.svg" alt="" width="20" height="20">Cabang</dt>
+        <dd><a href="/cabang#purwokerto" data-branch-location-link>Purwokerto</a></dd>
       </div>
-      <p class="about-info-main">09.00–21.00 WIB</p>
-      <p class="about-info-note">Sesuai informasi bio Instagram toko.</p>
-    </article>
-    <article class="about-info-card" data-reveal>
-      <div class="about-info-head">
-        <img class="is-loaded" src="/assets/ae7e31644a564d4f.svg" data-asset="ae7e31644a564d4f.svg" alt="" width="22" height="22">
-        <h2>Hubungi toko</h2>
+      <div>
+        <dt><img src="/assets/9176afcd0c705e8f.svg" alt="" width="20" height="20">Jam buka</dt>
+        <dd>09.00–21.00 WIB</dd>
       </div>
-      <p class="about-info-main">WhatsApp 0898 1103 354</p>
-      <a class="about-info-link" href="https://wa.me/628981103354" target="_blank" rel="noopener noreferrer">Buka WhatsApp</a>
-    </article>
-    <article class="about-info-card" data-reveal>
-      <div class="about-info-head">
-        <img class="is-loaded" src="/assets/5b7d0812cdacee5e.svg" data-asset="5b7d0812cdacee5e.svg" alt="" width="22" height="22">
-        <h2>Lokasi</h2>
+      <div>
+        <dt>
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M3 21l1.4-5A9.4 9.4 0 1 1 8 20Z"/>
+            <path fill="currentColor" stroke="none" d="M8 7q-3 2 1 7t8 2l.2-1.6-3-1.4-1.3 1.4q-2-1-3.1-3.2L11 10 9.6 7Z"/>
+          </svg>
+          WhatsApp
+        </dt>
+        <dd><a href="https://wa.me/628981103354" target="_blank" rel="noopener noreferrer">0898 1103 354</a></dd>
       </div>
-      <p class="about-info-main"><a class="about-inline-link" href="/cabang" data-branch-location-link>Purwokerto</a></p>
-      <p class="about-info-note">Alamat lengkap dan peta menunggu konfirmasi pemilik toko.</p>
-    </article>
+    </dl>
   </section>
 
   <section class="about-ig-banner" aria-label="Instagram resmi Planet Shoes" data-reveal>
