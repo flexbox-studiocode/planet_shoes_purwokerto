@@ -434,12 +434,9 @@
   .admin-products-workspace .admin-mobile-nav { flex: 1; margin: 0; }
   .admin-products-workspace .admin-mobile-nav > summary { padding: 12px 0; margin: 0; text-align: right; }
   .admin-products-workspace .admin-mobile-nav[open] { flex-basis: 100%; order: 2; }
-  .admin-products-workspace .admin-sidebar-user { display: none; }
-  .admin-products-workspace .admin-sidebar:has(.admin-mobile-nav[open]) .admin-sidebar-user { display: block; order: 3; width: 100%; }
   .admin-products-workspace .admin-topbar { padding: 10px 16px; min-height: 44px; gap: 12px; }
   .admin-products-workspace .admin-topbar > div { display: flex; gap: 6px; flex-wrap: nowrap; }
   .admin-products-workspace .admin-topbar strong { font-size: 11px; }
-  .admin-products-workspace .admin-topbar .admin-tag, .admin-products-workspace .admin-topbar .admin-avatar { display: none; }
   .seller-products .seller-tabs { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 18px; padding: 0 14px; overflow: visible; }
   .seller-products .seller-tabs > a { justify-content: space-between; min-height: 42px; padding: 8px 0; font-size: 12px; }
   .seller-products .seller-product-filters { grid-template-columns: minmax(0,1fr) auto; padding: 12px 14px; gap: 10px; }

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Order;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -18,6 +19,38 @@ class AdminAccessTest extends TestCase
     public function test_active_admin_can_reach_the_dashboard(): void
     {
         $this->actingAs($this->user(User::ROLE_ADMIN))->get(route('admin.dashboard'))->assertOk();
+    }
+
+    public function test_dashboard_separates_daily_orders_at_midnight_from_current_tasks(): void
+    {
+        $this->travelTo(now()->setDate(2026, 1, 1)->setTime(10, 0));
+        $this->actingAs($this->user(User::ROLE_ADMIN));
+        $midnight = now()->startOfDay();
+        foreach ([
+            [$midnight->copy()->subDay()->subSecond(), 'completed', 'paid'],
+            [$midnight->copy()->subDay(), 'processing', 'paid'],
+            [$midnight->copy()->subHour(), 'cancelled', 'paid'],
+            [$midnight->copy()->subSecond(), 'pending_payment', 'pending'],
+            [$midnight, 'ready_to_ship', 'paid'],
+        ] as $index => [$placedAt, $status, $payment]) {
+            Order::create([
+                'order_number' => 'DAY-'.$index, 'access_token' => str_repeat((string) $index, 64),
+                'recipient_name' => 'QA', 'recipient_phone' => '0800000000',
+                'address' => 'QA', 'province' => 'QA', 'city' => 'QA', 'district' => 'QA',
+                'subtotal' => 100000, 'grand_total' => 100000, 'order_status' => $status,
+                'payment_status' => $payment, 'placed_at' => $placedAt,
+            ]);
+        }
+
+        $this->get(route('admin.dashboard', ['period' => 'yesterday']))
+            ->assertOk()->assertViewHas('orderCount', 3)->assertViewHas('ordersPendingPayment', 1)
+            ->assertViewHas('ordersReadyToShip', 1)->assertSee('Rp100.000')
+            ->assertSee('DAY-1')->assertSee('DAY-3')->assertDontSee('DAY-0')->assertDontSee('DAY-4')
+            ->assertSee(route('admin.orders.index', ['from' => '2025-12-31', 'to' => '2025-12-31']));
+
+        $this->get(route('admin.dashboard'))
+            ->assertOk()->assertViewHas('orderCount', 1)->assertViewHas('ordersPendingPayment', 0)
+            ->assertViewHas('ordersProcessing', 1)->assertSee('DAY-4')->assertDontSee('DAY-3');
     }
 
     public function test_staff_role_is_forbidden(): void
