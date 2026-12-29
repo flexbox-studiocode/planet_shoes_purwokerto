@@ -124,7 +124,27 @@ class Product extends Model
 
     public function getStorefrontImageAttribute(): ?array
     {
-        return app(ProductImageDelivery::class)->presentation($this->primaryImageRecord());
+        $image = $this->primaryImageRecord();
+        $photo = app(ProductImageDelivery::class)->presentation($image);
+
+        return $photo ? $photo + ['alt' => $this->imageAlt($image)] : null;
+    }
+
+    private function imageAlt(ProductImage $image): string
+    {
+        if (filled($image->alt) && $image->alt !== $this->name) {
+            return $image->alt;
+        }
+
+        $label = $this->name;
+        foreach (['brand', 'category'] as $relation) {
+            $term = $this->relationLoaded($relation) ? $this->getRelation($relation)?->name : null;
+            if (filled($term) && mb_stripos($label, $term) === false) {
+                $label .= ' — '.$term;
+            }
+        }
+
+        return $label;
     }
 
     public function getStorefrontImagesAttribute(): array
@@ -140,7 +160,7 @@ class Product extends Model
 
                 return $presentation + [
                     'id' => $image->id,
-                    'alt' => filled($image->alt) ? (string) $image->alt : $this->name,
+                    'alt' => $this->imageAlt($image),
                     'is_primary' => (bool) $image->is_primary,
                 ];
             })

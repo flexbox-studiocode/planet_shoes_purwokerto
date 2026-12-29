@@ -22,7 +22,8 @@ class ProductImageDeliveryTest extends TestCase
         $category = Category::create(['name' => 'Kategori QA', 'slug' => 'kategori-qa', 'is_active' => true]);
         $product = Product::create(['category_id' => $category->id, 'name' => 'Produk QA Media', 'slug' => 'produk-qa-media', 'status' => 'active']);
         $image = $product->images()->create(['path' => $path, 'is_primary' => true, 'is_active' => true]);
-        $photo = $product->fresh()->storefront_image;
+        $photo = $product->fresh(['category'])->storefront_image;
+        $this->assertSame('Produk QA Media — Kategori QA', $photo['alt']);
         $this->assertSame('/storage/'.$path, $photo['original']);
         $this->assertSame($path, $product->fresh()->primary_image);
 
@@ -61,7 +62,8 @@ class ProductImageDeliveryTest extends TestCase
         $category = Category::create(['name' => 'Kategori Lama', 'slug' => 'kategori-lama', 'is_active' => true]);
         $product = Product::create(['category_id' => $category->id, 'name' => 'Produk Lama', 'slug' => 'produk-lama', 'status' => 'active']);
         $product->images()->create(['path' => 'products/missing-old.png', 'is_primary' => true, 'is_active' => true]);
-        $photo = $product->fresh()->storefront_image;
+        $photo = $product->fresh(['category'])->storefront_image;
+        $this->assertSame('Produk Lama — Kategori Lama', $photo['alt']);
         $this->assertSame('/storage/products/missing-old.png', $photo['src']);
         $this->assertSame('', $photo['srcset']);
     }
