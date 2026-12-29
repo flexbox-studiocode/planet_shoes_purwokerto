@@ -220,6 +220,22 @@
     @endforelse
   </div>
   <div class="account-card account-card-flush">
+    <div class="account-history-header"><h2>Riwayat poin loyalitas</h2></div>
+    @forelse (($loyaltyEntries ?? collect()) as $entry)
+      <div class="account-history-row">
+        <div class="account-history-body">
+          <p class="account-history-title">{{ $entry->typeLabel() }} · {{ $entry->points > 0 ? '+' : '' }}{{ number_format($entry->points, 0, ',', '.') }} poin</p>
+          <p class="account-history-meta">{{ $entry->note }} · Saldo {{ number_format($entry->balance_after, 0, ',', '.') }} poin</p>
+        </div>
+        <span class="account-history-date">{{ $entry->created_at?->locale('id')->translatedFormat('j F Y') }}</span>
+      </div>
+    @empty
+      <div class="account-history-row">
+        <p class="account-footnote">Belum ada pergerakan poin. Poin didapat dari setiap pesanan yang lunas.</p>
+      </div>
+    @endforelse
+  </div>
+  <div class="account-card account-card-flush">
     <div class="account-history-header"><h2>Riwayat benefit</h2></div>
     @forelse ($giftClaims as $claim)
       <div class="account-history-row">

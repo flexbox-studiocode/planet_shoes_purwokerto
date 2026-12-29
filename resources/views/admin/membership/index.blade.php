@@ -9,6 +9,7 @@
   <div class="admin-title-actions">
     <a class="button" href="{{ route('admin.members.discount') }}">Program benefit</a>
     <a class="button" href="{{ route('admin.members.accessories') }}">Hadiah aksesori</a>
+    <a class="button" href="{{ route('admin.members.loyalty') }}">Poin loyalitas</a>
   </div>
 </div>
 

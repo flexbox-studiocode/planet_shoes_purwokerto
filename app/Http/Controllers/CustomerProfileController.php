@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Complaint;
+use App\Models\LoyaltyPointsEntry;
 use App\Models\MemberBenefitClaim;
 use App\Models\MembershipApplication;
 use App\Models\MembershipHistory;
@@ -97,6 +98,12 @@ class CustomerProfileController extends Controller
             ->limit(50)
             ->get();
 
+        $loyaltyEntries = LoyaltyPointsEntry::query()
+            ->where('customer_id', $customer->id)
+            ->latest('id')
+            ->limit(10)
+            ->get();
+
         $response = response()->view('customer.profile', [
             'availableAssets' => (object) app(AssetManifest::class)->all(),
             'seoHead' => $seo->resolveForRequest('profile', $request)['headHtml'],
@@ -114,6 +121,7 @@ class CustomerProfileController extends Controller
                 ->latest('id')
                 ->limit(10)
                 ->get(),
+            'loyaltyEntries' => $loyaltyEntries,
             'complaints' => $complaints,
         ]);
 

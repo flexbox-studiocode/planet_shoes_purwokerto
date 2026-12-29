@@ -133,6 +133,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('members/{customer}/extend', [MembershipController::class, 'extend'])->name('members.extend');
             Route::get('members/discount', [OperationsController::class, 'memberDiscount'])->name('members.discount');
             Route::post('members/discount', [OperationsController::class, 'memberDiscountSave'])->name('members.discount.save');
+            Route::get('members/loyalty', [OperationsController::class, 'loyaltySettings'])->name('members.loyalty');
+            Route::post('members/loyalty', [OperationsController::class, 'loyaltySettingsSave'])->name('members.loyalty.save');
+            Route::post('members/loyalty/adjust', [OperationsController::class, 'loyaltyAdjust'])->name('members.loyalty.adjust');
             Route::get('members/accessories', [OperationsController::class, 'memberAccessories'])->name('members.accessories');
             Route::post('members/accessories/allocate', [OperationsController::class, 'memberGiftAllocate'])->name('members.accessories.allocate');
         });

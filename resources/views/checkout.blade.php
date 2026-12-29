@@ -142,12 +142,28 @@
         </li>
       @endforeach</ul>
       <div class="checkout-promo-box"><label for="promotion-code" class="checkout-promo-title">Kode voucher</label><div class="checkout-promo-row"><input id="promotion-code" form="checkout-form" name="promotion_code" value="{{ old('promotion_code') }}" maxlength="64" placeholder="Masukkan kode voucher"><button type="button" id="apply-promotion" class="button">Terapkan</button></div><p class="checkout-promo-hint muted" id="promotion-message" role="status" aria-live="polite">Belum ada kode yang diterapkan.</p></div>
+      @if($loyaltyEnabled && $loyaltyBalance > 0)
+      <div class="checkout-promo-box checkout-loyalty-box">
+        <label for="loyalty-points" class="checkout-promo-title">Poin loyalitas</label>
+        <p class="checkout-promo-hint">Saldo poin: <strong>{{ number_format($loyaltyBalance, 0, ',', '.') }} poin</strong> · 100 poin = Rp{{ number_format($loyaltyRupiahPer100, 0, ',', '.') }}@if($loyaltyMaxRedeemable > 0) · maks {{ number_format($loyaltyMaxRedeemable, 0, ',', '.') }} poin untuk pesanan ini @endif</p>
+        @if($loyaltyMaxRedeemable > 0)
+        <div class="checkout-promo-row">
+          <input id="loyalty-points" form="checkout-form" name="loyalty_points" type="number" min="0" max="{{ $loyaltyMaxRedeemable }}" step="100" value="{{ old('loyalty_points', 0) }}" inputmode="numeric" placeholder="0">
+          <button type="button" id="apply-loyalty" class="button">Pakai poin</button>
+        </div>
+        <p class="checkout-promo-hint muted" id="loyalty-message" role="status" aria-live="polite">Masukkan jumlah poin yang ingin dipakai.</p>
+        @else
+        <p class="checkout-promo-hint muted">Poin belum dapat dipakai untuk pesanan ini.</p>
+        @endif
+      </div>
+      @endif
       <dl>
         <div><dt>Harga retail ({{ $cartTotals['quantity'] }} item)</dt><dd>{{ \App\Support\Money::rupiah($cartTotals['retail_cents']) }}</dd></div>
         <div class="cart-discount"><dt>Diskon produk</dt><dd>−{{ \App\Support\Money::rupiah($cartTotals['discount_cents']) }}</dd></div>
         <div><dt>Subtotal</dt><dd>{{ \App\Support\Money::rupiah($cartTotals['subtotal_cents']) }}</dd></div>
         <div><dt>Pengiriman</dt><dd id="checkout-shipping-total">Belum dihitung</dd></div>
         <div class="cart-discount"><dt>Diskon voucher</dt><dd id="checkout-voucher-total">−Rp 0</dd></div>
+        @if($loyaltyEnabled && $loyaltyBalance > 0)<div class="cart-discount" id="checkout-loyalty-row"><dt>Diskon poin</dt><dd id="checkout-loyalty-total">−Rp 0</dd></div>@endif
         <div class="cart-grand" aria-live="polite"><dt id="checkout-total-label">Total sementara</dt><dd id="checkout-estimate" data-subtotal="{{ $cartTotals['subtotal_cents'] }}" data-discount="{{ $cartTotals['discount_cents'] }}">{{ \App\Support\Money::rupiah($cartTotals['subtotal_cents']) }}</dd></div>
       </dl>
       <p id="shipping-hint" class="checkout-promo-hint">Belum termasuk ongkir. Pilih layanan pengiriman untuk melihat total akhir.</p>
@@ -183,6 +199,13 @@
   let voucherDiscount = 0;
   let voucherRequest = 0;
 
+  // ---- Loyalty points (client estimate only; server recalculates) ----
+  const loyaltyInput = document.getElementById('loyalty-points');
+  const loyaltyButton = document.getElementById('apply-loyalty');
+  const loyaltyMessage = document.getElementById('loyalty-message');
+  let loyaltyDiscount = 0;
+  const loyaltyPer100 = {{ (int) $loyaltyRupiahPer100 }};
+
   // Subtotal/discount are rendered server-side (data attributes) and used only
   // for the client-side estimate. The real total is always recalculated on the
   // server when the order is placed.
@@ -213,7 +236,11 @@
     shippingTotal.textContent = selectedOption ? currencyFromCents(cost) : (hasRates ? 'Pilih layanan' : 'Belum dihitung');
     const voucherTotal = document.getElementById('checkout-voucher-total');
     if (voucherTotal) voucherTotal.textContent = '−' + currencyFromCents(voucherDiscount);
-    if (estimate) estimate.textContent = currencyFromCents(Number(estimate.dataset.subtotal) + cost - voucherDiscount);
+    const loyaltyRow = document.getElementById('checkout-loyalty-row');
+    const loyaltyTotal = document.getElementById('checkout-loyalty-total');
+    if (loyaltyRow) loyaltyRow.hidden = loyaltyDiscount <= 0;
+    if (loyaltyTotal) loyaltyTotal.textContent = '−' + currencyFromCents(loyaltyDiscount);
+    if (estimate) estimate.textContent = currencyFromCents(Number(estimate.dataset.subtotal) + cost - voucherDiscount - loyaltyDiscount);
     if (submit) submit.disabled = !selectedOption;
   }
 
@@ -282,6 +309,37 @@
         updateTotal();
       }
     }
+  });
+
+  // ---- Loyalty points ----
+  function loyaltyCentsFor(points) {
+    points = Math.max(0, Math.floor(Number(points) || 0));
+    return Math.floor(points * loyaltyPer100 / 100) * 100;
+  }
+
+  loyaltyInput?.addEventListener('input', () => {
+    loyaltyDiscount = 0;
+    if (loyaltyMessage) loyaltyMessage.textContent = 'Masukkan jumlah poin yang ingin dipakai.';
+    updateTotal();
+  });
+
+  loyaltyButton?.addEventListener('click', () => {
+    const raw = Math.floor(Number(loyaltyInput.value) || 0);
+    const max = Number(loyaltyInput.max || 0);
+    if (raw <= 0) {
+      loyaltyDiscount = 0;
+      if (loyaltyMessage) loyaltyMessage.textContent = 'Masukkan jumlah poin yang ingin dipakai.';
+      updateTotal();
+      return;
+    }
+    if (raw > max) {
+      loyaltyInput.value = max;
+      if (loyaltyMessage) loyaltyMessage.textContent = 'Poin disesuaikan ke batas pesanan ini (' + max + ' poin).';
+    } else if (loyaltyMessage) {
+      loyaltyMessage.textContent = 'Poin diterapkan. Total diperiksa ulang saat checkout.';
+    }
+    loyaltyDiscount = loyaltyCentsFor(Number(loyaltyInput.value));
+    updateTotal();
   });
 
   /* ---- Region chain: Province → City/District/Village (checkout) ----
