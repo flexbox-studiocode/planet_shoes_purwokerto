@@ -607,6 +607,14 @@ html.is-webkit .account-date-wrap[data-empty="true"]:not(:focus-within) .account
   background: #f7f7f7;
 }
 
+/* Status tone modifiers — driven by App\Support\StatusPresentation. */
+.account-soft-badge.is-success { background: #eaf2e9; color: #325b39; }
+.account-soft-badge.is-danger { background: #fff0ed; color: #ae2014; }
+.account-soft-badge.is-info { background: #e7eef8; color: #1f4b7a; }
+.account-soft-badge.is-refund { background: #efe7f8; color: #5b2a86; }
+.account-soft-badge.is-accent { background: var(--yellow); color: #111; }
+.account-soft-badge.is-grey { background: #f3f3f3; color: #5a5a55; }
+
 .account-yellow-pill {
   display: inline-flex;
   align-items: center;

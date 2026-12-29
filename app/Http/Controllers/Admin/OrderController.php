@@ -6,6 +6,7 @@ use App\Enums\OrderStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Services\Mail\OrderEmailNotifier;
+use App\Services\Orders\OrderCancellationService;
 use App\Models\Shipment;
 use App\Support\Csv;
 use Illuminate\Http\RedirectResponse;
@@ -68,6 +69,19 @@ class OrderController extends Controller
         ]);
 
         $next = OrderStatus::from($data['status']);
+
+        // Cancellation goes through the domain service so order + payment
+        // statuses stay consistent (a cancelled order must not keep a
+        // "Menunggu pembayaran" payment badge).
+        if ($next === OrderStatus::Cancelled) {
+            $result = app(OrderCancellationService::class)->cancel($order, $request->user(), $data['note'] ?? null);
+
+            if (! $result['ok']) {
+                return back()->withErrors(['status' => $result['message']]);
+            }
+
+            return back()->with('success', 'Pesanan dibatalkan dan status pembayaran diselaraskan.');
+        }
 
         $error = DB::transaction(function () use ($order, $next, $data, $request) {
             $locked = Order::query()->lockForUpdate()->findOrFail($order->id);

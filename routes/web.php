@@ -134,6 +134,7 @@ Route::middleware(['auth:customer', 'customer.active', 'customer.verified'])->gr
 Route::get('/pesanan/{order:access_token}', [OrderStatusController::class, 'show'])->name('order.status');
 Route::post('/pesanan/{order:access_token}/pembayaran', [OrderStatusController::class, 'choosePayment'])->middleware('throttle:20,1')->name('order.payment');
 Route::post('/pesanan/{order:access_token}/bukti-transfer', [OrderStatusController::class, 'uploadProof'])->middleware('throttle:15,1')->name('order.proof');
+Route::post('/pesanan/{order:access_token}/batal', [OrderStatusController::class, 'cancel'])->middleware('throttle:10,1')->name('order.cancel');
 
 Route::post('/webhooks/payment/{provider}', PaymentWebhookController::class)->name('webhooks.payment');
 Route::post('/webhooks/shipping/biteship', ShippingWebhookController::class)->name('webhooks.shipping.biteship');

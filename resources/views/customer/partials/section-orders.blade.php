@@ -69,6 +69,15 @@
           $firstItem ? $firstItem->quantity.' item' : null,
         ]);
         $badgeMuted = in_array($bucket, ['completed', 'cancelled'], true);
+        $orderTone = \App\Support\StatusPresentation::orderTone($order->order_status);
+        $badgeToneClass = match ($orderTone) {
+          'green' => ' is-success',
+          'red' => ' is-danger',
+          'yellow' => ' is-accent',
+          'blue' => ' is-info',
+          'purple' => ' is-refund',
+          default => $badgeMuted ? ' is-muted' : '',
+        };
       @endphp
       <article
         class="account-order-card"
@@ -81,7 +90,7 @@
             <p class="account-order-number">{{ $order->order_number }}</p>
             <p class="account-order-date">{{ $placedDate }}</p>
           </div>
-          <span class="account-soft-badge{{ $badgeMuted ? ' is-muted' : '' }}">{{ $order->order_status?->label() ?? 'Pesanan' }}</span>
+          <span class="account-soft-badge{{ $badgeToneClass }}">{{ $order->order_status?->label() ?? 'Pesanan' }}</span>
         </div>
 
         <div class="account-order-item">

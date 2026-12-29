@@ -260,6 +260,9 @@
 .section-one-badge-success { color: #325b39; background: #eaf2e9; }
 .section-one-badge-danger { color: #ae2014; background: #fff0ed; }
 .section-one-badge-accent { color: var(--ink); background: var(--yellow); font-weight: 700; }
+.section-one-badge-info { color: #1f4b7a; background: #e7eef8; }
+.section-one-badge-refund { color: #5b2a86; background: #efe7f8; }
+.section-one-badge-muted { color: #5a5a55; background: #f0f0ee; }
 .section-one-status .status-box .checkout-summary-items,
 .section-six-tracking-extra .checkout-summary-items {
   border-bottom: 0;
