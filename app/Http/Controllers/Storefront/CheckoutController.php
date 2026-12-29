@@ -12,6 +12,7 @@ use App\Models\Village;
 use App\Services\Cart\CartService;
 use App\Services\Checkout\CheckoutService;
 use App\Services\Member\LoyaltyPointService;
+use App\Services\Member\MemberBenefitService;
 use App\Services\Payment\PaymentService;
 use App\Services\Promotion\PromotionService;
 use App\Services\Shipping\RateMapper\ServiceCatalogue;
@@ -144,6 +145,12 @@ class CheckoutController extends Controller
             : 0;
         $loyaltyRupiahPer100 = (int) LoyaltySetting::settings()->redeem_rupiah_per_100_points;
         $loyaltyMinRedeem = (int) LoyaltySetting::settings()->min_redeem_points;
+        $isMember = (bool) $customer?->isMember();
+        $memberDiscount = app(MemberBenefitService::class)->discountFor($customer, (int) $totals['subtotal_cents']);
+        $estimatedEarnBaseCents = max(0, (int) $totals['subtotal_cents'] - (int) ($memberDiscount['cents'] ?? 0));
+        $estimatedEarnPoints = $loyaltyEnabled
+            ? $loyalty->pointsForSpend(Money::fromCents($estimatedEarnBaseCents))
+            : 0;
 
         $response = $this->renderStorefront('checkout', 'checkout', $request, [
             'cartTotals' => $totals,
@@ -160,6 +167,9 @@ class CheckoutController extends Controller
             'loyaltyMaxRedeemable' => $loyaltyMaxRedeemable,
             'loyaltyRupiahPer100' => $loyaltyRupiahPer100,
             'loyaltyMinRedeem' => $loyaltyMinRedeem,
+            'isMember' => $isMember,
+            'memberDiscount' => $memberDiscount,
+            'estimatedEarnPoints' => $estimatedEarnPoints,
         ]);
 
         $response->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');

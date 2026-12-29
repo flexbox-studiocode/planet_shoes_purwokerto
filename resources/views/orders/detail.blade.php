@@ -43,6 +43,18 @@
       <div class="cart-discount"><dt>Diskon</dt><dd>−{{ $money($order->discount_total) }}</dd></div>
       <div><dt>Pengiriman</dt><dd>{{ $money($order->shipping_cost) }}</dd></div>
       <div class="cart-grand"><dt>Total</dt><dd>{{ $money($order->grand_total) }}</dd></div>
+      @if (($earnedPoints ?? 0) > 0)
+        <div>
+          <dt>Poin member</dt>
+          <dd>
+            @if (!empty($earnedPointsReversed))
+              Dibatalkan (−{{ number_format((int) $earnedPoints, 0, ',', '.') }} poin)
+            @else
+              +{{ number_format((int) $earnedPoints, 0, ',', '.') }} poin
+            @endif
+          </dd>
+        </div>
+      @endif
     </dl>
     <p class="muted">{{ $confirmedPayment?->method ?? $payment?->method ?? 'Metode belum dipilih' }} · {{ $order->payment_status->label() }}</p>
     @unless($paid)<a class="button" href="{{ $orderLink }}">Periksa pembayaran</a>@endunless
