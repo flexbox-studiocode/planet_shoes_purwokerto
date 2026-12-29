@@ -84,7 +84,7 @@ test('section-one.css defines yellow tracking accent badge and removes duplicate
   const show = await read('resources/views/orders/show.blade.php');
   assert.match(css, /\.section-one-badge-accent\s*\{[^}]*background:\s*var\(--yellow\)/);
   assert.match(css, /\.section-one-status \.status-box \.checkout-summary-items,\s*\.section-six-tracking-extra \.checkout-summary-items\s*\{[^}]*border-bottom:\s*0;/);
-  assert.match(show, /\$trackingBadgeClass\s*=\s*match\s*\(\$order->order_status\)/);
+  assert.match(show, /\$trackingBadgeClass\s*=\s*\\App\\Support\\StatusPresentation::storefrontOrderBadge\(\$order->order_status\)/);
 });
 
 test('brand controls sit in a shared toolbar row and mobile account nav uses #f7f7f7 container', async () => {
