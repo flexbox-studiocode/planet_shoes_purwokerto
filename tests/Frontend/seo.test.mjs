@@ -187,3 +187,30 @@ test('explicit indexing cannot override a preview environment or non-production 
     assert.equal(buildSitemapXml(options).indexable, false);
   }
 });
+
+test('catalog pagination, canonical header brand links, and explicit image dimensions pass SEO guards', async () => {
+  const page2 = resolvePageSeo('catalog', new URLSearchParams('page=2'), prodOptions);
+  assert.equal(page2.robots, 'index, follow, max-image-preview:large');
+  assert.equal(page2.canonicalPath, '/katalog?page=2');
+  assert.match(page2.title, /^Halaman 2 — /);
+
+  const page1 = resolvePageSeo('catalog', new URLSearchParams('page=1'), prodOptions);
+  assert.equal(page1.robots, 'noindex, follow');
+  assert.equal(page1.canonicalPath, '/katalog');
+
+  const badPage = resolvePageSeo('catalog', new URLSearchParams('page=abc'), prodOptions);
+  assert.equal(badPage.robots, 'noindex, follow');
+  assert.equal(badPage.canonicalPath, '/katalog');
+
+  const headerBlade = await readFile(path.join(root, 'resources/views/partials/header.blade.php'), 'utf8');
+  assert.doesNotMatch(headerBlade, /href="\/katalog\?brand=/, 'Header brand links should target canonical /brand?brand= URLs');
+
+  const homeRes = await request('/', 'GET', prodOptions);
+  const homeImgs = homeRes.body.match(/<img\b[^>]*>/gi) || [];
+  assert.ok(homeImgs.length > 10);
+  for (const tag of homeImgs) {
+    assert.match(tag, /\balt="/, `Missing alt on ${tag}`);
+    assert.match(tag, /\bwidth="/, `Missing width on ${tag}`);
+    assert.match(tag, /\bheight="/, `Missing height on ${tag}`);
+  }
+});
