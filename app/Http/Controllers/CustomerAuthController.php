@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\Customer;
+use App\Models\CustomerEmailVerification;
 use App\Rules\StrongPassword;
 use App\Services\AssetManifest;
 use App\Services\Auth\CustomerEmailVerificationService;
+use App\Services\Mail\LocalOtpSink;
 use App\Services\SeoManager;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
@@ -155,10 +157,10 @@ class CustomerAuthController extends Controller
         $verification = app(CustomerEmailVerificationService::class);
 
         $localOtpInfo = '';
-        if (app(\App\Services\Mail\LocalOtpSink::class)->enabled()) {
-            $latest = app(\App\Services\Mail\LocalOtpSink::class)->latestOtpFor($customer->email);
+        if (app(LocalOtpSink::class)->enabled()) {
+            $latest = app(LocalOtpSink::class)->latestOtpFor($customer->email);
             if ($latest) {
-                $localOtpInfo = ' (OTP di log lokal: ' . $latest . ')';
+                $localOtpInfo = ' (OTP di log lokal: '.$latest.')';
             }
         }
 
@@ -177,13 +179,10 @@ class CustomerAuthController extends Controller
     private function otpDeliveryMessage(string $status): string
     {
         return match ($status) {
-            \App\Models\CustomerEmailVerification::DELIVERY_HANDED_TO_PROVIDER,
-            \App\Models\CustomerEmailVerification::DELIVERY_DELIVERED
-                => 'Kode verifikasi 6 digit sudah dikirim ke email Anda. Berlaku 10 menit. Cek juga folder Spam/Promosi bila belum terlihat.',
-            \App\Models\CustomerEmailVerification::DELIVERY_QUEUED
-                => 'Kode verifikasi 6 digit sedang dikirim ke email Anda. Berlakunya 10 menit. Email mungkin butuh beberapa saat untuk tiba.',
-            \App\Models\CustomerEmailVerification::DELIVERY_FAILED
-                => 'Pengiriman email verifikasi gagal. Silakan tekan "Kirim ulang kode" beberapa saat lagi, atau ganti alamat email bila alamatnya salah.',
+            CustomerEmailVerification::DELIVERY_HANDED_TO_PROVIDER,
+            CustomerEmailVerification::DELIVERY_DELIVERED => 'Kode verifikasi 6 digit sudah dikirim ke email Anda. Berlaku 10 menit. Cek juga folder Spam/Promosi bila belum terlihat.',
+            CustomerEmailVerification::DELIVERY_QUEUED => 'Kode verifikasi 6 digit sedang dikirim ke email Anda. Berlakunya 10 menit. Email mungkin butuh beberapa saat untuk tiba.',
+            CustomerEmailVerification::DELIVERY_FAILED => 'Pengiriman email verifikasi gagal. Silakan tekan "Kirim ulang kode" beberapa saat lagi, atau ganti alamat email bila alamatnya salah.',
             default => 'Kode verifikasi 6 digit sudah diproses untuk email Anda. Berlaku 10 menit.',
         };
     }

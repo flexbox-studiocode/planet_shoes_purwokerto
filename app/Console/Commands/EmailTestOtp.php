@@ -6,9 +6,11 @@ use App\Models\Customer;
 use App\Models\CustomerEmailVerification;
 use App\Services\Auth\CustomerEmailVerificationService;
 use App\Services\Mail\BrevoMailService;
+use App\Services\Mail\EmailDeliveryResult;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 /**
  * Uji pengiriman OTP secara manual untuk akun developer yang terotorisasi.
@@ -60,7 +62,7 @@ class EmailTestOtp extends Command
             ['email' => $email],
             [
                 'name' => 'Developer OTP Test',
-                'password' => Hash::make(\Illuminate\Support\Str::random(40)),
+                'password' => Hash::make(Str::random(40)),
                 'is_active' => true,
             ],
         );
@@ -99,8 +101,8 @@ class EmailTestOtp extends Command
         );
 
         $status = match ($result->status) {
-            \App\Services\Mail\EmailDeliveryResult::HANDED_TO_PROVIDER => CustomerEmailVerification::DELIVERY_HANDED_TO_PROVIDER,
-            \App\Services\Mail\EmailDeliveryResult::DELIVERED => CustomerEmailVerification::DELIVERY_DELIVERED,
+            EmailDeliveryResult::HANDED_TO_PROVIDER => CustomerEmailVerification::DELIVERY_HANDED_TO_PROVIDER,
+            EmailDeliveryResult::DELIVERED => CustomerEmailVerification::DELIVERY_DELIVERED,
             default => CustomerEmailVerification::DELIVERY_FAILED,
         };
 

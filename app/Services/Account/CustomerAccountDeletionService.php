@@ -5,6 +5,7 @@ namespace App\Services\Account;
 use App\Enums\OrderStatus;
 use App\Models\Customer;
 use App\Models\CustomerDeletionRequest;
+use App\Services\Mail\BrevoMailService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -87,7 +88,7 @@ class CustomerAccountDeletionService
         // Post-commit email notification. A broken email provider must never
         // roll back (or fail) the deletion that already happened.
         try {
-            app(\App\Services\Mail\BrevoMailService::class)->queue(
+            app(BrevoMailService::class)->queue(
                 'account-deleted',
                 [
                     'name' => $originalName,

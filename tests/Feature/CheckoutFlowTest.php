@@ -12,11 +12,13 @@ use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\Promotion;
 use App\Models\User;
 use App\Services\Inventory\InventoryService;
 use App\Services\Payment\PaymentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class CheckoutFlowTest extends TestCase
@@ -153,7 +155,7 @@ class CheckoutFlowTest extends TestCase
     {
         $cart = Cart::create(['token' => 'quote-cart', 'expires_at' => now()->addDay()]);
         CartItem::create(['cart_id' => $cart->id, 'product_variant_id' => $this->variant->id, 'quantity' => 2]);
-        $promotion = \App\Models\Promotion::create(['code' => 'LOCAL10', 'name' => 'QA discount', 'type' => 'percent', 'value' => 10, 'is_active' => true, 'usage_limit' => 1]);
+        $promotion = Promotion::create(['code' => 'LOCAL10', 'name' => 'QA discount', 'type' => 'percent', 'value' => 10, 'is_active' => true, 'usage_limit' => 1]);
         $customer = Customer::create([
             'name' => 'Pembeli Voucher',
             'email' => 'pembeli-voucher@example.test',
@@ -387,8 +389,8 @@ class CheckoutFlowTest extends TestCase
             'shipping.origin.longitude' => 109.2396,
         ]);
 
-        \Illuminate\Support\Facades\Http::fake([
-            'api.biteship.com/v1/rates/couriers' => \Illuminate\Support\Facades\Http::response([
+        Http::fake([
+            'api.biteship.com/v1/rates/couriers' => Http::response([
                 'success' => false,
                 'error' => 'Authentication for your key is failed.',
             ], 400),

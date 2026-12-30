@@ -28,14 +28,14 @@ final class ProductGallery
     // Called inside the product transaction. The caller cleans up files on rollback.
     public function save(Product $product, array $gallery, array &$paths): void
     {
-        if (!$gallery) {
+        if (! $gallery) {
             return;
         }
         $product->newQuery()->whereKey($product->id)->lockForUpdate()->firstOrFail();
         $photos = $product->activeImages()->lockForUpdate()->get()->keyBy('id');
         $removed = $gallery['remove_images'] ?? [];
         foreach ($removed as $id) {
-            if (!$photos->has($id)) {
+            if (! $photos->has($id)) {
                 throw ValidationException::withMessages(['images' => 'Daftar foto berubah. Muat ulang halaman.']);
             }
         }
@@ -48,14 +48,14 @@ final class ProductGallery
         $type = $index = null;
         if ($primary !== null) {
             [$type, $index] = explode(':', $primary);
-            if ($type === 'saved' ? !$kept->has($index) : !isset($files[$index])) {
+            if ($type === 'saved' ? ! $kept->has($index) : ! isset($files[$index])) {
                 throw ValidationException::withMessages(['images' => 'Pilih foto utama dari galeri ini.']);
             }
         }
         $colors = $gallery['photo_colors'] ?? [];
         foreach ($colors as $key => $value) {
-            if (!preg_match('/^(saved|new):(0|[1-9][0-9]*)$/D', $key, $matches)
-                || ($matches[1] === 'saved' ? !$kept->has($matches[2]) : !isset($files[$matches[2]]))) {
+            if (! preg_match('/^(saved|new):(0|[1-9][0-9]*)$/D', $key, $matches)
+                || ($matches[1] === 'saved' ? ! $kept->has($matches[2]) : ! isset($files[$matches[2]]))) {
                 throw ValidationException::withMessages(['images' => 'Foto tidak ditemukan. Muat ulang halaman.']);
             }
         }
@@ -85,7 +85,7 @@ final class ProductGallery
         $product->load(['brand:id,name', 'category:id,name']);
         foreach ($files as $position => $file) {
             $path = $this->storeNamedProductImage($file, $product);
-            if (!$path) {
+            if (! $path) {
                 throw ValidationException::withMessages(['images' => 'Foto belum tersimpan. Silakan coba lagi.']);
             }
             $paths[] = $path;
@@ -95,7 +95,7 @@ final class ProductGallery
                 'is_active' => true, 'sort_order' => ++$order,
             ]);
             $kept->put($photo->id, $photo);
-            if ($primary === 'new:'.$position || !$main) {
+            if ($primary === 'new:'.$position || ! $main) {
                 $main = $photo;
             }
         }

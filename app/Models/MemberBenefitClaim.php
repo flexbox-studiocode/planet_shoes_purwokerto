@@ -8,7 +8,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class MemberBenefitClaim extends Model
 {
     public const STATUS_GRANTED = 'granted';
+
     public const STATUS_USED = 'used';
+
     public const STATUS_DELIVERED = 'delivered';
 
     protected $fillable = [

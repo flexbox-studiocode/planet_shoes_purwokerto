@@ -1,6 +1,8 @@
 <?php
 
+use App\Models\Complaint;
 use App\Models\Customer;
+use App\Models\Event;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductVariant;
@@ -31,11 +33,11 @@ if (! $customer->email_verified_at) {
 $variant = ProductVariant::firstOrFail();
 
 // Both browser audits open the complaint detail and a published event from these fixtures.
-App\Models\Complaint::firstOrCreate(['ticket_number' => 'QA-BROWSER-1'], [
+Complaint::firstOrCreate(['ticket_number' => 'QA-BROWSER-1'], [
     'customer_id' => $customer->id, 'subject' => 'Pengiriman QA', 'category' => 'order_shipping',
     'message' => 'Pesanan uji masih menunggu pengiriman.', 'priority' => 'normal', 'status' => 'open',
 ]);
-App\Models\Event::firstOrCreate(['slug' => 'qa-audit-event'], [
+Event::firstOrCreate(['slug' => 'qa-audit-event'], [
     'title_id' => 'QA Audit Event', 'location' => 'Purwokerto', 'starts_at' => now()->addWeek(),
     'status' => 'published', 'is_active' => true, 'is_published' => true,
 ]);

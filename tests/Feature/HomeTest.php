@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\Category;
+use App\Models\Product;
 use Tests\TestCase;
 
 class HomeTest extends TestCase
@@ -48,8 +50,8 @@ class HomeTest extends TestCase
 
     public function test_card_metrics_use_approved_reviews_and_real_variants(): void
     {
-        $category = \App\Models\Category::create(['name' => 'QA shoes', 'slug' => 'qa-shoes', 'is_active' => true]);
-        $product = \App\Models\Product::create(['name' => 'QA card', 'slug' => 'qa-card', 'category_id' => $category->id, 'status' => 'active']);
+        $category = Category::create(['name' => 'QA shoes', 'slug' => 'qa-shoes', 'is_active' => true]);
+        $product = Product::create(['name' => 'QA card', 'slug' => 'qa-card', 'category_id' => $category->id, 'status' => 'active']);
         $variant = $product->variants()->create(['sku' => 'QA-40', 'size' => '40', 'color' => 'Biru', 'price' => 100000, 'compare_at_price' => 200000, 'is_active' => true]);
         $product->reviews()->create(['author_name' => 'Approved', 'rating' => 5, 'is_approved' => true]);
         $product->reviews()->create(['author_name' => 'Approved 2', 'rating' => 4, 'is_approved' => true]);

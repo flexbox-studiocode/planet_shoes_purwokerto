@@ -39,20 +39,20 @@ class PasswordPolicyTest extends TestCase
     #[DataProvider('validProvider')]
     public function test_valid_passwords_pass_the_rule(string $password): void
     {
-        $validator = Validator::make(['password' => $password], ['password' => [new StrongPassword()]]);
+        $validator = Validator::make(['password' => $password], ['password' => [new StrongPassword]]);
         $this->assertTrue($validator->passes(), 'Seharusnya valid: '.$password);
     }
 
     #[DataProvider('invalidProvider')]
     public function test_invalid_passwords_fail_the_rule(string $password): void
     {
-        $validator = Validator::make(['password' => $password], ['password' => [new StrongPassword()]]);
+        $validator = Validator::make(['password' => $password], ['password' => [new StrongPassword]]);
         $this->assertTrue($validator->fails(), 'Seharusnya ditolak: '.$password);
     }
 
     public function test_empty_password_is_rejected_by_required_and_rule(): void
     {
-        $validator = Validator::make(['password' => ''], ['password' => ['required', new StrongPassword()]]);
+        $validator = Validator::make(['password' => ''], ['password' => ['required', new StrongPassword]]);
         $this->assertTrue($validator->fails());
     }
 

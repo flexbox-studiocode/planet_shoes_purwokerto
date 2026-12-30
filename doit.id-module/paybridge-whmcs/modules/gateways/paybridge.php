@@ -1,4 +1,5 @@
 <?php
+
 /**
  * PayBridge — WHMCS Payment Gateway Module
  *
@@ -23,9 +24,8 @@
  * langsung. Lebih dari satu = pelanggan memilih dulu di halaman invoice, baru
  * payment dibuat untuk metode yang dipilih.
  */
-
-if (!defined('WHMCS')) {
-    die('This file cannot be accessed directly');
+if (! defined('WHMCS')) {
+    exit('This file cannot be accessed directly');
 }
 
 function paybridge_MetaData()
@@ -62,7 +62,7 @@ function paybridge_methods()
 /** Nama setting untuk satu metode: va:bnia → m_va_bnia. */
 function paybridge_method_setting($code)
 {
-    return 'm_' . str_replace(':', '_', $code);
+    return 'm_'.str_replace(':', '_', $code);
 }
 
 function paybridge_config()
@@ -90,13 +90,13 @@ function paybridge_config()
         $note = '';
         if ($code === 'any') {
             $note = ' <em>(bila dicentang, centang lain diabaikan)</em>'
-                . '<br>Centang lebih dari satu → pelanggan memilih di halaman invoice.'
-                . ' Metode yang dicentang harus aktif di portal PayBridge → Metode Pembayaran.';
+                .'<br>Centang lebih dari satu → pelanggan memilih di halaman invoice.'
+                .' Metode yang dicentang harus aktif di portal PayBridge → Metode Pembayaran.';
         }
         $fields[paybridge_method_setting($code)] = [
             'FriendlyName' => $first ? 'Metode' : '',
             'Type' => 'yesno',
-            'Description' => $labels['admin'] . $note,
+            'Description' => $labels['admin'].$note,
         ];
         $first = false;
     }
@@ -122,7 +122,7 @@ function paybridge_enabled_methods($params)
 {
     $enabled = [];
     foreach (array_keys(paybridge_methods()) as $code) {
-        if (!empty($params[paybridge_method_setting($code)])) {
+        if (! empty($params[paybridge_method_setting($code)])) {
             $enabled[] = $code;
         }
     }
@@ -174,11 +174,11 @@ function paybridge_base_url($params)
  */
 function paybridge_api($params, $method, $path, ?array $payload = null, array $extraHeaders = [])
 {
-    $url = paybridge_base_url($params) . $path;
+    $url = paybridge_base_url($params).$path;
     $apiKey = (string) ($params['apiKey'] ?? '');
 
     $headers = array_merge([
-        'Authorization: Bearer ' . $apiKey,
+        'Authorization: Bearer '.$apiKey,
         'Accept: application/json',
     ], $extraHeaders);
 
@@ -200,6 +200,7 @@ function paybridge_api($params, $method, $path, ?array $payload = null, array $e
             if (stripos($line, 'retry-after:') === 0) {
                 $retryAfter = (int) trim(substr($line, 12));
             }
+
             return strlen($line);
         },
     ]);
@@ -215,7 +216,7 @@ function paybridge_api($params, $method, $path, ?array $payload = null, array $e
     $out = ['ok' => false, 'status' => $status, 'json' => [], 'error' => '', 'retry_after' => $retryAfter];
 
     if ($raw === false) {
-        $out['error'] = 'PayBridge tidak terjangkau: ' . ($curlErr ?: 'tidak ada respons');
+        $out['error'] = 'PayBridge tidak terjangkau: '.($curlErr ?: 'tidak ada respons');
     } else {
         $json = json_decode((string) $raw, true);
         $out['json'] = is_array($json) ? $json : [];
@@ -224,24 +225,24 @@ function paybridge_api($params, $method, $path, ?array $payload = null, array $e
             if (is_array($json)) {
                 $out['ok'] = true;
             } else {
-                $out['error'] = 'Respons bukan JSON: ' . substr((string) $raw, 0, 200);
+                $out['error'] = 'Respons bukan JSON: '.substr((string) $raw, 0, 200);
             }
         } elseif ($status === 429) {
-            $out['error'] = 'Rate limited (429)' . ($retryAfter > 0 ? ', coba lagi dalam ' . $retryAfter . ' detik' : '');
+            $out['error'] = 'Rate limited (429)'.($retryAfter > 0 ? ', coba lagi dalam '.$retryAfter.' detik' : '');
         } else {
             $code = (string) ($out['json']['error']['code'] ?? '');
             $msg = (string) ($out['json']['error']['message'] ?? '');
             $out['error'] = $msg !== ''
-                ? $msg . ($code !== '' ? ' [' . $code . ']' : '')
-                : 'HTTP ' . $status . ': ' . substr((string) $raw, 0, 200);
+                ? $msg.($code !== '' ? ' ['.$code.']' : '')
+                : 'HTTP '.$status.': '.substr((string) $raw, 0, 200);
         }
     }
 
     logModuleCall(
         'paybridge',
-        trim($method . ' ' . $path),
+        trim($method.' '.$path),
         $payload !== null ? $payload : $url,
-        $raw === false ? ('curl error: ' . $curlErr) : $raw,
+        $raw === false ? ('curl error: '.$curlErr) : $raw,
         ['http_status' => $status, 'ok' => $out['ok'], 'error' => $out['error']],
         paybridge_mask($params)
     );
@@ -261,9 +262,9 @@ function paybridge_addon_lib($relative)
 {
     $candidates = [];
     if (defined('ROOTDIR')) {
-        $candidates[] = ROOTDIR . '/modules/addons/' . $relative;
+        $candidates[] = ROOTDIR.'/modules/addons/'.$relative;
     }
-    $candidates[] = dirname(__DIR__, 2) . '/modules/addons/' . $relative;
+    $candidates[] = dirname(__DIR__, 2).'/modules/addons/'.$relative;
 
     foreach ($candidates as $file) {
         if (is_file($file)) {
@@ -277,11 +278,11 @@ function paybridge_addon_lib($relative)
 function paybridge_kurs_cache_file()
 {
     $dir = null;
-    if (defined('ROOTDIR') && is_dir(ROOTDIR . '/templates_c') && is_writable(ROOTDIR . '/templates_c')) {
-        $dir = ROOTDIR . '/templates_c';
+    if (defined('ROOTDIR') && is_dir(ROOTDIR.'/templates_c') && is_writable(ROOTDIR.'/templates_c')) {
+        $dir = ROOTDIR.'/templates_c';
     }
 
-    return rtrim($dir ?: sys_get_temp_dir(), '/\\') . '/paybridge_osip_kurs.json';
+    return rtrim($dir ?: sys_get_temp_dir(), '/\\').'/paybridge_osip_kurs.json';
 }
 
 /**
@@ -296,12 +297,12 @@ function paybridge_osip_kurs()
     }
 
     // Jalur utama: cache milik IDCHPremiumDomain, supaya kursnya benar-benar satu.
-    if (!function_exists('idch_pd_osip_kurs_cost')) {
+    if (! function_exists('idch_pd_osip_kurs_cost')) {
         $lib = paybridge_addon_lib('IDCHPremiumDomain/lib/api_sources.php');
         if ($lib !== null) {
             try {
                 require_once $lib;
-            } catch (\Throwable $e) {
+            } catch (Throwable $e) {
                 // Addon tidak bisa dimuat — pakai jalur cadangan di bawah.
             }
         }
@@ -327,24 +328,24 @@ function paybridge_osip_kurs_direct()
         }
     }
 
-    if (!function_exists('osipdp_fetch_feed')) {
+    if (! function_exists('osipdp_fetch_feed')) {
         $lib = paybridge_addon_lib('OSIPDomainPricing/lib/sync.php');
         if ($lib === null) {
             return 0.0;
         }
         try {
             require_once $lib;
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             return 0.0;
         }
     }
-    if (!function_exists('osipdp_settings') || !function_exists('osipdp_fetch_feed')) {
+    if (! function_exists('osipdp_settings') || ! function_exists('osipdp_fetch_feed')) {
         return 0.0;
     }
 
     $settings = osipdp_settings();
     $feed = osipdp_fetch_feed($settings['feed_url'], $settings['api_key']);
-    if (!$feed['ok']) {
+    if (! $feed['ok']) {
         return 0.0;
     }
 
@@ -370,6 +371,7 @@ function paybridge_to_idr($amount, $currency)
 
     if ($amount <= 0) {
         $fail['error'] = 'Nominal invoice tidak valid.';
+
         return $fail;
     }
 
@@ -378,13 +380,15 @@ function paybridge_to_idr($amount, $currency)
     }
 
     if ($currency !== 'USD') {
-        $fail['error'] = 'Mata uang ' . $currency . ' tidak didukung — kurs OSIP hanya USD→IDR.';
+        $fail['error'] = 'Mata uang '.$currency.' tidak didukung — kurs OSIP hanya USD→IDR.';
+
         return $fail;
     }
 
     $kurs = paybridge_osip_kurs();
     if ($kurs <= 0) {
         $fail['error'] = 'Kurs OSIP tidak tersedia (cek setting OSIP Domain Pricing → feed URL / API key).';
+
         return $fail;
     }
 
@@ -406,8 +410,8 @@ function paybridge_to_idr($amount, $currency)
  */
 function paybridge_dead_attempts($params, $reference)
 {
-    $res = paybridge_api($params, 'GET', '/v1/payments?reference=' . rawurlencode($reference) . '&limit=50');
-    if (!$res['ok']) {
+    $res = paybridge_api($params, 'GET', '/v1/payments?reference='.rawurlencode($reference).'&limit=50');
+    if (! $res['ok']) {
         return null;
     }
 
@@ -421,7 +425,7 @@ function paybridge_dead_attempts($params, $reference)
         $items = $json;
     }
 
-    if (!is_array($items)) {
+    if (! is_array($items)) {
         // Bentuk respons tidak dikenali: jangan tebak-tebak. Menebak attempt 0 berisiko
         // memutar ulang payment yang sudah expired ke pelanggan.
         logModuleCall(
@@ -438,7 +442,7 @@ function paybridge_dead_attempts($params, $reference)
 
     $dead = 0;
     foreach ($items as $payment) {
-        if (!is_array($payment) || (string) ($payment['reference'] ?? '') !== $reference) {
+        if (! is_array($payment) || (string) ($payment['reference'] ?? '') !== $reference) {
             continue;
         }
         $status = strtolower((string) ($payment['status'] ?? ''));
@@ -454,7 +458,7 @@ function paybridge_dead_attempts($params, $reference)
 function paybridge_invoice_url($params)
 {
     return rtrim((string) ($params['systemurl'] ?? ''), '/')
-        . '/viewinvoice.php?id=' . (int) $params['invoiceid'];
+        .'/viewinvoice.php?id='.(int) $params['invoiceid'];
 }
 
 /**
@@ -467,20 +471,20 @@ function paybridge_invoice_url($params)
 function paybridge_picker_script()
 {
     return '<script>'
-        . 'if(!window.paybridgePick){window.paybridgePick=function(sel){'
-        . 'var url=sel.value;if(!url){return;}'
-        . 'var box=document.getElementById("paybridge-inner");'
-        . 'if(!box||!window.fetch||!window.DOMParser){window.location.href=url;return;}'
-        . 'sel.disabled=true;box.style.opacity="0.5";'
-        . 'fetch(url,{credentials:"same-origin"}).then(function(r){'
-        . 'if(!r.ok){throw new Error("http");}return r.text();'
-        . '}).then(function(html){'
-        . 'var next=new DOMParser().parseFromString(html,"text/html").getElementById("paybridge-inner");'
-        . 'if(!next){throw new Error("fragment");}'
-        . 'box.innerHTML=next.innerHTML;box.style.opacity="";'
-        . '}).catch(function(){window.location.href=url;});'
-        . '};}'
-        . '</script>';
+        .'if(!window.paybridgePick){window.paybridgePick=function(sel){'
+        .'var url=sel.value;if(!url){return;}'
+        .'var box=document.getElementById("paybridge-inner");'
+        .'if(!box||!window.fetch||!window.DOMParser){window.location.href=url;return;}'
+        .'sel.disabled=true;box.style.opacity="0.5";'
+        .'fetch(url,{credentials:"same-origin"}).then(function(r){'
+        .'if(!r.ok){throw new Error("http");}return r.text();'
+        .'}).then(function(html){'
+        .'var next=new DOMParser().parseFromString(html,"text/html").getElementById("paybridge-inner");'
+        .'if(!next){throw new Error("fragment");}'
+        .'box.innerHTML=next.innerHTML;box.style.opacity="";'
+        .'}).catch(function(){window.location.href=url;});'
+        .'};}'
+        .'</script>';
 }
 
 /**
@@ -495,19 +499,19 @@ function paybridge_picker_html($params, array $enabled, $selected)
     $options = '<option value="">— Pilih metode pembayaran —</option>';
     $links = '';
     foreach ($enabled as $code) {
-        $url = htmlspecialchars($base . '&pbm=' . urlencode($code), ENT_QUOTES);
+        $url = htmlspecialchars($base.'&pbm='.urlencode($code), ENT_QUOTES);
         $label = htmlspecialchars($methods[$code]['customer'] ?? $code, ENT_QUOTES);
-        $options .= '<option value="' . $url . '"' . ($code === $selected ? ' selected' : '') . '>'
-            . $label . '</option>';
-        $links .= '<li><a href="' . $url . '">' . $label . '</a></li>';
+        $options .= '<option value="'.$url.'"'.($code === $selected ? ' selected' : '').'>'
+            .$label.'</option>';
+        $links .= '<li><a href="'.$url.'">'.$label.'</a></li>';
     }
 
     return '<select class="form-control" onchange="'
-        . 'if(window.paybridgePick){window.paybridgePick(this)}'
-        . 'else if(this.value){window.location.href=this.value}">'
-        . $options
-        . '</select>'
-        . '<noscript><ul class="list-unstyled" style="margin-top:8px">' . $links . '</ul></noscript>';
+        .'if(window.paybridgePick){window.paybridgePick(this)}'
+        .'else if(this.value){window.location.href=this.value}">'
+        .$options
+        .'</select>'
+        .'<noscript><ul class="list-unstyled" style="margin-top:8px">'.$links.'</ul></noscript>';
 }
 
 /**
@@ -521,7 +525,7 @@ function paybridge_payment_action($params, $method)
     $currency = strtoupper(trim((string) ($params['currency'] ?? '')));
 
     $conv = paybridge_to_idr($invoiceAmount, $currency);
-    if (!$conv['ok']) {
+    if (! $conv['ok']) {
         logModuleCall(
             'paybridge',
             'currency.unsupported',
@@ -537,7 +541,7 @@ function paybridge_payment_action($params, $method)
     $railInfo = paybridge_rail($method);
     $rail = $railInfo['rail'];
     $vaBank = $railInfo['va_bank'];
-    $reference = 'WHMCS/INV/' . $invoiceId;
+    $reference = 'WHMCS/INV/'.$invoiceId;
 
     // Idempotency dikunci ke nominal MATA UANG INVOICE, bukan hasil konversi:
     // kurs OSIP yang berubah tidak boleh melahirkan payment kedua untuk invoice
@@ -549,17 +553,17 @@ function paybridge_payment_action($params, $method)
         return '<div class="alert alert-warning">Belum bisa membuat pembayaran saat ini. Coba pilih lagi sebentar lagi.</div>';
     }
 
-    $idemKey = 'whmcs-' . $invoiceId
-        . '-' . (int) round($invoiceAmount * 100) . '-' . ($currency !== '' ? strtolower($currency) : 'idr')
-        . '-' . $rail . ($vaBank ? '-' . $vaBank : '')
-        . '-a' . $attempt;
+    $idemKey = 'whmcs-'.$invoiceId
+        .'-'.(int) round($invoiceAmount * 100).'-'.($currency !== '' ? strtolower($currency) : 'idr')
+        .'-'.$rail.($vaBank ? '-'.$vaBank : '')
+        .'-a'.$attempt;
 
     $payload = [
         'amount' => $conv['idr'],
         'rail' => $rail,
         'reference' => $reference,
         'return_url' => $params['returnurl'],
-        'customer' => ['name' => trim(($params['clientdetails']['firstname'] ?? '') . ' ' . ($params['clientdetails']['lastname'] ?? ''))],
+        'customer' => ['name' => trim(($params['clientdetails']['firstname'] ?? '').' '.($params['clientdetails']['lastname'] ?? ''))],
         // Callback memakai nominal + mata uang di sini untuk mengkredit invoice,
         // supaya tidak ada selisih kurs saat dikonversi balik.
         'metadata' => [
@@ -573,20 +577,20 @@ function paybridge_payment_action($params, $method)
         $payload['va_bank'] = $vaBank;
     }
 
-    $res = paybridge_api($params, 'POST', '/v1/payments', $payload, ['Idempotency-Key: ' . $idemKey]);
+    $res = paybridge_api($params, 'POST', '/v1/payments', $payload, ['Idempotency-Key: '.$idemKey]);
 
-    if (!$res['ok'] || empty($res['json']['hosted_url'])) {
+    if (! $res['ok'] || empty($res['json']['hosted_url'])) {
         $customerMsg = $res['status'] === 429
             ? 'Sedang ramai, coba pilih lagi sebentar lagi.'
             : 'Pembayaran gagal dibuat. Coba lagi, atau hubungi kami bila tetap gagal.';
 
-        return '<div class="alert alert-danger">' . htmlspecialchars($customerMsg) . '</div>';
+        return '<div class="alert alert-danger">'.htmlspecialchars($customerMsg).'</div>';
     }
 
     $btn = htmlspecialchars($params['langpaynow'] ?: 'Bayar Sekarang', ENT_QUOTES);
     $url = htmlspecialchars($res['json']['hosted_url'], ENT_QUOTES);
 
-    return '<a class="btn btn-success" href="' . $url . '">' . $btn . '</a>';
+    return '<a class="btn btn-success" href="'.$url.'">'.$btn.'</a>';
 }
 
 function paybridge_link($params)
@@ -605,8 +609,8 @@ function paybridge_link($params)
 
     // Skrip di luar #paybridge-inner supaya tidak ikut tertukar saat swap.
     return paybridge_picker_script()
-        . '<div id="paybridge-inner">'
-        . paybridge_picker_html($params, $enabled, $method)
-        . ($action !== '' ? '<div style="margin-top:8px">' . $action . '</div>' : '')
-        . '</div>';
+        .'<div id="paybridge-inner">'
+        .paybridge_picker_html($params, $enabled, $method)
+        .($action !== '' ? '<div style="margin-top:8px">'.$action.'</div>' : '')
+        .'</div>';
 }

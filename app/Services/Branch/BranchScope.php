@@ -6,6 +6,7 @@ use App\Models\Branch;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 
 /**
  * Admin-side branch authorization and scope.
@@ -26,9 +27,9 @@ class BranchScope
     /**
      * All branches this user is allowed to see.
      *
-     * @return \Illuminate\Support\Collection<int, Branch>
+     * @return Collection<int, Branch>
      */
-    public function allowedBranches(?User $user): \Illuminate\Support\Collection
+    public function allowedBranches(?User $user): Collection
     {
         if (! $user) {
             return collect();

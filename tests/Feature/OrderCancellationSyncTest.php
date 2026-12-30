@@ -7,7 +7,7 @@ use App\Enums\PaymentStatus;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
+use App\Support\StatusPresentation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -77,7 +77,6 @@ class OrderCancellationSyncTest extends TestCase
         ]);
     }
 
-
     public function test_admin_cancels_unpaid_order_and_payment_becomes_cancelled(): void
     {
         $order = $this->makeOrder(OrderStatus::PendingPayment, PaymentStatus::Pending);
@@ -86,7 +85,7 @@ class OrderCancellationSyncTest extends TestCase
         $this->actingAs($this->staff())
             ->postJson(route('admin.orders.status', $order), [
                 'status' => OrderStatus::Cancelled->value,
-                'note' => 'Pembeli membatalkan melalui admin.'
+                'note' => 'Pembeli membatalkan melalui admin.',
             ])
             ->assertRedirect();
 
@@ -109,7 +108,6 @@ class OrderCancellationSyncTest extends TestCase
         $this->assertNotEmpty($refreshedPayment->metadata['cancelled_reason'] ?? null, 'cancelled_reason must be recorded on the payment metadata.');
     }
 
-
     public function test_admin_cannot_cancel_paid_order(): void
     {
         $order = $this->makeOrder(OrderStatus::PendingPayment, PaymentStatus::Paid);
@@ -120,7 +118,7 @@ class OrderCancellationSyncTest extends TestCase
         $this->actingAs($this->staff())
             ->postJson(route('admin.orders.status', $order), [
                 'status' => OrderStatus::Cancelled->value,
-                'note' => 'Tidak boleh'
+                'note' => 'Tidak boleh',
             ])
             ->assertSessionHasErrors('status', 'Pesanan sudah dibayar. Gunakan alur refund untuk membatalkan pesanan yang sudah lunas.');
 
@@ -130,7 +128,6 @@ class OrderCancellationSyncTest extends TestCase
         $this->assertSame(PaymentStatus::Paid, $refreshed->payment_status);
     }
 
-
     public function test_cancelled_order_retains_cancelled_status(): void
     {
         $order = $this->makeOrder(OrderStatus::PendingPayment, PaymentStatus::Pending);
@@ -139,7 +136,7 @@ class OrderCancellationSyncTest extends TestCase
         $this->actingAs($this->staff())
             ->postJson(route('admin.orders.status', $order), [
                 'status' => OrderStatus::Cancelled->value,
-                'note' => 'Batal pertama'
+                'note' => 'Batal pertama',
             ]);
 
         $refreshed = $order->fresh();
@@ -149,13 +146,12 @@ class OrderCancellationSyncTest extends TestCase
         $this->actingAs($this->staff())
             ->postJson(route('admin.orders.status', $order), [
                 'status' => OrderStatus::Cancelled->value,
-                'note' => 'Batal kedua'
+                'note' => 'Batal kedua',
             ]);
 
         $thrice = $order->fresh();
         $this->assertSame(OrderStatus::Cancelled, $thrice->order_status);
     }
-
 
     public function test_payment_badge_reflects_new_cancelled_tone_via_status_presentation(): void
     {
@@ -165,18 +161,17 @@ class OrderCancellationSyncTest extends TestCase
         $this->actingAs($this->staff())
             ->postJson(route('admin.orders.status', $order), [
                 'status' => OrderStatus::Cancelled->value,
-                'note' => 'Test badge tone'
+                'note' => 'Test badge tone',
             ]);
 
         // The badge in admin/orders/index uses StatusPresentation::adminOrderBadge()
         // so the rendered class must be "admin-badge admin-badge-red".
-        $cssClass = \App\Support\StatusPresentation::adminOrderBadge($order->fresh()->order_status);
+        $cssClass = StatusPresentation::adminOrderBadge($order->fresh()->order_status);
 
         // Verify the class contains the red tone (used by admin.css `admin-badge.red`)
         $this->assertStringContainsString('admin-badge', $cssClass, 'class must include the admin-badge base token');
         $this->assertStringContainsString('red', $cssClass, 'admin-badge class must add the red tone for cancelled order status');
     }
-
 
     public function test_staff_user_cancel_via_ajax(): void
     {
@@ -186,7 +181,7 @@ class OrderCancellationSyncTest extends TestCase
         $this->actingAs($this->staff())
             ->json('POST', route('admin.orders.status', $order), [
                 'status' => OrderStatus::Cancelled->value,
-                'note' => 'AJAX test'
+                'note' => 'AJAX test',
             ])
             ->assertStatus(302); // redirect back
 

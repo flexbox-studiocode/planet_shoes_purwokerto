@@ -7,8 +7,10 @@ use App\Models\Customer;
 use App\Models\MemberBenefitClaim;
 use App\Models\MemberBenefitProgram;
 use App\Models\Order;
+use App\Models\ProductVariant;
 use App\Models\User;
 use App\Services\Inventory\InventoryService;
+use App\Support\Money;
 use Illuminate\Support\Facades\DB;
 
 class MemberBenefitService
@@ -93,7 +95,7 @@ class MemberBenefitService
             'order_id' => $order->id,
             'status' => MemberBenefitClaim::STATUS_USED,
             'quantity' => 1,
-            'discount_amount' => \App\Support\Money::fromCents($cents),
+            'discount_amount' => Money::fromCents($cents),
         ]);
     }
 
@@ -135,7 +137,7 @@ class MemberBenefitService
             }
 
             $variant = $locked->gift_product_variant_id
-                ? \App\Models\ProductVariant::query()->find($locked->gift_product_variant_id)
+                ? ProductVariant::query()->find($locked->gift_product_variant_id)
                 : null;
             if (! $variant) {
                 throw new \DomainException('Aksesoris untuk hadiah belum dipilih.');

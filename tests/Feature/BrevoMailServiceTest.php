@@ -5,8 +5,8 @@ namespace Tests\Feature;
 use App\Services\Mail\BrevoMailService;
 use App\Services\Mail\EmailDeliveryResult;
 use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
 
 class BrevoMailServiceTest extends TestCase

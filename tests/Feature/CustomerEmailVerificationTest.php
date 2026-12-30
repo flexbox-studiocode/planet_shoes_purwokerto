@@ -7,7 +7,9 @@ use App\Models\Customer;
 use App\Models\CustomerEmailVerification;
 use App\Services\Auth\CustomerEmailVerificationService;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 class CustomerEmailVerificationTest extends TestCase
@@ -228,7 +230,7 @@ class CustomerEmailVerificationTest extends TestCase
         try {
             $service->changeEmail($snapshot, ['email' => 'second@example.test']);
             $this->fail('Stale update accepted');
-        } catch (\Illuminate\Validation\ValidationException $error) {
+        } catch (ValidationException $error) {
             $this->assertArrayHasKey('email', $error->errors());
         }
         $this->assertSame('first@example.test', $customer->fresh()->email);
@@ -356,8 +358,8 @@ class CustomerEmailVerificationTest extends TestCase
             'services.brevo.retries' => 1,
             'queue.default' => 'sync',
         ]);
-        \Illuminate\Support\Facades\Http::fake([
-            'api.brevo.com/*' => \Illuminate\Support\Facades\Http::response(['message' => 'unauthorized'], 401),
+        Http::fake([
+            'api.brevo.com/*' => Http::response(['message' => 'unauthorized'], 401),
         ]);
 
         $customer = Customer::create([
@@ -386,8 +388,8 @@ class CustomerEmailVerificationTest extends TestCase
             'services.brevo.retries' => 1,
             'queue.default' => 'sync',
         ]);
-        \Illuminate\Support\Facades\Http::fake([
-            'api.brevo.com/*' => \Illuminate\Support\Facades\Http::response(['messageId' => '<ok@brevo>'], 201),
+        Http::fake([
+            'api.brevo.com/*' => Http::response(['messageId' => '<ok@brevo>'], 201),
         ]);
 
         $customer = Customer::create([

@@ -103,6 +103,7 @@ return new class extends Migration
 
         if (DB::getDriverName() === 'sqlite') {
             Schema::table($table, fn (Blueprint $blueprint) => $blueprint->dropColumn('branch_id'));
+
             return;
         }
 
@@ -143,6 +144,7 @@ return new class extends Migration
 
         if (DB::getDriverName() === 'sqlite') {
             Schema::table($table, fn (Blueprint $blueprint) => $blueprint->dropForeign(['branch_id']));
+
             return;
         }
 
@@ -183,6 +185,7 @@ return new class extends Migration
 
         if (DB::getDriverName() === 'sqlite') {
             Schema::table($table, fn (Blueprint $blueprint) => $blueprint->dropIndex($index));
+
             return;
         }
 

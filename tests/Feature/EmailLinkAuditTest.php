@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Jobs\SendTransactionalEmail;
 use App\Models\Customer;
+use App\Services\Auth\CustomerEmailVerificationService;
 use App\Services\Mail\BrevoMailService;
 use App\Services\Mail\EmailPlainTextConverter;
 use App\Support\EmailUrl;
@@ -77,7 +78,7 @@ class EmailLinkAuditTest extends TestCase
 
     public function test_otp_email_is_marked_security_sensitive(): void
     {
-        \Illuminate\Support\Facades\Queue::fake();
+        Queue::fake();
 
         $customer = Customer::create([
             'name' => 'Rina OTP',
@@ -85,9 +86,9 @@ class EmailLinkAuditTest extends TestCase
             'password' => 'Password123!',
         ]);
 
-        app(\App\Services\Auth\CustomerEmailVerificationService::class)->issue($customer);
+        app(CustomerEmailVerificationService::class)->issue($customer);
 
-        \Illuminate\Support\Facades\Queue::assertPushed(\App\Jobs\SendTransactionalEmail::class, function ($job) {
+        Queue::assertPushed(SendTransactionalEmail::class, function ($job) {
             $this->assertSame('verify-otp', $job->template);
             $this->assertTrue($job->securitySensitive);
 

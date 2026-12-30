@@ -2,11 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\SendTransactionalEmail;
 use App\Models\Customer;
 use App\Models\CustomerDeletionRequest;
 use App\Models\Order;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
@@ -164,7 +164,7 @@ class CustomerAccountDeletionTest extends TestCase
 
         $this->deleteRequest($customer, 'PlanetShoes@2026');
 
-        Queue::assertPushed(\App\Jobs\SendTransactionalEmail::class, function ($job) use ($customer) {
+        Queue::assertPushed(SendTransactionalEmail::class, function ($job) use ($customer) {
             return $job->template === 'account-deleted'
                 && $job->toEmail === $customer->email
                 && $job->subject === 'Pemberitahuan Penghapusan Akun Planet Shoes';
@@ -174,8 +174,8 @@ class CustomerAccountDeletionTest extends TestCase
     public function test_email_failure_does_not_roll_back_deletion(): void
     {
         config(['services.brevo.enabled' => true, 'services.brevo.api_key' => 'test-key']);
-        \Illuminate\Support\Facades\Http::fake([
-            'api.brevo.com/*' => \Illuminate\Support\Facades\Http::response(['message' => 'down'], 500),
+        Http::fake([
+            'api.brevo.com/*' => Http::response(['message' => 'down'], 500),
         ]);
 
         $customer = $this->customer();

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ProductStatus;
 use App\Models\Branch;
 use App\Models\Brand;
 use App\Models\Category;
@@ -25,7 +26,7 @@ class ChatbotToolTest extends TestCase
             'category_id' => $category->id,
             'name' => $name,
             'slug' => str()->slug($name),
-            'status' => \App\Enums\ProductStatus::Active,
+            'status' => ProductStatus::Active,
         ]);
 
         $variant = ProductVariant::create([
@@ -145,7 +146,7 @@ class ChatbotToolTest extends TestCase
             'brand_id' => $brand->id,
             'name' => 'Catalyst Legion',
             'slug' => 'catalyst-legion',
-            'status' => \App\Enums\ProductStatus::Active,
+            'status' => ProductStatus::Active,
         ]);
         $variant = ProductVariant::create([
             'product_id' => $product->id,

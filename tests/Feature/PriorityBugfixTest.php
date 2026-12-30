@@ -19,6 +19,8 @@ use App\Services\Cart\CartService;
 use App\Services\Inventory\InventoryService;
 use App\Services\Member\MembershipService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -393,7 +395,7 @@ class PriorityBugfixTest extends TestCase
 
     public function test_customer_application_creates_pending_and_does_not_activate(): void
     {
-        \Illuminate\Support\Facades\Storage::fake('local');
+        Storage::fake('local');
         $customer = $this->customer('pending-applicant@uji.test');
 
         $this->actingAs($customer, 'customer')
@@ -408,7 +410,7 @@ class PriorityBugfixTest extends TestCase
                 'district' => 'PURWOKERTO TIMUR',
                 'address' => 'Jl. Jenderal Soedirman No. 10',
                 'postal_code' => '53111',
-                'payment_proof' => \Illuminate\Http\UploadedFile::fake()->image('bukti-15000.jpg', 600, 800),
+                'payment_proof' => UploadedFile::fake()->image('bukti-15000.jpg', 600, 800),
                 'terms' => '1',
             ])
             ->assertRedirect(route('customer.profile').'#member');
@@ -540,7 +542,7 @@ class PriorityBugfixTest extends TestCase
 
     public function test_customer_cannot_set_membership_status_through_request_payload(): void
     {
-        \Illuminate\Support\Facades\Storage::fake('local');
+        Storage::fake('local');
         $customer = $this->customer('tamper@uji.test');
 
         // A malicious payload trying to force activation.
@@ -555,7 +557,7 @@ class PriorityBugfixTest extends TestCase
                 'regency' => 'KAB. BANYUMAS',
                 'district' => 'PURWOKERTO SELATAN',
                 'address' => 'Jl. Test Tamper No. 1',
-                'payment_proof' => \Illuminate\Http\UploadedFile::fake()->image('bukti.png', 400, 400),
+                'payment_proof' => UploadedFile::fake()->image('bukti.png', 400, 400),
                 'terms' => '1',
                 'membership_status' => 'active',
                 'membership_ends_at' => now()->addYear()->toDateString(),

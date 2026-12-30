@@ -40,6 +40,7 @@ class CartController extends Controller
         $products->loadMissing('images');
         $totals['lines'] = $totals['lines']->map(function (array $line) {
             $line['thumbnail'] = $line['variant']->product->thumbnailForColor($line['color']);
+
             return $line;
         });
 
@@ -163,6 +164,7 @@ class CartController extends Controller
         $data = $request->validate(['items' => ['array'], 'items.*' => ['integer']]);
         $this->cart->setSelection($data['items'] ?? []);
         $payload = ['message' => 'Pilihan produk diperbarui.', 'items' => $this->cart->selectedItemIds()];
+
         return $request->expectsJson() ? response()->json($payload) : back();
     }
 

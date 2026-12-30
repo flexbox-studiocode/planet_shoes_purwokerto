@@ -4,8 +4,10 @@ namespace Tests\Feature;
 
 use App\Jobs\SendTransactionalEmail;
 use App\Services\Mail\BrevoMailService;
-use Illuminate\Support\Facades\Artisan;
+use Illuminate\Contracts\Bus\Dispatcher;
+use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
@@ -69,8 +71,8 @@ class SendTransactionalEmailJobTest extends TestCase
         });
 
         $failedJob = null;
-        \Illuminate\Support\Facades\Event::listen(
-            \Illuminate\Queue\Events\JobFailed::class,
+        Event::listen(
+            JobFailed::class,
             function ($event) use (&$failedJob) {
                 $failedJob = $event;
             }
@@ -78,7 +80,7 @@ class SendTransactionalEmailJobTest extends TestCase
 
         // Dengan driver sync, kegagalan provider TIDAK boleh diam-diam sukses:
         // job wajib ditandai gagal (JobFailed event) dan dilog.
-        app(\Illuminate\Contracts\Bus\Dispatcher::class)
+        app(Dispatcher::class)
             ->dispatchSync(new SendTransactionalEmail('verify-otp', ['name' => 'Rina', 'code' => '123456'], 'rina@example.test', 'Kode Verifikasi'));
 
         $this->assertNotNull($failedJob, 'Job harus ditandai gagal saat provider menolak.');

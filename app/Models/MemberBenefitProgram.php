@@ -9,7 +9,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class MemberBenefitProgram extends Model
 {
     public const TYPE_DISCOUNT_PERCENT = 'discount_percent';
+
     public const TYPE_DISCOUNT_FIXED = 'discount_fixed';
+
     public const TYPE_GIFT = 'gift';
 
     protected $fillable = [
