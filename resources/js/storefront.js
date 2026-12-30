@@ -1688,6 +1688,10 @@ if (byId('branch-dialog')) {
 
 initMotion();
 
+if (document.body.dataset.page === 'checkout') {
+  window.__PLANET_SHOES_MAP_PICKER__ = () => import('./map-picker.js');
+}
+
 if (document.body.dataset.page === 'about') {
   import('./about-motion.js').then(({ initAboutMotion }) => initAboutMotion());
 }

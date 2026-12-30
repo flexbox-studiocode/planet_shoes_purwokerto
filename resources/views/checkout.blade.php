@@ -112,6 +112,19 @@
           <label>Kode pos<input name="postal_code" value="{{ old('postal_code', $prefill['postal_code'] ?? '') }}" maxlength="10" inputmode="numeric" autocomplete="postal-code"></label>
         </div>
         <label>Catatan untuk kurir (opsional)<textarea name="notes" maxlength="500">{{ old('notes') }}</textarea><span class="checkout-field-note">Contoh: warna pagar atau patokan rumah.</span></label>
+        <div class="checkout-location-bar" data-checkout-location-bar>
+          <div class="checkout-location-head">
+            <div>
+              <strong>Titik lokasi rumah (GPS &amp; Peta)</strong>
+              <p class="checkout-field-note" id="checkout-location-status" role="status" aria-live="polite">Opsional untuk kurir reguler; wajib untuk Instant Planet Shoes (radius 15 km Purwokerto).</p>
+            </div>
+            <span class="checkout-location-pill" id="checkout-location-pill" hidden>Koordinat terisi</span>
+          </div>
+          <div class="checkout-location-actions">
+            <button type="button" class="button section-one-outline" id="checkout-gps-btn">Gunakan Lokasi Saya</button>
+            <button type="button" class="button section-one-outline" id="checkout-map-btn">Pilih di Peta</button>
+          </div>
+        </div>
       </fieldset>
       <fieldset class="section-one-shipping"><legend>Metode pengiriman</legend>
         <input type="hidden" name="shipping_service" value="">
@@ -808,12 +821,81 @@
     savedAddressCards.forEach(card => card.classList.toggle('is-selected', card.querySelector('input') === radio));
   }
 
+  const checkoutGpsBtn = document.getElementById('checkout-gps-btn');
+  const checkoutMapBtn = document.getElementById('checkout-map-btn');
+  const checkoutLocStatus = document.getElementById('checkout-location-status');
+  const checkoutLocPill = document.getElementById('checkout-location-pill');
+
+  function syncCheckoutLocationBadge() {
+    const lat = latField?.value;
+    const lng = lngField?.value;
+    const valid = lat !== '' && lng !== '' && Number.isFinite(Number(lat)) && Number.isFinite(Number(lng));
+    if (checkoutLocPill) {
+      checkoutLocPill.hidden = !valid;
+      if (valid) checkoutLocPill.textContent = `${Number(lat).toFixed(5)}, ${Number(lng).toFixed(5)}`;
+    }
+  }
+
   function setCoordinates(latitude, longitude) {
     const lat = latitude === undefined || latitude === null || latitude === '' ? '' : Number(latitude);
     const lng = longitude === undefined || longitude === null || longitude === '' ? '' : Number(longitude);
     if (latField) latField.value = Number.isFinite(lat) ? String(lat) : '';
     if (lngField) lngField.value = Number.isFinite(lng) ? String(lng) : '';
+    syncCheckoutLocationBadge();
   }
+
+  async function loadMapPickerModule() {
+    if (window.__PLANET_SHOES_MAP_PICKER__) {
+      return window.__PLANET_SHOES_MAP_PICKER__();
+    }
+    return null;
+  }
+
+  checkoutGpsBtn?.addEventListener('click', async () => {
+    const picker = await loadMapPickerModule();
+    if (!picker) return;
+    checkoutGpsBtn.disabled = true;
+    if (checkoutLocStatus) checkoutLocStatus.textContent = 'Meminta izin dan mencari posisi GPS…';
+    const result = await picker.requestCurrentGpsPosition();
+    checkoutGpsBtn.disabled = false;
+    if (!result.ok) {
+      if (checkoutLocStatus) checkoutLocStatus.textContent = result.message;
+      return;
+    }
+    if (checkoutLocStatus) checkoutLocStatus.textContent = result.message;
+    picker.openMapLocationPicker({
+      latitude: result.latitude,
+      longitude: result.longitude,
+      source: 'gps',
+      accuracyMeters: result.accuracyMeters,
+      initialStatus: result.message,
+      initialTone: result.tone || 'success',
+      triggerEl: checkoutGpsBtn,
+      onConfirm: ({ latitude, longitude }) => {
+        setCoordinates(latitude, longitude);
+        if (checkoutLocStatus) checkoutLocStatus.textContent = `Titik lokasi terkonfirmasi (${latitude.toFixed(5)}, ${longitude.toFixed(5)}).`;
+        scheduleRateRefresh();
+      },
+    });
+  });
+
+  checkoutMapBtn?.addEventListener('click', async () => {
+    const picker = await loadMapPickerModule();
+    if (!picker) return;
+    const lat = latField?.value !== '' ? Number(latField.value) : null;
+    const lng = lngField?.value !== '' ? Number(lngField.value) : null;
+    picker.openMapLocationPicker({
+      latitude: Number.isFinite(lat) ? lat : null,
+      longitude: Number.isFinite(lng) ? lng : null,
+      source: 'map_pin',
+      triggerEl: checkoutMapBtn,
+      onConfirm: ({ latitude, longitude }) => {
+        setCoordinates(latitude, longitude);
+        if (checkoutLocStatus) checkoutLocStatus.textContent = `Titik lokasi terkonfirmasi (${latitude.toFixed(5)}, ${longitude.toFixed(5)}).`;
+        scheduleRateRefresh();
+      },
+    });
+  });
 
   async function applySavedAddress(option) {
     const assign = (name, value) => {
@@ -914,21 +996,8 @@
     });
   });
 
-  // Ask the browser for destination coordinates only when none exist yet
-  // (saved addresses already carry their own coordinates, so we never block
-  // on a permission prompt). Denying permission is fine: the backend then
-  // quotes postal-code couriers only.
-  function requestCoordinates() {
-    return new Promise(resolve => {
-      if (!('geolocation' in navigator)) return resolve(null);
-      const timer = setTimeout(() => resolve(null), 5000);
-      navigator.geolocation.getCurrentPosition(
-        position => { clearTimeout(timer); resolve({ latitude: position.coords.latitude, longitude: position.coords.longitude }); },
-        () => { clearTimeout(timer); resolve(null); },
-        { enableHighAccuracy: true, timeout: 5000, maximumAge: 600000 },
-      );
-    });
-  }
+  // Coordinates are populated from saved addresses or explicit customer interaction
+  // ("Gunakan Lokasi Saya" / "Pilih di Peta"). Never silently request browser GPS.
 
   // ---- Tiered shipping UI ----
   const COURIER_LOGOS = {
@@ -1119,15 +1188,6 @@
 
     setLoading(true, 'Menghitung ongkir…');
     if (message) message.textContent = '';
-
-    // If the destination has no coordinates yet, try once (non-blocking) to
-    // enrich the request so instant couriers can quote.
-    if (!form.elements.namedItem('latitude')?.value || !form.elements.namedItem('longitude')?.value) {
-      const coords = await requestCoordinates();
-      if (coords && sequence === rateRequestSequence) {
-        setCoordinates(coords.latitude, coords.longitude);
-      }
-    }
 
     if (sequence !== rateRequestSequence) return;
     const timeoutId = setTimeout(() => controller.abort(), RATE_TIMEOUT_MS);

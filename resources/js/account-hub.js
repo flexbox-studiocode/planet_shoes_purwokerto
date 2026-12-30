@@ -1,5 +1,6 @@
 import { initLanguage, translate } from './language.js';
 import { initDatePicker } from './date-picker.js';
+import { isValidCoordinates, openMapLocationPicker, requestCurrentGpsPosition } from './map-picker.js';
 
 const SECTION_BREADCRUMBS = {
   profil: 'Profil saya',
@@ -303,7 +304,12 @@ export function initAccountHub() {
     const streetInput = addressForm.querySelector('#addr-street');
     const latitudeInput = addressForm.querySelector('#addr-latitude');
     const longitudeInput = addressForm.querySelector('#addr-longitude');
+    const locationSourceInput = addressForm.querySelector('#addr-location-source');
+    const locationAccuracyInput = addressForm.querySelector('#addr-location-accuracy');
+    const locationConfirmedInput = addressForm.querySelector('#addr-location-confirmed');
+    const locationBadge = addressForm.querySelector('#addr-location-badge');
     const gpsButton = addressForm.querySelector('#addr-gps-btn');
+    const mapButton = addressForm.querySelector('#addr-map-btn');
     const gpsStatus = addressForm.querySelector('#addr-gps-status');
     const primaryCheckbox = addressForm.querySelector('input[name="is_primary"]');
     const defaultRecipient = recipientInput?.value || customerName;
@@ -536,29 +542,112 @@ export function initAccountHub() {
       else setPostalStatus('', '');
     });
 
-    // GPS / manual coordinate picker: fills latitude/longitude inputs.
-    // Optional on purpose — a customer may keep coordinates empty; shipping
-    // then falls back to postal-code couriers only.
-    gpsButton?.addEventListener('click', () => {
-      if (!('geolocation' in navigator)) {
-        if (gpsStatus) { gpsStatus.hidden = false; gpsStatus.textContent = 'Perangkat tidak mendukung GPS.'; }
+    function setAddressLocationStatus(text, tone = 'info') {
+      if (!gpsStatus) return;
+      if (!text) {
+        gpsStatus.hidden = true;
+        gpsStatus.textContent = '';
+        delete gpsStatus.dataset.tone;
         return;
       }
+      gpsStatus.hidden = false;
+      gpsStatus.dataset.tone = tone;
+      gpsStatus.textContent = text;
+    }
+
+    function syncLocationBadge() {
+      const hasCoords = latitudeInput?.value !== '' && longitudeInput?.value !== ''
+        && isValidCoordinates(latitudeInput?.value, longitudeInput?.value);
+      if (locationBadge) {
+        locationBadge.hidden = !hasCoords;
+        const src = locationSourceInput?.value;
+        locationBadge.textContent = src === 'gps'
+          ? 'Lokasi GPS terkonfirmasi'
+          : src === 'map_pin'
+            ? 'Pin peta terkonfirmasi'
+            : 'Koordinat terisi';
+      }
+    }
+
+    function applyConfirmedLocation({ latitude, longitude, source = 'map_pin', accuracyMeters = null }) {
+      if (latitudeInput) latitudeInput.value = String(Number(Number(latitude).toFixed(8)));
+      if (longitudeInput) longitudeInput.value = String(Number(Number(longitude).toFixed(8)));
+      if (locationSourceInput) locationSourceInput.value = source || 'map_pin';
+      if (locationAccuracyInput) locationAccuracyInput.value = accuracyMeters != null ? String(Math.round(accuracyMeters)) : '';
+      if (locationConfirmedInput) locationConfirmedInput.value = '1';
+      syncLocationBadge();
+      const accText = accuracyMeters != null ? ` (±${Math.round(accuracyMeters)} m)` : '';
+      setAddressLocationStatus(`Lokasi terkonfirmasi: ${latitudeInput.value}, ${longitudeInput.value}${accText}.`, 'success');
+    }
+
+    const applyAddressSuggestion = suggestion => {
+      if (!suggestion?.displayName || !streetInput) return;
+      if (!streetInput.value.trim()) {
+        streetInput.value = suggestion.displayName.slice(0, 500);
+      } else {
+        streetInput.value = suggestion.displayName.slice(0, 500);
+      }
+      if (suggestion.postcode && /^\d{5}$/.test(suggestion.postcode) && postalInput && !postalInput.value) {
+        postalInput.value = suggestion.postcode;
+      }
+    };
+
+    // GPS button: explicitly requested by customer interaction, never automatic.
+    gpsButton?.addEventListener('click', async () => {
       if (gpsButton) gpsButton.disabled = true;
-      if (gpsStatus) { gpsStatus.hidden = false; gpsStatus.textContent = 'Mendapatkan koordinat…'; }
-      navigator.geolocation.getCurrentPosition(
-        position => {
-          if (gpsButton) gpsButton.disabled = false;
-          if (latitudeInput) latitudeInput.value = String(Number(position.coords.latitude.toFixed(8)));
-          if (longitudeInput) longitudeInput.value = String(Number(position.coords.longitude.toFixed(8)));
-          if (gpsStatus) { gpsStatus.textContent = 'Koordinat GPS terpasang. Periksa dan sesuaikan bila perlu.'; }
-        },
-        () => {
-          if (gpsButton) gpsButton.disabled = false;
-          if (gpsStatus) { gpsStatus.textContent = 'Gagal mendapatkan GPS. Isi koordinat manual atau lanjutkan tanpa koordinat.'; }
-        },
-        { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 },
-      );
+      setAddressLocationStatus('Meminta izin dan mencari posisi GPS…', 'info');
+      const result = await requestCurrentGpsPosition();
+      if (gpsButton) gpsButton.disabled = false;
+
+      if (!result.ok) {
+        setAddressLocationStatus(result.message, result.tone || 'error');
+        return;
+      }
+
+      if (latitudeInput) latitudeInput.value = String(result.latitude);
+      if (longitudeInput) longitudeInput.value = String(result.longitude);
+      if (locationSourceInput) locationSourceInput.value = 'gps';
+      if (locationAccuracyInput) locationAccuracyInput.value = result.accuracyMeters != null ? String(result.accuracyMeters) : '';
+      if (locationConfirmedInput) locationConfirmedInput.value = '0';
+      setAddressLocationStatus(result.message, result.tone || 'success');
+      syncLocationBadge();
+
+      openMapLocationPicker({
+        latitude: result.latitude,
+        longitude: result.longitude,
+        source: 'gps',
+        accuracyMeters: result.accuracyMeters,
+        initialStatus: result.message,
+        initialTone: result.tone || 'success',
+        allowAddressSuggestion: true,
+        triggerEl: gpsButton,
+        onConfirm: applyConfirmedLocation,
+        onApplyAddressSuggestion: applyAddressSuggestion,
+      });
+    });
+
+    mapButton?.addEventListener('click', () => {
+      const hasCoords = latitudeInput?.value !== '' && longitudeInput?.value !== ''
+        && isValidCoordinates(latitudeInput?.value, longitudeInput?.value);
+      openMapLocationPicker({
+        latitude: hasCoords ? Number(latitudeInput.value) : null,
+        longitude: hasCoords ? Number(longitudeInput.value) : null,
+        source: locationSourceInput?.value || 'map_pin',
+        accuracyMeters: locationAccuracyInput?.value ? Number(locationAccuracyInput.value) : null,
+        allowAddressSuggestion: true,
+        triggerEl: mapButton,
+        onConfirm: applyConfirmedLocation,
+        onApplyAddressSuggestion: applyAddressSuggestion,
+      });
+    });
+
+    [latitudeInput, longitudeInput].forEach(input => {
+      input?.addEventListener('input', () => {
+        if (locationSourceInput) locationSourceInput.value = 'manual';
+        if (locationAccuracyInput) locationAccuracyInput.value = '';
+        if (locationConfirmedInput) locationConfirmedInput.value = '1';
+        syncLocationBadge();
+      });
     });
 
     function resetAddressForm() {
@@ -571,7 +660,11 @@ export function initAccountHub() {
       if (postalInput) postalInput.value = '';
       if (latitudeInput) latitudeInput.value = '';
       if (longitudeInput) longitudeInput.value = '';
-      if (gpsStatus) { gpsStatus.hidden = true; gpsStatus.textContent = ''; }
+      if (locationSourceInput) locationSourceInput.value = '';
+      if (locationAccuracyInput) locationAccuracyInput.value = '';
+      if (locationConfirmedInput) locationConfirmedInput.value = '0';
+      setAddressLocationStatus('');
+      syncLocationBadge();
       setPostalStatus('');
       renderLevel('province', '');
       resetLevels('regency');
@@ -612,6 +705,9 @@ export function initAccountHub() {
             </div>
             <p class="account-address-recipient">${escapeHtml(addr.recipient_name)} · ${escapeHtml(addr.recipient_phone)}</p>
             <p class="account-address-line">${escapeHtml(locationLine)}</p>
+            ${addr.latitude != null && addr.longitude != null
+              ? `<p class="account-address-coords">Pin lokasi tersimpan (${Number(addr.latitude).toFixed(5)}, ${Number(addr.longitude).toFixed(5)})</p>`
+              : ''}
             <div class="account-address-footer">
               <p>${addr.is_primary ? 'Digunakan sebagai alamat pengiriman utama.' : 'Alamat pengiriman tambahan.'}</p>
               <div class="account-action-buttons">
@@ -654,9 +750,13 @@ export function initAccountHub() {
       postalInput.value = address.postal_code || '';
       if (latitudeInput) latitudeInput.value = address.latitude != null ? String(address.latitude) : '';
       if (longitudeInput) longitudeInput.value = address.longitude != null ? String(address.longitude) : '';
+      if (locationSourceInput) locationSourceInput.value = address.location_source || '';
+      if (locationAccuracyInput) locationAccuracyInput.value = address.location_accuracy_meters != null ? String(address.location_accuracy_meters) : '';
+      if (locationConfirmedInput) locationConfirmedInput.value = address.location_confirmed_at ? '1' : '0';
       primaryCheckbox.checked = Boolean(address.is_primary);
       setPostalStatus('');
-      if (gpsStatus) { gpsStatus.hidden = true; gpsStatus.textContent = ''; }
+      setAddressLocationStatus('');
+      syncLocationBadge();
       if (formTitle) formTitle.textContent = `Ubah alamat: ${address.label}`;
       if (formSubtitle) formSubtitle.textContent = 'Perbarui rincian alamat pengirimanmu di bawah ini.';
       if (submitBtn) submitBtn.textContent = 'Perbarui alamat';
@@ -850,6 +950,17 @@ export function initAccountHub() {
         return;
       }
 
+      const rawLat = latitudeInput?.value.trim() ?? '';
+      const rawLng = longitudeInput?.value.trim() ?? '';
+      if ((rawLat !== '' && rawLng === '') || (rawLat === '' && rawLng !== '')) {
+        showFeedback('Lintang dan bujur harus diisi keduanya, atau kosongkan keduanya.', true);
+        return;
+      }
+      if (rawLat !== '' && !isValidCoordinates(rawLat, rawLng)) {
+        showFeedback('Koordinat lokasi tidak valid. Lintang -90..90 dan bujur -180..180.', true);
+        return;
+      }
+
       const payload = {
         label: labelInput.value.trim(),
         recipient_name: recipientInput.value.trim(),
@@ -860,10 +971,18 @@ export function initAccountHub() {
         village_id: Number(levels.village.select.value),
         postal_code: postalInput.value.trim(),
         address: streetInput.value.trim(),
-        ...(latitudeInput && latitudeInput.value !== '' && Number.isFinite(Number(latitudeInput.value))
-          ? { latitude: Number(latitudeInput.value) } : {}),
-        ...(longitudeInput && longitudeInput.value !== '' && Number.isFinite(Number(longitudeInput.value))
-          ? { longitude: Number(longitudeInput.value) } : {}),
+        ...(rawLat !== '' ? {
+          latitude: Number(rawLat),
+          longitude: Number(rawLng),
+          location_source: locationSourceInput?.value || 'manual',
+          ...(locationAccuracyInput?.value !== '' && Number.isFinite(Number(locationAccuracyInput?.value))
+            ? { location_accuracy_meters: Math.round(Number(locationAccuracyInput.value)) }
+            : {}),
+          location_confirmed: locationConfirmedInput?.value === '1',
+        } : {
+          latitude: null,
+          longitude: null,
+        }),
         is_primary: Boolean(primaryCheckbox.checked),
       };
 
