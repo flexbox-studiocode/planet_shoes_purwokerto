@@ -8,10 +8,24 @@
   <section class="account-content" aria-labelledby="account-title">
     <div class="account-form-shell">
       <h1 id="account-title">Verifikasi email</h1>
-      <p class="account-intro">Kami sudah mengirim kode 6 digit ke <strong>{{ $customer->email }}</strong>. Kode berlaku 10 menit.</p>
+      @php
+        $deliveryStatus = $deliveryStatus ?? null;
+        $deliveryFailed = $deliveryStatus === \App\Models\CustomerEmailVerification::DELIVERY_FAILED;
+        $deliveryQueued = $deliveryStatus === \App\Models\CustomerEmailVerification::DELIVERY_QUEUED;
+      @endphp
+      <p class="account-intro">
+        @if ($deliveryFailed)
+          Kami <strong>belum berhasil</strong> mengirim kode 6 digit ke <strong>{{ $customer->email }}</strong>.
+          Coba kirim ulang beberapa saat lagi.
+        @elseif ($deliveryQueued)
+          Kode 6 digit sedang dikirim ke <strong>{{ $customer->email }}</strong>. Kode berlaku 10 menit.
+        @else
+          Kode 6 digit dikirim ke <strong>{{ $customer->email }}</strong>. Kode berlaku 10 menit.
+        @endif
+      </p>
 
       @if (session('status'))
-        <p class="account-status" role="status">{{ session('status') }}</p>
+        <p class="account-status{{ $deliveryFailed ? ' account-errors' : '' }}" role="{{ $deliveryFailed ? 'alert' : 'status' }}">{{ session('status') }}</p>
       @endif
 
       @if ($errors->any())
