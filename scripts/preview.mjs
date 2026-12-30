@@ -369,7 +369,7 @@ export async function handlePreviewRequest(request, response, seoOptions = {}) {
       type = 'text/javascript; charset=utf-8';
       extraHeaders['Cache-Control'] = 'no-store';
       content = PREVIEW_APP_SOURCE;
-    } else if (/^\/resources\/js\/(?:storefront|cookie-consent|catalog|motion|about-motion|navigation|taxonomy|home-interactions|brand-logos|account|auth-preview|auth-preview-state|password-policy|language|error-language|category-rail|brands|branch|components\/(?:product\/(?:ProductCard|ProductGrid|ProductDetail|ProductImageGallery|ProductPlaceholder|ProductVariantSelector|ProductQuantitySelector)|cart\/(?:CartItem|CartSummary)|checkout\/(?:CheckoutFlow|OrderSummary)))\.js$/.test(pathname)) {
+    } else if (/^\/resources\/js\/(?:storefront|cookie-consent|catalog|motion|about-motion|navigation|taxonomy|home-interactions|brand-logos|brand-logo-map|map-picker|date-picker|notifications|password-toggle|chatbot|account|auth-preview|auth-preview-state|password-policy|language|error-language|category-rail|brands|branch|components\/(?:product\/(?:ProductCard|ProductGrid|ProductDetail|ProductImageGallery|ProductPlaceholder|ProductVariantSelector|ProductQuantitySelector)|cart\/(?:CartItem|CartSummary)|checkout\/(?:CheckoutFlow|OrderSummary)))\.js$/.test(pathname)) {
       type = 'text/javascript; charset=utf-8';
       extraHeaders['Cache-Control'] = 'no-store';
       content = await getCachedFile(jsModuleCache, path.join(root, pathname.slice(1)));

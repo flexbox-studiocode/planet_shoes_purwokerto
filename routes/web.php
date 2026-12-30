@@ -45,22 +45,22 @@ Route::get('/media/product-images/{image}/{version}/{width}', ProductImageContro
     ->withoutMiddleware('web')->name('product.image');
 Route::get('/produk/{product}', [HomeController::class, 'product'])->name('product');
 Route::get('/produk/{product}/ulasan', [ProductReviewController::class, 'index'])
-    ->middleware('throttle:60,1')
+    ->middleware('throttle:60,1,product-reviews-read')
     ->name('product.reviews.index');
 Route::post('/produk/{product}/ulasan', [ProductReviewController::class, 'store'])
-    ->middleware(['auth:customer', 'customer.active', 'customer.verified', 'throttle:10,1'])
+    ->middleware(['auth:customer', 'customer.active', 'customer.verified', 'throttle:10,1,product-reviews-write'])
     ->name('product.reviews.store');
 Route::get('/cabang', [HomeController::class, 'branches'])->name('branches');
-Route::match(['get', 'post'], '/pilih-cabang', BranchSwitchController::class)->middleware('throttle:60,1')->name('branch.switch');
+Route::match(['get', 'post'], '/pilih-cabang', BranchSwitchController::class)->middleware('throttle:60,1,branch-switch')->name('branch.switch');
 
 // Canonical customer auth URLs (Bahasa Indonesia). Named routes point here so
 // every link and form in the storefront targets a single, working endpoint.
 Route::middleware('guest:customer')->group(function () {
     Route::get('/checkout/masuk', [CustomerAuthController::class, 'showCheckoutLogin'])->name('checkout.login');
     Route::get('/masuk', [CustomerAuthController::class, 'showLogin'])->name('customer.login');
-    Route::post('/masuk', [CustomerAuthController::class, 'login'])->middleware('throttle:20,1')->name('customer.login.submit');
+    Route::post('/masuk', [CustomerAuthController::class, 'login'])->middleware('throttle:20,1,customer-login')->name('customer.login.submit');
     Route::get('/daftar', [CustomerAuthController::class, 'showRegister'])->name('customer.register');
-    Route::post('/daftar', [CustomerAuthController::class, 'register'])->middleware('throttle:15,1')->name('customer.register.submit');
+    Route::post('/daftar', [CustomerAuthController::class, 'register'])->middleware('throttle:15,1,customer-register')->name('customer.register.submit');
 });
 
 // Legacy English paths redirect to the canonical Bahasa URLs.
@@ -72,47 +72,47 @@ Route::prefix('akun')->name('customer.')->group(function () {
         Route::get('/masuk', [CustomerAuthController::class, 'showLogin'])->name('login.alias');
         Route::get('/daftar', [CustomerAuthController::class, 'showRegister'])->name('register.alias');
         Route::get('/lupa-kata-sandi', [CustomerAuthController::class, 'showForgot'])->name('password.request');
-        Route::post('/lupa-kata-sandi', [CustomerAuthController::class, 'sendResetLink'])->middleware('throttle:10,1')->name('password.email');
+        Route::post('/lupa-kata-sandi', [CustomerAuthController::class, 'sendResetLink'])->middleware('throttle:10,1,customer-password-email')->name('password.email');
         Route::get('/reset-kata-sandi/{token}', [CustomerAuthController::class, 'showReset'])->name('password.reset');
-        Route::post('/reset-kata-sandi', [CustomerAuthController::class, 'reset'])->middleware('throttle:10,1')->name('password.update');
+        Route::post('/reset-kata-sandi', [CustomerAuthController::class, 'reset'])->middleware('throttle:10,1,customer-password-reset')->name('password.update');
     });
     // OTP email verification: reachable while logged in but unverified.
     Route::middleware(['auth:customer', 'customer.active'])->group(function () {
         Route::get('/verifikasi', [CustomerAuthController::class, 'showVerification'])->name('verify.show');
-        Route::post('/verifikasi', [CustomerAuthController::class, 'verifyEmail'])->middleware('throttle:10,1')->name('verify.submit');
-        Route::post('/verifikasi/ulang', [CustomerAuthController::class, 'resendVerification'])->middleware('throttle:5,1')->name('verify.resend');
-        Route::post('/verifikasi/ganti-email', [CustomerAuthController::class, 'changeVerificationEmail'])->middleware('throttle:5,1')->name('verify.email');
+        Route::post('/verifikasi', [CustomerAuthController::class, 'verifyEmail'])->middleware('throttle:10,1,customer-verify-submit')->name('verify.submit');
+        Route::post('/verifikasi/ulang', [CustomerAuthController::class, 'resendVerification'])->middleware('throttle:5,1,customer-verify-resend')->name('verify.resend');
+        Route::post('/verifikasi/ganti-email', [CustomerAuthController::class, 'changeVerificationEmail'])->middleware('throttle:5,1,customer-verify-email')->name('verify.email');
 
-        Route::get('/notifikasi', [CustomerNotificationController::class, 'index'])->middleware('throttle:60,1')->name('notifications.index');
-        Route::post('/notifikasi/baca-semua', [CustomerNotificationController::class, 'markAllRead'])->middleware('throttle:30,1')->name('notifications.read-all');
-        Route::post('/notifikasi/{notification}/baca', [CustomerNotificationController::class, 'markRead'])->middleware('throttle:60,1')->name('notifications.read');
-        Route::post('/notifikasi/{notification}/toast-dilihat', [CustomerNotificationController::class, 'markToastShown'])->middleware('throttle:60,1')->name('notifications.toast-seen');
+        Route::get('/notifikasi', [CustomerNotificationController::class, 'index'])->middleware('throttle:60,1,customer-notif-read')->name('notifications.index');
+        Route::post('/notifikasi/baca-semua', [CustomerNotificationController::class, 'markAllRead'])->middleware('throttle:30,1,customer-notif-write')->name('notifications.read-all');
+        Route::post('/notifikasi/{notification}/baca', [CustomerNotificationController::class, 'markRead'])->middleware('throttle:60,1,customer-notif-write')->name('notifications.read');
+        Route::post('/notifikasi/{notification}/toast-dilihat', [CustomerNotificationController::class, 'markToastShown'])->middleware('throttle:60,1,customer-notif-write')->name('notifications.toast-seen');
     });
 
     // Protected account features require a verified email.
     Route::middleware(['auth:customer', 'customer.active', 'customer.verified'])->group(function () {
         Route::get('/', [CustomerProfileController::class, 'show'])->name('profile');
-        Route::put('/profil', [CustomerProfileController::class, 'update'])->middleware('throttle:10,1')->name('profile.update');
-        Route::post('/profil/member', [CustomerProfileController::class, 'registerMember'])->middleware('throttle:10,1')->name('profile.member.register');
+        Route::put('/profil', [CustomerProfileController::class, 'update'])->middleware('throttle:10,1,customer-profile-update')->name('profile.update');
+        Route::post('/profil/member', [CustomerProfileController::class, 'registerMember'])->middleware('throttle:10,1,customer-member-register')->name('profile.member.register');
         Route::get('/member/permohonan/{application}/bukti-pembayaran', [CustomerProfileController::class, 'memberPaymentProof'])->name('profile.member.proof');
         Route::put('/kata-sandi', [CustomerProfileController::class, 'updatePassword'])->name('password.change');
         Route::post('/keluar', [CustomerAuthController::class, 'logout'])->name('logout');
         Route::post('/hapus/konfirmasi', [CustomerProfileController::class, 'confirmDeletion'])
-            ->middleware('throttle:20,1')->name('account.destroy.confirm');
+            ->middleware('throttle:20,1,customer-account-delete-confirm')->name('account.destroy.confirm');
         Route::delete('/hapus', [CustomerProfileController::class, 'destroy'])
-            ->middleware('throttle:10,1')->name('account.destroy');
+            ->middleware('throttle:10,1,customer-account-delete')->name('account.destroy');
 
         Route::get('/alamat', [CustomerAddressController::class, 'index'])->name('addresses.index');
-        Route::post('/alamat', [CustomerAddressController::class, 'store'])->middleware('throttle:30,1')->name('addresses.store');
-        Route::put('/alamat/{address}', [CustomerAddressController::class, 'update'])->middleware('throttle:30,1')->name('addresses.update');
-        Route::delete('/alamat/{address}', [CustomerAddressController::class, 'destroy'])->middleware('throttle:30,1')->name('addresses.destroy');
-        Route::post('/alamat/{address}/utama', [CustomerAddressController::class, 'setPrimary'])->middleware('throttle:30,1')->name('addresses.primary');
+        Route::post('/alamat', [CustomerAddressController::class, 'store'])->middleware('throttle:30,1,customer-addresses')->name('addresses.store');
+        Route::put('/alamat/{address}', [CustomerAddressController::class, 'update'])->middleware('throttle:30,1,customer-addresses')->name('addresses.update');
+        Route::delete('/alamat/{address}', [CustomerAddressController::class, 'destroy'])->middleware('throttle:30,1,customer-addresses')->name('addresses.destroy');
+        Route::post('/alamat/{address}/utama', [CustomerAddressController::class, 'setPrimary'])->middleware('throttle:30,1,customer-addresses')->name('addresses.primary');
 
         // Customer complaint tickets (server-backed).
         Route::get('/pengaduan', [CustomerComplaintController::class, 'index'])->name('complaints.index');
-        Route::post('/pengaduan', [CustomerComplaintController::class, 'store'])->middleware('throttle:10,1')->name('complaints.store');
+        Route::post('/pengaduan', [CustomerComplaintController::class, 'store'])->middleware('throttle:10,1,customer-complaints-store')->name('complaints.store');
         Route::get('/pengaduan/{complaint}', [CustomerComplaintController::class, 'show'])->name('complaints.show');
-        Route::post('/pengaduan/{complaint}/balas', [CustomerComplaintController::class, 'reply'])->middleware('throttle:20,1')->name('complaints.reply');
+        Route::post('/pengaduan/{complaint}/balas', [CustomerComplaintController::class, 'reply'])->middleware('throttle:20,1,customer-complaints-reply')->name('complaints.reply');
         Route::get('/pengaduan/{complaint}/lampiran/{attachment}', [CustomerComplaintController::class, 'attachment'])->name('complaints.attachment');
     });
 });
@@ -128,21 +128,21 @@ Route::get('/keranjang', [CartController::class, 'index'])->name('cart');
 Route::post('/keranjang/items', [CartController::class, 'store'])->name('cart.items.store');
 Route::patch('/keranjang/items/{item}', [CartController::class, 'update'])->name('cart.items.update');
 Route::delete('/keranjang/items/{item}', [CartController::class, 'destroy'])->name('cart.items.destroy');
-Route::put('/keranjang/pilihan', [CartController::class, 'select'])->middleware('throttle:60,1')->name('cart.select');
+Route::put('/keranjang/pilihan', [CartController::class, 'select'])->middleware('throttle:60,1,cart-select')->name('cart.select');
 Route::delete('/keranjang', [CartController::class, 'clear'])->name('cart.clear');
 
 // Checkout and order creation require logged-in, active, verified customer.
 Route::middleware(['auth:customer', 'customer.active', 'customer.verified'])->group(function () {
     Route::get('/checkout', [CheckoutController::class, 'show'])->name('checkout.show');
-    Route::post('/checkout/shipping-rates', [CheckoutController::class, 'shippingRates'])->middleware('throttle:30,1')->name('checkout.shipping-rates');
-    Route::post('/checkout/voucher', [CheckoutController::class, 'promotionQuote'])->middleware('throttle:30,1')->name('checkout.promotion-quote');
-    Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:20,1')->name('checkout.store');
+    Route::post('/checkout/shipping-rates', [CheckoutController::class, 'shippingRates'])->middleware('throttle:30,1,checkout-shipping-rates')->name('checkout.shipping-rates');
+    Route::post('/checkout/voucher', [CheckoutController::class, 'promotionQuote'])->middleware('throttle:30,1,checkout-voucher')->name('checkout.promotion-quote');
+    Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:20,1,checkout-store')->name('checkout.store');
 });
 
 Route::get('/pesanan/{order:access_token}', [OrderStatusController::class, 'show'])->name('order.status');
-Route::post('/pesanan/{order:access_token}/pembayaran', [OrderStatusController::class, 'choosePayment'])->middleware('throttle:20,1')->name('order.payment');
-Route::post('/pesanan/{order:access_token}/bukti-transfer', [OrderStatusController::class, 'uploadProof'])->middleware('throttle:15,1')->name('order.proof');
-Route::post('/pesanan/{order:access_token}/batal', [OrderStatusController::class, 'cancel'])->middleware('throttle:10,1')->name('order.cancel');
+Route::post('/pesanan/{order:access_token}/pembayaran', [OrderStatusController::class, 'choosePayment'])->middleware('throttle:20,1,order-payment')->name('order.payment');
+Route::post('/pesanan/{order:access_token}/bukti-transfer', [OrderStatusController::class, 'uploadProof'])->middleware('throttle:15,1,order-proof')->name('order.proof');
+Route::post('/pesanan/{order:access_token}/batal', [OrderStatusController::class, 'cancel'])->middleware('throttle:10,1,order-cancel')->name('order.cancel');
 
 Route::post('/webhooks/payment/{provider}', PaymentWebhookController::class)->name('webhooks.payment');
 Route::post('/webhooks/shipping/biteship', ShippingWebhookController::class)->name('webhooks.shipping.biteship');
@@ -150,9 +150,9 @@ Route::post('/webhooks/shipping/biteship', ShippingWebhookController::class)->na
 // Halaman penuh Chatbot AI & API publik terbatas rate limit.
 Route::get('/asisten-ai', [AiChatController::class, 'show'])->name('ai.chat');
 Route::prefix('chatbot')->name('chatbot.')->group(function () {
-    Route::get('/status', [ChatbotController::class, 'status'])->middleware('throttle:60,1')->name('status');
-    Route::post('/message', [ChatbotController::class, 'message'])->middleware('throttle:20,1')->name('message');
-    Route::post('/reset', [ChatbotController::class, 'reset'])->middleware('throttle:15,1')->name('reset');
+    Route::get('/status', [ChatbotController::class, 'status'])->middleware('throttle:120,1,chatbot-status')->name('status');
+    Route::post('/message', [ChatbotController::class, 'message'])->middleware('throttle:20,1,chatbot-message')->name('message');
+    Route::post('/reset', [ChatbotController::class, 'reset'])->middleware('throttle:15,1,chatbot-reset')->name('reset');
 });
 
 Route::get('/robots.txt', [SeoController::class, 'robots'])->withoutMiddleware('web')->name('seo.robots');
