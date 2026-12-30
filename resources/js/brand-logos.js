@@ -1,3 +1,13 @@
+// Core flagship brand logo files bundled with the storefront.
+export const baseBrandLogos = Object.freeze({
+  'Specs': '8a6900177834dcb3.png',
+  'Ortuseight': 'dc488f30b0663d2f.png',
+  'Mills': 'a9c5ba42a2c5a582.png',
+  'Nike': 'af8daa2917b5934f.png',
+  'Adidas': '710d2ea6c4db68af.png',
+  'Puma': '518416afb5191f1f.png',
+});
+
 // Original logo files from documented brand/retailer sources.
 export const additionalBrandLogos = {
   "Gumi": "9719af1311a4bfce.webp",

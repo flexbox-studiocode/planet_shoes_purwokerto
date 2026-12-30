@@ -16,6 +16,21 @@ export function readBrandLogoMap() {
 }
 
 /**
+ * Read active brands bridged from the database for the header brand menu.
+ * Returns an empty array when absent (e.g. static preview without DB).
+ */
+export function readBrandMenuData() {
+  const el = document.getElementById('brand-menu-data');
+  if (!el) return [];
+  try {
+    const parsed = JSON.parse(el.textContent || '[]');
+    return Array.isArray(parsed) ? parsed.filter(item => item && typeof item.name === 'string' && item.name.trim() !== '') : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
  * Build the storefront brand list: [name, logoRef] pairs.
  * A managed logo (absolute /storage URL) takes precedence over the static
  * manifest file for the same brand, so an admin upload replaces the bundled

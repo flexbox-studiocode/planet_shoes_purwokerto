@@ -299,4 +299,52 @@ class BrandLogoTest extends TestCase
         $this->assertNull($manager->url('../outside.txt'));
         $this->assertNull($manager->url(null));
     }
+
+    public function test_storefront_header_emits_valid_json_brand_logo_and_menu_bridges(): void
+    {
+        $file = UploadedFile::fake()->image('acme-logo.png', 160, 160);
+
+        $this->post(route('admin.brands.store'), [
+            'name' => 'Header Bridge Brand',
+            'sort_order' => '',
+            'is_active' => 1,
+            'logo' => $file,
+        ])->assertRedirect(route('admin.brands.index'));
+
+        $brand = Brand::query()->where('name', 'Header Bridge Brand')->firstOrFail();
+
+        $html = $this->get('/')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('/<script id="brand-logo-data" type="application\/json">(.*?)<\/script>/s', $html);
+        preg_match('/<script id="brand-logo-data" type="application\/json">(.*?)<\/script>/s', $html, $logoMatch);
+        $logoMap = json_decode($logoMatch[1] ?? '', true);
+        $this->assertIsArray($logoMap, 'brand-logo-data must be raw valid JSON without HTML entity escaping');
+        $this->assertSame($brand->logoUrl(), $logoMap['Header Bridge Brand'] ?? null);
+
+        preg_match('/<script id="brand-menu-data" type="application\/json">(.*?)<\/script>/s', $html, $menuMatch);
+        $menuList = json_decode($menuMatch[1] ?? '', true);
+        $this->assertIsArray($menuList, 'brand-menu-data must be raw valid JSON');
+
+        $entry = collect($menuList)->firstWhere('name', 'Header Bridge Brand');
+        $this->assertNotNull($entry);
+        $this->assertSame($brand->logoUrl(), $entry['logo_url']);
+        $this->assertSame('HB', $entry['initials']);
+    }
+
+    public function test_admin_edit_page_shows_dropdown_preview_and_bundled_logo_fallback(): void
+    {
+        $adidas = Brand::query()->firstOrCreate(
+            ['slug' => 'adidas-preview-qa'],
+            ['name' => 'Adidas', 'is_active' => true, 'sort_order' => 0],
+        );
+
+        $this->assertNotNull($adidas->bundledLogoUrl());
+        $this->assertNull($adidas->logoUrl());
+        $this->assertSame($adidas->bundledLogoUrl(), $adidas->displayLogoUrl());
+
+        $this->get(route('admin.brands.edit', $adidas))
+            ->assertOk()
+            ->assertSee('data-logo-dropdown-preview', false)
+            ->assertSee($adidas->bundledLogoUrl(), false);
+    }
 }

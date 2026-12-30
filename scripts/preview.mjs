@@ -130,7 +130,12 @@ async function getCompiledTemplate(view, depth = 0) {
       .replace(/\{\{ \$mobileIsMember \? [^}]* : '([^']*)' \}\}/g, '$1')
       .replace(/\{\{ \$(?:header|mobile)Customer->name \}\}/g, 'Rainer Simanjuntak')
       .replace('{{ $headerCustomer->email }}', 'rainer@planetshoes.id')
-      .replace('{{ $headerInitials }}', 'RS');
+      .replace('{{ $headerInitials }}', 'RS')
+      .replace(/\{\{\s*count\(\$headerBrandMenu\)\s*\}\}/g, '49')
+      .replace(/\{!!\s*json_encode\(\$headerBrandLogos[^}]*\}\s*!!}/g, '{}')
+      .replace(/\{!!\s*json_encode\(\$headerBrandMenu[^}]*\}\s*!!}/g, '[]')
+      .replace(/\{!!\s*json_encode\(\$headerBrandLogos[^!]*!!\}/g, '{}')
+      .replace(/\{!!\s*json_encode\(\$headerBrandMenu[^!]*!!\}/g, '[]');
   }
   const includes = [...html.matchAll(/@include\('([a-z0-9.-]+)'\)/gi)];
   for (const match of includes) {

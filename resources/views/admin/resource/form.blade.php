@@ -7,7 +7,9 @@
   @if($record->exists) @method('put') @endif
   <h2>{{ $title === 'Voucher' ? 'Pengaturan promo' : 'Informasi '.strtolower($title) }}</h2><div class="admin-grid">
   @foreach($fields as $field)
-    @php($value = old($field['name'], $record->{$field['name']} ?? null))
+    @php
+      $value = old($field['name'], $record->{$field['name']} ?? null);
+    @endphp
     <div class="admin-field">
       @if(($field['type'] ?? 'text') === 'checkbox')
         <input type="hidden" name="{{ $field['name'] }}" value="0">
@@ -17,31 +19,59 @@
         @if(($field['type'] ?? 'text') === 'textarea')
           <textarea id="field-{{ $field['name'] }}" name="{{ $field['name'] }}" rows="4">{{ $value }}</textarea>
         @elseif(($field['type'] ?? 'text') === 'file')
+          @php
+            $cmsLogoUrl = ($record->exists && method_exists($record, 'logoUrl')) ? $record->logoUrl() : null;
+            $bundledLogoUrl = ($record->exists && method_exists($record, 'bundledLogoUrl')) ? $record->bundledLogoUrl() : null;
+            $displayLogoUrl = $cmsLogoUrl ?? $bundledLogoUrl;
+            $isCroppedBundled = ! $cmsLogoUrl && $record->exists && method_exists($record, 'isBundledLogoCropped') && $record->isBundledLogoCropped();
+            $isInvertedBundled = ! $cmsLogoUrl && $record->exists && method_exists($record, 'isBundledLogoInverted') && $record->isBundledLogoInverted();
+            $brandInitials = ($record->exists && method_exists($record, 'initials')) ? $record->initials() : 'BR';
+            $brandPreviewName = $record->exists ? ($record->name ?: 'Nama Brand') : 'Nama Brand';
+          @endphp
           <div class="admin-logo-upload" data-logo-upload>
-            @if($record->exists && method_exists($record, 'logoUrl') && $record->logoUrl())
-              <div class="admin-logo-preview" data-logo-preview>
-                <span class="admin-logo-box"><img src="{{ $record->logoUrl() }}" alt="Logo {{ $record->name }}" loading="lazy" decoding="async" data-logo-img></span>
+            <div class="admin-logo-preview @if(! $displayLogoUrl) admin-logo-preview--empty @endif" data-logo-preview>
+              @if($displayLogoUrl)
+                <span class="admin-logo-box @if($isCroppedBundled) is-cropped @endif">
+                  <img src="{{ $displayLogoUrl }}" alt="Logo {{ $brandPreviewName }}" loading="lazy" decoding="async" data-logo-img class="@if($isCroppedBundled) is-cropped @endif @if($isInvertedBundled) is-inverted @endif">
+                </span>
                 <div class="admin-logo-preview-meta">
-                  <strong>{{ $record->name }}</strong>
-                  <span class="muted">Logo saat ini. Pilih file baru untuk mengganti.</span>
+                  <strong>{{ $cmsLogoUrl ? 'Logo CMS aktif' : 'Logo bawaan sistem' }}</strong>
+                  <span class="muted">
+                    {{ $cmsLogoUrl
+                      ? 'Logo kustom ini tampil di dropdown Brand, halaman /brand, dan katalog. Pilih file baru untuk mengganti.'
+                      : 'Menggunakan logo bawaan. Unggah file PNG/JPG/WebP untuk mengganti dengan logo kustom dari CMS.' }}
+                  </span>
                 </div>
-              </div>
-            @elseif($record->exists && method_exists($record, 'initials'))
-              <div class="admin-logo-preview admin-logo-preview--empty" data-logo-preview>
-                <span class="admin-logo-box admin-logo-box--fallback" aria-hidden="true" data-logo-fallback>{{ $record->initials() }}</span>
+              @else
+                <span class="admin-logo-box admin-logo-box--fallback" aria-hidden="true" data-logo-fallback>{{ $brandInitials }}</span>
                 <div class="admin-logo-preview-meta">
                   <strong>Belum ada logo</strong>
-                  <span class="muted">Brand tampil dengan inisial {{ $record->initials() }} sampai logo diunggah.</span>
+                  <span class="muted">Brand tampil dengan inisial {{ $brandInitials }} pada dropdown "Pilih brand favoritmu" sampai logo diunggah.</span>
                 </div>
-              </div>
-            @endif
+              @endif
+            </div>
+            <div class="admin-logo-dropdown-preview" data-logo-dropdown-preview>
+              <span class="admin-logo-dropdown-caption">Pratinjau di dropdown "Pilih brand favoritmu":</span>
+              <span class="admin-logo-dropdown-card">
+                <span class="admin-logo-dropdown-mark @if($displayLogoUrl) is-logo @endif @if($isCroppedBundled) is-cropped @endif" data-logo-dropdown-mark>
+                  @if($displayLogoUrl)
+                    <img src="{{ $displayLogoUrl }}" alt="" data-logo-dropdown-img class="@if($isCroppedBundled) is-cropped @endif @if($isInvertedBundled) is-inverted @endif">
+                  @else
+                    {{ $brandInitials }}
+                  @endif
+                </span>
+                <span class="admin-logo-dropdown-name" data-logo-dropdown-name>{{ $brandPreviewName }}</span>
+                <span class="admin-logo-dropdown-arrow" aria-hidden="true">›</span>
+              </span>
+            </div>
             <label class="admin-logo-drop" for="field-{{ $field['name'] }}">
-              <span class="admin-logo-drop-label">Pilih file logo</span>
+              <span class="admin-logo-drop-label">{{ $cmsLogoUrl ? 'Ganti file logo' : 'Pilih file logo' }}</span>
               <input id="field-{{ $field['name'] }}" name="{{ $field['name'] }}" type="file" accept="image/png,image/jpeg,image/webp" data-logo-input>
             </label>
+            @if(isset($field['hint']))<p class="muted">{{ $field['hint'] }}</p>@endif
             <p class="muted admin-logo-filename" data-logo-filename hidden></p>
-            @if($record->exists && method_exists($record, 'logoUrl') && $record->logoUrl())
-              <label class="check admin-logo-remove"><input type="checkbox" name="remove_logo" value="1"> Hapus logo dan kembali ke inisial</label>
+            @if($cmsLogoUrl)
+              <label class="check admin-logo-remove"><input type="checkbox" name="remove_logo" value="1"> {{ $bundledLogoUrl ? 'Hapus logo kustom CMS (kembali ke logo bawaan)' : 'Hapus logo dan kembali ke inisial' }}</label>
             @endif
           </div>
         @elseif($field['name'] === 'type' && $title === 'Voucher')

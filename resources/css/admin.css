@@ -203,7 +203,7 @@ h3 { font-size: 14px; margin-bottom: 10px; }
 .admin-section h2:last-child { margin-bottom: 0; }
 .admin-list { background: #fff; border: 1px solid var(--line); margin-bottom: 20px; min-width: 0; }
 .admin-list > h2 { padding: 20px; }
-.admin-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.admin-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
 .admin-columns { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; align-items: start; }
 .admin-columns.equal { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .admin-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 20px; }
@@ -1026,3 +1026,70 @@ html.is-webkit .admin-date-wrap[data-empty="true"]:not(:focus-within) .admin-dat
   font-weight: 600;
   color: #3f3f46;
 }
+
+/* ---- Admin brand logo badges & storefront dropdown preview ----------- */
+.admin-brand-logo.is-cropped,
+.admin-logo-box.is-cropped { padding: 0; }
+.admin-brand-logo img.is-cropped,
+.admin-logo-box img.is-cropped { object-fit: cover; object-position: left center; }
+.admin-brand-logo img.is-inverted,
+.admin-logo-box img.is-inverted,
+.admin-logo-dropdown-mark img.is-inverted { filter: brightness(0); }
+.admin-brand-meta { display: inline-flex; flex-direction: column; gap: 3px; min-width: 0; }
+.admin-brand-logo-tag {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.admin-brand-logo-tag.is-cms { background: #dcfce7; color: #166534; }
+.admin-brand-logo-tag.is-bundled { background: #f1f5f9; color: #475569; }
+.admin-brand-logo-tag.is-empty { background: #fef3c7; color: #92400e; }
+
+.admin-logo-dropdown-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px dashed #d4d4d8;
+  border-radius: 10px;
+  background: #fafafa;
+}
+.admin-logo-dropdown-caption { font-size: 11px; color: #52525b; font-weight: 600; }
+.admin-logo-dropdown-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  width: min(230px, 100%);
+  min-height: 52px;
+  padding: 8px 10px;
+  border: 1px solid #e7e7df;
+  border-radius: 10px;
+  background: #fff;
+  color: #303029;
+  font-size: 12px;
+  font-weight: 500;
+}
+.admin-logo-dropdown-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: #f3f3ec;
+  color: #707064;
+  font-size: 10px;
+  font-weight: 700;
+  overflow: hidden;
+}
+.admin-logo-dropdown-mark.is-logo { background: #fff; border: 1px solid #ecece4; padding: 4px; }
+.admin-logo-dropdown-mark.is-cropped { padding: 0; }
+.admin-logo-dropdown-mark img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.admin-logo-dropdown-mark img.is-cropped { object-fit: cover; object-position: left center; }
+.admin-logo-dropdown-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-logo-dropdown-arrow { margin-left: auto; color: #97978b; }
