@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Shipping\InstantDeliveryProvider;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -16,6 +17,34 @@ class Shipment extends Model
     public const CREATION_FAILED = 'failed';
 
     public const CREATION_MANUAL = 'manual';
+
+    public const INSTANT_PENDING = 'pending';
+
+    public const INSTANT_PREPARING = 'preparing';
+
+    public const INSTANT_COURIER_ASSIGNED = 'courier_assigned';
+
+    public const INSTANT_PICKED_UP = 'picked_up';
+
+    public const INSTANT_IN_TRANSIT = 'in_transit';
+
+    public const INSTANT_DELIVERED = 'delivered';
+
+    public const INSTANT_FAILED = 'failed';
+
+    public const INSTANT_CANCELLED = 'cancelled';
+
+    /** @var array<string, string> */
+    public const INSTANT_STATUS_LABELS = [
+        self::INSTANT_PENDING => 'Menunggu Diproses',
+        self::INSTANT_PREPARING => 'Sedang Disiapkan',
+        self::INSTANT_COURIER_ASSIGNED => 'Petugas Ditugaskan',
+        self::INSTANT_PICKED_UP => 'Diambil Petugas',
+        self::INSTANT_IN_TRANSIT => 'Dalam Pengantaran',
+        self::INSTANT_DELIVERED => 'Terkirim',
+        self::INSTANT_FAILED => 'Pengantaran Gagal',
+        self::INSTANT_CANCELLED => 'Dibatalkan',
+    ];
 
     protected $fillable = [
         'order_id',
@@ -43,6 +72,12 @@ class Shipment extends Model
         'driver_phone',
         'driver_plate_number',
         'driver_photo_url',
+        'assigned_courier_name',
+        'assigned_courier_phone',
+        'handover_proof_path',
+        'handover_proof_mime',
+        'handover_proof_original_name',
+        'handover_at',
         'estimated_delivery_at',
         'delivered_at',
         'tracking_synced_at',
@@ -57,6 +92,7 @@ class Shipment extends Model
     {
         return [
             'shipped_at' => 'datetime',
+            'handover_at' => 'datetime',
             'estimated_delivery_at' => 'datetime',
             'delivered_at' => 'datetime',
             'tracking_synced_at' => 'datetime',
@@ -98,6 +134,19 @@ class Shipment extends Model
     public function isBiteship(): bool
     {
         return $this->provider === 'biteship' && filled($this->biteship_order_id);
+    }
+
+    /** Whether this shipment is an internal Instant Planet Shoes delivery. */
+    public function isInstant(): bool
+    {
+        return $this->provider === 'planet-shoes-instant'
+            || $this->service === InstantDeliveryProvider::SERVICE;
+    }
+
+    public function instantStatusLabel(): string
+    {
+        return self::INSTANT_STATUS_LABELS[$this->shipping_status ?? self::INSTANT_PENDING]
+            ?? (string) ($this->shipping_status ?? 'Menunggu Diproses');
     }
 
     /** Whether a retry of the Biteship creation is possible. */

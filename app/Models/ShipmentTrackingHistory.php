@@ -9,6 +9,8 @@ class ShipmentTrackingHistory extends Model
 {
     protected $fillable = [
         'shipment_id',
+        'actor_id',
+        'actor_name',
         'status',
         'note',
         'service_type',
@@ -28,5 +30,10 @@ class ShipmentTrackingHistory extends Model
     public function shipment(): BelongsTo
     {
         return $this->belongsTo(Shipment::class);
+    }
+
+    public function actor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'actor_id');
     }
 }
