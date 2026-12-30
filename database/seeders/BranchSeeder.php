@@ -6,50 +6,64 @@ use App\Models\Branch;
 use Illuminate\Database\Seeder;
 
 /**
- * Two stores only. Address, phone, opening hours, Maps URL and coordinates stay
- * empty until the client confirms them (BLOCKER-BRANCH-01). Fill SEO_BRANCH_* in
- * .env once verified and re-run this seeder.
+ * Official Planet Shoes branch master data.
+ *
+ * This is the single source of truth for branch identity, address,
+ * coordinates, maps link, WhatsApp and opening hours. Addresses and
+ * coordinates are the client-confirmed values; they are deliberately
+ * hard-coded here (the seeder is code, not per-controller hard-coding) so
+ * every surface reads them from the branches table.
+ *
+ * Environment overrides (BRANCH_PURWOKERTO_PHONE etc.) still apply when set.
  */
 class BranchSeeder extends Seeder
 {
+    public const BRANCHES = [
+        'purwokerto' => [
+            'code' => 'PUR',
+            'name' => 'Planet Shoes Purwokerto',
+            'address' => 'Glempang, Purwokerto Lor, Kec. Purwokerto Timur, Kabupaten Banyumas, Jawa Tengah 53114',
+            'latitude' => -7.416791134734331,
+            'longitude' => 109.24327861071106,
+            'google_maps_url' => 'https://maps.app.goo.gl/sxdBLd9Rt18hWR4Z8',
+            'sort_order' => 1,
+        ],
+        'purbalingga' => [
+            'code' => 'PBG',
+            'name' => 'Planet Shoes Purbalingga',
+            'address' => 'Jl. Jend. Sudirman No.162, Purbalingga Wetan, Kec. Purbalingga, Kabupaten Purbalingga, Jawa Tengah 53317',
+            'latitude' => -7.390294135230141,
+            'longitude' => 109.36816395089798,
+            'google_maps_url' => 'https://maps.app.goo.gl/W7xuAe4ABowzvxXp6',
+            'sort_order' => 2,
+        ],
+    ];
+
     public function run(): void
     {
         $instantEnabled = filter_var(env('SHIPPING_INSTANT_ENABLED', false), FILTER_VALIDATE_BOOL);
         $radiusKm = (int) env('SHIPPING_INSTANT_RADIUS_KM', 15);
 
-        $branches = [
-            [
-                'slug' => 'purwokerto',
-                'name' => 'Planet Shoes Purwokerto',
-                'phone' => env('BRANCH_PURWOKERTO_PHONE'),
-                'whatsapp' => env('BRANCH_PURWOKERTO_WHATSAPP'),
-                'address' => env('SEO_BRANCH_PURWOKERTO_STREET'),
-                'latitude' => filter_var(env('SEO_BRANCH_PURWOKERTO_LAT', ''), FILTER_VALIDATE_FLOAT) ?: null,
-                'longitude' => filter_var(env('SEO_BRANCH_PURWOKERTO_LNG', ''), FILTER_VALIDATE_FLOAT) ?: null,
-                'opening_hours' => env('SEO_BRANCH_PURWOKERTO_HOURS'),
-                'google_maps_url' => env('SEO_BRANCH_PURWOKERTO_MAPS_URL'),
-                'instant_delivery_enabled' => $instantEnabled,
-                'instant_delivery_radius_km' => $radiusKm,
-                'sort_order' => 1,
-            ],
-            [
-                'slug' => 'purbalingga',
-                'name' => 'Planet Shoes Purbalingga',
-                'phone' => env('BRANCH_PURBALINGGA_PHONE'),
-                'whatsapp' => env('BRANCH_PURBALINGGA_WHATSAPP'),
-                'address' => env('SEO_BRANCH_PURBALINGGA_STREET'),
-                'latitude' => filter_var(env('SEO_BRANCH_PURBALINGGA_LAT', ''), FILTER_VALIDATE_FLOAT) ?: null,
-                'longitude' => filter_var(env('SEO_BRANCH_PURBALINGGA_LNG', ''), FILTER_VALIDATE_FLOAT) ?: null,
-                'opening_hours' => env('SEO_BRANCH_PURBALINGGA_HOURS'),
-                'google_maps_url' => env('SEO_BRANCH_PURBALINGGA_MAPS_URL'),
-                'instant_delivery_enabled' => $instantEnabled,
-                'instant_delivery_radius_km' => $radiusKm,
-                'sort_order' => 2,
-            ],
-        ];
+        foreach (self::BRANCHES as $slug => $data) {
+            $upper = strtoupper($slug);
 
-        foreach ($branches as $branch) {
-            Branch::query()->updateOrCreate(['slug' => $branch['slug']], $branch + ['is_active' => true]);
+            $attributes = [
+                'code' => $data['code'],
+                'name' => $data['name'],
+                'address' => $data['address'],
+                'latitude' => $data['latitude'],
+                'longitude' => $data['longitude'],
+                'google_maps_url' => $data['google_maps_url'],
+                'phone' => env('BRANCH_'.$upper.'_PHONE'),
+                'whatsapp' => env('BRANCH_'.$upper.'_WHATSAPP'),
+                'opening_hours' => env('BRANCH_'.$upper.'_HOURS', 'Setiap hari 09.00 – 21.00 WIB'),
+                'instant_delivery_enabled' => $instantEnabled,
+                'instant_delivery_radius_km' => $radiusKm,
+                'sort_order' => $data['sort_order'],
+                'is_active' => true,
+            ];
+
+            Branch::query()->updateOrCreate(['slug' => $slug], $attributes);
         }
     }
 }

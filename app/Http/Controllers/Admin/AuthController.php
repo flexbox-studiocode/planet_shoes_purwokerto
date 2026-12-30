@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\Branch\BranchContext;
+use App\Services\Branch\BranchScope;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -12,6 +14,8 @@ use Illuminate\View\View;
 
 class AuthController extends Controller
 {
+    public function __construct(private readonly BranchContext $context) {}
+
     public function showLogin(): View
     {
         return view('admin.login', [
@@ -25,6 +29,7 @@ class AuthController extends Controller
         $credentials = $request->validate([
             'email' => ['required', 'email', 'max:254'],
             'password' => ['required', 'string', 'max:255'],
+            'branch' => ['nullable', 'string', 'max:64'],
         ]);
 
         $key = 'admin-login:'.strtolower($credentials['email']).'|'.$request->ip();
@@ -49,6 +54,28 @@ class AuthController extends Controller
             Auth::logout();
             RateLimiter::hit($key, 60);
             throw ValidationException::withMessages(['email' => 'Akun ini tidak memiliki akses admin.']);
+        }
+
+        // Branch admins are pinned to their own branch: a mismatch between the
+        // selected branch and the account's branch is rejected, never honoured.
+        $selectedBranch = is_string($credentials['branch'] ?? null) ? $credentials['branch'] : null;
+
+        if ($selectedBranch !== null && $selectedBranch !== '' && ! $request->user()->isSuperAdmin()) {
+            $branch = $this->context->find($selectedBranch);
+
+            if (! $branch || (int) $branch->id !== (int) $request->user()->branch_id) {
+                Auth::logout();
+                RateLimiter::hit($key, 60);
+                throw ValidationException::withMessages(['branch' => 'Akun ini terdaftar untuk cabang lain.']);
+            }
+        }
+
+        if ($selectedBranch !== null && $selectedBranch !== '' && $request->user()->isSuperAdmin()) {
+            $branch = $this->context->find($selectedBranch);
+
+            if ($branch) {
+                $request->session()->put(BranchScope::ADMIN_SESSION_KEY, $branch->slug);
+            }
         }
 
         RateLimiter::clear($key);

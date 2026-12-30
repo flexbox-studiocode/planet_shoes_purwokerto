@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -34,6 +35,7 @@ class Complaint extends Model
     ];
 
     protected $fillable = [
+        'branch_id',
         'ticket_number',
         'customer_id',
         'order_id',
@@ -51,6 +53,20 @@ class Complaint extends Model
         return [
             'closed_at' => 'datetime',
         ];
+    }
+
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
+    }
+
+    public function scopeForBranch(Builder $query, Branch|int|null $branch): void
+    {
+        if ($branch === null) {
+            return;
+        }
+
+        $query->where('branch_id', $branch instanceof Branch ? $branch->id : $branch);
     }
 
     public function customer(): BelongsTo

@@ -33,6 +33,7 @@ class InventoryService
 
             if (! $inventory) {
                 $inventory = Inventory::create([
+                    'branch_id' => $variant->branch_id ?? $variant->product?->branch_id,
                     'product_variant_id' => $variant->id,
                     'quantity_on_hand' => 0,
                 ]);
@@ -49,6 +50,7 @@ class InventoryService
             $inventory->update(['quantity_on_hand' => $after]);
 
             return InventoryMovement::create([
+                'branch_id' => $inventory->branch_id ?? $variant->branch_id ?? $variant->product?->branch_id,
                 'product_variant_id' => $variant->id,
                 'movement_type' => $type->value,
                 'quantity_delta' => $delta,
@@ -92,6 +94,7 @@ class InventoryService
                 $inventory->decrement('quantity_on_hand', $item->quantity);
 
                 InventoryMovement::create([
+                    'branch_id' => $order->branch_id ?? $inventory->branch_id,
                     'product_variant_id' => $variant->id,
                     'movement_type' => InventoryMovementType::OrderDeduction->value,
                     'quantity_delta' => -$item->quantity,
@@ -105,10 +108,11 @@ class InventoryService
         });
     }
 
-    public function availableFor(ProductVariant $variant): int
+    public function availableFor(ProductVariant $variant, ?int $branchId = null): int
     {
         return (int) Inventory::query()
             ->where('product_variant_id', $variant->id)
+            ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
             ->value('quantity_on_hand');
     }
 }

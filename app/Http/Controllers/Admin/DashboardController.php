@@ -9,12 +9,15 @@ use App\Models\Inventory;
 use App\Models\InventoryMovement;
 use App\Models\Order;
 use App\Models\OrderStatusHistory;
+use App\Services\Branch\BranchScope;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
+    public function __construct(private readonly BranchScope $scope) {}
+
     public function __invoke(Request $request): View
     {
         $user = $request->user();
@@ -36,7 +39,14 @@ class DashboardController extends Controller
         $end = $to->copy()->addDay();
         $orders = $user->canManage('view-orders');
         $inventory = $user->canManage('view-inventory');
-        $periodOrders = Order::where('placed_at', '>=', $from)->where('placed_at', '<', $end);
+
+        // Strict branch isolation: a branch admin only sees their own branch.
+        $branchId = $this->scope->activeBranchId($request, $user);
+
+        $orderScope = fn () => Order::query()->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId));
+        $inventoryScope = fn () => Inventory::query()->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId));
+
+        $periodOrders = $orderScope()->where('placed_at', '>=', $from)->where('placed_at', '<', $end);
 
         return view('admin.dashboard', [
             'from' => $from,
@@ -44,15 +54,19 @@ class DashboardController extends Controller
             'today' => $today,
             'orderCount' => $orders ? $periodOrders->count() : null,
             'ordersPendingPayment' => $orders ? (clone $periodOrders)->where('order_status', OrderStatus::PendingPayment)->count() : null,
-            'ordersProcessing' => $orders ? Order::where('order_status', OrderStatus::Processing)->count() : null,
-            'ordersReadyToShip' => $orders ? Order::where('order_status', OrderStatus::ReadyToShip)->count() : null,
+            'ordersProcessing' => $orders ? $orderScope()->where('order_status', OrderStatus::Processing)->count() : null,
+            'ordersReadyToShip' => $orders ? $orderScope()->where('order_status', OrderStatus::ReadyToShip)->count() : null,
             'revenue' => $orders ? (clone $periodOrders)->where('payment_status', PaymentStatus::Paid)
                 ->where('order_status', '!=', OrderStatus::Cancelled)->sum('grand_total') : null,
-            'lowStock' => $inventory ? Inventory::whereBetween('quantity_on_hand', [1, 4])->count() : null,
+            'lowStock' => $inventory ? $inventoryScope()->whereBetween('quantity_on_hand', [1, 4])->count() : null,
             'recentOrders' => $orders ? $periodOrders->withSum('items', 'quantity')->latest('placed_at')->limit(5)->get() : collect(),
-            'orderActivity' => $orders ? OrderStatusHistory::with('order')->where('created_at', '>=', $from)
+            'orderActivity' => $orders ? OrderStatusHistory::with('order')
+                ->whereHas('order', fn ($q) => $q->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId)))
+                ->where('created_at', '>=', $from)
                 ->where('created_at', '<', $end)->latest()->limit(3)->get() : collect(),
-            'stockActivity' => $inventory ? InventoryMovement::with('variant')->where('created_at', '>=', $from)
+            'stockActivity' => $inventory ? InventoryMovement::with('variant')
+                ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
+                ->where('created_at', '>=', $from)
                 ->where('created_at', '<', $end)->latest()->limit(3)->get() : collect(),
         ]);
     }

@@ -16,6 +16,7 @@ class Product extends Model
     use HasSortSlots;
 
     protected $fillable = [
+        'branch_id',
         'category_id',
         'brand_id',
         'name',
@@ -38,6 +39,24 @@ class Product extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
+    }
+
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
+    }
+
+    /**
+     * Restrict the query to a single branch's catalog. Accepts a Branch, an
+     * id, or null (null = no restriction, e.g. super admin).
+     */
+    public function scopeForBranch(Builder $query, Branch|int|null $branch): void
+    {
+        if ($branch === null) {
+            return;
+        }
+
+        $query->where('products.branch_id', $branch instanceof Branch ? $branch->id : $branch);
     }
 
     public function brand(): BelongsTo

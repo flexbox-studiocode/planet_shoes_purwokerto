@@ -4,9 +4,12 @@ namespace App\Services\Checkout;
 
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
+use App\Models\Branch;
 use App\Models\Cart;
 use App\Models\Order;
+use App\Models\ProductVariant;
 use App\Models\Promotion;
+use App\Services\Branch\BranchContext;
 use App\Services\Cart\CartService;
 use App\Services\Mail\OrderEmailNotifier;
 use App\Services\Member\LoyaltyPointService;
@@ -15,6 +18,7 @@ use App\Services\Promotion\PromotionService;
 use App\Services\Shipping\ShippingAddress;
 use App\Services\Shipping\ShippingService;
 use App\Support\Money;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -31,6 +35,7 @@ class CheckoutService
         private readonly PromotionService $promotionService,
         private readonly ShippingService $shippingService,
         private readonly OrderEmailNotifier $emails,
+        private readonly BranchContext $branches,
     ) {}
 
     /**
@@ -77,6 +82,11 @@ class CheckoutService
         // Validate the cached shipping quote against the same rows used for totals.
         $cart->items()->orderBy('id')->lockForUpdate()->pluck('id');
 
+        // ---- Branch ownership -------------------------------------------
+        // The order's branch is taken from the cart (itself server-validated)
+        // and every line is verified to belong to that single branch.
+        $branch = $this->resolveBranchForCheckout($cart);
+
         $rate = $this->shippingService->rateByService($cart, $data['shipping_service'], $address);
 
         if (! $rate) {
@@ -89,6 +99,8 @@ class CheckoutService
         if ($totals['lines']->isEmpty()) {
             throw new \DomainException('Tidak ada produk yang tersedia di keranjang.');
         }
+
+        $this->assertSingleBranch($totals['lines'], $branch);
 
         $subtotal = $totals['subtotal_cents'];
         $promotion = null;
@@ -107,7 +119,7 @@ class CheckoutService
         }
 
         if (! empty($data['promotion_code'])) {
-            $resolved = $this->promotionService->resolve($data['promotion_code'], $subtotal);
+            $resolved = $this->promotionService->resolve($data['promotion_code'], $subtotal, $branch);
 
             $promotion = Promotion::query()->lockForUpdate()->find($resolved['promotion']->id);
 
@@ -146,7 +158,9 @@ class CheckoutService
 
         $order = Order::create([
             'customer_id' => Auth::guard('customer')->id(),
-            'order_number' => $this->uniqueOrderNumber(),
+            'branch_id' => $branch?->id,
+            'branch_code' => $branch?->code(),
+            'order_number' => $this->uniqueOrderNumber($branch),
             'access_token' => Str::random(48),
             'recipient_name' => $data['recipient_name'],
             'recipient_phone' => $data['recipient_phone'],
@@ -241,15 +255,68 @@ class CheckoutService
         }
     }
 
-    private function uniqueOrderNumber(): string
+    private function uniqueOrderNumber(?Branch $branch = null): string
     {
+        $prefix = $branch ? 'PS-'.$branch->code().'-'.now()->format('Ymd') : 'PS-'.now()->format('Ymd');
+
         for ($i = 0; $i < 5; $i++) {
-            $number = 'PS-'.now()->format('Ymd').'-'.strtoupper(Str::random(6));
+            $number = $prefix.'-'.strtoupper(Str::random(6));
             if (! Order::query()->where('order_number', $number)->exists()) {
                 return $number;
             }
         }
 
         throw new \RuntimeException('Gagal membuat nomor order unik.');
+    }
+
+    /**
+     * Resolve the branch this checkout belongs to. Prefer the cart's own
+     * branch; if the cart has none (legacy rows), fall back to the active
+     * storefront branch. Never trust a client-supplied branch.
+     */
+    private function resolveBranchForCheckout(Cart $cart): ?Branch
+    {
+        if ($cart->branch_id !== null) {
+            $branch = Branch::query()->find($cart->branch_id);
+
+            if ($branch && $branch->is_active) {
+                return $branch;
+            }
+        }
+
+        return $this->branches->current();
+    }
+
+    /**
+     * Every cart line must belong to the same branch as the order. A mixed
+     * cart (products from two branches) is rejected with a clear message.
+     *
+     * @param  Collection<int, array<string, mixed>>  $lines
+     */
+    private function assertSingleBranch(Collection $lines, ?Branch $branch): void
+    {
+        if (! $branch) {
+            return;
+        }
+
+        $branches = [];
+
+        foreach ($lines as $line) {
+            /** @var ProductVariant $variant */
+            $variant = $line['variant'];
+            $lineBranchId = $variant->branch_id ?? $variant->product?->branch_id;
+
+            if ($lineBranchId !== null && (int) $lineBranchId !== (int) $branch->id) {
+                throw new \DomainException(
+                    'Keranjang berisi produk dari cabang lain ('.$line['product_name'].'). Satu pesanan hanya untuk satu cabang — ganti cabang aktif atau hapus produk tersebut.'
+                );
+            }
+
+            $branches[$lineBranchId] = true;
+        }
+
+        if (count($branches) > 1) {
+            throw new \DomainException('Keranjang berisi produk dari lebih dari satu cabang. Satu pesanan hanya untuk satu cabang.');
+        }
     }
 }

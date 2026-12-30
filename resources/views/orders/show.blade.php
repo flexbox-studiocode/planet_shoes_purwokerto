@@ -46,7 +46,7 @@
     <div class="page-heading"><div><h1>Tracking pesanan</h1><p class="muted">Pantau perkembangan pesananmu, mulai dari pembayaran hingga tiba di tujuan.</p></div></div>
     @unless($cancelled)
       <section class="section-one-panel order-tracking-progress">
-      <div class="status-box-head"><div><p class="muted">PESANAN</p><h2>{{ $order->order_number }}</h2></div><span class="{{ $trackingBadgeClass }}">{{ $order->order_status->label() }}</span></div>
+      <div class="status-box-head"><div><p class="muted">PESANAN</p><h2>{{ $order->order_number }}</h2>@if($order->branch_id)<p class="muted">Dilayani oleh {{ $order->branchName() }}</p>@endif</div><span class="{{ $trackingBadgeClass }}">{{ $order->order_status->label() }}</span></div>
       <ol class="order-tracking-steps" aria-label="Progres pesanan">
         @foreach($trackingSteps as $label)
           <li @class(['is-complete' => $loop->iteration < $trackingStep, 'is-current' => $loop->iteration === $trackingStep]) @if($loop->iteration === $trackingStep) aria-current="step" @endif><span aria-hidden="true">{{ $loop->iteration < $trackingStep ? '✓' : $loop->iteration }}</span><strong>{{ $label }}</strong></li>

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -13,7 +14,9 @@ class Order extends Model
 {
     protected $fillable = [
         'customer_id',
+        'branch_id',
         'order_number',
+        'branch_code',
         'access_token',
         'recipient_name',
         'recipient_phone',
@@ -58,6 +61,28 @@ class Order extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
+    }
+
+    public function scopeForBranch(Builder $query, Branch|int|null $branch): void
+    {
+        if ($branch === null) {
+            return;
+        }
+
+        $query->where('orders.branch_id', $branch instanceof Branch ? $branch->id : $branch);
+    }
+
+    /**
+     * Human label for the originating branch, used in emails and order views.
+     */
+    public function branchName(): string
+    {
+        return $this->branch?->name ?? 'Planet Shoes';
     }
 
     public function items(): HasMany

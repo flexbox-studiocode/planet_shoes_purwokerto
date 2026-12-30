@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Payment;
+use App\Services\Branch\BranchScope;
 use App\Services\Payment\PaymentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,10 +16,15 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PaymentController extends Controller
 {
+    public function __construct(private readonly BranchScope $scope) {}
+
     public function index(Request $request): View
     {
+        $branchId = $this->scope->activeBranchId($request, $request->user());
+
         $payments = Payment::query()
-            ->with(['order', 'notifications' => fn ($query) => $query->where('signature_valid', true)->whereNotNull('processed_at')])
+            ->with(['order', 'branch', 'notifications' => fn ($query) => $query->where('signature_valid', true)->whereNotNull('processed_at')])
+            ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
             ->when($request->filled('q'), function ($query) use ($request) {
                 $term = '%'.$request->string('q')->trim().'%';
                 $query->where(fn ($query) => $query->where('provider_reference', 'like', $term)->orWhereHas('order', fn ($order) => $order->where('order_number', 'like', $term)));
@@ -29,14 +35,21 @@ class PaymentController extends Controller
             ->paginate(30)
             ->withQueryString();
 
+        $totals = Payment::query()
+            ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
+            ->selectRaw('status, count(*) as total, sum(amount) as amount')
+            ->groupBy('status')->get()->keyBy(fn ($payment) => $payment->status->value);
+
         return view('admin.payments.index', [
             'payments' => $payments,
-            'totals' => Payment::query()->selectRaw('status, count(*) as total, sum(amount) as amount')->groupBy('status')->get()->keyBy(fn ($payment) => $payment->status->value),
+            'totals' => $totals,
         ]);
     }
 
-    public function proof(Payment $payment): StreamedResponse
+    public function proof(Request $request, Payment $payment): StreamedResponse
     {
+        $this->scope->authorize($request->user(), $payment->branch_id ?? $payment->order?->branch_id);
+
         abort_unless($payment->proof_path && Storage::disk('local')->exists($payment->proof_path), 404);
 
         return Storage::disk('local')->download($payment->proof_path, 'bukti-'.$payment->order->order_number.'.'.pathinfo($payment->proof_path, PATHINFO_EXTENSION));
@@ -44,6 +57,8 @@ class PaymentController extends Controller
 
     public function approve(Request $request, Payment $payment, PaymentService $payments): RedirectResponse
     {
+        $this->scope->authorize($request->user(), $payment->branch_id ?? $payment->order?->branch_id);
+
         try {
             DB::transaction(function () use ($payment, $payments, $request) {
                 $locked = Payment::query()->lockForUpdate()->findOrFail($payment->id);
@@ -61,6 +76,8 @@ class PaymentController extends Controller
 
     public function reject(Request $request, Payment $payment, PaymentService $payments): RedirectResponse
     {
+        $this->scope->authorize($request->user(), $payment->branch_id ?? $payment->order?->branch_id);
+
         $data = $request->validate(['reason' => ['required', 'string', 'max:500']]);
 
         try {

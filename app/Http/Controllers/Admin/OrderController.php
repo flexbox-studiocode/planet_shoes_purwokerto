@@ -5,10 +5,11 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\OrderStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Models\Shipment;
+use App\Services\Branch\BranchScope;
 use App\Services\Mail\OrderEmailNotifier;
 use App\Services\Notifications\CustomerNotificationService;
 use App\Services\Orders\OrderCancellationService;
-use App\Models\Shipment;
 use App\Support\Csv;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,18 +19,29 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class OrderController extends Controller
 {
+    public function __construct(private readonly BranchScope $scope) {}
+
     public function index(Request $request): View
     {
+        $branchId = $this->scope->activeBranchId($request, $request->user());
+
         $orders = $this->filtered($request)->withSum('items', 'quantity')->paginate(25)->withQueryString();
 
-        return view('admin.orders.index', ['orders' => $orders, 'counts' => Order::query()->selectRaw('order_status, count(*) as total')->groupBy('order_status')->pluck('total', 'order_status')]);
+        $counts = Order::query()
+            ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
+            ->selectRaw('order_status, count(*) as total')->groupBy('order_status')->pluck('total', 'order_status');
+
+        return view('admin.orders.index', ['orders' => $orders, 'counts' => $counts]);
     }
 
     private function filtered(Request $request)
     {
         $request->validate(['from' => ['nullable', 'date'], 'to' => ['nullable', 'date', 'after_or_equal:from']]);
 
+        $branchId = $this->scope->activeBranchId($request, $request->user());
+
         return Order::query()
+            ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
             ->when($request->filled('q'), function ($query) use ($request) {
                 $term = '%'.$request->string('q')->trim().'%';
                 $query->where(fn ($q) => $q->where('order_number', 'like', $term)->orWhere('recipient_name', 'like', $term)->orWhere('recipient_phone', 'like', $term));
@@ -47,23 +59,27 @@ class OrderController extends Controller
 
         return response()->streamDownload(function () use ($query) {
             $output = fopen('php://output', 'w');
-            fputcsv($output, ['Nomor pesanan', 'Tanggal', 'Total', 'Pembayaran', 'Status']);
-            foreach ($query->cursor() as $order) {
-                fputcsv($output, Csv::safeRow([$order->order_number, $order->placed_at->toDateTimeString(), $order->grand_total, $order->payment_status->value, $order->order_status->value]));
+            fputcsv($output, ['Nomor pesanan', 'Cabang', 'Tanggal', 'Total', 'Pembayaran', 'Status']);
+            foreach ($query->with('branch')->cursor() as $order) {
+                fputcsv($output, Csv::safeRow([$order->order_number, $order->branch?->name ?? '-', $order->placed_at->toDateTimeString(), $order->grand_total, $order->payment_status->value, $order->order_status->value]));
             }
             fclose($output);
         }, 'pesanan.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
-    public function show(Order $order): View
+    public function show(Request $request, Order $order): View
     {
-        $order->load(['items', 'payments', 'shipment', 'histories', 'usages.promotion']);
+        $this->scope->authorize($request->user(), $order->branch_id);
+
+        $order->load(['items', 'payments', 'shipment', 'histories', 'usages.promotion', 'branch']);
 
         return view('admin.orders.show', ['order' => $order]);
     }
 
     public function updateStatus(Request $request, Order $order): RedirectResponse
     {
+        $this->scope->authorize($request->user(), $order->branch_id);
+
         $data = $request->validate([
             'status' => ['required', 'in:'.implode(',', array_column(OrderStatus::cases(), 'value'))],
             'note' => ['nullable', 'string', 'max:500'],
@@ -117,6 +133,8 @@ class OrderController extends Controller
 
     public function updateShipment(Request $request, Order $order): RedirectResponse
     {
+        $this->scope->authorize($request->user(), $order->branch_id);
+
         $isInstant = ($order->shipping_provider ?? '') === 'planet-shoes-instant';
 
         $data = $request->validate([
@@ -134,7 +152,7 @@ class OrderController extends Controller
             if (! $locked->isPaid() || ! in_array($locked->order_status, [OrderStatus::ReadyToShip, OrderStatus::Shipped], true)) {
                 return false;
             }
-            Shipment::updateOrCreate(['order_id' => $locked->id], $data + ['shipped_at' => $data['shipped_at'] ?? $locked->shipment?->shipped_at ?? now()]);
+            Shipment::updateOrCreate(['order_id' => $locked->id], $data + ['branch_id' => $locked->branch_id, 'shipped_at' => $data['shipped_at'] ?? $locked->shipment?->shipped_at ?? now()]);
             $from = $locked->order_status;
             if ($from === OrderStatus::ReadyToShip) {
                 $locked->update(['order_status' => OrderStatus::Shipped]);

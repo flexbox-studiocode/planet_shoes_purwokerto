@@ -2,7 +2,9 @@
 
 namespace App\Services\Shipping;
 
+use App\Models\Branch;
 use App\Models\Cart;
+use App\Services\Branch\BranchContext;
 use App\Services\Cart\CartService;
 use Illuminate\Support\Facades\Cache;
 
@@ -17,7 +19,7 @@ class ShippingService
             'biteship' => app(BiteshipProvider::class),
             default => new class implements ShippingRateProvider
             {
-                public function rates(ShippingAddress $address, array $packages): array
+                public function rates(ShippingAddress $address, array $packages, ?array $origin = null): array
                 {
                     throw new ShippingUnavailableException(
                         'Provider ongkir belum dikonfigurasi. Hubungi admin untuk mengaktifkan layanan pengiriman.'
@@ -28,20 +30,49 @@ class ShippingService
     }
 
     /**
+     * The origin a shipment from this cart must ship from: the branch that
+     * owns the cart. Falls back to the configured default origin only when the
+     * cart is not branch-scoped (legacy contexts).
+     *
+     * @return array{name: string, phone: string, address: string, postal_code: string, latitude: ?float, longitude: ?float}
+     */
+    public function originFor(Cart $cart): array
+    {
+        $branch = $cart->branch_id ? Branch::query()->find($cart->branch_id) : null;
+        $branch ??= app(BranchContext::class)->current();
+
+        if ($branch) {
+            return $branch->shippingOrigin();
+        }
+
+        $fallback = (array) config('shipping.origin', []);
+
+        return [
+            'name' => $fallback['name'] ?? 'Planet Shoes',
+            'phone' => $fallback['phone'] ?? '',
+            'address' => $fallback['address'] ?? '',
+            'postal_code' => $fallback['postal_code'] ?? '',
+            'latitude' => $fallback['latitude'] ?? null,
+            'longitude' => $fallback['longitude'] ?? null,
+        ];
+    }
+
+    /**
      * @return list<array{provider: string, service: string, label: string, cost_cents: int, etd: ?string, is_mock: bool}>
      */
     public function rates(ShippingAddress $address, Cart $cart): array
     {
         $packages = $this->packages($cart);
+        $origin = $this->originFor($cart);
 
         $rates = [];
 
         // Instant Planet Shoes is an internal service. Its availability is
-        // evaluated against the designated Purwokerto origin and never throws,
-        // so a missing origin simply hides it.
+        // evaluated against the cart branch's origin and never throws, so a
+        // missing origin simply hides it.
         if ($this->instantEnabled()) {
             try {
-                $instantRates = app(InstantDeliveryProvider::class)->rates($address);
+                $instantRates = app(InstantDeliveryProvider::class)->rates($address, $origin);
                 $rates = array_merge($rates, $instantRates);
             } catch (\Throwable) {
                 // Instant delivery is additive; a failure here must never block
@@ -50,7 +81,7 @@ class ShippingService
         }
 
         try {
-            $apiRates = $this->provider()->rates($address, $packages);
+            $apiRates = $this->provider()->rates($address, $packages, $origin);
 
             $rates = array_merge($rates, $apiRates);
         } catch (ShippingUnavailableException $exception) {
@@ -116,13 +147,15 @@ class ShippingService
      *
      * @return array{available: bool, distance_km: ?float, reason: string, origin: ?string, rate: ?array}|null
      */
-    public function instantInfo(ShippingAddress $address): ?array
+    public function instantInfo(ShippingAddress $address, ?Cart $cart = null): ?array
     {
         if (! $this->instantEnabled()) {
             return null;
         }
 
-        return app(InstantDeliveryProvider::class)->evaluate($address);
+        $origin = $cart ? $this->originFor($cart) : null;
+
+        return app(InstantDeliveryProvider::class)->evaluate($address, $origin);
     }
 
     /**
@@ -168,6 +201,7 @@ class ShippingService
         if ($ids !== [] && count($ids) !== count($items)) {
             $items = $items->whereIn('id', $ids)->values();
         }
+
         return $items->map(function ($item) {
             $weight = (int) ($item->variant->weight_grams ?? config('shipping.default_item_weight_grams', 1000));
 
@@ -190,6 +224,8 @@ class ShippingService
 
     private function cacheKey(Cart $cart): string
     {
-        return 'shipping-rates:'.$cart->id;
+        // Include the cart's branch so a rate cache from one branch can never
+        // be reused for another (different origin ⇒ different shipping cost).
+        return 'shipping-rates:'.$cart->id.':'.($cart->branch_id ?? 'global');
     }
 }

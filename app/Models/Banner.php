@@ -3,13 +3,16 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasSortSlots;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Banner extends Model
 {
     use HasSortSlots;
 
     protected $fillable = [
+        'branch_id',
         'title',
         'subtitle',
         'image_path',
@@ -21,6 +24,22 @@ class Banner extends Model
         'is_active',
         'sort_order',
     ];
+
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
+    }
+
+    public function scopeForBranch(Builder $query, Branch|int|null $branch): void
+    {
+        if ($branch === null) {
+            return;
+        }
+
+        $id = $branch instanceof Branch ? $branch->id : $branch;
+
+        $query->where(fn (Builder $q) => $q->where('branch_id', $id)->orWhereNull('branch_id'));
+    }
 
     public function linkUrl(): string
     {

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\Branch\BranchScope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
@@ -23,6 +24,30 @@ abstract class ResourceController extends Controller
 
     abstract protected function columns(): array;
 
+    /**
+     * Whether records of this resource are owned by a single branch.
+     * Brands and categories are global (false); promos, events, banners and
+     * complaints are branch-owned (true).
+     */
+    protected function branchOwned(): bool
+    {
+        return false;
+    }
+
+    protected function branchScope(): BranchScope
+    {
+        return app(BranchScope::class);
+    }
+
+    /**
+     * The branch id limiting this admin's view: the user's pinned branch, or
+     * the branch picked in the CMS switcher, or null (all branches / global).
+     */
+    protected function activeBranchId(): ?int
+    {
+        return $this->branchScope()->activeBranchId(request(), request()->user());
+    }
+
     protected function fields(): array
     {
         return [];
@@ -30,7 +55,28 @@ abstract class ResourceController extends Controller
 
     protected function indexQuery(): Builder
     {
-        return ($this->model())::query();
+        $query = ($this->model())::query();
+
+        if ($this->branchOwned()) {
+            $branchId = $this->activeBranchId();
+            if ($branchId !== null) {
+                $query->where('branch_id', $branchId);
+            }
+        }
+
+        return $query;
+    }
+
+    /**
+     * Abort 403 unless the current admin may touch this branch-owned record.
+     */
+    protected function authorizeRecord(Model $record): void
+    {
+        if (! $this->branchOwned()) {
+            return;
+        }
+
+        $this->branchScope()->authorize(request()->user(), $record->branch_id ?? null);
     }
 
     public function index(): View
@@ -72,6 +118,14 @@ abstract class ResourceController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validated($request);
+
+        if ($this->branchOwned() && ! array_key_exists('branch_id', $data)) {
+            // A branch admin's record is always owned by their branch. A super
+            // admin without a switched branch has to pick one; fall back to
+            // the active admin branch if any.
+            $data['branch_id'] = $this->activeBranchId();
+        }
+
         try {
             ($this->model())::query()->create($data);
         } catch (QueryException $exception) {
@@ -84,6 +138,7 @@ abstract class ResourceController extends Controller
     public function edit($id): View
     {
         $record = ($this->model())::query()->findOrFail($id);
+        $this->authorizeRecord($record);
 
         $model = $this->model();
 
@@ -99,6 +154,7 @@ abstract class ResourceController extends Controller
     public function update(Request $request, $id): RedirectResponse
     {
         $record = ($this->model())::query()->findOrFail($id);
+        $this->authorizeRecord($record);
         $data = $this->validated($request, $record);
         try {
             $record->update($data);
@@ -112,6 +168,7 @@ abstract class ResourceController extends Controller
     public function destroy($id): RedirectResponse
     {
         $record = ($this->model())::query()->findOrFail($id);
+        $this->authorizeRecord($record);
         $record->update(['is_active' => false]);
 
         return redirect()->route($this->routeName().'.index')->with('success', $this->title().' berhasil dinonaktifkan (arsip).');

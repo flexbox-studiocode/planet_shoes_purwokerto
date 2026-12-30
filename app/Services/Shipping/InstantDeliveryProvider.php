@@ -22,9 +22,9 @@ class InstantDeliveryProvider
     /**
      * @return list<array{provider: string, service: string, label: string, cost_cents: int, etd: ?string, is_mock: bool}>
      */
-    public function rates(ShippingAddress $address): array
+    public function rates(ShippingAddress $address, ?array $origin = null): array
     {
-        $result = $this->evaluate($address);
+        $result = $this->evaluate($address, $origin);
 
         return $result['available'] ? [$result['rate']] : [];
     }
@@ -34,17 +34,20 @@ class InstantDeliveryProvider
      * plus the distance so the checkout can explain the outcome instead of
      * silently hiding the service.
      *
+     * @param  array{name?: string, latitude?: ?float, longitude?: ?float, radius_km?: ?int}|null  $origin
+     *                                                                                                      The branch origin for this cart. When null the designated
+     *                                                                                                      Purwokerto branch (or config) is used (legacy behaviour).
      * @return array{available: bool, distance_km: ?float, reason: string, origin: ?string, rate: ?array}
      */
-    public function evaluate(ShippingAddress $address): array
+    public function evaluate(ShippingAddress $address, ?array $origin = null): array
     {
-        $origin = $this->origin();
+        $origin = $this->resolveOrigin($origin);
 
         if ($origin === null) {
             return [
                 'available' => false,
                 'distance_km' => null,
-                'reason' => 'Instant Planet Shoes belum aktif: koordinat cabang Purwokerto belum terisi.',
+                'reason' => 'Instant Planet Shoes belum aktif: koordinat cabang belum terisi.',
                 'origin' => null,
                 'rate' => null,
             ];
@@ -106,6 +109,35 @@ class InstantDeliveryProvider
                 'distance_km' => round($distance, 2),
             ],
         ];
+    }
+
+    /**
+     * Resolve the origin used for the Haversine check.
+     *
+     * When a branch origin is supplied (the cart's branch), it is honoured only
+     * if that branch has instant delivery enabled and usable coordinates. When
+     * none is supplied we fall back to the designated Purwokerto branch/config.
+     *
+     * @param  array{name?: string, latitude?: ?float, longitude?: ?float, radius_km?: ?int}|null  $origin
+     * @return array{name: string, latitude: float, longitude: float, radius_km: int}|null
+     */
+    private function resolveOrigin(?array $origin): ?array
+    {
+        if ($origin !== null) {
+            $lat = $origin['latitude'] ?? null;
+            $lng = $origin['longitude'] ?? null;
+
+            if ($lat !== null && $lng !== null) {
+                return [
+                    'name' => (string) ($origin['name'] ?? 'Planet Shoes'),
+                    'latitude' => (float) $lat,
+                    'longitude' => (float) $lng,
+                    'radius_km' => (int) ($origin['radius_km'] ?? config('shipping.instant.radius_km', 15)),
+                ];
+            }
+        }
+
+        return $this->origin();
     }
 
     /**

@@ -34,6 +34,9 @@ class OrderEmailNotifier
             $this->mail->queue('order-created', [
                 'name' => $customer->name,
                 'orderNumber' => $order->order_number,
+                'branchName' => $order->branchName(),
+                'branchAddress' => $order->branch?->address,
+                'branchWhatsapp' => $order->branch?->whatsapp,
                 'placedAt' => $order->placed_at?->copy()->locale('id')->translatedFormat('j F Y H:i') ?? now()->locale('id')->translatedFormat('j F Y H:i'),
                 'grandTotal' => Money::rupiahFromAmount($order->grand_total),
                 'paymentStatus' => $order->payment_status instanceof PaymentStatus
@@ -124,6 +127,8 @@ class OrderEmailNotifier
             $this->mail->queue('order-shipped', [
                 'name' => $customer->name,
                 'orderNumber' => $order->order_number,
+                'branchName' => $order->branchName(),
+                'branchAddress' => $order->branch?->address,
                 'courier' => $courier ?: ($order->shipping_service ?: 'Kurir'),
                 'trackingNumber' => $trackingNumber ?: '-',
                 'trackingUrl' => EmailUrl::external($trackingUrl),

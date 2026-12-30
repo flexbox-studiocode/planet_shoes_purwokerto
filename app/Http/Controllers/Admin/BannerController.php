@@ -11,6 +11,7 @@ use App\Models\Category;
 use App\Models\Event;
 use App\Models\Product;
 use App\Services\Admin\BulkArchiveService;
+use App\Services\Branch\BranchScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,6 +22,8 @@ class BannerController extends Controller
 {
     use HandlesBulkArchive;
     use ManagesResourceActions;
+
+    public function __construct(private readonly BranchScope $scope) {}
 
     protected function model(): string
     {
@@ -56,7 +59,10 @@ class BannerController extends Controller
 
     public function index(): View
     {
-        return view('admin.banners.index', ['banners' => Banner::orderBy('sort_order')->latest()->paginate(20)]);
+        $branchId = $this->scope->activeBranchId(request(), request()->user());
+        $banners = Banner::query()->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))->orderBy('sort_order')->latest()->paginate(20);
+
+        return view('admin.banners.index', ['banners' => $banners]);
     }
 
     public function create(): View
@@ -66,7 +72,10 @@ class BannerController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $this->scope->authorize(request()->user(), null);
+
         $data = $this->validated($request);
+        $data['branch_id'] = $this->scope->activeBranchId(request(), request()->user());
         $data['image_path'] = $request->file('image')->store('banners', 'public');
         abort_unless($data['image_path'], 500, 'Gagal menyimpan gambar banner.');
         Banner::create($data);
@@ -76,11 +85,15 @@ class BannerController extends Controller
 
     public function edit(Banner $banner): View
     {
+        $this->scope->authorize(request()->user(), $banner->branch_id);
+
         return view('admin.banners.form', ['banner' => $banner]);
     }
 
     public function update(Request $request, Banner $banner): RedirectResponse
     {
+        $this->scope->authorize(request()->user(), $banner->branch_id);
+
         $data = $this->validated($request, false);
         $previousPath = $banner->image_path;
         if ($request->hasFile('image')) {
@@ -97,6 +110,8 @@ class BannerController extends Controller
 
     public function destroy(Banner $banner): RedirectResponse
     {
+        $this->scope->authorize(request()->user(), $banner->branch_id);
+
         $banner->update(['is_active' => false]);
 
         return redirect()->route('admin.banners.index')->with('success', 'Banner dinonaktifkan (arsip).');

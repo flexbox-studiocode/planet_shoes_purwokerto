@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Models\EventImage;
 use App\Services\Admin\BulkArchiveService;
+use App\Services\Branch\BranchScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -21,9 +22,15 @@ class EventController extends Controller
 {
     use HandlesBulkArchive;
 
+    public function __construct(private readonly BranchScope $scope) {}
+
     public function index(Request $request): View
     {
-        $events = Event::query()
+        $branchId = $this->scope->activeBranchId($request, $request->user());
+        $scoped = fn () => Event::query()->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId));
+
+        $events = $scoped()
+            ->with('branch')
             ->when($request->filled('q'), function ($query) use ($request) {
                 $term = '%'.$request->string('q')->trim().'%';
                 $query->where(fn ($q) => $q->where('title_id', 'like', $term)->orWhere('slug', 'like', $term)->orWhere('location', 'like', $term));
@@ -36,7 +43,7 @@ class EventController extends Controller
 
         return view('admin.operations.events', [
             'events' => $events,
-            'counts' => Event::query()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status'),
+            'counts' => $scoped()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status'),
         ]);
     }
 
@@ -48,6 +55,7 @@ class EventController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validated($request);
+        $data['branch_id'] = $this->scope->activeBranchId($request, $request->user());
         if ($request->hasFile('banner')) {
             $data['banner_path'] = $this->storeNamedEventImage($request->file('banner'), $data['slug'] ?? $data['title_id']);
         }
@@ -58,6 +66,8 @@ class EventController extends Controller
 
     public function show(Event $event): View
     {
+        $this->scope->authorize(request()->user(), $event->branch_id);
+
         if (request()->user()->canManage('manage-content')) {
             return $this->edit($event);
         }
@@ -67,11 +77,15 @@ class EventController extends Controller
 
     public function edit(Event $event): View
     {
+        $this->scope->authorize(request()->user(), $event->branch_id);
+
         return view('admin.operations.event-editor', ['event' => $event]);
     }
 
     public function update(Request $request, Event $event): RedirectResponse
     {
+        $this->scope->authorize($request->user(), $event->branch_id);
+
         $data = $this->validated($request, $event);
         if ($request->hasFile('banner')) {
             $newPath = $this->storeNamedEventImage($request->file('banner'), $data['slug'] ?? $event->slug);
@@ -89,6 +103,8 @@ class EventController extends Controller
 
     public function destroy(Event $event): RedirectResponse
     {
+        $this->scope->authorize(request()->user(), $event->branch_id);
+
         return $this->archive($event);
     }
 
@@ -97,6 +113,8 @@ class EventController extends Controller
      */
     public function archive(Event $event): RedirectResponse
     {
+        $this->scope->authorize(request()->user(), $event->branch_id);
+
         $event->update(['is_active' => false, 'is_published' => false, 'status' => Event::STATUS_ARCHIVED]);
 
         return redirect()->route('admin.events.index')->with('success', 'Event diarsipkan.');
@@ -108,6 +126,8 @@ class EventController extends Controller
      */
     public function restore(Event $event): RedirectResponse
     {
+        $this->scope->authorize(request()->user(), $event->branch_id);
+
         $event->is_active = true;
         $event->is_published = true;
         $event->status = Event::STATUS_PUBLISHED;
@@ -124,6 +144,8 @@ class EventController extends Controller
      */
     public function forceDestroy(Event $event): RedirectResponse
     {
+        $this->scope->authorize(request()->user(), $event->branch_id);
+
         $paths = $event->images()->pluck('path')->all();
         if ($event->banner_path) {
             $paths[] = $event->banner_path;
@@ -152,6 +174,8 @@ class EventController extends Controller
 
     public function storeImage(Request $request, Event $event): RedirectResponse
     {
+        $this->scope->authorize($request->user(), $event->branch_id);
+
         $request->validate([
             'image' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             'alt' => ['nullable', 'string', 'max:255'],
@@ -172,6 +196,8 @@ class EventController extends Controller
 
     public function destroyImage(Event $event, EventImage $image): RedirectResponse
     {
+        $this->scope->authorize(request()->user(), $event->branch_id);
+
         abort_unless($image->event_id === $event->id, 404);
         Storage::disk('public')->delete($image->path);
         $image->delete();

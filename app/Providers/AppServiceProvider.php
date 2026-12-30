@@ -6,6 +6,7 @@ use App\Enums\OrderStatus;
 use App\Http\Controllers\Admin\ChatbotSettingsController;
 use App\Models\ChatbotSetting;
 use App\Models\Order;
+use App\Services\Branch\BranchContext;
 use App\Services\Notifications\CustomerNotificationService;
 use App\Services\SeoManager;
 use Illuminate\Support\Facades\Cache;
@@ -21,6 +22,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(SeoManager::class);
+        $this->app->singleton(BranchContext::class);
     }
 
     /**

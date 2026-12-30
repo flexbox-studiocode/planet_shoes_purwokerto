@@ -14,6 +14,7 @@ use App\Models\Certificate;
 use App\Models\Event;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Services\Branch\BranchContext;
 use App\Services\ReviewService;
 use App\Services\SeoManager;
 use Illuminate\Database\Eloquent\Builder;
@@ -27,6 +28,8 @@ class HomeController extends Controller
 {
     use RendersStorefrontPage;
 
+    public function __construct(private readonly BranchContext $branches) {}
+
     public function __invoke(Request $request, SeoManager $seo): Response
     {
         $seo->overrideMetadata(['brands' => $this->activeBrandNames()]);
@@ -36,11 +39,7 @@ class HomeController extends Controller
             'catalogProducts' => $catalogProducts,
             'products' => $catalogProducts->take(8),
             'featuredProducts' => $this->catalogQuery()->where('is_featured', true)->limit(8)->get(),
-            'banners' => Banner::query()
-                ->where('is_active', true)
-                ->where(fn ($q) => $q->whereNull('starts_at')->orWhere('starts_at', '<=', now()))
-                ->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>=', now()))
-                ->orderBy('sort_order')->get(),
+            'banners' => $this->scopedBanners(),
             'homeCategories' => Category::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->limit(10)->get(),
             'homeBrands' => Brand::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->limit(12)->get(),
         ]);
@@ -204,10 +203,13 @@ class HomeController extends Controller
 
     public function events(Request $request): Response
     {
+        $branch = $this->branches->current();
+
         return $this->renderStorefront('events', 'events', $request, [
             'hasManagedEvents' => Event::query()->exists(),
             'events' => Event::query()
                 ->public()
+                ->when($branch, fn (Builder $q) => $q->where(fn (Builder $q) => $q->whereNull('branch_id')->orWhere('branch_id', $branch->id)))
                 ->orderBy('sort_order')
                 ->orderBy('starts_at')
                 ->get(),
@@ -249,6 +251,14 @@ class HomeController extends Controller
     public function product(string $product, Request $request, ReviewService $reviews): Response
     {
         $product = $this->catalogQuery()->where('slug', $product)->firstOrFail()->append(['storefront_image', 'storefront_images']);
+
+        // A product that belongs to another branch is not viewable here; it
+        // behaves as if it did not exist so catalogs stay isolated.
+        $branch = $this->branches->current();
+        if ($branch && $product->branch_id !== null && (int) $product->branch_id !== (int) $branch->id) {
+            abort(404);
+        }
+
         $productReviews = $reviews->buildProductReviewPayload($product, $request->user('customer'));
         $activeVariants = $product->variants->where('is_active', '!=', false)->values();
         $galleryUrls = collect($product->storefront_images ?? [])
@@ -299,6 +309,22 @@ class HomeController extends Controller
         return Branch::query()->where('is_active', true)->orderBy('sort_order')->get();
     }
 
+    /**
+     * Banners visible in the active branch: banners owned by the branch plus
+     * global banners (branch_id = null). When no branch exists, all columns.
+     */
+    private function scopedBanners(): Collection
+    {
+        $branch = $this->branches->current();
+
+        return Banner::query()
+            ->where('is_active', true)
+            ->when($branch, fn (Builder $q) => $q->where(fn (Builder $q) => $q->whereNull('branch_id')->orWhere('branch_id', $branch->id)))
+            ->where(fn ($q) => $q->whereNull('starts_at')->orWhere('starts_at', '<=', now()))
+            ->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>=', now()))
+            ->orderBy('sort_order')->get();
+    }
+
     public function redirectToLogin(): RedirectResponse
     {
         return to_route('customer.login', [], 301);
@@ -311,19 +337,23 @@ class HomeController extends Controller
 
     private function catalogQuery(): Builder
     {
-        return Product::query()->public()->addSelect([
-            'sold_units' => OrderItem::query()
-                ->join('orders', 'orders.id', '=', 'order_items.order_id')
-                ->join('product_variants', 'product_variants.id', '=', 'order_items.product_variant_id')
-                ->whereColumn('product_variants.product_id', 'products.id')
-                ->where('orders.payment_status', PaymentStatus::Paid->value)
-                ->where('orders.order_status', '!=', OrderStatus::Cancelled->value)
-                ->selectRaw('COALESCE(SUM(order_items.quantity), 0)'),
-        ])->withAvg(['reviews as rating_average' => fn (Builder $q) => $q->where('is_approved', true)], 'rating')->with([
-            'category:id,name,slug', 'brand:id,name,slug',
-            'variants' => fn (HasMany $q) => $q->where('is_active', true)->with('inventory'),
-            'images' => fn (HasMany $q) => $q->where('is_active', true)->orderByDesc('is_primary')->orderBy('sort_order'),
-        ]);
+        $branch = $this->branches->current();
+
+        return Product::query()->public()
+            ->when($branch, fn (Builder $q) => $q->forBranch($branch))
+            ->addSelect([
+                'sold_units' => OrderItem::query()
+                    ->join('orders', 'orders.id', '=', 'order_items.order_id')
+                    ->join('product_variants', 'product_variants.id', '=', 'order_items.product_variant_id')
+                    ->whereColumn('product_variants.product_id', 'products.id')
+                    ->where('orders.payment_status', PaymentStatus::Paid->value)
+                    ->where('orders.order_status', '!=', OrderStatus::Cancelled->value)
+                    ->selectRaw('COALESCE(SUM(order_items.quantity), 0)'),
+            ])->withAvg(['reviews as rating_average' => fn (Builder $q) => $q->where('is_approved', true)], 'rating')->with([
+                'category:id,name,slug', 'brand:id,name,slug',
+                'variants' => fn (HasMany $q) => $q->where('is_active', true)->with('inventory'),
+                'images' => fn (HasMany $q) => $q->where('is_active', true)->orderByDesc('is_primary')->orderBy('sort_order'),
+            ]);
     }
 
     /**

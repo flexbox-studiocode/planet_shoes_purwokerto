@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\HasSortSlots;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -24,6 +25,7 @@ class Event extends Model
     public const STATUS_ARCHIVED = 'archived';
 
     protected $fillable = [
+        'branch_id',
         'slug',
         'title_id',
         'title_en',
@@ -38,6 +40,25 @@ class Event extends Model
         'is_active',
         'sort_order',
     ];
+
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
+    }
+
+    /**
+     * Events visible in a branch: branch-owned plus global (branch_id null).
+     */
+    public function scopeForBranch(Builder $query, Branch|int|null $branch): void
+    {
+        if ($branch === null) {
+            return;
+        }
+
+        $id = $branch instanceof Branch ? $branch->id : $branch;
+
+        $query->where(fn (Builder $q) => $q->where('branch_id', $id)->orWhereNull('branch_id'));
+    }
 
     protected function casts(): array
     {

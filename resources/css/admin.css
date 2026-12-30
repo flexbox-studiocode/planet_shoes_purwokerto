@@ -50,6 +50,8 @@ img { display: block; max-width: 100%; }
 .admin-topbar > div { display: flex; align-items: center; gap: 12px; }
 .admin-topbar a { text-decoration: none; }
 .admin-tag { font-size: 10px; padding: 4px 8px; background: #ececea; font-weight: 500; }
+.admin-branch-switcher { display: inline-flex; align-items: center; gap: 6px; margin-left: 6px; }
+.admin-branch-switcher select { height: 34px; padding: 0 8px; border: 1px solid var(--line); background: #fff; font-size: 12px; max-width: 220px; }
 .admin-topbar .admin-topbar-actions { flex-wrap: nowrap; white-space: nowrap; }
 .admin-website-link {
   display: inline-flex;

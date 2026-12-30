@@ -10,7 +10,7 @@
   ];
 @endphp
 <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Beranda</a><span>/</span><a href="/akun#pesanan">Pesanan saya</a><span>/</span><span aria-current="page">{{ $order->order_number }}</span></nav>
-<div class="page-heading"><div><h1>Detail pesanan</h1><p class="muted">{{ $order->order_number }} · {{ $order->placed_at->format('d M Y') }}</p></div><span class="section-one-badge {{ $paid ? 'section-one-badge-success' : '' }}">{{ $order->order_status->label() }}</span></div>
+<div class="page-heading"><div><h1>Detail pesanan</h1><p class="muted">{{ $order->order_number }} · {{ $order->placed_at->format('d M Y') }}@if($order->branch_id) · {{ $order->branchName() }}@endif</p></div><span class="section-one-badge {{ $paid ? 'section-one-badge-success' : '' }}">{{ $order->order_status->label() }}</span></div>
 <div class="section-two-order-progress" aria-label="Progres pesanan">
   @foreach($steps as [$label, $date, $complete, $fallback])
     <article @class(['is-complete' => $complete])><strong>{{ $label }}</strong><span>{{ $date ? $date->format('d M · H:i').' WIB' : $fallback }}</span></article>
