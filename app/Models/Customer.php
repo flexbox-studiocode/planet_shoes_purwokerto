@@ -23,6 +23,7 @@ class Customer extends Authenticatable
         'name',
         'email',
         'phone',
+        'birth_date',
         'password',
         'is_active',
         'email_verified_at',
@@ -49,6 +50,7 @@ class Customer extends Authenticatable
     {
         return [
             'password' => 'hashed',
+            'birth_date' => 'date',
             'policy_accepted_at' => 'datetime',
             'email_verified_at' => 'datetime',
             'membership_starts_at' => 'datetime',
