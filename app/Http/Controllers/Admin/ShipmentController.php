@@ -5,13 +5,15 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\OrderStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Models\Shipment;
 use App\Services\Branch\BranchScope;
+use App\Services\Shipping\InstantDeliveryProvider;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * Shipping queue: paid orders that move through ready_to_ship / shipped.
- * Tracking numbers are entered on the order detail page; this is the list view.
+ * Shipping queue: paid orders that move through ready_to_ship / shipped,
+ * plus branch-scoped shipping history.
  */
 class ShipmentController extends Controller
 {
@@ -20,7 +22,12 @@ class ShipmentController extends Controller
     public function index(Request $request): View
     {
         $branchId = $this->scope->activeBranchId($request, $request->user());
-        $scoped = fn () => Order::query()->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId));
+        $scoped = fn () => Order::query()
+            ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
+            ->where(function ($q) {
+                $q->whereNull('shipping_service')
+                    ->orWhere('shipping_service', '!=', InstantDeliveryProvider::SERVICE);
+            });
 
         $orders = $scoped()
             ->with(['shipment', 'branch'])
@@ -48,5 +55,26 @@ class ShipmentController extends Controller
         ];
 
         return view('admin.shipments.index', ['orders' => $orders, 'counts' => $counts]);
+    }
+
+    public function history(Request $request): View
+    {
+        $branchId = $this->scope->activeBranchId($request, $request->user());
+        $user = $request->user();
+
+        $shipments = Shipment::query()
+            ->with(['order', 'branch', 'trackingHistories.actor'])
+            ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
+            ->when($user?->isPurbalinggaAdmin(), fn ($q) => $q->where('provider', '!=', 'planet-shoes-instant'))
+            ->when($request->filled('type'), fn ($q) => match ($request->string('type')->value()) {
+                'instant' => $q->where('provider', 'planet-shoes-instant'),
+                'regular' => $q->where('provider', '!=', 'planet-shoes-instant'),
+                default => $q,
+            })
+            ->latest('updated_at')
+            ->paginate(25)
+            ->withQueryString();
+
+        return view('admin.shipments.history', ['shipments' => $shipments]);
     }
 }

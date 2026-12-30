@@ -93,7 +93,11 @@ class PromotionController extends ResourceController
             return $this->bulkError($request, 'Maksimal '.BulkArchiveService::MAX_IDS.' voucher per permintaan.');
         }
 
-        $result = $archiver->archive(Promotion::class, $parsed['ids'], function (Promotion $promotion) {
+        $user = $request->user();
+        $result = $archiver->archive(Promotion::class, $parsed['ids'], function (Promotion $promotion) use ($user) {
+            if (! $user?->belongsToBranch($promotion->branch_id)) {
+                return $promotion->code.' bukan milik cabang Anda.';
+            }
             if (! $promotion->is_active) {
                 return $promotion->code.' sudah nonaktif.';
             }

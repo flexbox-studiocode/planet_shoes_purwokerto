@@ -109,24 +109,43 @@
         <textarea id="addr-street" name="address" rows="3" placeholder="Nama jalan, nomor rumah, RT/RW, dan patokan" required maxlength="500"></textarea>
       </div>
 
-      <!-- Picker koordinat: GPS + input manual. Jika ada koordinat, opsi region tetap bisa diedit. -->
-      <div class="account-input-row">
-        <div class="account-input-group">
-          <label for="addr-latitude">Lintang</label>
-          <input id="addr-latitude" name="latitude" type="number" step="any" min="-90" max="90" placeholder="Contoh: -6.9175" aria-label="Lintang koordinat">
+      <!-- Picker koordinat: GPS + Map Picker interaktif + input manual -->
+      <div class="account-location-panel" data-address-location-panel>
+        <div class="account-location-head">
+          <div>
+            <strong>Titik lokasi rumah (GPS &amp; Peta)</strong>
+            <p class="account-field-note">Diperlukan untuk layanan Instant Planet Shoes (radius 15 km Purwokerto) dan akurasi kurir.</p>
+          </div>
+          <span class="account-location-badge" id="addr-location-badge" hidden>Lokasi terkonfirmasi</span>
         </div>
-        <div class="account-input-group">
-          <label for="addr-longitude">Bujur</label>
-          <input id="addr-longitude" name="longitude" type="number" step="any" min="-180" max="180" placeholder="Contoh: 107.6191" aria-label="Bujur koordinat">
-        </div>
-      </div>
 
-      <div class="account-input-group" style="grid-column: span 2;">
-        <button type="button" class="account-btn account-btn-outline account-btn-sm" id="addr-gps-btn" aria-label="Ambil koordinat GPS">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 5L12 15M12 15L4 9"/></svg>
-          GPS
-        </button>
-        <span class="muted account-field-note" id="addr-gps-status" role="status" aria-live="polite" hidden>Mendapatkan koordinat…</span>
+        <input type="hidden" name="location_source" id="addr-location-source" value="">
+        <input type="hidden" name="location_accuracy_meters" id="addr-location-accuracy" value="">
+        <input type="hidden" name="location_confirmed" id="addr-location-confirmed" value="0">
+
+        <div class="account-location-actions">
+          <button type="button" class="account-btn account-btn-outline account-btn-sm" id="addr-gps-btn" aria-label="Gunakan Lokasi Saya">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+            Gunakan Lokasi Saya
+          </button>
+          <button type="button" class="account-btn account-btn-outline account-btn-sm" id="addr-map-btn" aria-label="Pilih lokasi di peta">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10Z"/><circle cx="12" cy="11" r="2.2"/></svg>
+            Pilih di Peta
+          </button>
+        </div>
+
+        <p class="muted account-field-note" id="addr-gps-status" role="status" aria-live="polite" hidden></p>
+
+        <div class="account-input-row">
+          <div class="account-input-group">
+            <label for="addr-latitude">Lintang</label>
+            <input id="addr-latitude" name="latitude" type="number" step="any" min="-90" max="90" placeholder="Contoh: -7.416791" aria-label="Lintang koordinat">
+          </div>
+          <div class="account-input-group">
+            <label for="addr-longitude">Bujur</label>
+            <input id="addr-longitude" name="longitude" type="number" step="any" min="-180" max="180" placeholder="Contoh: 109.243279" aria-label="Bujur koordinat">
+          </div>
+        </div>
       </div>
 
       <label class="account-inline-check">
@@ -146,4 +165,31 @@
   </form>
 
   <p class="account-footnote">Alamat tersimpan di akun Planet Shoes-mu dan dapat digunakan saat checkout.</p>
+
+  <dialog
+    id="account-address-delete-dialog"
+    class="ps-confirm-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="address-delete-dialog-title"
+    aria-describedby="address-delete-dialog-desc"
+    data-address-delete-dialog
+  >
+    <div class="ps-confirm-dialog-shell">
+      <div class="ps-confirm-dialog-badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+      </div>
+      <h2 id="address-delete-dialog-title" class="ps-confirm-dialog-title">Hapus alamat ini?</h2>
+      <p id="address-delete-dialog-desc" class="ps-confirm-dialog-desc">Alamat yang dihapus tidak dapat digunakan lagi untuk checkout berikutnya.</p>
+      <div class="ps-confirm-dialog-target" data-address-delete-target>
+        <strong data-address-delete-label></strong>
+        <span data-address-delete-summary></span>
+      </div>
+      <p class="ps-confirm-dialog-error" role="alert" data-address-delete-error hidden></p>
+      <div class="ps-confirm-dialog-actions">
+        <button type="button" class="account-btn account-btn-outline" data-address-delete-cancel>Tidak</button>
+        <button type="button" class="account-btn ps-btn-danger" data-address-delete-confirm>Ya, Hapus</button>
+      </div>
+    </div>
+  </dialog>
 </section>

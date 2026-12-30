@@ -9,6 +9,7 @@ use App\Models\Category;
 use App\Models\Customer;
 use App\Models\CustomerAddress;
 use App\Models\District;
+use App\Models\Order;
 use App\Models\Product;
 use App\Models\Province;
 use App\Models\Regency;
@@ -276,5 +277,116 @@ class CustomerAddressTest extends TestCase
             ->assertSee('Gunakan alamat tersimpan')
             ->assertSee('Alamat Checkout')
             ->assertSee('Jawa Tengah');
+    }
+
+    public function test_deleting_address_handles_double_request_not_found_and_preserves_order_snapshot(): void
+    {
+        $regions = $this->seedRegions();
+        $customer = $this->customer('delete-order@example.test');
+        $this->actingAs($customer, 'customer');
+
+        $first = $this->postJson(route('customer.addresses.store'), $this->payload($regions, [
+            'label' => 'Rumah Utama',
+            'address' => 'Jl. Historis No. 10',
+        ]))->assertCreated()->json('address');
+
+        $second = $this->postJson(route('customer.addresses.store'), $this->payload($regions, [
+            'label' => 'Kantor Cadangan',
+            'address' => 'Jl. Cadangan No. 20',
+            'is_primary' => false,
+        ]))->assertCreated()->json('address');
+
+        $order = Order::create([
+            'order_number' => 'PS-PUR-20261230-DEL001',
+            'access_token' => bin2hex(random_bytes(24)),
+            'customer_id' => $customer->id,
+            'recipient_name' => $first['recipient_name'],
+            'recipient_phone' => $first['recipient_phone'],
+            'recipient_email' => $customer->email,
+            'address' => $first['address'],
+            'province' => $first['province'],
+            'city' => $first['regency'],
+            'district' => $first['district'],
+            'village' => $first['village'],
+            'postal_code' => $first['postal_code'],
+            'subtotal' => 500000,
+            'shipping_cost' => 0,
+            'discount_total' => 0,
+            'grand_total' => 500000,
+            'order_status' => 'completed',
+            'payment_status' => 'paid',
+            'placed_at' => now(),
+        ]);
+
+        // First delete succeeds and promotes second address to primary
+        $this->deleteJson(route('customer.addresses.destroy', $first['id']))
+            ->assertOk()
+            ->assertJsonPath('message', 'Alamat berhasil dihapus.');
+
+        // Double delete returns 404 cleanly
+        $this->deleteJson(route('customer.addresses.destroy', $first['id']))
+            ->assertNotFound();
+
+        // Unknown address returns 404
+        $this->deleteJson(route('customer.addresses.destroy', 999999))
+            ->assertNotFound();
+
+        // Secondary address promoted to primary
+        $this->assertTrue(CustomerAddress::findOrFail($second['id'])->is_primary);
+
+        // Historical order snapshot untouched
+        $order->refresh();
+        $this->assertSame('Jl. Historis No. 10', $order->address);
+        $this->assertSame('53115', $order->postal_code);
+    }
+
+    public function test_location_metadata_and_paired_coordinate_validation_work_for_gps_and_map_pin(): void
+    {
+        $regions = $this->seedRegions();
+        $customer = $this->customer('gps-meta@example.test');
+        $this->actingAs($customer, 'customer');
+
+        // Reject half-filled coordinate pair (latitude without longitude)
+        $this->postJson(route('customer.addresses.store'), $this->payload($regions, [
+            'latitude' => -7.41679113,
+        ]))->assertStatus(422)->assertJsonValidationErrors('longitude');
+
+        // Reject invalid location_source
+        $this->postJson(route('customer.addresses.store'), $this->payload($regions, [
+            'latitude' => -7.41679113,
+            'longitude' => 109.24327861,
+            'location_source' => 'spoofed',
+        ]))->assertStatus(422)->assertJsonValidationErrors('location_source');
+
+        // Save with GPS metadata
+        $created = $this->postJson(route('customer.addresses.store'), $this->payload($regions, [
+            'label' => 'Rumah GPS',
+            'latitude' => -7.41679113,
+            'longitude' => 109.24327861,
+            'location_source' => CustomerAddress::SOURCE_GPS,
+            'location_accuracy_meters' => 18,
+            'location_confirmed' => true,
+        ]))->assertCreated()->json('address');
+
+        $this->assertSame(-7.41679113, $created['latitude']);
+        $this->assertSame(109.24327861, $created['longitude']);
+        $this->assertSame('gps', $created['location_source']);
+        $this->assertSame(18, $created['location_accuracy_meters']);
+        $this->assertNotNull($created['location_confirmed_at']);
+
+        // Update via map_pin updates source and clears GPS accuracy
+        $updated = $this->putJson(route('customer.addresses.update', $created['id']), $this->payload($regions, [
+            'label' => 'Rumah Pin Peta',
+            'latitude' => -7.4201,
+            'longitude' => 109.2452,
+            'location_source' => CustomerAddress::SOURCE_MAP_PIN,
+            'location_confirmed' => true,
+        ]))->assertOk()->json('address');
+
+        $this->assertSame(-7.4201, $updated['latitude']);
+        $this->assertSame(109.2452, $updated['longitude']);
+        $this->assertSame('map_pin', $updated['location_source']);
+        $this->assertNull($updated['location_accuracy_meters']);
+        $this->assertNotNull($updated['location_confirmed_at']);
     }
 }

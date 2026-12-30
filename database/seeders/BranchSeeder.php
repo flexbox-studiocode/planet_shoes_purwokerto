@@ -41,11 +41,12 @@ class BranchSeeder extends Seeder
 
     public function run(): void
     {
-        $instantEnabled = filter_var(env('SHIPPING_INSTANT_ENABLED', false), FILTER_VALIDATE_BOOL);
+        $instantEnabled = filter_var(env('SHIPPING_INSTANT_ENABLED', true), FILTER_VALIDATE_BOOL);
         $radiusKm = (int) env('SHIPPING_INSTANT_RADIUS_KM', 15);
 
         foreach (self::BRANCHES as $slug => $data) {
             $upper = strtoupper($slug);
+            $isPurwokerto = $slug === Branch::PURWOKERTO;
 
             $attributes = [
                 'code' => $data['code'],
@@ -57,8 +58,10 @@ class BranchSeeder extends Seeder
                 'phone' => env('BRANCH_'.$upper.'_PHONE'),
                 'whatsapp' => env('BRANCH_'.$upper.'_WHATSAPP'),
                 'opening_hours' => env('BRANCH_'.$upper.'_HOURS', 'Setiap hari 09.00 – 21.00 WIB'),
-                'instant_delivery_enabled' => $instantEnabled,
+                // Instant Planet Shoes is strictly Purwokerto-only; Purbalingga is ALWAYS disabled.
+                'instant_delivery_enabled' => $isPurwokerto ? $instantEnabled : false,
                 'instant_delivery_radius_km' => $radiusKm,
+                'instant_eta_text' => $isPurwokerto ? 'Estimasi 1–3 jam pada jam operasional toko' : null,
                 'sort_order' => $data['sort_order'],
                 'is_active' => true,
             ];

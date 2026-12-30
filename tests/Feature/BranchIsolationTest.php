@@ -125,7 +125,27 @@ class BranchIsolationTest extends TestCase
         $this->post(route('branch.switch'), ['branch' => 'nowhere'])
             ->assertSessionHasErrors('branch');
 
+        $this->postJson(route('branch.switch'), ['branch' => 'nowhere'])
+            ->assertStatus(422);
+
         $this->assertNull(session('active_branch_slug'));
+    }
+
+    public function test_json_branch_switch_returns_validated_redirect_and_isolated_cart_count(): void
+    {
+        $pbg = $this->product($this->purbalingga, 'sepatu-json-pbg');
+        $this->post(route('cart.items.store'), ['variant_id' => $pbg->id, 'quantity' => 2])->assertRedirect();
+
+        $response = $this->postJson(route('branch.switch'), [
+            'branch' => 'purbalingga',
+            'redirect_to' => '/katalog?cabang=purwokerto',
+        ])->assertOk()->json();
+
+        $this->assertSame('purbalingga', $response['branch']['slug']);
+        $this->assertSame('PBG', $response['branch']['code']);
+        $this->assertSame('/katalog?cabang=purbalingga', $response['redirect_url']);
+        $this->assertSame(2, $response['cart_item_count']);
+        $this->assertSame('purbalingga', session('active_branch_slug'));
     }
 
     // ---------------------------------------------------------------- catalog

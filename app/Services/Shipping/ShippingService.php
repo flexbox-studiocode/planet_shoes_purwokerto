@@ -50,6 +50,11 @@ class ShippingService
             $origin['slug'] = $branch->slug;
             $origin['instant_delivery_enabled'] = (bool) $branch->instant_delivery_enabled;
             $origin['instant_delivery_radius_km'] = (int) ($branch->instant_delivery_radius_km ?: config('shipping.instant.radius_km', 15));
+            $origin['instant_open_time'] = $branch->instant_open_time;
+            $origin['instant_close_time'] = $branch->instant_close_time;
+            $origin['instant_cutoff_time'] = $branch->instant_cutoff_time;
+            $origin['instant_eta_text'] = $branch->instant_eta_text;
+            $origin['instant_config_version'] = (int) ($branch->instant_config_version ?: 1);
 
             return $origin;
         }
@@ -66,6 +71,11 @@ class ShippingService
             'slug' => null,
             'instant_delivery_enabled' => false,
             'instant_delivery_radius_km' => null,
+            'instant_open_time' => null,
+            'instant_close_time' => null,
+            'instant_cutoff_time' => null,
+            'instant_eta_text' => null,
+            'instant_config_version' => 1,
         ];
     }
 
@@ -113,7 +123,7 @@ class ShippingService
             }
         }
 
-        Cache::put($this->cacheKey($cart), [
+        Cache::put($this->cacheKey($cart, $origin, $address), [
             'address' => $this->addressFingerprint($address),
             'cart' => $this->cartFingerprint($cart),
             'rates' => $deduped,
@@ -140,14 +150,15 @@ class ShippingService
     }
 
     /**
-     * Cart fingerprint: item variants + quantities. Any cart/weight change
-     * invalidates the cached rate set.
+     * Cart fingerprint: item variants, quantities, and unit weights. Any
+     * cart/weight change invalidates the cached rate set.
      */
     public function cartFingerprint(Cart $cart): string
     {
         $ids = app(CartService::class)->selectedItemIds($cart);
-        $rows = $cart->items()->whereIn('id', $ids)->orderBy('id')->get()
-            ->map(fn ($item) => $item->product_variant_id.':'.$item->quantity)
+        $defaultWeight = (int) config('shipping.default_item_weight_grams', 1000);
+        $rows = $cart->items()->with('variant:id,weight_grams')->whereIn('id', $ids)->orderBy('id')->get()
+            ->map(fn ($item) => $item->product_variant_id.':'.$item->quantity.':'.((int) ($item->variant?->weight_grams ?? $defaultWeight)))
             ->implode(',');
 
         return hash('sha256', (string) $rows);
@@ -192,13 +203,19 @@ class ShippingService
      */
     public function rateByService(Cart $cart, string $service, ?ShippingAddress $address = null): ?array
     {
-        $entry = Cache::get($this->cacheKey($cart));
+        $origin = $this->originFor($cart);
+        $entry = Cache::get($this->cacheKey($cart, $origin, $address));
+
+        // Legacy fallback key without destination coordinates when called without $address
+        if (! is_array($entry) && $address !== null) {
+            $entry = Cache::get($this->cacheKey($cart, $origin, null));
+        }
 
         if (! is_array($entry) || ! isset($entry['rates']) || ! is_array($entry['rates'])) {
             return null;
         }
 
-        // Reject a cached rate set whose cart items changed since it was fetched.
+        // Reject a cached rate set whose cart items/weights changed since it was fetched.
         if (($entry['cart'] ?? null) !== $this->cartFingerprint($cart)) {
             return null;
         }
@@ -210,6 +227,21 @@ class ShippingService
 
         foreach ($entry['rates'] as $rate) {
             if (($rate['service'] ?? null) === $service) {
+                // Backend guard: Instant Planet Shoes is ALWAYS re-verified live
+                // against Purwokerto origin, radius, and operational window so a
+                // tampered/stale cache can never authorize PBG or out-of-radius orders.
+                if ($service === InstantDeliveryProvider::SERVICE) {
+                    if (! $this->instantEnabled() || $address === null) {
+                        return null;
+                    }
+                    $live = app(InstantDeliveryProvider::class)->evaluate($address, $origin);
+                    if (! $live['available'] || ! is_array($live['rate'])) {
+                        return null;
+                    }
+
+                    return array_merge($rate, $live['rate'], ['cost_cents' => 0]);
+                }
+
                 return $rate;
             }
         }
@@ -251,13 +283,10 @@ class ShippingService
         return (bool) config('shipping.instant.enabled', false);
     }
 
-    private function cacheKey(Cart $cart, ?array $origin = null): string
+    private function cacheKey(Cart $cart, ?array $origin = null, ?ShippingAddress $address = null): string
     {
-        // Include the cart's branch AND an origin/config fingerprint so a rate
-        // cache from one branch — or one origin coordinate / instant radius —
-        // can never be reused after an admin edit (different origin ⇒
-        // different shipping cost, different instant radius ⇒ different
-        // availability).
+        // Bind rate cache strictly to cart, branch, origin, radius, instant
+        // operational config version, cart items/weights, and destination coords.
         $origin ??= $this->originFor($cart);
 
         return 'shipping-rates:'.$cart->id.':'.($cart->branch_id ?? 'global').':'.hash('sha256', json_encode([
@@ -265,6 +294,15 @@ class ShippingService
             'lng' => $origin['longitude'] ?? null,
             'radius' => $origin['instant_delivery_radius_km'] ?? config('shipping.instant.radius_km', 15),
             'enabled' => $origin['instant_delivery_enabled'] ?? false,
+            'config_version' => $origin['instant_config_version'] ?? 1,
+            'open' => $origin['instant_open_time'] ?? null,
+            'close' => $origin['instant_close_time'] ?? null,
+            'cutoff' => $origin['instant_cutoff_time'] ?? null,
+            'eta' => $origin['instant_eta_text'] ?? null,
+            'cart' => $this->cartFingerprint($cart),
+            'dest_lat' => $address?->latitude !== null ? round((float) $address->latitude, 5) : null,
+            'dest_lng' => $address?->longitude !== null ? round((float) $address->longitude, 5) : null,
+            'couriers' => config('shipping.biteship.couriers', []),
         ]));
     }
 }

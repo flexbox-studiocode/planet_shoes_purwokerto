@@ -19,6 +19,7 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\User;
 use App\Services\Admin\BulkArchiveService;
+use App\Services\Branch\BranchScope;
 use App\Services\Inventory\InventoryService;
 use App\Services\Member\LoyaltyPointService;
 use App\Services\Member\MemberBenefitService;
@@ -249,17 +250,20 @@ class OperationsController extends Controller
         return view('admin.operations.member-profile-showcase', compact('customer'));
     }
 
-    public function content(): View
+    public function content(Request $request, BranchScope $scope): View
     {
+        $branchId = $scope->activeBranchId($request, $request->user());
+
         return view('admin.operations.content', [
-            'banners' => Banner::orderBy('sort_order')->get(),
-            'featured' => Product::where('is_featured', true)->orderBy('name')->get(),
-            'branches' => Branch::orderBy('sort_order')->get(),
+            'banners' => Banner::query()->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))->orderBy('sort_order')->get(),
+            'featured' => Product::query()->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))->where('is_featured', true)->orderBy('name')->get(),
+            'branches' => $scope->allowedBranches($request->user()),
         ]);
     }
 
-    public function destroyFeatured(Product $product): RedirectResponse
+    public function destroyFeatured(Request $request, Product $product, BranchScope $scope): RedirectResponse
     {
+        $scope->authorize($request->user(), $product->branch_id);
         $product->update(['is_featured' => false]);
 
         return redirect()->route('admin.content.index')->with('success', 'Produk dikeluarkan dari unggulan.');
@@ -278,7 +282,11 @@ class OperationsController extends Controller
             return $this->bulkError($request, 'Maksimal '.BulkArchiveService::MAX_IDS.' produk per permintaan.');
         }
 
-        $result = $archiver->archive(Product::class, $parsed['ids'], function (Product $product) {
+        $user = $request->user();
+        $result = $archiver->archive(Product::class, $parsed['ids'], function (Product $product) use ($user) {
+            if (! $user?->belongsToBranch($product->branch_id)) {
+                return $product->name.' bukan milik cabang Anda.';
+            }
             if (! $product->is_featured) {
                 return $product->name.' tidak ada di daftar unggulan.';
             }
@@ -490,15 +498,19 @@ class OperationsController extends Controller
         return view('admin.operations.roles', ['admins' => User::whereIn('role', [User::ROLE_ADMIN, User::ROLE_PRODUCT, User::ROLE_ORDER, User::ROLE_SERVICE])->orderBy('name')->paginate(20)]);
     }
 
-    public function activity(Request $request): View
+    public function activity(Request $request, BranchScope $scope): View
     {
-        $rows = OrderStatusHistory::with(['actor', 'order'])->latest()->limit(100)->get()->map(fn ($row) => [
-            'time' => $row->created_at, 'actor' => $row->actor?->name ?? 'Sistem', 'module' => 'Pesanan', 'action' => $row->to_status, 'object' => $row->order?->order_number,
-        ]);
+        $branchId = $scope->activeBranchId($request, $request->user());
+
+        $rows = OrderStatusHistory::with(['actor', 'order'])
+            ->whereHas('order', fn ($q) => $q->when($branchId !== null, fn ($inner) => $inner->where('branch_id', $branchId)))
+            ->latest()->limit(100)->get()->map(fn ($row) => [
+                'time' => $row->created_at, 'actor' => $row->actor?->name ?? 'Sistem', 'module' => 'Pesanan', 'action' => $row->to_status, 'object' => $row->order?->order_number,
+            ]);
         if ($request->user()->canManage('view-logs')) {
-            $rows = $rows->concat(InventoryMovement::with(['actor', 'variant'])->latest()->limit(100)->get()->map(fn ($row) => [
+            $rows = $rows->concat(InventoryMovement::with(['actor', 'variant'])->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))->latest()->limit(100)->get()->map(fn ($row) => [
                 'time' => $row->created_at, 'actor' => $row->actor?->name ?? 'Sistem', 'module' => 'Stok', 'action' => $row->movement_type.' ('.$row->quantity_delta.')', 'object' => $row->variant?->sku,
-            ]))->concat(PaymentNotification::with('payment')->latest()->limit(100)->get()->map(fn ($row) => [
+            ]))->concat(PaymentNotification::with('payment')->when($branchId !== null, fn ($q) => $q->whereHas('payment', fn ($p) => $p->where('branch_id', $branchId)))->latest()->limit(100)->get()->map(fn ($row) => [
                 'time' => $row->created_at, 'actor' => 'Sistem pembayaran', 'module' => 'Pembayaran', 'action' => $row->processing_status, 'object' => $row->payment?->provider_reference,
             ]));
         }

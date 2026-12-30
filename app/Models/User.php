@@ -73,15 +73,104 @@ class User extends Authenticatable
     }
 
     /**
+     * Branch Admin: admin role strictly pinned to one physical branch.
+     */
+    public function isBranchAdmin(): bool
+    {
+        return $this->role === self::ROLE_ADMIN && $this->branch_id !== null;
+    }
+
+    public function isPurwokertoAdmin(): bool
+    {
+        return $this->branch_id !== null && $this->branch?->slug === Branch::PURWOKERTO;
+    }
+
+    public function isPurbalinggaAdmin(): bool
+    {
+        return $this->branch_id !== null && $this->branch?->slug === Branch::PURBALINGGA;
+    }
+
+    /**
+     * Fixed identity badge displayed in the admin header. Never driven by a
+     * browser dropdown or query string.
+     */
+    public function identityBadge(): string
+    {
+        if ($this->isSuperAdmin()) {
+            return 'SUPER ADMIN';
+        }
+
+        if ($this->isPurwokertoAdmin()) {
+            return match ($this->role) {
+                self::ROLE_ADMIN => 'ADMIN PURWOKERTO',
+                self::ROLE_PRODUCT => 'ADMIN PRODUK PURWOKERTO',
+                self::ROLE_ORDER => 'ADMIN PESANAN PURWOKERTO',
+                self::ROLE_SERVICE => 'ADMIN LAYANAN PURWOKERTO',
+                default => 'STAF PURWOKERTO',
+            };
+        }
+
+        if ($this->isPurbalinggaAdmin()) {
+            return match ($this->role) {
+                self::ROLE_ADMIN => 'ADMIN PURBALINGGA',
+                self::ROLE_PRODUCT => 'ADMIN PRODUK PURBALINGGA',
+                self::ROLE_ORDER => 'ADMIN PESANAN PURBALINGGA',
+                self::ROLE_SERVICE => 'ADMIN LAYANAN PURBALINGGA',
+                default => 'STAF PURBALINGGA',
+            };
+        }
+
+        $branchName = $this->branch?->name;
+
+        return $branchName
+            ? mb_strtoupper('ADMIN '.$branchName)
+            : mb_strtoupper($this->roleLabel());
+    }
+
+    public function identityBadgeTone(): string
+    {
+        if ($this->isSuperAdmin()) {
+            return 'super';
+        }
+
+        if ($this->isPurwokertoAdmin()) {
+            return 'pur';
+        }
+
+        if ($this->isPurbalinggaAdmin()) {
+            return 'pbg';
+        }
+
+        return 'default';
+    }
+
+    public function identityBranchSummary(): string
+    {
+        if ($this->isSuperAdmin()) {
+            return 'Semua Cabang (Purwokerto & Purbalingga)';
+        }
+
+        if ($this->branch) {
+            return $this->branch->name.' ('.$this->branch->code().')';
+        }
+
+        return 'Planet Shoes';
+    }
+
+    /**
      * True when this user may operate on the given branch. Super Admins can
      * touch every branch; branch users only their own assigned branch.
      */
     public function belongsToBranch(Branch|int|null $branch): bool
     {
-        // Super Admin, or a legacy admin with no branch assignment, is
-        // unrestricted (pre-multi-branch behaviour). Branch-assigned users are
-        // pinned to their branch and may never touch another branch's data.
-        if ($this->isSuperAdmin() || $this->branch_id === null) {
+        if ($this->isSuperAdmin()) {
+            return true;
+        }
+
+        // Legacy non-super-admin roles created without a branch assignment
+        // (e.g. pre-multi-branch unit tests) retain compatibility only when
+        // branch_id is null; any branch-assigned user is hard-pinned.
+        if ($this->branch_id === null) {
             return true;
         }
 
@@ -112,6 +201,14 @@ class User extends Authenticatable
             return 'Super Admin';
         }
 
+        if ($this->role === self::ROLE_ADMIN && $this->isPurwokertoAdmin()) {
+            return 'Admin Purwokerto';
+        }
+
+        if ($this->role === self::ROLE_ADMIN && $this->isPurbalinggaAdmin()) {
+            return 'Admin Purbalingga';
+        }
+
         $branch = $this->branch?->name;
 
         $base = match ($this->role) {
@@ -127,15 +224,53 @@ class User extends Authenticatable
 
     public function canManage(string $ability): bool
     {
+        if (! $this->is_active) {
+            return false;
+        }
+
+        // Global system administration belongs exclusively to Super Admin.
+        if (in_array($ability, ['manage-branches', 'manage-settings', 'manage-ai', 'view-logs'], true)) {
+            return $this->isSuperAdmin();
+        }
+
+        // Instant Planet Shoes is strictly Purwokerto-only; Purbalingga admins
+        // must never view or manage Instant delivery settings or orders.
+        if (in_array($ability, ['view-instant-delivery', 'manage-instant-delivery'], true)) {
+            if ($this->isSuperAdmin()) {
+                return true;
+            }
+
+            if ($this->isPurbalinggaAdmin()) {
+                return false;
+            }
+
+            if ($this->isPurwokertoAdmin()) {
+                return in_array($this->role, [self::ROLE_ADMIN, self::ROLE_ORDER], true);
+            }
+
+            return false;
+        }
+
         $permissions = match ($this->role) {
-            self::ROLE_ADMIN => ['dashboard', 'view-catalog', 'manage-catalog', 'view-inventory', 'manage-inventory', 'view-orders', 'manage-orders', 'view-payments', 'manage-payments', 'manage-promotions', 'manage-reviews', 'manage-branches', 'manage-content', 'view-reports', 'view-order-reports', 'view-customers', 'manage-support', 'manage-settings', 'manage-ai', 'view-logs', 'view-order-logs', 'manage-members'],
+            self::ROLE_ADMIN => [
+                'dashboard',
+                'view-catalog', 'manage-catalog',
+                'view-inventory', 'manage-inventory',
+                'view-orders', 'manage-orders',
+                'view-payments', 'manage-payments',
+                'manage-promotions', 'manage-reviews',
+                'manage-content',
+                'view-reports', 'view-order-reports',
+                'view-customers', 'manage-support',
+                'view-order-logs', 'manage-members',
+            ],
             self::ROLE_PRODUCT => ['dashboard', 'view-catalog', 'manage-catalog', 'view-inventory', 'manage-inventory'],
             self::ROLE_ORDER => ['dashboard', 'view-catalog', 'view-inventory', 'view-orders', 'manage-orders', 'view-payments', 'view-order-reports', 'view-order-logs', 'view-customers'],
             self::ROLE_SERVICE => ['dashboard', 'manage-support', 'manage-reviews'],
             default => [],
         };
 
-        return $this->is_active && in_array($ability, $permissions, true);
+        return in_array($ability, $permissions, true);
     }
 
     /**

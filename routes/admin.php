@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\ChatbotSettingsController;
 use App\Http\Controllers\Admin\ComplaintController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\EventController;
+use App\Http\Controllers\Admin\InstantDeliveryController;
 use App\Http\Controllers\Admin\InventoryController;
 use App\Http\Controllers\Admin\MembershipController;
 use App\Http\Controllers\Admin\NotificationController;
@@ -77,6 +78,16 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('orders/export', [OrderController::class, 'export'])->name('orders.export');
             Route::get('orders/{order}', [OrderController::class, 'show'])->name('orders.show');
             Route::get('shipments', [ShipmentController::class, 'index'])->name('shipments.index');
+            Route::get('shipments/history', [ShipmentController::class, 'history'])->name('shipments.history');
+        });
+        Route::middleware('admin:view-instant-delivery')->prefix('pengiriman/instant')->name('instant.')->group(function () {
+            Route::get('/', [InstantDeliveryController::class, 'index'])->name('index');
+            Route::get('/{order}', [InstantDeliveryController::class, 'show'])->name('show');
+            Route::get('/{order}/bukti', [InstantDeliveryController::class, 'handoverProof'])->name('proof');
+        });
+        Route::middleware('admin:manage-instant-delivery')->prefix('pengiriman/instant')->name('instant.')->group(function () {
+            Route::post('/settings', [InstantDeliveryController::class, 'updateSettings'])->name('settings.update');
+            Route::post('/{order}/status', [InstantDeliveryController::class, 'updateStatus'])->name('status');
         });
         Route::middleware('admin:manage-orders')->group(function () {
             Route::post('orders/{order}/status', [OrderController::class, 'updateStatus'])->name('orders.status');

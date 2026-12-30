@@ -243,10 +243,19 @@ class CustomerProfileController extends Controller
         if ($request->has('email')) {
             $request->merge(['email' => mb_strtolower(trim((string) $request->input('email')))]);
         }
+        if ($request->has('birth_date')) {
+            $rawBirthDate = trim((string) $request->input('birth_date'));
+            $request->merge(['birth_date' => $rawBirthDate === '' ? null : $rawBirthDate]);
+        }
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'phone' => ['nullable', 'string', 'max:32'],
+            'birth_date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today', 'after_or_equal:1900-01-01'],
             'email' => ['required', 'email', 'max:254', 'unique:customers,email,'.$customer->id],
+        ], [
+            'birth_date.date_format' => 'Format tanggal lahir tidak valid. Gunakan format TTTT-BB-HH.',
+            'birth_date.before_or_equal' => 'Tanggal lahir tidak boleh di masa depan.',
+            'birth_date.after_or_equal' => 'Tahun tanggal lahir minimal 1900.',
         ]);
         if ($data['email'] !== $customer->email) {
             $request->validate(['current_password' => ['nullable', 'string', 'max:255']]);

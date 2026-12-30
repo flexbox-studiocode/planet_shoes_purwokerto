@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Storefront;
 
 use App\Http\Controllers\Controller;
 use App\Services\Branch\BranchContext;
+use App\Services\Cart\CartService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,7 +17,10 @@ use Illuminate\Http\Request;
  */
 class BranchSwitchController extends Controller
 {
-    public function __construct(private readonly BranchContext $branches) {}
+    public function __construct(
+        private readonly BranchContext $branches,
+        private readonly CartService $cart,
+    ) {}
 
     public function __invoke(Request $request): RedirectResponse|JsonResponse
     {
@@ -35,6 +39,9 @@ class BranchSwitchController extends Controller
         }
 
         $this->branches->set($request, $branch);
+        $redirectUrl = $this->safeRedirect($request, $branch);
+        $branchCart = $this->cart->current(false, $branch);
+        $cartItemCount = $branchCart ? (int) $branchCart->items()->sum('quantity') : 0;
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -43,11 +50,18 @@ class BranchSwitchController extends Controller
                     'code' => $branch->code(),
                     'name' => $branch->name,
                 ],
-                'message' => 'Cabang aktif: '.$branch->name,
+                'redirect_url' => $redirectUrl,
+                'cart_item_count' => $cartItemCount,
+                'message' => 'Berhasil berpindah ke '.$branch->name.'.',
             ])->withCookie(cookie(BranchContext::COOKIE_NAME, $branch->slug, 60 * 24 * 30));
         }
 
-        return redirect()->to($this->safeRedirect($request, $branch))
+        return redirect()->to($redirectUrl)
+            ->with('branch_switched', [
+                'slug' => $branch->slug,
+                'name' => $branch->name,
+                'message' => 'Berhasil berpindah ke '.$branch->name.'.',
+            ])
             ->withCookie(cookie(BranchContext::COOKIE_NAME, $branch->slug, 60 * 24 * 30));
     }
 

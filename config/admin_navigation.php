@@ -13,9 +13,17 @@ return [
             ['label' => 'Kategori', 'route' => 'admin.categories.index', 'ability' => 'view-catalog', 'icon' => '67758af4d6f5f15b.svg', 'matches' => ['admin.categories.*']],
             ['label' => 'Brand', 'route' => 'admin.brands.index', 'ability' => 'view-catalog', 'icon' => '6e77f9a0c4f0845c.svg', 'matches' => ['admin.brands.*']],
             ['label' => 'Stok', 'route' => 'admin.inventory.index', 'ability' => 'view-inventory', 'icon' => '6e77f9a0c4f0845c.svg', 'matches' => ['admin.inventory.*']],
-            ['label' => 'Pesanan', 'route' => 'admin.orders.index', 'ability' => 'view-orders', 'icon' => 'ce3880847a640233.svg', 'matches' => ['admin.orders.*', 'admin.shipments.*'], 'badge' => 'orders'],
+            ['label' => 'Pesanan', 'route' => 'admin.orders.index', 'ability' => 'view-orders', 'icon' => 'ce3880847a640233.svg', 'matches' => ['admin.orders.*'], 'badge' => 'orders'],
             ['label' => 'Pembayaran', 'route' => 'admin.payments.index', 'ability' => 'view-payments', 'icon' => '3950f02efc49b0ce.svg', 'matches' => ['admin.payments.*']],
             ['label' => 'Pelanggan', 'route' => 'admin.customers.index', 'ability' => 'view-customers', 'icon' => 'bb6026095dad04ff.svg', 'matches' => ['admin.customers.*']],
+        ],
+    ],
+    [
+        'label' => 'Pengiriman',
+        'items' => [
+            ['label' => 'Pengiriman Reguler', 'route' => 'admin.shipments.index', 'ability' => 'view-orders', 'icon' => 'ce3880847a640233.svg', 'matches' => ['admin.shipments.index']],
+            ['label' => 'Instant Planet Shoes', 'route' => 'admin.instant.index', 'ability' => 'view-instant-delivery', 'icon' => '0e800cc7065ba7f6.svg', 'matches' => ['admin.instant.*']],
+            ['label' => 'Histori Pengiriman', 'route' => 'admin.shipments.history', 'ability' => 'view-orders', 'icon' => '6e77f9a0c4f0845c.svg', 'matches' => ['admin.shipments.history']],
         ],
     ],
     [

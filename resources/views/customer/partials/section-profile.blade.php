@@ -44,13 +44,57 @@
       </div>
 
       <div class="account-input-row">
+        @php
+          $profileBirthDate = old('birth_date', $customer->birth_date?->format('Y-m-d'));
+          $profileBirthDateLabel = $profileBirthDate
+            ? \Illuminate\Support\Carbon::createFromFormat('Y-m-d', $profileBirthDate)->locale('id')->translatedFormat('j F Y')
+            : '';
+        @endphp
         <div class="account-input-group">
-          <label for="profile-birth-date">Tanggal lahir (opsional)</label>
-          <div class="account-date-wrap" data-empty="true">
-            <input id="profile-birth-date" name="birth_date" type="date" data-profile-local="birth_date" aria-describedby="profile-local-note" title="Format tanggal: TTTT-BB-HH">
-            <span class="account-date-placeholder" aria-hidden="true">HH/BB/TTTT</span>
-            <img src="{{ asset('assets/a68bbf7750d2b36c.svg') }}" alt="" width="18" height="18" aria-hidden="true">
+          <label for="profile-birth-date-display">Tanggal lahir (opsional)</label>
+          <div class="account-date-wrap ps-date-field" data-date-picker data-empty="{{ $profileBirthDate ? 'false' : 'true' }}">
+            <input
+              id="profile-birth-date"
+              name="birth_date"
+              type="hidden"
+              value="{{ $profileBirthDate ?? '' }}"
+              data-date-picker-value
+              data-min="1900-01-01"
+              data-max="{{ now()->toDateString() }}"
+              data-nullable="true"
+            >
+            <input
+              id="profile-birth-date-display"
+              type="text"
+              class="ps-date-display-input"
+              value="{{ $profileBirthDateLabel }}"
+              placeholder="Pilih tanggal lahir"
+              readonly
+              autocomplete="bday"
+              aria-haspopup="dialog"
+              aria-expanded="false"
+              aria-describedby="profile-local-note"
+              data-date-picker-display
+            >
+            <button
+              type="button"
+              class="ps-date-clear-btn"
+              data-date-picker-clear
+              aria-label="Kosongkan tanggal lahir"
+              @if (!$profileBirthDate) hidden @endif
+            >&times;</button>
+            <button
+              type="button"
+              class="ps-date-trigger-btn"
+              data-date-picker-open
+              aria-label="Buka kalender tanggal lahir"
+            >
+              <img src="{{ asset('assets/a68bbf7750d2b36c.svg') }}" alt="" width="18" height="18" aria-hidden="true">
+            </button>
           </div>
+          @if ($errors->has('birth_date'))
+            <p class="account-field-status is-error" role="alert">{{ $errors->first('birth_date') }}</p>
+          @endif
         </div>
 
         <div class="account-input-group">
@@ -64,7 +108,7 @@
     </div>
 
     <div class="account-action-bar">
-      <p id="profile-local-note">Nama, email, dan kontak disimpan di akun. Tanggal lahir dan bahasa disimpan pada perangkat ini.</p>
+      <p id="profile-local-note">Nama, email, kontak, dan tanggal lahir disimpan di akun. Bahasa disimpan pada perangkat ini.</p>
       <div class="account-action-buttons">
         <button type="button" class="account-btn account-btn-outline" data-profile-reset>Batal</button>
         <button type="submit" class="account-btn account-btn-primary">Simpan perubahan</button>

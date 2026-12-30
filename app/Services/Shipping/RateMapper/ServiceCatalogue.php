@@ -2,6 +2,8 @@
 
 namespace App\Services\Shipping\RateMapper;
 
+use App\Support\Money;
+
 /**
  * Adapter for Biteship Rates API response -> display-ready courier/service groups.
  *
@@ -23,12 +25,12 @@ final class ServiceCatalogue
      */
     public const SERVICES = [
         // Grab
-        'grab:instant'     => ['name' => 'Instant',     'description' => 'Pengiriman cepat untuk area yang dijangkau layanan Grab.',                'icon' => 'grab-instant'],
-        'grab:same_day'    => ['name' => 'Same Day',    'description' => 'Pengiriman pada hari yang sama sesuai ketersediaan dan jadwal operasional.', 'icon' => 'grab-same-day'],
+        'grab:instant' => ['name' => 'Instant',     'description' => 'Pengiriman cepat untuk area yang dijangkau layanan Grab.',                'icon' => 'grab-instant'],
+        'grab:same_day' => ['name' => 'Same Day',    'description' => 'Pengiriman pada hari yang sama sesuai ketersediaan dan jadwal operasional.', 'icon' => 'grab-same-day'],
         'grab:instant_car' => ['name' => 'Instant Car', 'description' => 'Pengiriman menggunakan kendaraan mobil sesuai cakupan layanan.',          'icon' => 'grab-instant-car'],
 
         // J&T
-        'jnt:ez'  => ['name' => 'EZ',  'description' => 'Layanan pengiriman reguler.',                                     'icon' => 'jnt-ez'],
+        'jnt:ez' => ['name' => 'EZ',  'description' => 'Layanan pengiriman reguler.',                                     'icon' => 'jnt-ez'],
         'jnt:jnd' => ['name' => 'JND', 'description' => 'Layanan pengiriman Next Day jika tersedia pada rute yang dipilih.', 'icon' => 'jnt-jnd'],
 
         // JNE
@@ -39,17 +41,22 @@ final class ServiceCatalogue
 
         // GoSend (Biteship code `gojek`) — not part of the checkout grouping yet
         // but kept so a GoSend rate is never left with an empty description.
-        'gojek:instant'  => ['name' => 'Instant',  'description' => 'Pengiriman cepat dalam kota lewat kurir GoSend.',        'icon' => 'gojek-instant'],
+        'gojek:instant' => ['name' => 'Instant',  'description' => 'Pengiriman cepat dalam kota lewat kurir GoSend.',        'icon' => 'gojek-instant'],
         'gojek:same_day' => ['name' => 'Same Day', 'description' => 'Pengiriman pada hari yang sama sesuai jadwal kurir.',     'icon' => 'gojek-same-day'],
 
         // POS Indonesia
-        'pos:reg'      => ['name' => 'Reguler',   'description' => 'Layanan pos reguler ke seluruh Indonesia.',                    'icon' => 'pos-reg'],
-        'pos:nextday'  => ['name' => 'Next Day',  'description' => 'Pengiriman pos hari berikutnya jika tersedia pada rute.',      'icon' => 'pos-nextday'],
-        'pos:sameday'  => ['name' => 'Same Day',  'description' => 'Pengiriman pos di hari yang sama untuk area tertentu.',         'icon' => 'pos-sameday'],
-        'pos:cargo'    => ['name' => 'Cargo',     'description' => 'Layanan kargo pos untuk paket besar dengan ketentuan berat.',  'icon' => 'pos-cargo'],
+        'pos:reg' => ['name' => 'Reguler',   'description' => 'Layanan pos reguler ke seluruh Indonesia.',                    'icon' => 'pos-reg'],
+        'pos:nextday' => ['name' => 'Next Day',  'description' => 'Pengiriman pos hari berikutnya jika tersedia pada rute.',      'icon' => 'pos-nextday'],
+        'pos:sameday' => ['name' => 'Same Day',  'description' => 'Pengiriman pos di hari yang sama untuk area tertentu.',         'icon' => 'pos-sameday'],
+        'pos:cargo' => ['name' => 'Cargo',     'description' => 'Layanan kargo pos untuk paket besar dengan ketentuan berat.',  'icon' => 'pos-cargo'],
 
-        // J&T Cargo
-        'jntcargo:ft'  => ['name' => 'Freight',   'description' => 'Layanan kargo J&T untuk paket bervolume besar.',               'icon' => 'jntcargo-ft'],
+        // J&T Cargo (distinct courier code `jntcargo`, never merged with J&T Express `jnt`)
+        'jntcargo:ft' => [
+            'name' => 'Standar (Kargo)',
+            'description' => 'Layanan kargo J&T Cargo untuk paket berat dan bervolume besar.',
+            'note' => 'Layanan kargo (freight) — berlaku syarat berat/dimensi minimum dari J&T Cargo.',
+            'icon' => 'jntcargo-ft',
+        ],
     ];
 
     /**
@@ -59,25 +66,26 @@ final class ServiceCatalogue
      */
     public const REQUESTED = [
         'grab' => ['instant', 'same_day', 'instant_car'],
-        'jnt'  => ['ez', 'jnd'],
-        'jne'  => ['reg', 'yes', 'oke', 'jtr'],
+        'jnt' => ['ez', 'jnd'],
+        'jne' => ['reg', 'yes', 'oke', 'jtr'],
+        'jntcargo' => ['ft'],
     ];
 
     /** Courier display identity. Keys are Biteship courier codes. */
     public const COURIERS = [
-        'grab'     => ['code' => 'grab',     'name' => 'GrabExpress', 'logo' => 'courier-grab',     'services' => ['instant', 'same_day', 'instant_car']],
-        'jnt'      => ['code' => 'jnt',      'name' => 'J&T Express', 'logo' => 'courier-jnt',      'services' => ['ez', 'jnd']],
-        'jne'      => ['code' => 'jne',      'name' => 'JNE',         'logo' => 'courier-jne',      'services' => ['reg', 'yes', 'oke', 'jtr']],
+        'grab' => ['code' => 'grab',     'name' => 'GrabExpress', 'logo' => 'courier-grab',     'services' => ['instant', 'same_day', 'instant_car']],
+        'jnt' => ['code' => 'jnt',      'name' => 'J&T Express', 'logo' => 'courier-jnt',      'services' => ['ez', 'jnd']],
+        'jne' => ['code' => 'jne',      'name' => 'JNE',         'logo' => 'courier-jne',      'services' => ['reg', 'yes', 'oke', 'jtr']],
 
         // Not requested for checkout grouping, but kept so the mapper never
         // mislabels a code that may appear (e.g. GoSend uses `gojek`).
-        'gojek'    => ['code' => 'gojek',    'name' => 'GoSend',   'logo' => 'courier-gosend',   'services' => ['instant', 'same_day']],
-        'jntcargo' => ['code' => 'jntcargo', 'name' => 'J&T Cargo','logo' => 'courier-jntcargo','services' => ['ft']],
-        'pos'      => ['code' => 'pos',      'name' => 'POS Indonesia', 'logo' => 'courier-pos', 'services' => ['reg', 'nextday', 'sameday', 'cargo']],
+        'gojek' => ['code' => 'gojek',    'name' => 'GoSend',   'logo' => 'courier-gosend',   'services' => ['instant', 'same_day']],
+        'jntcargo' => ['code' => 'jntcargo', 'name' => 'J&T Cargo', 'logo' => 'courier-jntcargo', 'services' => ['ft']],
+        'pos' => ['code' => 'pos',      'name' => 'POS Indonesia', 'logo' => 'courier-pos', 'services' => ['reg', 'nextday', 'sameday', 'cargo']],
     ];
 
-    /** Couriers the tiered checkout groups (the three installed on the Starter plan). */
-    public const CHECKOUT_COURIERS = ['grab', 'jnt', 'jne'];
+    /** Couriers grouped on checkout (GrabExpress, J&T Express, JNE, and J&T Cargo when returned by Biteship). */
+    public const CHECKOUT_COURIERS = ['grab', 'jnt', 'jne', 'jntcargo'];
 
     /**
      * Decorate a single flat rate (from BiteshipProvider) with catalogue info.
@@ -105,6 +113,7 @@ final class ServiceCatalogue
         $rate['service'] = $courierCode.':'.$serviceCode;
         $rate['courier_service_name'] = $catalogue['name'] ?? ($rate['courier_service_name'] ?? $serviceCode);
         $rate['service_description'] = $catalogue['description'] ?? ($rate['description'] ?? '');
+        $rate['service_note'] = $catalogue['note'] ?? ($rate['service_note'] ?? null);
         $rate['service_icon'] = $catalogue['icon'] ?? null;
         // Normalise a raw Biteship pricing entry (price in rupiah) to the
         // integer-cents field used by the rest of the checkout.
@@ -150,6 +159,7 @@ final class ServiceCatalogue
                 $rate['service_icon'] = $rate['service_icon'] ?? 'instant-planet-shoes';
                 $rate['icon_url'] = '/assets/service-instant-planet-shoes.svg';
                 $instant = $rate;
+
                 continue;
             }
 
@@ -182,14 +192,14 @@ final class ServiceCatalogue
             $unavailable = array_values(array_diff(self::REQUESTED[$code], array_column($services, 'service_code')));
 
             $couriers[] = [
-                'code'                => $code,
-                'name'                => $meta['name'],
-                'logo'                => $meta['logo'],
-                'logo_url'            => '/assets/'.$meta['logo'].'.svg',
-                'available'           => $services !== [],
-                'services'            => $services,
-                'unavailable_services'=> $unavailable,
-                'message'             => $services === []
+                'code' => $code,
+                'name' => $meta['name'],
+                'logo' => $meta['logo'],
+                'logo_url' => '/assets/'.$meta['logo'].'.svg',
+                'available' => $services !== [],
+                'services' => $services,
+                'unavailable_services' => $unavailable,
+                'message' => $services === []
                     ? 'Layanan '.$meta['name'].' tidak tersedia untuk alamat tersebut.'
                     : null,
             ];
@@ -209,25 +219,27 @@ final class ServiceCatalogue
         $icon = $rate['service_icon'] ?? null;
 
         return [
-            'service'          => $rate['service'],
-            'service_code'     => $rate['courier_service_code'],
-            'service_name'     => $rate['courier_service_name'],
-            'service_icon'     => $icon,
-            'icon_url'         => $icon ? '/assets/service-'.$icon.'.svg' : null,
-            'courier_code'     => $rate['courier_code'] ?? null,
-            'courier_name'     => $rate['courier_name'] ?? null,
-            'courier_logo'     => $rate['courier_logo'] ?? null,
-            'logo_url'         => isset($rate['courier_logo']) ? '/assets/'.$rate['courier_logo'].'.svg' : null,
-            'description'      => $rate['service_description'],
-            'etd'              => $rate['etd'] ?? null,
-            'price'            => $rate['cost_cents'] ?? null,
-            'price_rupiah'     => \App\Support\Money::rupiah((int) ($rate['cost_cents'] ?? 0)),
+            'service' => $rate['service'],
+            'service_code' => $rate['courier_service_code'],
+            'service_name' => $rate['courier_service_name'],
+            'service_icon' => $icon,
+            'icon_url' => $icon ? '/assets/service-'.$icon.'.svg' : null,
+            'courier_code' => $rate['courier_code'] ?? null,
+            'courier_name' => $rate['courier_name'] ?? null,
+            'courier_logo' => $rate['courier_logo'] ?? null,
+            'logo_url' => isset($rate['courier_logo']) ? '/assets/'.$rate['courier_logo'].'.svg' : null,
+            'description' => $rate['service_description'],
+            'service_note' => $rate['service_note'] ?? null,
+            'etd' => $rate['etd'] ?? null,
+            'eta_source' => 'biteship',
+            'price' => $rate['cost_cents'] ?? null,
+            'price_rupiah' => Money::rupiah((int) ($rate['cost_cents'] ?? 0)),
             'available_for_insurance' => (bool) ($rate['available_for_insurance'] ?? false),
-            'insurance_fee'    => $rate['insurance_fee'] ?? null,
-            'shipping_type'    => $rate['shipping_type'] ?? null,
-            'service_type'     => $rate['service_type'] ?? null,
-            'duration_raw'     => $rate['raw']['duration'] ?? null,
-            'description_api'  => $rate['raw']['description'] ?? null,
+            'insurance_fee' => $rate['insurance_fee'] ?? null,
+            'shipping_type' => $rate['shipping_type'] ?? null,
+            'service_type' => $rate['service_type'] ?? null,
+            'duration_raw' => $rate['raw']['duration'] ?? null,
+            'description_api' => $rate['raw']['description'] ?? null,
         ];
     }
 }

@@ -51,7 +51,7 @@ Route::post('/produk/{product}/ulasan', [ProductReviewController::class, 'store'
     ->middleware(['auth:customer', 'customer.active', 'customer.verified', 'throttle:10,1'])
     ->name('product.reviews.store');
 Route::get('/cabang', [HomeController::class, 'branches'])->name('branches');
-Route::match(['get', 'post'], '/pilih-cabang', BranchSwitchController::class)->name('branch.switch');
+Route::match(['get', 'post'], '/pilih-cabang', BranchSwitchController::class)->middleware('throttle:60,1')->name('branch.switch');
 
 // Canonical customer auth URLs (Bahasa Indonesia). Named routes point here so
 // every link and form in the storefront targets a single, working endpoint.
@@ -103,10 +103,10 @@ Route::prefix('akun')->name('customer.')->group(function () {
             ->middleware('throttle:10,1')->name('account.destroy');
 
         Route::get('/alamat', [CustomerAddressController::class, 'index'])->name('addresses.index');
-        Route::post('/alamat', [CustomerAddressController::class, 'store'])->name('addresses.store');
-        Route::put('/alamat/{address}', [CustomerAddressController::class, 'update'])->name('addresses.update');
-        Route::delete('/alamat/{address}', [CustomerAddressController::class, 'destroy'])->name('addresses.destroy');
-        Route::post('/alamat/{address}/utama', [CustomerAddressController::class, 'setPrimary'])->name('addresses.primary');
+        Route::post('/alamat', [CustomerAddressController::class, 'store'])->middleware('throttle:30,1')->name('addresses.store');
+        Route::put('/alamat/{address}', [CustomerAddressController::class, 'update'])->middleware('throttle:30,1')->name('addresses.update');
+        Route::delete('/alamat/{address}', [CustomerAddressController::class, 'destroy'])->middleware('throttle:30,1')->name('addresses.destroy');
+        Route::post('/alamat/{address}/utama', [CustomerAddressController::class, 'setPrimary'])->middleware('throttle:30,1')->name('addresses.primary');
 
         // Customer complaint tickets (server-backed).
         Route::get('/pengaduan', [CustomerComplaintController::class, 'index'])->name('complaints.index');

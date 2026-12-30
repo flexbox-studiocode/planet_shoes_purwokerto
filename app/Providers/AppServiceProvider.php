@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\ChatbotSettingsController;
 use App\Models\ChatbotSetting;
 use App\Models\Order;
 use App\Services\Branch\BranchContext;
+use App\Services\Branch\BranchScope;
 use App\Services\Notifications\CustomerNotificationService;
 use App\Services\SeoManager;
 use Illuminate\Support\Facades\Cache;
@@ -32,10 +33,13 @@ class AppServiceProvider extends ServiceProvider
     {
         View::composer('admin.layout', function ($view): void {
             $user = auth('web')->user();
+            $branchId = $user ? app(BranchScope::class)->activeBranchId(request(), $user) : null;
             $view->with('adminOrderBadgeCount', $user?->canManage('view-orders')
-                ? Order::whereIn('order_status', [
-                    OrderStatus::PendingPayment, OrderStatus::Processing, OrderStatus::ReadyToShip,
-                ])->count()
+                ? Order::query()
+                    ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
+                    ->whereIn('order_status', [
+                        OrderStatus::PendingPayment, OrderStatus::Processing, OrderStatus::ReadyToShip,
+                    ])->count()
                 : null);
         });
 

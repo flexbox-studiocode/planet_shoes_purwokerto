@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 44" width="80" height="44" role="img" aria-label="J&amp;T Cargo Standar">
+  <rect width="80" height="44" rx="8" fill="#0d5c3e"/>
+  <path d="M12 16h24v14H12zM36 20h10l5 5v5H36z" fill="none" stroke="#ffea00" stroke-width="2" stroke-linejoin="round"/>
+  <circle cx="19" cy="32" r="3" fill="#ffffff"/>
+  <circle cx="44" cy="32" r="3" fill="#ffffff"/>
+  <text x="58" y="25" text-anchor="middle" font-family="Montserrat, Arial, sans-serif" font-size="10" font-weight="800" fill="#ffffff">FT</text>
+</svg>

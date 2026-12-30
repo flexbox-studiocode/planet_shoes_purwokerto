@@ -72,10 +72,11 @@ class BannerController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $this->scope->authorize(request()->user(), null);
+        $branchId = $this->scope->activeBranchId($request, $request->user());
+        $this->scope->authorize($request->user(), $branchId);
 
         $data = $this->validated($request);
-        $data['branch_id'] = $this->scope->activeBranchId(request(), request()->user());
+        $data['branch_id'] = $branchId;
         $data['image_path'] = $request->file('image')->store('banners', 'public');
         abort_unless($data['image_path'], 500, 'Gagal menyimpan gambar banner.');
         Banner::create($data);
@@ -117,6 +118,40 @@ class BannerController extends Controller
         return redirect()->route('admin.banners.index')->with('success', 'Banner dinonaktifkan (arsip).');
     }
 
+    public function restore($id): RedirectResponse
+    {
+        $banner = Banner::query()->findOrFail($id);
+        $this->scope->authorize(request()->user(), $banner->branch_id);
+
+        if (! $banner->is_active) {
+            $banner->update(['is_active' => true]);
+        }
+
+        return redirect()->route('admin.banners.index')->with('success', 'Banner dipulihkan.');
+    }
+
+    public function forceDestroy($id): RedirectResponse
+    {
+        $banner = Banner::query()->findOrFail($id);
+        $this->scope->authorize(request()->user(), $banner->branch_id);
+
+        $imagePath = $banner->image_path;
+        $banner->delete();
+        if ($imagePath) {
+            Storage::disk('public')->delete($imagePath);
+        }
+
+        return redirect()->route('admin.banners.index')->with('success', 'Banner dihapus permanen.');
+    }
+
+    public function preview($id): RedirectResponse
+    {
+        $banner = Banner::query()->findOrFail($id);
+        $this->scope->authorize(request()->user(), $banner->branch_id);
+
+        return redirect()->away($this->previewUrl($banner) ?? url('/'));
+    }
+
     public function bulkArchive(Request $request, BulkArchiveService $archiver): RedirectResponse|JsonResponse
     {
         $parsed = $archiver->parseIds($request);
@@ -127,7 +162,11 @@ class BannerController extends Controller
             return $this->bulkError($request, 'Maksimal '.BulkArchiveService::MAX_IDS.' banner per permintaan.');
         }
 
-        $result = $archiver->archive(Banner::class, $parsed['ids'], function (Banner $banner) {
+        $user = $request->user();
+        $result = $archiver->archive(Banner::class, $parsed['ids'], function (Banner $banner) use ($user) {
+            if (! $user?->belongsToBranch($banner->branch_id)) {
+                return $banner->title.' bukan milik cabang Anda.';
+            }
             if (! $banner->is_active) {
                 return $banner->title.' sudah nonaktif.';
             }

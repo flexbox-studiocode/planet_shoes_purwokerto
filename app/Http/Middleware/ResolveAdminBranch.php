@@ -26,10 +26,12 @@ class ResolveAdminBranch
         $user = $request->user('web');
 
         if ($user instanceof User) {
-            $requested = $request->query('cabang');
+            $user->loadMissing('branch');
 
-            if (is_string($requested) && $requested !== '') {
-                $this->scope->switchBranch($request, $user, $requested);
+            // Branch-pinned admins can never switch branch via query parameter
+            // or session tampering; actively purge any stray session key.
+            if (! $user->isSuperAdmin()) {
+                $request->session()->forget(BranchScope::ADMIN_SESSION_KEY);
             }
 
             $activeBranchId = $this->scope->activeBranchId($request, $user);
@@ -39,6 +41,9 @@ class ResolveAdminBranch
             view()->share('adminActiveBranch', $activeBranch);
             view()->share('adminAllowedBranches', $this->scope->allowedBranches($user));
             view()->share('adminIsSuperAdmin', $user->isSuperAdmin());
+            view()->share('adminIdentityBadge', $user->identityBadge());
+            view()->share('adminIdentityTone', $user->identityBadgeTone());
+            view()->share('adminIdentityBranchSummary', $user->identityBranchSummary());
         }
 
         return $next($request);

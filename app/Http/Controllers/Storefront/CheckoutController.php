@@ -195,8 +195,8 @@ class CheckoutController extends Controller
             'village' => ['nullable', 'string', 'max:255'],
             'postal_code' => ['nullable', 'string', 'max:10'],
             'address' => ['nullable', 'string', 'max:500'],
-            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
-            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_with:longitude'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:latitude'],
         ]);
 
         // Region names are never trusted from the frontend alone: they must
@@ -284,7 +284,14 @@ class CheckoutController extends Controller
             'instant' => $instantInfo === null ? null : [
                 'available' => $instantInfo['available'],
                 'distance_km' => $instantInfo['distance_km'],
+                'max_radius_km' => $instantInfo['max_radius_km'] ?? 15,
                 'reason' => $instantInfo['reason'],
+                'description' => $instantInfo['description'] ?? 'Layanan pengantaran internal gratis khusus wilayah Purwokerto.',
+                'eta' => $instantInfo['eta'] ?? null,
+                'eta_source' => $instantInfo['eta_source'] ?? 'internal_operational',
+                'operational_hours' => $instantInfo['operational_hours'] ?? null,
+                'cutoff_time' => $instantInfo['cutoff_time'] ?? null,
+                'origin' => $instantInfo['origin'] ?? null,
             ],
         ]);
     }
@@ -319,8 +326,8 @@ class CheckoutController extends Controller
             'district' => ['required', 'string', 'max:100'],
             'village' => ['required', 'string', 'max:255'],
             'postal_code' => ['nullable', 'string', 'max:10'],
-            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
-            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_with:longitude'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:latitude'],
             'notes' => ['nullable', 'string', 'max:500'],
             'shipping_service' => ['required', 'string', 'max:100'],
             'promotion_code' => ['nullable', 'string', 'max:64'],

@@ -68,10 +68,23 @@
       </section>
       <div class="order-tracking-column">
       <section class="section-one-panel order-tracking-panel">
-        <h2>Informasi pengiriman</h2><dl class="section-six-tracking-facts">
-          <div><dt>Layanan</dt><dd>{{ $order->shipment?->service ?? $order->shipping_service }}</dd></div>
-          <div><dt>Nomor resi</dt><dd><strong id="tracking-number">{{ $order->shipment?->tracking_number ?? 'Belum tersedia' }}</strong>@if($order->shipment?->tracking_number) <button type="button" class="text-button" data-copy-target="tracking-number">Salin resi</button>@endif</dd></div>
-          <div><dt>Estimasi tiba</dt><dd>{{ $shipment?->estimated_delivery_at?->format('d M Y · H:i') ?? 'Belum tersedia' }}</dd></div>
+        <h2>Informasi pengiriman</h2>
+        @php
+          $isInstantOrder = ($order->shipping_service === \App\Services\Shipping\InstantDeliveryProvider::SERVICE)
+            || ($shipment?->isInstant());
+        @endphp
+        <dl class="section-six-tracking-facts">
+          <div><dt>Layanan</dt><dd>{{ $isInstantOrder ? 'Instant Planet Shoes (Kurir Internal)' : ($order->shipment?->service ?? $order->shipping_service) }}</dd></div>
+          @if($isInstantOrder)
+            <div><dt>Status Instant</dt><dd><strong>{{ $shipment?->instantStatusLabel() ?? 'Menunggu Diproses' }}</strong></dd></div>
+            <div><dt>Petugas pengantar</dt><dd>{{ $shipment?->assigned_courier_name ?? 'Menunggu penugasan petugas' }}</dd></div>
+            @if($shipment?->handover_at)
+              <div><dt>Waktu serah terima</dt><dd>{{ $shipment->handover_at->format('d M Y · H:i') }} WIB</dd></div>
+            @endif
+          @else
+            <div><dt>Nomor resi</dt><dd><strong id="tracking-number">{{ $order->shipment?->tracking_number ?? 'Belum tersedia' }}</strong>@if($order->shipment?->tracking_number) <button type="button" class="text-button" data-copy-target="tracking-number">Salin resi</button>@endif</dd></div>
+            <div><dt>Estimasi tiba</dt><dd>{{ $shipment?->estimated_delivery_at?->format('d M Y · H:i') ?? ($order->shipping_rate_snapshot['etd'] ?? 'Belum tersedia') }}</dd></div>
+          @endif
           <div><dt>Tanggal dikirim</dt><dd>{{ $order->shipment?->shipped_at?->format('d M Y · H:i') ?? 'Belum tercatat' }}</dd></div>
         </dl><p class="muted">Perkembangan pengiriman mengikuti informasi yang tercatat pada pesanan.</p>
       </section>

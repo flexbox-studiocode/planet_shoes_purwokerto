@@ -108,7 +108,8 @@ class ProductController extends Controller
         $deleted = DB::transaction(function () use ($product) {
             $locked = Product::lockForUpdate()->findOrFail($product->id);
             $locked->variants()->lockForUpdate()->pluck('id');
-            return !$locked->variants()->has('orderItems')->exists() && $locked->delete();
+
+            return ! $locked->variants()->has('orderItems')->exists() && $locked->delete();
         });
 
         return $deleted
@@ -374,7 +375,11 @@ class ProductController extends Controller
             return $this->bulkError($request, 'Maksimal '.BulkArchiveService::MAX_IDS.' produk per permintaan.');
         }
 
-        $result = $archiver->archive(Product::class, $parsed['ids'], function (Product $product) {
+        $user = $request->user();
+        $result = $archiver->archive(Product::class, $parsed['ids'], function (Product $product) use ($user) {
+            if (! $user?->belongsToBranch($product->branch_id)) {
+                return $product->name.' bukan milik cabang Anda.';
+            }
             if ($product->status === ProductStatus::Inactive) {
                 return $product->name.' sudah nonaktif.';
             }

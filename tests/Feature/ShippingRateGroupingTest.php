@@ -4,17 +4,10 @@ namespace Tests\Feature;
 
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
-use App\Models\Category;
 use App\Models\Order;
-use App\Models\Product;
-use App\Models\ProductVariant;
-use App\Models\ShippingWebhookEvent;
-use App\Services\Shipping\BiteshipProvider;
-use App\Services\Shipping\ShippingAddress;
-use App\Services\Shipping\ShippingUnavailableException;
 use App\Services\Shipping\RateMapper\ServiceCatalogue;
+use App\Support\Money;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\Client\Request;
 use Tests\TestCase;
 
 /**
@@ -129,7 +122,7 @@ class ShippingRateGroupingTest extends TestCase
             ],
         ];
 
-        $catalogue = new ServiceCatalogue();
+        $catalogue = new ServiceCatalogue;
         $grouped = $catalogue->group($pricing);
 
         // Instant Planet Shoes should not appear (no planet-shoes-instant rates)
@@ -141,7 +134,7 @@ class ShippingRateGroupingTest extends TestCase
         $this->assertContains('instant_car', $grab['unavailable_services'], 'instant_car not in payload should be flagged unavailable');
 
         // Check Grab services present: instant, same_day (ordered per REQUESTED)
-        $svcCodes = array_map(fn($s) => $s['service_code'], $grab['services']);
+        $svcCodes = array_map(fn ($s) => $s['service_code'], $grab['services']);
         $this->assertContains('instant', $svcCodes);
         $this->assertContains('same_day', $svcCodes);
 
@@ -149,7 +142,7 @@ class ShippingRateGroupingTest extends TestCase
         $jnt = $grouped['couriers'][1] ?? null;
         $this->assertNotNull($jnt, 'J&T courier should be present');
         $this->assertSame('jnt', $jnt['code']);
-        $jntSvcs = array_map(fn($s) => $s['service_code'], $jnt['services']);
+        $jntSvcs = array_map(fn ($s) => $s['service_code'], $jnt['services']);
         $this->assertContains('ez', $jntSvcs);
         $this->assertContains('jnd', $jntSvcs);
 
@@ -157,7 +150,7 @@ class ShippingRateGroupingTest extends TestCase
         $jne = $grouped['couriers'][2] ?? null;
         $this->assertNotNull($jne, 'JNE courier should be present');
         $this->assertSame('jne', $jne['code']);
-        $jneSvcs = array_map(fn($s) => $s['service_code'], $jne['services']);
+        $jneSvcs = array_map(fn ($s) => $s['service_code'], $jne['services']);
         $this->assertContains('reg', $jneSvcs);
         $this->assertContains('yes', $jneSvcs);
         $this->assertContains('oke', $jneSvcs);
@@ -167,14 +160,18 @@ class ShippingRateGroupingTest extends TestCase
         // Verify descriptions are attached from catalogue
         $regSvc = null;
         foreach ($jne['services'] as $s) {
-            if ($s['service_code'] === 'reg') $regSvc = $s;
+            if ($s['service_code'] === 'reg') {
+                $regSvc = $s;
+            }
         }
         $this->assertStringContainsString('Layanan reguler', $regSvc['description'] ?? '');
 
         // Verify J&T EZ description
         $ezSvc = null;
         foreach ($jnt['services'] as $s) {
-            if ($s['service_code'] === 'ez') $ezSvc = $s;
+            if ($s['service_code'] === 'ez') {
+                $ezSvc = $s;
+            }
         }
         $this->assertStringContainsString('Layanan pengiriman reguler', $ezSvc['description'] ?? '');
     }
@@ -193,15 +190,15 @@ class ShippingRateGroupingTest extends TestCase
             ],
         ];
 
-        $catalogue = new ServiceCatalogue();
+        $catalogue = new ServiceCatalogue;
         $grouped = $catalogue->group($pricing);
 
         // No instant group since no planet-shoes-instant rates present
         $this->assertNull($grouped['instant'], 'Instant Planet Shoes should be null when no instant rates');
 
-        // All three checkout couriers are always listed (so the UI can show an
-        // "unavailable" state); only JNE has a service for this route.
-        $this->assertCount(3, $grouped['couriers']);
+        // All four checkout couriers are listed (grab, jnt, jne, jntcargo);
+        // only JNE has a service for this route.
+        $this->assertCount(4, $grouped['couriers']);
         $byCode = [];
         foreach ($grouped['couriers'] as $courier) {
             $byCode[$courier['code']] = $courier;
@@ -228,7 +225,7 @@ class ShippingRateGroupingTest extends TestCase
             // JNE missing entirely
         ];
 
-        $catalogue = new ServiceCatalogue();
+        $catalogue = new ServiceCatalogue;
         $grouped = $catalogue->group($pricing);
 
         // Grab still present but with unavailable services
@@ -254,18 +251,18 @@ class ShippingRateGroupingTest extends TestCase
             ],
         ];
 
-        $catalogue = new ServiceCatalogue();
+        $catalogue = new ServiceCatalogue;
         $grouped = $catalogue->group($pricing);
 
         $this->assertNull($grouped['instant']);
-        $this->assertCount(3, $grouped['couriers']);
+        $this->assertCount(4, $grouped['couriers']);
 
         // No mock services should appear
         $allSvcCodes = array_merge(
-            ...array_map(fn($c) => array_column($c['services'], 'service_code'), $grouped['couriers'])
+            ...array_map(fn ($c) => array_column($c['services'], 'service_code'), $grouped['couriers'])
         );
         $this->assertFalse(
-            array_reduce($allSvcCodes, fn($carry, $item) => $carry || str_starts_with($item, 'mock'), false),
+            array_reduce($allSvcCodes, fn ($carry, $item) => $carry || str_starts_with($item, 'mock'), false),
             'No mock service codes should appear in grouped output'
         );
     }
@@ -284,7 +281,7 @@ class ShippingRateGroupingTest extends TestCase
             ],
         ];
 
-        $catalogue = new ServiceCatalogue();
+        $catalogue = new ServiceCatalogue;
         $grouped = $catalogue->group($pricing);
 
         $grab = $grouped['couriers'][0] ?? null;
@@ -292,7 +289,9 @@ class ShippingRateGroupingTest extends TestCase
         // Check that Grab's Instant service has the catalogue description
         $instantSvc = null;
         foreach ($grab['services'] as $s) {
-            if ($s['service_code'] === 'instant') $instantSvc = $s;
+            if ($s['service_code'] === 'instant') {
+                $instantSvc = $s;
+            }
         }
         $this->assertNotNull($instantSvc, 'Instant service should be present');
         $this->assertStringContainsString('Pengiriman cepat untuk area', $instantSvc['description'] ?? '');
@@ -335,8 +334,8 @@ class ShippingRateGroupingTest extends TestCase
 
         // Simulate CheckoutService::placeOrder total calculation:
         // subtotal (500000.00) + shipping (18000.00) = 518000.00
-        $subtotalCents = \App\Support\Money::toCents($order->subtotal);
-        $discountCents = \App\Support\Money::toCents($order->discount_total);
+        $subtotalCents = Money::toCents($order->subtotal);
+        $discountCents = Money::toCents($order->discount_total);
         $shippingCents = (int) ($snapshot['cost_cents'] ?? 0);
         $grand = max(0, $subtotalCents - $discountCents + $shippingCents);
 
