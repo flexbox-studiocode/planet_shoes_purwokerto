@@ -16,7 +16,7 @@
   <tr><td style="padding:6px 0;"><span style="color:#c9b900;font-weight:700;">&#10003;</span>&nbsp; Mengelola preferensi notifikasi dan keamanan akun</td></tr>
 </table>
 
-@include('emails.partials.button', ['url' => route('customer.profile'), 'label' => 'Buka Akun Saya'])
+@include('emails.partials.button', ['url' => \App\Support\EmailUrl::route('customer.profile'), 'label' => 'Buka Akun Saya'])
 
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:22px 0;background-color:#f4f4f2;border-radius:8px;">
   <tr>

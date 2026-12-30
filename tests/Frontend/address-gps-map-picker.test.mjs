@@ -3,7 +3,16 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { classifyGeolocationError, isValidCoordinates, DEFAULT_MAP_CENTER } from '../../resources/js/map-picker.js';
+import {
+  classifyGeolocationError,
+  classifyTileError,
+  isBlockedTileUrl,
+  isValidCoordinates,
+  normalizeMapConfig,
+  DEFAULT_MAP_CENTER,
+  GPS_OPTIONS,
+  GPS_PERMISSION_EXPLAINER,
+} from '../../resources/js/map-picker.js';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 
@@ -24,6 +33,34 @@ test('geolocation error classifier provides distinct messages for every failure 
   assert.equal(uniqueMessages.size, 5, 'Every GPS failure mode must surface a specific message');
 });
 
+test('GPS configuration enforces high accuracy, 15s timeout, zero cache age, and explicit explainer text', () => {
+  assert.equal(GPS_OPTIONS.enableHighAccuracy, true);
+  assert.equal(GPS_OPTIONS.timeout, 15000);
+  assert.equal(GPS_OPTIONS.maximumAge, 0);
+  assert.match(GPS_PERMISSION_EXPLAINER, /Planet Shoes meminta izin lokasi/);
+  assert.match(GPS_PERMISSION_EXPLAINER, /Instant Planet Shoes/);
+});
+
+test('map adapter rejects blocked OSM volunteer tile servers and classifies tile errors', () => {
+  assert.equal(isBlockedTileUrl('https://tile.openstreetmap.org/15/1/1.png'), true);
+  assert.equal(isBlockedTileUrl('https://a.tile.openstreetmap.org/15/1/1.png'), true);
+  assert.equal(isBlockedTileUrl('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'), false);
+
+  const sanitized = normalizeMapConfig({
+    provider: 'osm',
+    tileUrl: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+  });
+  assert.equal(sanitized.provider, 'esri');
+  assert.doesNotMatch(sanitized.tileUrl, /tile\.openstreetmap\.org/);
+
+  assert.equal(classifyTileError({ status: 403 }).code, 'AUTH_OR_FORBIDDEN');
+  assert.equal(classifyTileError({ status: 404 }).code, 'NOT_FOUND');
+  assert.equal(classifyTileError({ status: 429 }).code, 'RATE_LIMITED');
+  assert.equal(classifyTileError({ status: 500 }).code, 'SERVER_ERROR');
+  assert.equal(classifyTileError({ offline: true }).code, 'OFFLINE');
+  assert.equal(classifyTileError({ timedOut: true }).code, 'TIMEOUT');
+});
+
 test('coordinate validator accepts valid ranges and rejects invalid or blank values', () => {
   assert.equal(isValidCoordinates(DEFAULT_MAP_CENTER.lat, DEFAULT_MAP_CENTER.lng), true);
   assert.equal(isValidCoordinates('', ''), false);
@@ -34,11 +71,12 @@ test('coordinate validator accepts valid ranges and rejects invalid or blank val
   assert.equal(isValidCoordinates('abc', 109), false);
 });
 
-test('address form and checkout expose explicit GPS + Map Picker without automatic geolocation on load', async () => {
-  const [addressBlade, checkoutBlade, mapJs, hubJs] = await Promise.all([
+test('address form and checkout expose explicit GPS consent + Leaflet Map Picker without volunteer OSM tiles', async () => {
+  const [addressBlade, checkoutBlade, mapJs, adapterJs, hubJs] = await Promise.all([
     readFile(path.join(root, 'resources/views/customer/partials/section-addresses.blade.php'), 'utf8'),
     readFile(path.join(root, 'resources/views/checkout.blade.php'), 'utf8'),
     readFile(path.join(root, 'resources/js/map-picker.js'), 'utf8'),
+    readFile(path.join(root, 'resources/js/map-adapter.js'), 'utf8'),
     readFile(path.join(root, 'resources/js/account-hub.js'), 'utf8'),
   ]);
 
@@ -47,10 +85,24 @@ test('address form and checkout expose explicit GPS + Map Picker without automat
   assert.match(addressBlade, /name="location_source"/);
   assert.match(checkoutBlade, /checkout-gps-btn/);
   assert.match(checkoutBlade, /checkout-map-btn/);
+  assert.match(checkoutBlade, /requestGpsWithConsent/);
   assert.doesNotMatch(checkoutBlade, /navigator\.geolocation\.getCurrentPosition/, 'Checkout must not silently invoke browser GPS without user action');
+
   assert.match(mapJs, /Konfirmasi Lokasi/);
+  assert.match(mapJs, /Lanjutkan dan Izinkan Lokasi/);
+  assert.match(mapJs, /Coba GPS Lagi/);
+  assert.match(mapJs, /Tentukan Manual di Peta/);
+  assert.match(mapJs, /Muat Ulang Peta/);
   assert.match(mapJs, /data-map-zoom-in/);
   assert.match(mapJs, /data-map-zoom-out/);
   assert.match(mapJs, /reverseGeocode/);
+  assert.doesNotMatch(mapJs, /https:\/\/tile\.openstreetmap\.org/, 'map-picker.js must not hardcode volunteer OSM tile server');
+  assert.doesNotMatch(mapJs, /https:\/\/nominatim\.openstreetmap\.org/, 'map-picker.js must route reverse geocoding through server proxy');
+
+  assert.match(adapterJs, /import\('leaflet'\)/);
+  assert.match(adapterJs, /invalidateSize/);
+  assert.match(adapterJs, /tileerror/);
+
   assert.match(hubJs, /openMapLocationPicker/);
+  assert.match(hubJs, /requestGpsWithConsent/);
 });
