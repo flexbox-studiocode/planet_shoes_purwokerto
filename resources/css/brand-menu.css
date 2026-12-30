@@ -14,10 +14,17 @@
 .brand-choice-meta { display: flex; justify-content: space-between; gap: 12px; margin: 0 24px 10px; font-size: 11px; color: #717167; }
 .brand-choice-meta p { margin: 0; }
 .navigation #nav-brands .brand-choice-list { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 7px; padding: 0 24px 24px; margin: 0; list-style: none; max-height: 310px; overflow-y: auto; }
-.navigation #nav-brands .brand-choice-list a { display: flex; align-items: center; gap: 9px; min-height: 54px; padding: 9px; border: 1px solid #e7e7df; border-radius: 10px; font-size: 12px; font-weight: 500; color: #303029; }
-.brand-choice-mark { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: #f3f3ec; font-size: 9px; color: #707064; font-weight: 700; }
-.brand-choice-arrow { margin-left: auto; color: #97978b; }
+.navigation #nav-brands .brand-choice-list a { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 10px; border: 1px solid #e7e7df; border-radius: 10px; font-size: 12px; font-weight: 500; color: #303029; }
+.brand-choice-mark { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9px; background: #f3f3ec; font-size: 10px; color: #707064; font-weight: 700; overflow: hidden; }
+.brand-choice-mark--logo { background: #fff; border: 1px solid #ecece4; padding: 4px; }
+.brand-choice-mark--cropped { padding: 0; }
+.brand-choice-logo { width: 100%; height: 100%; object-fit: contain; display: block; }
+.brand-choice-logo--cropped { width: 100%; height: 100%; object-fit: cover; object-position: left center; }
+.brand-choice-logo--dark { filter: brightness(0); }
+.brand-choice-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.brand-choice-arrow { margin-left: auto; color: #97978b; flex: none; }
 .navigation #nav-brands .brand-choice-list a:hover { border-color: #e5d700; background: #fffbd4; }
+.navigation #nav-brands .brand-choice-list a:hover .brand-choice-mark--logo { border-color: #e5d700; background: #fff; }
 .navigation #nav-brands a:focus-visible { outline: 2px solid #171717; outline-offset: 2px; }
 .brand-choice-empty { padding: 24px; font-size: 13px; color: #65655c; }
 @media (max-width: 1100px) { .navigation #nav-brands .brand-choice-list { grid-template-columns: repeat(3,minmax(0,1fr)); } }

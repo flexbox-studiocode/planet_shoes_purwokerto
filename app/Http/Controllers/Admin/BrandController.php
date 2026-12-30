@@ -74,7 +74,7 @@ class BrandController extends ResourceController
         return [
             ['name' => 'name', 'label' => 'Nama brand', 'required' => true],
             ['name' => 'slug', 'label' => 'Slug (opsional)'],
-            ['name' => 'logo', 'label' => 'Logo brand', 'type' => 'file', 'hint' => 'PNG, JPG, atau WebP. Maksimal 2 MB. Rasio apa pun, ditampilkan dalam kotak seragam.'],
+            ['name' => 'logo', 'label' => 'Logo brand', 'type' => 'file', 'hint' => 'PNG, JPG, atau WebP (maks. 2 MB). Logo langsung tampil di menu dropdown "Pilih brand favoritmu", halaman /brand, dan beranda.'],
             ['name' => 'sort_order', 'label' => 'Urutan', 'type' => 'number'],
             ['name' => 'is_active', 'label' => 'Aktif', 'type' => 'checkbox'],
         ];

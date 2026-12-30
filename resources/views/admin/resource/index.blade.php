@@ -20,7 +20,7 @@
   };
   $description = match($routeName) {
     'admin.categories'=>'Struktur utama untuk memudahkan pelanggan menemukan produk.',
-    'admin.brands'=>'Publikasikan hanya brand yang katalog dan logonya tersedia.',
+    'admin.brands'=>'Kelola daftar brand dan logo yang tampil di dropdown "Pilih brand favoritmu", halaman /brand, dan katalog.',
     'admin.promotions'=>'Atur periode dan syarat penggunaan diskon.',
     default=>'Kelola profil cabang toko.'
   };
@@ -45,15 +45,30 @@
   @foreach($columns as $key=>$label)
     <td>
     @if($routeName==='admin.brands' && $key==='name')
+      @php
+        $cmsLogo = $record->logoUrl();
+        $effectiveLogo = $record->displayLogoUrl();
+        $isCroppedBundled = ! $cmsLogo && $record->isBundledLogoCropped();
+        $isInvertedBundled = ! $cmsLogo && $record->isBundledLogoInverted();
+      @endphp
       <span class="admin-brand-cell">
-        <span class="admin-brand-logo" aria-hidden="true">
-          @if($record->logoUrl())
-            <img src="{{ $record->logoUrl() }}" alt="" width="32" height="32" loading="lazy" decoding="async">
+        <span class="admin-brand-logo @if($isCroppedBundled) is-cropped @endif" aria-hidden="true">
+          @if($effectiveLogo)
+            <img src="{{ $effectiveLogo }}" alt="" width="36" height="36" loading="lazy" decoding="async" class="@if($isCroppedBundled) is-cropped @endif @if($isInvertedBundled) is-inverted @endif">
           @else
             <span class="admin-brand-logo-fallback">{{ $record->initials() }}</span>
           @endif
         </span>
-        <span class="admin-brand-name">{{ $record->name }}</span>
+        <span class="admin-brand-meta">
+          <span class="admin-brand-name">{{ $record->name }}</span>
+          @if($cmsLogo)
+            <span class="admin-brand-logo-tag is-cms">Logo CMS</span>
+          @elseif($effectiveLogo)
+            <span class="admin-brand-logo-tag is-bundled">Logo bawaan</span>
+          @else
+            <span class="admin-brand-logo-tag is-empty">Inisial ({{ $record->initials() }})</span>
+          @endif
+        </span>
       </span>
     @elseif(is_bool($record->{$key}))<span class="admin-badge {{ $record->{$key} ? 'green' : '' }}">{{ $record->{$key} ? 'Aktif' : 'Nonaktif' }}</span>
     @elseif($routeName==='admin.promotions' && $key==='value'){{ $record->type==='percent' ? rtrim(rtrim(number_format((float)$record->value,2,',','.'),'0'),',').'%' : 'Rp '.number_format((float)$record->value,0,',','.') }}
@@ -63,9 +78,11 @@
     </td>
   @endforeach
   @if($canEdit)<td class="admin-actions">
-    @php($isArchived = is_bool($record->is_active ?? null) && ! $record->is_active)
+    @php
+      $isArchived = is_bool($record->is_active ?? null) && ! $record->is_active;
+    @endphp
     @if(! $isArchived && ! $isBranch && ! $isPromotion)<a href="{{ route($routeName.'.preview', $record) }}" target="_blank" rel="noopener">Preview</a>@endif
-    <a href="{{ route($routeName.'.edit',$record) }}">Edit</a>
+    <a href="{{ route($routeName.'.edit',$record) }}">{{ $routeName === 'admin.brands' ? 'Edit & Logo' : 'Edit' }}</a>
     @if($isArchived && ! $isBranch && ! $isPromotion)
       <form method="post" action="{{ route($routeName.'.restore', $record) }}" class="inline-delete" data-confirm="Pulihkan {{ strtolower($title) }} ini?" data-confirm-message="Data akan kembali aktif dan tampil di website." data-confirm-label="Ya, Pulihkan">@csrf<button type="submit">Pulihkan</button></form>
     @endif

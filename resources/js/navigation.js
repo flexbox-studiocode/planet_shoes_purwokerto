@@ -1,5 +1,6 @@
-import { brandNames, shoppingCategoryGroups, filterBrands, catalogLink } from './taxonomy.js';
-import { readBrandLogoMap } from './brand-logo-map.js';
+import { brandNames, shoppingCategoryGroups, catalogLink } from './taxonomy.js';
+import { readBrandLogoMap, readBrandMenuData, brandInitials } from './brand-logo-map.js';
+import { baseBrandLogos, additionalBrandLogos, croppedBrandLogos } from './brand-logos.js';
 
 function categoryIcon(kind) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -85,9 +86,43 @@ function createBrandMenuInitializer() {
     const search = document.getElementById('brand-menu-query');
     const clear = document.getElementById('brand-menu-clear');
     const logoMap = readBrandLogoMap();
+    const serverBrands = readBrandMenuData();
+    const croppedSet = new Set(croppedBrandLogos);
+    const invertedSet = new Set(['Eagle', 'Mikasa', 'Piero']);
+
+    const resolveBundledLogo = name => {
+      const file = baseBrandLogos[name] || additionalBrandLogos[name] || null;
+      return file ? `/assets/${file}` : null;
+    };
+
+    // Prefer active brands from Admin CMS / DB when bridged; fall back to
+    // static taxonomy list in offline preview mode.
+    const allItems = (serverBrands.length > 0
+      ? serverBrands.map(item => ({
+          name: item.name,
+          logoUrl: item.logo_url || logoMap[item.name] || item.bundled_logo_url || resolveBundledLogo(item.name),
+          isManaged: Boolean(item.logo_url || logoMap[item.name]),
+          isCropped: !(item.logo_url || logoMap[item.name]) && Boolean(item.is_cropped || croppedSet.has(item.name)),
+          isInverted: !(item.logo_url || logoMap[item.name]) && Boolean(item.is_inverted || invertedSet.has(item.name)),
+          initials: item.initials || brandInitials(item.name),
+        }))
+      : brandNames.map(name => ({
+          name,
+          logoUrl: logoMap[name] || resolveBundledLogo(name),
+          isManaged: Boolean(logoMap[name]),
+          isCropped: !logoMap[name] && croppedSet.has(name),
+          isInverted: !logoMap[name] && invertedSet.has(name),
+          initials: brandInitials(name),
+        }))
+    ).sort((a, b) => a.name.localeCompare(b.name, 'id', { sensitivity: 'base' }));
+
     const render = () => {
-      const names = filterBrands(search.value);
-      list.replaceChildren(...names.map(name => {
+      const q = String(search.value || '').trim().toLocaleLowerCase('id');
+      const items = q
+        ? allItems.filter(item => item.name.toLocaleLowerCase('id').includes(q))
+        : allItems;
+      list.replaceChildren(...items.map(brand => {
+        const { name } = brand;
         const item = document.createElement('li');
         const link = document.createElement('a');
         link.href = '/brand?brand=' + encodeURIComponent(name);
@@ -95,21 +130,31 @@ function createBrandMenuInitializer() {
         const mark = document.createElement('span');
         mark.className = 'brand-choice-mark';
         mark.setAttribute('aria-hidden', 'true');
-        const logoUrl = logoMap[name];
-        if (logoUrl) {
+        const fallbackToInitials = () => {
+          mark.classList.remove('brand-choice-mark--logo', 'brand-choice-mark--cropped');
+          mark.replaceChildren(document.createTextNode(brand.initials));
+        };
+        if (brand.logoUrl) {
           const img = document.createElement('img');
-          img.src = logoUrl;
+          img.src = brand.logoUrl;
           img.alt = '';
           img.loading = 'lazy';
           img.decoding = 'async';
-          img.className = 'brand-choice-logo';
+          img.className = [
+            'brand-choice-logo',
+            brand.isCropped ? 'brand-choice-logo--cropped' : '',
+            brand.isInverted ? 'brand-choice-logo--dark' : '',
+          ].filter(Boolean).join(' ');
+          img.addEventListener('error', fallbackToInitials, { once: true });
           mark.classList.add('brand-choice-mark--logo');
+          if (brand.isCropped) mark.classList.add('brand-choice-mark--cropped');
           mark.append(img);
         } else {
-          mark.textContent = name.replace(/[^a-z0-9]/gi, '').slice(0, 2).toUpperCase();
+          mark.textContent = brand.initials;
         }
         const label = document.createElement('span');
-        label.textContent = name;
+        label.className = 'brand-choice-name';
+        label.textContent = brand.name;
         const arrow = document.createElement('span');
         arrow.className = 'brand-choice-arrow';
         arrow.setAttribute('aria-hidden', 'true');
@@ -119,8 +164,8 @@ function createBrandMenuInitializer() {
         return item;
       }));
       clear.hidden = !search.value;
-      document.getElementById('brand-menu-count').textContent = names.length + ' dari ' + brandNames.length + ' merek';
-      document.getElementById('brand-menu-empty').hidden = names.length > 0;
+      document.getElementById('brand-menu-count').textContent = items.length + ' dari ' + allItems.length + ' merek';
+      document.getElementById('brand-menu-empty').hidden = items.length > 0;
       document.dispatchEvent(new CustomEvent('navigation:updated'));
     };
     search.addEventListener('input', render);

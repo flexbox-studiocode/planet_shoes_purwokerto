@@ -1,16 +1,28 @@
 @php
   $headerCustomer = auth('customer')->user();
-  // Managed brand logos (CMS uploads). Small payload consumed by the header
-  // brand menu, the /brand directory and the catalog brand filter. A brand
-  // without an uploaded logo simply stays out of the map and the JS falls
-  // back to static artwork / initials.
-  $headerBrandLogos = \App\Models\Brand::query()
+  // Active brands + managed CMS logos bridged into the header brand menu,
+  // /brand directory, and catalog brand filter. A CMS upload always takes
+  // precedence over bundled static artwork.
+  $headerActiveBrands = \App\Models\Brand::query()
       ->where('is_active', true)
-      ->whereNotNull('logo_path')
-      ->orderBy('sort_order')
       ->orderBy('name')
-      ->get()
+      ->get();
+  $headerBrandLogos = $headerActiveBrands
+      ->filter(fn ($brand) => $brand->logo_path !== null)
       ->mapWithKeys(fn ($brand) => [$brand->name => $brand->logoUrl()])
+      ->filter()
+      ->all();
+  $headerBrandMenu = $headerActiveBrands
+      ->map(fn ($brand) => [
+          'name' => (string) $brand->name,
+          'slug' => (string) $brand->slug,
+          'logo_url' => $brand->logoUrl(),
+          'bundled_logo_url' => $brand->bundledLogoUrl(),
+          'is_cropped' => ! $brand->hasCustomLogo() && $brand->isBundledLogoCropped(),
+          'is_inverted' => ! $brand->hasCustomLogo() && $brand->isBundledLogoInverted(),
+          'initials' => $brand->initials(),
+      ])
+      ->values()
       ->all();
   $headerIsMember = (bool) $headerCustomer?->isMember();
   $headerInitials = $headerCustomer
@@ -66,7 +78,7 @@
           <div id="nav-brands" class="nav-panel brand-nav-panel mega-panel" hidden>
             <div class="brand-choice-heading"><div><p class="category-menu-eyebrow">BELANJA BERDASARKAN BRAND</p><h2>Pilih brand favoritmu</h2><p>Klik brand untuk langsung melihat koleksinya.</p></div><a href="/brand">Semua brand <span aria-hidden="true">→</span></a></div>
             <div class="brand-choice-search"><label for="brand-menu-query">Cari brand</label><div><input id="brand-menu-query" type="search" placeholder="Contoh: Nike, Specs, Ortuseight" autocomplete="off" data-autofocus><button id="brand-menu-clear" type="button" hidden aria-label="Hapus pencarian brand">×</button></div></div>
-            <div class="brand-choice-meta"><p id="brand-menu-count" role="status" aria-live="polite">49 merek</p><span>Urut A–Z</span></div>
+            <div class="brand-choice-meta"><p id="brand-menu-count" role="status" aria-live="polite">{{ count($headerBrandMenu) }} merek</p><span>Urut A–Z</span></div>
             <ul id="brand-menu-list" class="brand-menu-list brand-choice-list" aria-label="Pilih brand"></ul>
             <p id="brand-menu-empty" class="brand-choice-empty" hidden>Brand tidak ditemukan. Coba nama lain atau hapus pencarian.</p>
           </div>
@@ -244,7 +256,8 @@
       <span class="mobile-header-branch-action"><span>Ganti</span><span aria-hidden="true">&#8250;</span></span>
     </button>
   </div>
-  <script id="brand-logo-data" type="application/json">{{ json_encode($headerBrandLogos, JSON_UNESCAPED_SLASHES) }}</script>
+  <script id="brand-logo-data" type="application/json">{!! json_encode($headerBrandLogos, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP) !!}</script>
+  <script id="brand-menu-data" type="application/json">{!! json_encode($headerBrandMenu, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP) !!}</script>
   <script>
     (() => {
       // The active branch is resolved server-side (BranchContext) and shared as
