@@ -4,6 +4,17 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { normalizeProduct } from '../../resources/js/catalog.js';
+import { photoColor } from '../../resources/js/components/product/ProductImageGallery.js';
+
+test('legacy photos match a distinct color and leave group shots unassigned', () => {
+  const colors = [{name: 'Biru', hex: '#1769c2'}, {name: 'Merah', hex: '#d22129'}];
+  const blue = [8, 8, 204, 255];
+  const red = [211, 20, 35, 255];
+  const grass = [34, 110, 27, 255];
+  assert.equal(photoColor([...blue, ...blue, ...grass], colors), 'Biru');
+  assert.equal(photoColor([...red, ...red, ...grass], colors), 'Merah');
+  assert.equal(photoColor([...blue, ...red], colors), '');
+});
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 

@@ -110,8 +110,13 @@ class CheckoutFlowTest extends TestCase
         $service = $rates[0]['service'];
 
         $locks = [];
-        DB::listen(function ($query) use (&$locks) {
-            if (str_contains(strtolower($query->sql), 'for update')) {
+        $sqlite = DB::getDriverName() === 'sqlite';
+        $initialDepth = DB::transactionLevel();
+        DB::listen(function ($query) use (&$locks, $sqlite, $initialDepth) {
+            // SQLite omits FOR UPDATE. Check the ordered item read inside the checkout transaction.
+            $sql = strtolower($query->sql);
+            if (str_contains($sql, 'for update') || ($sqlite && str_contains($sql, 'order by')
+                && str_starts_with($sql, 'select') && DB::transactionLevel() > $initialDepth)) {
                 $locks[] = $query->sql;
             }
         });

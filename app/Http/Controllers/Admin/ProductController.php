@@ -82,7 +82,7 @@ class ProductController extends Controller
 
             $paths = $locked->images()->pluck('path')->unique();
             // Foreign keys cascade to variants, inventories and images.
-            $locked->delete();
+            $locked->forceDelete();
 
             return $paths;
         });
@@ -100,6 +100,30 @@ class ProductController extends Controller
         }
 
         return $redirect->with('success', 'Produk berhasil dihapus permanen.');
+    }
+
+    public function trash(Product $product): RedirectResponse
+    {
+        $this->scope->authorize(request()->user(), $product->branch_id);
+        $deleted = DB::transaction(function () use ($product) {
+            $locked = Product::lockForUpdate()->findOrFail($product->id);
+            $locked->variants()->lockForUpdate()->pluck('id');
+            return !$locked->variants()->has('orderItems')->exists() && $locked->delete();
+        });
+
+        return $deleted
+            ? redirect()->route('admin.products.index')->with('success', 'Produk dipindahkan ke Sampah. Kamu bisa memulihkannya di sana.')
+            : redirect()->route('admin.products.index')->with('error', 'Produk pernah dipesan. Gunakan Arsipkan untuk menjaga riwayat pesanan.');
+    }
+
+    public function recover(Product $product): RedirectResponse
+    {
+        $this->scope->authorize(request()->user(), $product->branch_id);
+        abort_unless($product->trashed(), 404);
+        $product->restore();
+
+        return redirect()->route('admin.products.index', ['status' => $product->status->value])
+            ->with('success', 'Produk berhasil dipulihkan dengan status sebelumnya.');
     }
 
     /** Restore product: re-activate archived (inactive) product. */
@@ -134,7 +158,12 @@ class ProductController extends Controller
             ->when($request->input('stock') === 'available', fn ($q) => $q->whereSoldOut(false))
             ->when($request->input('stock') === 'low', fn ($q) => $q->whereLowStock());
         $counts = (clone $filtered)->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
-        $status = fn ($q) => $q->where('status', $request->string('status'));
+        $trash = $request->input('status') === 'trash';
+        if ($trash) {
+            abort_unless($request->user()->canManage('manage-catalog'), 403);
+        }
+        $trashCount = $request->user()->canManage('manage-catalog') ? (clone $filtered)->onlyTrashed()->count() : 0;
+        $status = fn ($q) => $trash ? $q->onlyTrashed() : $q->where('status', $request->string('status'));
         $products = $filtered
             ->withExists(['variants as has_order_history' => fn ($query) => $query->has('orderItems')])
             ->when($request->filled('status'), $status)
@@ -145,6 +174,7 @@ class ProductController extends Controller
         return view('admin.products.index', [
             'products' => $products,
             'counts' => $counts,
+            'trashCount' => $trashCount,
             'soldOutCount' => $catalog->when($request->filled('status'), $status)->whereSoldOut()->count(),
             'categories' => Category::query()->orderBy('name')->get(),
             'brands' => Brand::query()->orderBy('name')->get(),

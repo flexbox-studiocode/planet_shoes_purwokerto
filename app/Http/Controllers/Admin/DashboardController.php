@@ -44,7 +44,7 @@ class DashboardController extends Controller
         $branchId = $this->scope->activeBranchId($request, $user);
 
         $orderScope = fn () => Order::query()->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId));
-        $inventoryScope = fn () => Inventory::query()->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId));
+        $inventoryScope = fn () => Inventory::query()->whereHas('variant.product')->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId));
 
         $periodOrders = $orderScope()->where('placed_at', '>=', $from)->where('placed_at', '<', $end);
 
@@ -65,6 +65,7 @@ class DashboardController extends Controller
                 ->where('created_at', '>=', $from)
                 ->where('created_at', '<', $end)->latest()->limit(3)->get() : collect(),
             'stockActivity' => $inventory ? InventoryMovement::with('variant')
+                ->whereHas('variant.product')
                 ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
                 ->where('created_at', '>=', $from)
                 ->where('created_at', '<', $end)->latest()->limit(3)->get() : collect(),

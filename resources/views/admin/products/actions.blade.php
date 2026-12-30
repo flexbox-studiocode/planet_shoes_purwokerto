@@ -4,6 +4,18 @@
   $archiveLabel = $archived ? 'Pulihkan' : 'Arsipkan';
 @endphp
 <div class="seller-product-actions">
+  @if($trash)
+    <form method="post" action="{{ route('admin.products.recover', $product) }}"
+      data-confirm="Pulihkan “{{ $product->name }}”?"
+      data-confirm-message="{{ $product->status->value === 'active' ? 'Produk akan tampil kembali di toko.' : 'Produk kembali ke status sebelumnya.' }}"
+      data-confirm-label="Ya, pulihkan">
+      @csrf
+      <button type="submit" aria-label="Pulihkan produk {{ $product->name }}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 2 8M4 4v6h6"/></svg>
+        Pulihkan
+      </button>
+    </form>
+  @else
   <a href="{{ route($canEdit ? 'admin.products.edit' : 'admin.products.show', $product) }}"
     aria-label="{{ $editLabel }} produk {{ $product->name }}">
     @if($canEdit)
@@ -29,10 +41,10 @@
         {{ $archiveLabel }}
       </button>
     </form>
-    <form method="post" action="{{ route('admin.products.force-destroy', $product) }}"
-      data-confirm="Hapus “{{ $product->name }}” secara permanen?"
-      data-confirm-message="Produk, foto, variasi, dan stoknya akan dihapus. Tindakan ini tidak bisa dibatalkan."
-      data-confirm-label="Ya, hapus permanen">
+    <form method="post" action="{{ route('admin.products.trash', $product) }}"
+      data-confirm="Pindahkan “{{ $product->name }}” ke Sampah?"
+      data-confirm-message="Produk akan hilang dari toko. Foto, variasi, dan stok tetap tersimpan. Kamu bisa memulihkannya di tab Sampah."
+      data-confirm-label="Ya, hapus">
       @csrf
       <button type="submit" class="seller-delete" aria-label="Hapus produk {{ $product->name }}"
         @if($product->has_order_history) disabled title="Produk pernah dipesan. Riwayat pesanan harus tetap tersimpan." @endif>
@@ -43,5 +55,6 @@
     @if($product->has_order_history)
       <small class="seller-delete-note">Produk pernah dipesan. {{ $archived ? 'Riwayat tetap tersimpan.' : 'Gunakan Arsipkan.' }}</small>
     @endif
+  @endif
   @endif
 </div>

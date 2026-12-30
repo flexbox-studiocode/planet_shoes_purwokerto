@@ -55,6 +55,7 @@ class NotificationController extends Controller
     private function stockEvents(): Collection
     {
         return InventoryMovement::with('variant:id,sku')
+            ->whereHas('variant.product')
             ->where('quantity_before', '>', 0)->where('quantity_after', '<', 5)
             ->where(fn ($query) => $query->where('quantity_before', '>=', 5)->orWhere('quantity_after', 0))
             ->latest('id')->limit(self::LIMIT)->get()

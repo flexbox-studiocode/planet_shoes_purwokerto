@@ -29,7 +29,8 @@ test('all storefront routes render the shared footer outside header and after ma
     assert.ok(headerEnd !== -1 && mainEnd > headerEnd, route);
     assert.ok(footerStart > mainEnd, `${route} footer must follow main`);
     assert.match(body, /<div class="footer-accent footer-accent-left"/);
-    assert.match(body, /<a class="store-map" href="\/cabang"><span class="sr-only">Lihat dua cabang kami<\/span><img data-asset="0eb47fd59dd6e384\.png"/);
+    assert.match(body, /<a class="store-map" data-branch-map href="\/cabang"/);
+    assert.match(body, /data-map-name[\s\S]*data-map-address[\s\S]*Buka Google Maps/);
     assert.match(body, /<p class="footer-wordmark" aria-hidden="true">PlanetShoes<\/p>/);
   }
 });

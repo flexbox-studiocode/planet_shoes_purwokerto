@@ -6,18 +6,18 @@ import test from 'node:test';
 const root = process.cwd();
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 
-test('all 4 remade storefront dialogs keep hooks and use red close buttons', () => {
+test('storefront dialogs keep their hooks and accessible close buttons', () => {
   const dialogs = read('resources/views/partials/dialogs.blade.php');
   const pagesCss = read('resources/css/pages.css');
 
   for (const id of ['account-help-dialog', 'size-dialog', 'cart-success-dialog', 'buy-now-dialog']) {
     const match = dialogs.match(new RegExp(`<dialog id="${id}"[\\s\\S]*?<\\/dialog>`));
     assert.ok(match, `#${id} must exist`);
-    assert.match(match[0], /dialog-close-red/, `#${id} must use red close button`);
+    assert.match(match[0], id === 'buy-now-dialog' ? /buy-now-close" aria-label="Tutup pilihan"/ : /dialog-close-red/);
   }
   assert.match(dialogs, /data-success-cart-link/);
   assert.match(dialogs, /data-success-continue/);
-  assert.match(dialogs, /data-success-checkout-link/);
+  assert.match(dialogs, /data-buy-confirm>Beli sekarang/);
   assert.match(dialogs, /class="button dialog-btn-outline" data-success-cancel/);
   assert.match(dialogs, /size-quick-table/);
   assert.match(dialogs, /customer\.password\.request/);

@@ -103,7 +103,8 @@ class BranchIsolationTest extends TestCase
         $context = app(BranchContext::class);
         $context->forgetCache();
 
-        $this->get('/?cabang=purbalingga')->assertOk();
+        $this->get('/?cabang=purbalingga')->assertOk()
+            ->assertSee('data-branch-map href="'.$this->purbalingga->google_maps_url.'"', false);
 
         $this->assertSame('purbalingga', session('active_branch_slug'));
 

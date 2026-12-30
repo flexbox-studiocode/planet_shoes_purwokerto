@@ -101,6 +101,11 @@ return new class extends Migration
 
         $this->dropBranchForeignKeys($table);
 
+        if (DB::getDriverName() === 'sqlite') {
+            Schema::table($table, fn (Blueprint $blueprint) => $blueprint->dropColumn('branch_id'));
+            return;
+        }
+
         // Drop any remaining index that references branch_id so the column can
         // be removed without a "needed in a foreign key constraint" error.
         $indexes = DB::table('information_schema.statistics')
@@ -136,6 +141,11 @@ return new class extends Migration
             return;
         }
 
+        if (DB::getDriverName() === 'sqlite') {
+            Schema::table($table, fn (Blueprint $blueprint) => $blueprint->dropForeign(['branch_id']));
+            return;
+        }
+
         $constraints = DB::table('information_schema.key_column_usage')
             ->select('constraint_name as cname')
             ->where('table_schema', DB::getDatabaseName())
@@ -154,6 +164,10 @@ return new class extends Migration
 
     private function indexExists(string $table, string $index): bool
     {
+        if (DB::getDriverName() === 'sqlite') {
+            return Schema::hasIndex($table, $index);
+        }
+
         return DB::table('information_schema.statistics')
             ->where('table_schema', DB::getDatabaseName())
             ->where('table_name', $table)
@@ -163,13 +177,12 @@ return new class extends Migration
 
     private function dropIndexIfExists(string $table, string $index): void
     {
-        $exists = DB::table('information_schema.statistics')
-            ->where('table_schema', DB::getDatabaseName())
-            ->where('table_name', $table)
-            ->where('index_name', $index)
-            ->exists();
+        if (! $this->indexExists($table, $index)) {
+            return;
+        }
 
-        if (! $exists) {
+        if (DB::getDriverName() === 'sqlite') {
+            Schema::table($table, fn (Blueprint $blueprint) => $blueprint->dropIndex($index));
             return;
         }
 

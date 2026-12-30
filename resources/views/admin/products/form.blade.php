@@ -44,7 +44,7 @@
   @forelse($record->variants as $variant)
   <tr class="seller-existing-variant" @if($variant->is_active) data-active-variant @endif>
     <td data-label="Ukuran"><strong class="seller-size">{{ $variant->size }}</strong></td>
-    <td data-label="Warna / SKU">
+    <td data-label="Warna / SKU" data-variant-color="{{ $variant->color }}">
       {{ $variant->color ?: 'Tanpa warna' }}
       <small>{{ $variant->sku }} @unless($variant->is_active) · Nonaktif @endunless</small>
     </td>

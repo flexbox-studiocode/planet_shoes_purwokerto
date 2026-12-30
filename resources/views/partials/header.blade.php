@@ -253,6 +253,7 @@
       const serverBranch = @json($activeBranch?->slug ?? null);
       try {
         if (serverBranch !== 'purwokerto' && serverBranch !== 'purbalingga') return;
+        document.documentElement.dataset.serverBranch = serverBranch;
         const city = serverBranch === 'purbalingga' ? 'Purbalingga' : 'Purwokerto';
         document.querySelectorAll('[data-branch-nav-city]').forEach(el => { el.textContent = city; });
         document.querySelectorAll('[data-branch-nav-pill], [data-mobile-header-branch]').forEach(el => { el.hidden = false; });

@@ -20,6 +20,8 @@ final class ProductGallery
             'remove_images' => ['sometimes', 'array', 'list'],
             'remove_images.*' => ['integer', 'distinct'],
             'primary_photo' => ['nullable', 'string', 'regex:/^(saved|new):(0|[1-9][0-9]*)$/'],
+            'photo_colors' => ['sometimes', 'array', 'max:'.self::LIMIT],
+            'photo_colors.*' => ['nullable', 'string', 'max:32'],
         ]);
     }
 
@@ -48,6 +50,13 @@ final class ProductGallery
             [$type, $index] = explode(':', $primary);
             if ($type === 'saved' ? !$kept->has($index) : !isset($files[$index])) {
                 throw ValidationException::withMessages(['images' => 'Pilih foto utama dari galeri ini.']);
+            }
+        }
+        $colors = $gallery['photo_colors'] ?? [];
+        foreach ($colors as $key => $value) {
+            if (!preg_match('/^(saved|new):(0|[1-9][0-9]*)$/D', $key, $matches)
+                || ($matches[1] === 'saved' ? !$kept->has($matches[2]) : !isset($files[$matches[2]]))) {
+                throw ValidationException::withMessages(['images' => 'Foto tidak ditemukan. Muat ulang halaman.']);
             }
         }
         $hashes = [];
@@ -82,6 +91,7 @@ final class ProductGallery
             $paths[] = $path;
             $photo = $product->images()->create([
                 'path' => $path, 'alt' => $product->defaultImageAlt(), 'is_primary' => false,
+                'color' => $colors['new:'.$position] ?? null,
                 'is_active' => true, 'sort_order' => ++$order,
             ]);
             $kept->put($photo->id, $photo);
@@ -91,7 +101,10 @@ final class ProductGallery
         }
         foreach ($kept as $photo) {
             $photo->is_primary = $photo->is($main);
-            if ($photo->isDirty('is_primary')) {
+            if (array_key_exists('saved:'.$photo->id, $colors)) {
+                $photo->color = $colors['saved:'.$photo->id];
+            }
+            if ($photo->isDirty()) {
                 $photo->save();
             }
         }

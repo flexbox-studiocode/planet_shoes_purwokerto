@@ -41,6 +41,7 @@ export function initProductGallery(editor, showPreview, syncChanges) {
   const photos = [...gallery.querySelectorAll('[data-saved-photo]')].map(figure => ({
     id: figure.dataset.savedPhoto,
     hash: figure.dataset.hash,
+    color: figure.dataset.color || '',
     url: figure.querySelector('img').src,
     alt: figure.querySelector('img').alt,
     figure,
@@ -48,6 +49,17 @@ export function initProductGallery(editor, showPreview, syncChanges) {
   const removed = new Set();
   let main = photos.find(photo => photo.figure.dataset.main === 'yes') || photos[0];
   let busy = false;
+  const variantColors = () => [...new Set([...editor.querySelectorAll('[data-variant-color], [data-initial-variants] input[name$="[color]"]')]
+    .map(el => (el.dataset.variantColor ?? el.value).trim()).filter(Boolean))];
+  function updateColorOptions() {
+    const colors = variantColors();
+    for (const photo of photos) {
+      const select = photo.figure.querySelector('select');
+      const choices = [...new Set([photo.color, ...colors].filter(Boolean))];
+      select.replaceChildren(new Option('Umum', ''), ...choices.map(color => new Option(color, color)));
+      select.value = photo.color || '';
+    }
+  }
   const addField = (name, value) => {
     const field = document.createElement('input');
     field.type = 'hidden';
@@ -63,7 +75,8 @@ export function initProductGallery(editor, showPreview, syncChanges) {
     photos.forEach((photo, index) => {
       const active = main === photo;
       if (photo.file) transfer.items.add(photo.file);
-      if (active) addField('primary_photo', photo.id ? 'saved:' + photo.id : 'new:' + (transfer.files.length - 1));
+      const key = photo.id ? 'saved:' + photo.id : 'new:' + (transfer.files.length - 1);
+      if (active) addField('primary_photo', key);
       const figure = photo.figure || document.createElement('figure');
       photo.figure = figure;
       figure.dataset.main = active ? 'yes' : 'no';
@@ -96,16 +109,28 @@ export function initProductGallery(editor, showPreview, syncChanges) {
         render();
         message.textContent = photo.id ? 'Foto dihapus saat produk disimpan.' : '';
       });
-      caption.append(choose);
+      const select = document.createElement('select');
+      select.name = 'photo_colors[' + key + ']';
+      select.setAttribute('form', 'product-form');
+      select.setAttribute('aria-label', 'Warna foto ' + (index + 1));
+      select.addEventListener('change', () => { photo.color = select.value; });
+      caption.append(choose, select);
       figure.replaceChildren(image, caption, remove);
       slot.before(figure);
     });
+    updateColorOptions();
     upload.files = transfer.files;
     slot.hidden = photos.length >= 9;
     count.textContent = photos.length + ' / 9';
     showPreview(main?.url);
     syncChanges();
   };
+  editor.addEventListener('input', event => {
+    if (event.target.matches('[data-initial-variants] input[name$="[color]"]')) updateColorOptions();
+  });
+  editor.addEventListener('click', event => {
+    if (event.target.closest('[data-remove-variant]')) updateColorOptions();
+  });
   upload.addEventListener('change', async () => {
     const files = [...upload.files];
     busy = true;

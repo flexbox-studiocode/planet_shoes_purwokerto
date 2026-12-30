@@ -159,9 +159,12 @@ del{color:var(--muted)}
 .footer-grid button{border:0;padding:0;background:none;text-align:left}
 .footer-grid p{font-size:14px;line-height:1.65}
 .footer-grid .footer-summary{margin-top:12px;font-size:11px}
-.store-map{position:relative;isolation:isolate;display:block!important;min-height:114px;margin-top:14px;overflow:hidden;border-radius:10px;background:#333;color:#fff}
-.store-map::after{content:'';position:absolute;inset:0;background:#00000033;pointer-events:none}
-.store-map img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1}
+.store-map{display:flex;align-items:flex-start;gap:12px;min-height:114px;margin-top:14px;padding:16px;border-radius:10px;background:#242424;color:#fff;text-decoration:none}
+.store-map svg{flex:none;color:var(--yellow)}
+.store-map span,.store-map strong{display:block}
+.store-map strong{font-size:14px;color:white}
+.store-map [data-map-address]{font-size:12px;line-height:1.6;color:#ddd;margin:4px 0 8px}
+.store-map .store-map-action{font-size:12px;color:var(--yellow);font-weight:600}
 .copyright{padding-block:20px 28px;border-top:1px solid #393939;text-align:center;font-size:12px;line-height:20px}
 dialog{width:min(calc(100% - 32px),500px);max-height:85vh;padding:22px;border:0;border-radius:14px;color:var(--ink);box-shadow:0 12px 44px #0004}
 dialog::backdrop{background:#0008}
@@ -225,7 +228,7 @@ dialog:not([open]),dialog:not([open])::backdrop{pointer-events:none}
   .site-footer{margin-top:0;padding-top:26px}
 }
 .footer-grid a:not(.logo):hover,.footer-grid a:not(.logo):focus-visible,.footer-grid button:hover,.footer-grid button:focus-visible{color:#fff}
-.store-map:hover::after,.store-map:focus-visible::after{background:#00000014}
+.store-map:hover .store-map-action,.store-map:focus-visible .store-map-action{text-decoration:underline}
 @media(hover:hover) and (pointer:fine){.assistant-panel button:hover:not(:disabled){filter:brightness(.92)}}
 .assistant-panel button:active:not(:disabled){filter:brightness(.86)}
 @media(prefers-reduced-motion:no-preference){
@@ -234,7 +237,6 @@ dialog:not([open]),dialog:not([open])::backdrop{pointer-events:none}
   .sort select{transition:border-color var(--motion-micro) var(--ease-standard),background-color var(--motion-micro) var(--ease-standard),box-shadow var(--motion-micro) var(--ease-standard)}
   .category-links a{transition:color var(--motion-micro) var(--ease-standard),border-color var(--motion-micro) var(--ease-standard),background-color var(--motion-micro) var(--ease-standard)}
   .footer-grid a:not(.logo),.footer-grid button{transition:color var(--motion-micro) var(--ease-standard)}
-  .store-map::after{transition:background-color var(--motion-micro) var(--ease-standard)}
   .about a{transition:color var(--motion-micro) var(--ease-standard),border-color var(--motion-micro) var(--ease-standard)}
   .assistant-panel input,.search-form input{transition:border-color var(--motion-micro) var(--ease-standard),background-color var(--motion-micro) var(--ease-standard)}
   .assistant-panel button{transition:filter var(--motion-micro) var(--ease-standard),transform var(--motion-fast) var(--ease-standard)}

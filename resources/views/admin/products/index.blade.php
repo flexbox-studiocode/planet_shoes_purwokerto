@@ -2,7 +2,9 @@
 @section('title', 'Produk')
 @section('content')
 @php
-$canEdit = auth()->user()->canManage('manage-catalog');
+$canManage = auth()->user()->canManage('manage-catalog');
+$trash = request('status') === 'trash';
+$canEdit = $canManage && !$trash;
 $filterCount = collect(['category_id','brand_id','stock'])->filter(fn($key) => filled(request($key)))->count();
 @endphp
 <div class="seller-products">
@@ -17,6 +19,9 @@ $filterCount = collect(['category_id','brand_id','stock'])->filter(fn($key) => f
 @foreach([''=>'Semua','active'=>'Ditampilkan','draft'=>'Draft','inactive'=>'Arsip'] as $value=>$label)
 <a href="{{ route('admin.products.index',array_merge(request()->except(['page','status']),array_filter(['status'=>$value]))) }}" @if(request('status','')===$value) aria-current="page" @endif>{{ $label }} <span>{{ $value === '' ? $counts->sum() : ($counts[$value] ?? 0) }}</span></a>
 @endforeach
+@if($canManage)
+  <a href="{{ route('admin.products.index', array_merge(request()->except('page'), ['status'=>'trash'])) }}" @if($trash) aria-current="page" @endif>Sampah <span>{{ $trashCount }}</span></a>
+@endif
 </nav>
 <form method="get" class="seller-product-filters" role="search" aria-label="Cari dan filter produk">
 <input type="hidden" name="view" value="{{ request('view','grid') }}">
@@ -61,18 +66,18 @@ $filterCount = collect(['category_id','brand_id','stock'])->filter(fn($key) => f
     </label>
   @endif
   <div class="seller-card-media">
-    <a href="{{ $productUrl }}" aria-label="Lihat {{ $product->name }}">
+    @if($trash)<div class="seller-trash-photo">@else<a href="{{ $productUrl }}" aria-label="Lihat {{ $product->name }}">@endif
       @if($product->primary_image)
         <img src="{{ $product->storefront_thumbnail }}" alt="" width="240" height="240" loading="lazy" decoding="async">
       @else
         <span class="seller-card-no-photo">Tanpa foto</span>
       @endif
-    </a>
-    <span class="seller-card-status" data-status="{{ $product->status->value }}">{{ ['active'=>'Ditampilkan','draft'=>'Draft','inactive'=>'Diarsipkan'][$product->status->value] }}</span>
+    @if($trash)</div>@else</a>@endif
+    <span class="seller-card-status" data-status="{{ $product->status->value }}">@if($trash)Sebelumnya · @endif{{ ['active'=>'Ditampilkan','draft'=>'Draft','inactive'=>'Diarsipkan'][$product->status->value] }}</span>
   </div>
   <div class="seller-card-content">
     @if($description)<small>{{ $description }}</small>@endif
-    <a class="seller-product-name" href="{{ $productUrl }}"><strong>{{ $product->name }}</strong></a>
+    @if($trash)<strong>{{ $product->name }}</strong>@else<a class="seller-product-name" href="{{ $productUrl }}"><strong>{{ $product->name }}</strong></a>@endif
     @if($activeVariants->isEmpty())
       <p class="seller-card-stock">{{ $product->variants->isEmpty() ? 'Belum ada variasi' : 'Semua variasi nonaktif' }}</p>
     @else
@@ -100,7 +105,7 @@ $filterCount = collect(['category_id','brand_id','stock'])->filter(fn($key) => f
 @endphp
 <tr>
 @if($canEdit)<td class="admin-check"><input type="checkbox" data-bulk-item value="{{ $product->id }}" aria-label="Pilih {{ $product->name }}"></td>@endif
-<td><div class="admin-product-cell">@if($product->primary_image)<img class="admin-thumb seller-thumb" src="{{ $product->storefront_thumbnail }}" alt="" width="64" height="64" loading="lazy" decoding="async">@else<span class="seller-product-placeholder">Tanpa foto</span>@endif<div><a class="seller-product-name" href="{{ route($canEdit ? 'admin.products.edit' : 'admin.products.show',$product) }}"><strong>{{ $product->name }}</strong></a><small>{{ collect([$product->brand?->name, $product->category?->name])->filter()->implode(' · ') }}</small><small>Kode: {{ $product->variants->first()?->sku ?? 'Belum ada varian' }}</small></div></div></td>
+<td><div class="admin-product-cell">@if($product->primary_image)<img class="admin-thumb seller-thumb" src="{{ $product->storefront_thumbnail }}" alt="" width="64" height="64" loading="lazy" decoding="async">@else<span class="seller-product-placeholder">Tanpa foto</span>@endif<div>@if($trash)<strong>{{ $product->name }}</strong>@else<a class="seller-product-name" href="{{ route($canEdit ? 'admin.products.edit' : 'admin.products.show',$product) }}"><strong>{{ $product->name }}</strong></a>@endif<small>{{ collect([$product->brand?->name, $product->category?->name])->filter()->implode(' · ') }}</small><small>Kode: {{ $product->variants->first()?->sku ?? 'Belum ada varian' }}</small></div></div></td>
 <td><strong>{{ $activeVariants->count() }} variasi aktif</strong><small>{{ $activeVariants->pluck('size')->unique()->filter()->take(5)->implode(', ') }}@if($activeVariants->pluck('size')->unique()->count()>5) …@endif</small></td>
 <td>
   @if($activeVariants->isEmpty())
@@ -111,7 +116,7 @@ $filterCount = collect(['category_id','brand_id','stock'])->filter(fn($key) => f
   @endif
 </td>
 <td><strong class="{{ $stock <= 5 ? 'seller-stock-warning' : '' }}">{{ number_format($stock,0,',','.') }}</strong><small>{{ $stock === 0 ? 'Stok habis' : ($stock <= 5 ? 'Stok menipis' : 'Tersedia') }}</small></td>
-<td><span class="admin-badge" data-status="{{ $product->status->value }}">{{ ['active'=>'Ditampilkan','draft'=>'Draft','inactive'=>'Diarsipkan'][$product->status->value] }}</span></td>
+<td>@if($trash)<small>Sebelumnya</small>@endif<span class="admin-badge" data-status="{{ $product->status->value }}">{{ ['active'=>'Ditampilkan','draft'=>'Draft','inactive'=>'Diarsipkan'][$product->status->value] }}</span></td>
 <td>@include('admin.products.actions')</td></tr>
 @empty<tr><td colspan="{{ $canEdit ? 7 : 6 }}"><div class="seller-empty"><h2>{{ request()->hasAny(['q','stock','brand_id','category_id','status']) ? 'Tidak ada produk yang sesuai' : 'Mulai isi etalase tokomu' }}</h2><p>{{ request()->hasAny(['q','stock','brand_id','category_id','status']) ? 'Ubah kata kunci atau reset filter untuk melihat produk lainnya.' : 'Tambahkan foto, informasi produk, harga, dan stok untuk mulai berjualan.' }}</p><a class="button" href="{{ route('admin.products.index') }}">Lihat semua produk</a>@if($canEdit)<a class="button primary" href="{{ route('admin.products.create') }}">Tambah produk</a>@endif</div></td></tr>@endforelse
 </tbody></table></div>

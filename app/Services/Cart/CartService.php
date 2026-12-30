@@ -212,7 +212,38 @@ class CartService
         });
     }
 
-    public function add(ProductVariant $variant, int $quantity, ?Branch $branch = null): CartItem
+    public function buyNow(ProductVariant $variant, int $quantity): ?CartItem
+    {
+        $branch = $this->branches->current();
+        $this->assertBranchOwnership($variant, $branch);
+        $this->assertPurchasable($variant, $quantity);
+
+        if (! auth('customer')->check()) {
+            session(['pending_buy_now' => ['variant_id' => $variant->id, 'quantity' => $quantity]]);
+            return null;
+        }
+
+        $item = $this->add($variant, $quantity, $branch, replaceQuantity: true);
+        $this->setSelection([$item->id]);
+        session()->forget('pending_buy_now');
+        return $item;
+    }
+
+    public function resumeBuyNow(): void
+    {
+        $pending = session()->pull('pending_buy_now');
+        if (! $pending) {
+            return;
+        }
+
+        $variant = ProductVariant::with(['product.category', 'inventory'])->find($pending['variant_id']);
+        if (! $variant) {
+            throw new \DomainException('Varian produk tidak tersedia lagi.');
+        }
+        $this->buyNow($variant, $pending['quantity']);
+    }
+
+    public function add(ProductVariant $variant, int $quantity, ?Branch $branch = null, bool $replaceQuantity = false): CartItem
     {
         // The branch that owns the variant is authoritative: a variant can only
         // ever land in its own branch's cart, no matter which tab the customer
@@ -223,14 +254,14 @@ class CartService
 
         $cart = $this->current(create: true, branch: $branch);
 
-        return DB::transaction(function () use ($cart, $variant, $quantity) {
+        return DB::transaction(function () use ($cart, $variant, $quantity, $replaceQuantity) {
             $item = CartItem::query()
                 ->where('cart_id', $cart->id)
                 ->where('product_variant_id', $variant->id)
                 ->lockForUpdate()
                 ->first();
 
-            $newQuantity = min(99, ($item?->quantity ?? 0) + $quantity);
+            $newQuantity = $replaceQuantity ? $quantity : min(99, ($item?->quantity ?? 0) + $quantity);
             $this->assertPurchasable($variant, $newQuantity);
 
             if ($item) {

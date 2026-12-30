@@ -17,8 +17,8 @@
             @php
               $product = $line['variant']->product;
               $productHref = route('product', $product->slug);
-              $thumb = $product->primary_image ? $product->storefront_thumbnail : null;
-              $sizeText = $line['size'] === 'One size' ? 'One size' : 'EU '.$line['size'];
+              $thumb = $line['thumbnail'];
+              $sizeText = is_numeric($line['size']) ? 'EU '.$line['size'] : $line['size'];
               $variantMeta = collect([$line['color'] ?: $product->brand?->name, $sizeText])->filter()->implode(' · ');
               $maxQty = min(99, (int) ($line['variant']->inventory?->quantity_on_hand ?? 0));
               $oldPriceCents = (int) round(((float) ($line['variant']->compare_at_price ?: $line['variant']->price)) * 100);

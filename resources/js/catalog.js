@@ -168,6 +168,7 @@ export function normalizeProduct(raw) {
         .filter(item => item && (item.src || item.original || item.thumbnail))
         .map(item => ({
           id: item.id ?? null,
+          color: String(item.color || '').trim(),
           src: String(item.src || item.original || ''),
           thumbnail: String(item.thumbnail || item.src || item.original || ''),
           original: String(item.original || item.src || ''),

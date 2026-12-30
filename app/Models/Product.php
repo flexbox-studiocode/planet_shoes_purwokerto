@@ -8,12 +8,14 @@ use App\Services\ProductImageDelivery;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Product extends Model
 {
     use HasSortSlots;
+    use SoftDeletes;
 
     protected $fillable = [
         'branch_id',
@@ -199,6 +201,7 @@ class Product extends Model
 
                 return $presentation + [
                     'id' => $image->id,
+                    'color' => $image->color,
                     'alt' => $this->imageAlt($image),
                     'is_primary' => (bool) $image->is_primary,
                 ];
@@ -210,7 +213,16 @@ class Product extends Model
 
     public function getStorefrontThumbnailAttribute(): ?string
     {
-        $image = $this->primaryImageRecord();
+        return $this->thumbnailForColor(null);
+    }
+
+    public function thumbnailForColor(?string $color): ?string
+    {
+        $images = $this->orderedActiveImageRecords();
+        $image = $color
+            ? ($images->first(fn ($photo) => strcasecmp($photo->color ?? '', $color) === 0)
+                ?? $images->first(fn ($photo) => blank($photo->color)))
+            : $images->first();
         if (! $image) {
             return null;
         }

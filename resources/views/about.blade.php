@@ -102,11 +102,11 @@
     </div>
     <dl>
       <div>
-        <dt><img src="/assets/5b7d0812cdacee5e.svg" alt="" width="20" height="20">Cabang</dt>
+        <dt><img class="is-loaded" src="/assets/5b7d0812cdacee5e.svg" alt="" width="20" height="20">Cabang</dt>
         <dd><a href="/cabang#purwokerto" data-branch-location-link>Purwokerto</a></dd>
       </div>
       <div>
-        <dt><img src="/assets/9176afcd0c705e8f.svg" alt="" width="20" height="20">Jam buka</dt>
+        <dt><img class="is-loaded" src="/assets/9176afcd0c705e8f.svg" alt="" width="20" height="20">Jam buka</dt>
         <dd>09.00–21.00 WIB</dd>
       </div>
       <div>

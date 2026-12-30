@@ -136,7 +136,7 @@
       <h2>Pesananmu</h2>
       <ul class="checkout-summary-items">@foreach($cartTotals['lines'] as $line)
         <li class="checkout-summary-item">
-          <div class="checkout-summary-thumb">@if($line['variant']->product->primary_image)<img src="{{ $line['variant']->product->storefront_thumbnail }}" class="is-loaded" alt="">@else @include('partials.product-placeholder', ['compact' => true])@endif</div>
+          <div class="checkout-summary-thumb">@if($thumb = $line['variant']->product->thumbnailForColor($line['color']))<img src="{{ $thumb }}" class="is-loaded" alt="">@else @include('partials.product-placeholder', ['compact' => true])@endif</div>
           <div class="checkout-summary-meta"><strong>{{ $line['product_name'] }}</strong><span>{{ collect([$line['size'], $line['color'], $line['item']->quantity . ' item'])->filter(fn ($part) => filled($part))->implode(' · ') }}</span></div>
           <strong class="checkout-summary-price">{{ \App\Support\Money::rupiah($line['line_total_cents']) }}</strong>
         </li>

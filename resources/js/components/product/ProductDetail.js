@@ -132,7 +132,12 @@ export function renderProductDetail(container, product, options = {}) {
   const layout = document.createElement('div');
   layout.className = 'product-detail-layout';
 
-  const gallery = createProductImageGallery(product, { createImage, onZoom });
+  let refreshSummary;
+  const gallery = createProductImageGallery(product, {
+    createImage, onZoom,
+    onPhotoColor: name => variantSelector.selectColor(name),
+    onPhotoChange: () => refreshSummary?.(),
+  });
 
   const info = document.createElement('section');
   info.className = 'detail-info';
@@ -180,14 +185,15 @@ export function renderProductDetail(container, product, options = {}) {
 
   const variantSelector = createProductVariantSelector(product, {
     onColorChange(color) {
-      gallery.setCaption(color.name);
+      gallery.showColor(color.name);
       if (specColorDd) specColorDd.textContent = color.name;
     },
     onSizeChange(size, stock, variant) {
       quantitySelector.setMax(stock > 0 ? stock : 99);
       displayPrice(variant);
       addToCartBtn.disabled = !size || product.soldOut;
-      buyNowBtn.disabled = !size || product.soldOut;
+      quantitySelector.setDisabled(!size || product.soldOut);
+      updateBuySummary();
     },
   });
 
@@ -197,7 +203,7 @@ export function renderProductDetail(container, product, options = {}) {
     quantitySelector.setMax(initialSelection.stock);
   }
   if (initialSelection.color) {
-    gallery.setCaption(initialSelection.color);
+    gallery.showColor(initialSelection.color);
   }
 
   const buyRow = document.createElement('div');
@@ -216,7 +222,8 @@ export function renderProductDetail(container, product, options = {}) {
   buyNowBtn.type = 'button';
   buyNowBtn.className = 'button detail-buy-now';
   buyNowBtn.dataset.action = 'buy-now';
-  buyNowBtn.disabled = Boolean(product.soldOut) || !initialSelection.size;
+  buyNowBtn.disabled = Boolean(product.soldOut) || !product.sizes.length;
+  buyNowBtn.setAttribute('aria-haspopup', 'dialog');
   buyNowBtn.textContent = 'Beli sekarang';
 
   form.append(variantSelector.element, buyRow, buyNowBtn);
@@ -816,13 +823,89 @@ export function renderProductDetail(container, product, options = {}) {
     onAddToCart?.(selection);
   });
 
+  const dialog = document.getElementById('buy-now-dialog');
+  refreshSummary = updateBuySummary;
+  const confirm = dialog.querySelector('[data-buy-confirm]');
+  const error = dialog.querySelector('[data-buy-error]');
+  const photo = dialog.querySelector('[data-buy-photo]');
+  const quantity = quantitySelector.element.querySelector('input');
+  let pending = false;
+  function updateBuySummary() {
+    if (!dialog.open) return;
+    const { variant, size, stock } = variantSelector.getSelection();
+    const price = Number(variant?.price ?? product.price);
+    const valid = Boolean(size && stock && quantity.validity.valid);
+    confirm.disabled = !valid || pending;
+    dialog.querySelector('[data-buy-price]').textContent = formatPrice(price);
+    dialog.querySelector('[data-buy-total]').textContent = valid ? formatPrice(price * Number(quantity.value)) : '—';
+    error.hidden = true;
+    const selected = gallery.getPhoto();
+    const src = selected?.imageUrl || selected?.image || '';
+    if (photo.dataset.src !== src || photo.hidden !== !selected) {
+      photo.dataset.src = src;
+      photo.replaceChildren(...(selected ? [createImage(selected, 'thumbnail')] : []));
+      photo.hidden = !selected;
+    }
+  }
+
+  dialog.querySelector('[data-buy-name]').textContent = product.name;
+  quantitySelector.element.addEventListener('input', updateBuySummary);
+  quantitySelector.element.addEventListener('change', updateBuySummary);
+  quantitySelector.element.addEventListener('click', updateBuySummary);
   buyNowBtn.addEventListener('click', () => {
+    dialog.querySelector('[data-buy-options]').append(variantSelector.element);
+    dialog.querySelector('[data-buy-quantity]').append(quantitySelector.element);
+    dialog.showModal();
+    document.documentElement.classList.add('has-modal-open');
+    updateBuySummary();
+  });
+  dialog.querySelector('[data-success-cancel]').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('cancel', event => {
+    if (pending) event.preventDefault();
+  });
+  dialog.addEventListener('close', () => {
+    form.prepend(variantSelector.element);
+    buyRow.prepend(quantitySelector.element);
+    document.documentElement.classList.toggle('has-modal-open', Boolean(document.querySelector('dialog[open]')));
+  });
+  confirm.addEventListener('click', async () => {
+    if (pending || !quantity.reportValidity()) return;
     const selection = readValidatedSelection();
     if (!selection) return;
-    onBuyNow?.(selection);
+    pending = true;
+    confirm.disabled = true;
+    dialog.querySelectorAll('button, input').forEach(el => {
+      if (!el.disabled) {
+        el.dataset.buyBusy = '';
+        el.disabled = true;
+      }
+    });
+    try {
+      await onBuyNow?.(selection, dialog, buyNowBtn);
+    } catch (failure) {
+      error.textContent = failure.message;
+      error.hidden = false;
+    } finally {
+      pending = false;
+      dialog.querySelectorAll('[data-buy-busy]').forEach(el => {
+        el.disabled = false;
+        delete el.dataset.buyBusy;
+      });
+      if (dialog.open) confirm.disabled = !quantity.validity.valid;
+    }
   });
 
   if (focusBuyNow && !product.soldOut) {
     buyNowBtn.classList.add('is-highlighted');
+    const openIfReady = () => {
+      if (!document.querySelector('dialog[open]') && !buyNowBtn.disabled && buyNowBtn.isConnected) {
+        buyNowBtn.click();
+      }
+    };
+    if (document.getElementById('branch-dialog') && !document.documentElement.dataset.preferredBranch) {
+      document.addEventListener('storefront:branch-changed', openIfReady, { once: true });
+    } else {
+      openIfReady();
+    }
   }
 }

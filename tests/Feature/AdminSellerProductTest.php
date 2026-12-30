@@ -30,12 +30,14 @@ class AdminSellerProductTest extends TestCase
         Storage::fake('public');
         $data = $this->payload();
         $data['images'] = [UploadedFile::fake()->image('shoe.jpg'), UploadedFile::fake()->image('side.png')];
+        $data['photo_colors'] = ['new:0' => 'Hitam'];
         $this->post(route('admin.products.store'), $data)->assertSessionHasNoErrors()->assertRedirect();
         $product = Product::where('name', $data['name'])->firstOrFail();
         $this->assertCount(2, $product->variants);
         $this->assertCount(2, $product->images);
         $this->assertEquals(10, $product->total_stock);
         $this->assertTrue($product->images->first()->is_primary);
+        $this->assertSame('Hitam', $product->storefront_images[0]['color']);
         $this->assertNotEmpty($product->variants->last()->sku);
         $this->assertDatabaseCount('inventory_movements', 2);
         Storage::disk('public')->assertExists($product->images->pluck('path')->all());
@@ -59,14 +61,26 @@ class AdminSellerProductTest extends TestCase
         [$shared, $unused] = $product->images->pluck('path')->all();
         $other = Product::create(['name' => 'Other', 'slug' => 'other', 'category_id' => $data['category_id'], 'status' => 'draft']);
         $other->images()->create(['path' => $shared]);
-        $delete = route('admin.products.force-destroy', $product);
+        $delete = route('admin.products.trash', $product);
         foreach (['grid', 'table'] as $view) {
             $this->get(route('admin.products.index', ['view' => $view]))->assertOk()
                 ->assertSee('action="'.$delete.'"', false)
                 ->assertSee('Hapus produk '.$product->name)
-                ->assertSee('Ya, hapus permanen');
+                ->assertSee('Ya, hapus');
         }
         $this->post($delete)->assertRedirect(route('admin.products.index'))->assertSessionHas('success');
+        $this->assertSoftDeleted('products', ['id' => $product->id]);
+        $this->assertNull(Product::find($product->id));
+        $this->get(route('admin.products.index', ['status' => 'trash', 'view' => 'table']))
+            ->assertOk()->assertSee('Pulihkan produk '.$product->name);
+        $this->post(route('admin.products.recover', $product))->assertSessionHas('success');
+        $restored = Product::findOrFail($product->id);
+        $this->assertSame('draft', $restored->status->value);
+        $this->assertEquals(10, $restored->total_stock);
+        $this->assertCount(2, $restored->images);
+        Storage::disk('public')->assertExists($unused);
+
+        $this->post(route('admin.products.force-destroy', $product))->assertSessionHas('success');
         $this->assertDatabaseMissing('products', ['id' => $product->id]);
         $this->assertDatabaseMissing('product_variants', ['product_id' => $product->id]);
         Storage::disk('public')->assertMissing($unused);
@@ -93,6 +107,8 @@ class AdminSellerProductTest extends TestCase
         ]);
         $this->get(route('admin.products.index'))->assertOk()->assertSee('Produk pernah dipesan. Gunakan Arsipkan.');
         $this->post(route('admin.products.force-destroy', $product))->assertSessionHas('error');
+        $this->post(route('admin.products.trash', $product))->assertSessionHas('error');
+        $this->assertNotNull(Product::find($product->id));
         $this->assertDatabaseHas('order_items', ['product_variant_id' => $variant->id]);
         $this->assertDatabaseHas('products', ['id' => $product->id]);
     }

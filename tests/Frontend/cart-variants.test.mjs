@@ -45,5 +45,5 @@ test('storefront add-to-cart and buy-now resolve a database variant id', async (
   assert.match(storefront, /body: JSON\.stringify\(\{ variant_id: variantId, quantity \}\)/);
   // Both flows must use the resolved variant id, never the product id.
   assert.match(storefront, /onAddToCart[\s\S]{0,400}postCartItem\(variant\.id, quantity\)/);
-  assert.match(storefront, /onBuyNow[\s\S]{0,400}postCartItem\(variant\.id, quantity\)/);
+  assert.match(storefront, /onBuyNow[\s\S]{0,700}postBuyNowItem\(variant\.id, quantity\)/);
 });

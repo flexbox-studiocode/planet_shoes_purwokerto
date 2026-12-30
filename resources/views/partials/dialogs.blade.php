@@ -127,20 +127,27 @@
   <div class="buy-now-inner">
     <div class="buy-now-head">
       <div>
-        <p class="eyebrow buy-now-eyebrow">SIAP CHECKOUT</p>
-        <h2 id="buy-now-title">Lanjutkan pesanan ini?</h2>
+        <h2 id="buy-now-title">Konfirmasi pilihan</h2>
       </div>
       <form method="dialog">
-        <button class="icon-button dialog-close-red is-square" aria-label="Tutup pemberitahuan">
+        <button class="icon-button buy-now-close" aria-label="Tutup pilihan">
           <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>
         </button>
       </form>
     </div>
-    <p id="buy-now-desc" class="sr-only">Konfirmasi produk siap untuk checkout.</p>
-    <div class="cart-success-product buy-now-receipt" data-success-product></div>
+    <p id="buy-now-desc" class="sr-only">Periksa warna, ukuran, dan jumlah sebelum checkout.</p>
+    <div class="buy-now-receipt">
+      <div data-buy-photo></div>
+      <div><strong data-buy-name></strong><span data-buy-price></span></div>
+    </div>
+    <div data-buy-options></div>
+    <div class="buy-now-quantity"><strong>Jumlah</strong><div data-buy-quantity></div></div>
+    <div class="buy-now-total"><span>Subtotal produk</span><strong data-buy-total aria-live="polite"></strong></div>
+    <p class="muted">Ongkir dihitung saat checkout.</p>
+    <p data-buy-error role="alert" hidden></p>
     <div class="buy-now-actions">
       <button type="button" class="button dialog-btn-outline" data-success-cancel>Batal</button>
-      <a class="button dialog-btn-yellow cart-success-primary" href="/checkout" data-success-checkout-link>Lanjut ke Checkout</a>
+      <button type="button" class="button dialog-btn-yellow" data-buy-confirm>Beli sekarang</button>
     </div>
   </div>
 </dialog>

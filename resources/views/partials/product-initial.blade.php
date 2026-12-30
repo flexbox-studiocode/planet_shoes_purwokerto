@@ -12,9 +12,13 @@
       ->filter(fn ($c) => $c['name'] !== '')
       ->unique('name')
       ->values();
-  $firstColor = $colors->first()['name'] ?? '';
+  $firstColor = trim((string) ($activeVariants->first(fn ($v) => $v->inventory?->quantity_on_hand > 0)?->color ?? $colors->first()['name'] ?? ''));
+  if ($firstColor !== '') {
+      $photo = $galleryImages->first(fn ($image) => strcasecmp($image['color'] ?? '', $firstColor) === 0)
+          ?? $galleryImages->first(fn ($image) => empty($image['color']));
+  }
   $sizes = $activeVariants->pluck('size')->filter(fn ($s) => filled($s))->unique()->values();
-  $isOneSize = $sizes->count() === 1 && $sizes->first() === 'One size';
+  $euSizes = $sizes->isNotEmpty() && $sizes->every(fn ($size) => preg_match('/^\d+(?:[.,]\d+)?$/', $size));
   $firstAvailableSize = null;
   if (! $product->is_sold_out) {
       foreach ($sizes as $size) {
@@ -41,6 +45,8 @@
               && (int) ($v->inventory?->quantity_on_hand ?? 0) > 0;
       });
       $selectedStock = (int) ($selectedVariant?->inventory?->quantity_on_hand ?? 0);
+      $price = (float) $selectedVariant->price;
+      $oldPrice = (float) $selectedVariant->compare_at_price;
   }
 @endphp
 <div class="product-detail-layout">
@@ -54,14 +60,11 @@
         @foreach($galleryImages as $galleryImage)
           <a class="initial-thumbnail" href="{{ $galleryImage['original'] }}" aria-label="Lihat foto {{ $loop->iteration }} {{ $product->name }}"><img class="is-loaded" src="{{ $galleryImage['thumbnail'] }}" alt="" width="76" height="76" loading="lazy"></a>
         @endforeach
-      @elseif($photo)
-        <a class="initial-thumbnail" href="{{ $photo['original'] }}" aria-label="Lihat foto {{ $product->name }}"><img class="is-loaded" src="{{ $photo['thumbnail'] }}" alt="" width="76" height="76" loading="lazy"></a>
-        <a class="initial-thumbnail" href="{{ $photo['original'] }}" aria-label="Perbesar foto {{ $product->name }}"><img class="is-loaded" src="{{ $photo['thumbnail'] }}" alt="" width="76" height="76" loading="lazy"></a>
-      @else
+      @elseif(!$photo)
         <span class="initial-thumbnail">@include('partials.product-placeholder', ['compact' => true])</span>
       @endif
     </div>
-    <p class="muted gallery-caption">{{ $firstColor ?: $product->name }}</p>
+    <p class="muted gallery-caption">{{ $product->name }}</p>
   </div>
   <section class="detail-info">
     <p class="eyebrow">{{ collect([$product->brand?->name, $product->category?->name])->filter()->implode(' / ') }}</p>
@@ -76,7 +79,7 @@
             @if($colors->count() > 1)
               <div class="detail-colors" role="group" aria-label="Pilih warna">
                 @foreach($colors as $color)
-                  <button type="button" class="detail-color-swatch" aria-label="Warna {{ $color['name'] }}" aria-pressed="{{ $loop->first ? 'true' : 'false' }}" style="--swatch:{{ $color['hex'] ?: '#171717' }}" disabled></button>
+                  <button type="button" class="detail-color-swatch" aria-label="Warna {{ $color['name'] }}" aria-pressed="{{ $color['name'] === $firstColor ? 'true' : 'false' }}" disabled><span style="--swatch:{{ $color['hex'] ?: '#171717' }}"></span>{{ $color['name'] }}</button>
                 @endforeach
               </div>
             @endif
@@ -84,8 +87,8 @@
         @endif
         <fieldset class="size-options">
           <div class="size-head">
-            <legend>{{ $isOneSize ? 'Pilih ukuran' : 'Pilih ukuran (EU)' }}</legend>
-            <button type="button" class="text-button size-help" data-size-guide>Panduan ukuran</button>
+            <legend>{{ $euSizes ? 'Pilih ukuran (EU)' : 'Pilih ukuran' }}</legend>
+            @if($euSizes)<button type="button" class="text-button size-help" data-size-guide>Panduan ukuran</button>@endif
           </div>
           <div class="size-buttons">
             @foreach($sizes as $size)
@@ -104,7 +107,7 @@
           @if($product->is_sold_out)
             Stok habis untuk produk ini.
           @elseif($firstAvailableSize !== null)
-            Ukuran dipilih: {{ $firstAvailableSize === 'One size' ? 'One size' : 'EU '.$firstAvailableSize }} · Stok tersedia: {{ $selectedStock }} pasang.
+            Ukuran dipilih: {{ $euSizes ? 'EU '.$firstAvailableSize : $firstAvailableSize }} · Stok tersedia: {{ $selectedStock }} pasang.
           @else
             Pilih ukuran untuk melihat ketersediaan stok.
           @endif

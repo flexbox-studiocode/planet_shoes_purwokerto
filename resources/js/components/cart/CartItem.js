@@ -59,7 +59,7 @@ export function createCartItemRow(line, options = {}) {
   titleLink.textContent = line.name;
   heading.append(titleLink);
 
-  const sizeLabel = line.size === 'One size' ? 'One size' : `EU ${line.size}`;
+  const sizeLabel = /^\d+(?:[.,]\d+)?$/.test(line.size) ? `EU ${line.size}` : line.size;
   const variantLine = document.createElement('p');
   variantLine.className = 'muted';
   variantLine.textContent = [line.color || line.brand, sizeLabel].filter(Boolean).join(' · ');

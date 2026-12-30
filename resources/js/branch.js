@@ -7,6 +7,7 @@ export const BRANCHES = Object.freeze({
     tag: '01 / BANYUMAS',
     name: 'Planet Shoes Purwokerto',
     city: 'Purwokerto',
+    address: 'Glempang, Purwokerto Lor, Banyumas',
     area: 'Purwokerto · Jawa Tengah',
     href: '/cabang#purwokerto',
     instagramHandle: '@planetshoespwt.id',
@@ -18,6 +19,7 @@ export const BRANCHES = Object.freeze({
     tag: '02 / PURBALINGGA',
     name: 'Planet Shoes Purbalingga',
     city: 'Purbalingga',
+    address: 'Jl. Jend. Sudirman No. 162, Purbalingga Wetan',
     area: 'Purbalingga · Jawa Tengah',
     href: '/cabang#purbalingga',
     instagramHandle: '@planetshoespurbalingga',
@@ -44,6 +46,13 @@ export function syncBranchContent(branchId, root = typeof document !== 'undefine
   if (!root || typeof root.querySelectorAll !== 'function') return branch;
 
   const isInsideBranchCard = el => Boolean(el?.closest?.('[data-branch-card]'));
+
+  for (const map of root.querySelectorAll('[data-branch-map]')) {
+    if (root.documentElement?.dataset.serverBranch === branch.id && map.getAttribute('href') !== '/cabang') continue;
+    map.setAttribute('href', branch.mapsUrl);
+    map.querySelector('[data-map-name]').textContent = branch.name;
+    map.querySelector('[data-map-address]').textContent = branch.address;
+  }
 
   const socialTiles = root.querySelectorAll('.social-wall .social-tile');
   socialTiles.forEach((tile, index) => {
@@ -167,7 +176,10 @@ export function initBranchSelection({ toast, closeOverlays } = {}) {
   const dialog = document.getElementById('branch-dialog');
   if (!dialog) return;
 
-  let currentBranch = readPreferredBranch();
+  const serverBranch = document.documentElement.dataset.serverBranch;
+  const preferred = readPreferredBranch();
+  let currentBranch = preferred && isValidBranchId(serverBranch) ? serverBranch : preferred;
+  if (currentBranch && currentBranch !== preferred) savePreferredBranch(currentBranch);
   let lastFocused = null;
 
   function replayAnimClass(el, className) {
@@ -281,7 +293,7 @@ export function initBranchSelection({ toast, closeOverlays } = {}) {
 
   function submitServerBranchSwitch(branchId) {
     const form = document.getElementById('branch-switch-form');
-    if (!form || !isValidBranchId(branchId)) return;
+    if (!form || !isValidBranchId(branchId) || !serverBranch) return;
     const input = form.querySelector('input[name="branch"]');
     if (input) input.value = branchId;
     if (typeof form.requestSubmit === 'function') {
@@ -336,6 +348,7 @@ export function initBranchSelection({ toast, closeOverlays } = {}) {
   document.addEventListener('click', event => {
     const navLink = event.target.closest('[data-branch-link]');
     if (navLink) {
+      if (serverBranch) event.preventDefault();
       applyBranch(navLink.dataset.branchLink, { notify: false, closeModal: false });
       return;
     }
@@ -362,6 +375,10 @@ export function initBranchSelection({ toast, closeOverlays } = {}) {
     if (event.key !== null && event.key !== BRANCH_STORAGE_KEY) return;
     const previousBranch = currentBranch;
     currentBranch = readPreferredBranch();
+    if (currentBranch && serverBranch && currentBranch !== serverBranch) {
+      location.reload();
+      return;
+    }
     syncBranchUi(currentBranch, { animate: true, previousBranch });
     requireBranch();
   });
@@ -372,6 +389,10 @@ export function initBranchSelection({ toast, closeOverlays } = {}) {
       document.documentElement.classList.remove('has-modal-open');
     }
     currentBranch = readPreferredBranch();
+    if (currentBranch && serverBranch && currentBranch !== serverBranch) {
+      location.reload();
+      return;
+    }
     syncBranchUi(currentBranch);
     requireBranch();
   });

@@ -11,7 +11,9 @@ function resolveGallerySlides(product) {
   const fromList = Array.isArray(product?.storefrontImages)
     ? product.storefrontImages.filter(item => item && (item.src || item.original || item.thumbnail))
     : [];
-  if (fromList.length > 0) return fromList;
+  if (fromList.length > 0) {
+    return [...new Map(fromList.map(item => [item.original || item.src || item.thumbnail, item])).values()];
+  }
 
   if (product?.storefrontImage?.src || product?.storefrontImage?.original) {
     return [{
@@ -48,17 +50,47 @@ function resolveGallerySlides(product) {
   return [];
 }
 
+// Older uploads have no color tag. Only infer a color from a strong, distinct
+// match; neutral backgrounds and mixed photos remain generic.
+export function photoColor(pixels, colors) {
+  const palette = colors.filter(color => /^#[0-9a-f]{6}$/i.test(color.hex)).map(color => ({
+    name: color.name,
+    rgb: color.hex.slice(1).match(/../g).map(pair => parseInt(pair, 16)),
+    hits: 0,
+  }));
+  let total = 0;
+  for (let i = 0; i < pixels.length; i += 4) {
+    const rgb = [pixels[i], pixels[i + 1], pixels[i + 2]];
+    if (pixels[i + 3] < 128 || Math.max(...rgb) - Math.min(...rgb) < 65) continue;
+    total++;
+    const distance = color => rgb.reduce((sum, channel, j) => sum + (channel - color.rgb[j]) ** 2, 0);
+    const match = palette.filter(color => distance(color) < 135 ** 2).sort((a, b) => distance(a) - distance(b))[0];
+    if (match) match.hits++;
+  }
+  palette.sort((a, b) => b.hits - a.hits);
+  const best = palette[0];
+  return best && best.hits >= pixels.length / 4 * 0.12 && best.hits > total * 0.45
+    && best.hits > 1.5 * (palette[1]?.hits || 0) ? best.name : '';
+}
+
 export function createProductImageGallery(product, options = {}) {
   const {
     createImage = null,
     onZoom = null,
+    onPhotoColor = null,
+    onPhotoChange = null,
   } = options;
 
   const slides = resolveGallerySlides(product);
   const hasPhoto = slides.length > 0;
   const isMulti = slides.length > 1;
   let activeIndex = 0;
-  let colorCaption = product.colorOptions?.[0]?.name || '';
+  const colors = product.colorOptions || [];
+  const photoColors = slides.map(slide => colors.find(color =>
+    color.name.toLowerCase() === slide.color?.trim().toLowerCase())?.name || '');
+  let selectedColor = '';
+  let manuallySelected = false;
+  let missingPhoto = false;
 
   const slideProduct = slide => ({
     ...product,
@@ -154,6 +186,7 @@ export function createProductImageGallery(product, options = {}) {
   const thumbButtons = [];
 
   const openCurrentZoom = trigger => {
+    if (missingPhoto) return;
     const currentSlide = slides[activeIndex];
     const context = isMulti ? { slides: slides.map(slideProduct), index: activeIndex } : null;
     onZoom?.(slideProduct(currentSlide), trigger || zoomBtn, context);
@@ -238,77 +271,95 @@ export function createProductImageGallery(product, options = {}) {
       btn.type = 'button';
       btn.dataset.galleryIndex = String(idx);
       btn.setAttribute('aria-pressed', String(idx === 0));
-      btn.setAttribute('aria-label', `Tampilkan foto ${idx + 1}: ${slide.alt || product.name}`);
+      btn.setAttribute('aria-label', `Tampilkan foto ${idx + 1}: ${slide.color || slide.alt || product.name}`);
       const thumbImg = typeof createImage === 'function' ? createImage({ ...slideProduct(slide), name: '' }, 'thumbnail') : null;
       if (thumbImg) btn.append(thumbImg);
       btn.addEventListener('click', () => goTo(idx));
       thumbButtons.push(btn);
       thumbs.append(btn);
     });
-  } else {
-    const frontBtn = document.createElement('button');
-    frontBtn.type = 'button';
-    frontBtn.dataset.galleryView = 'front';
-    frontBtn.setAttribute('aria-pressed', 'true');
-    frontBtn.setAttribute('aria-label', 'Tampilan utama ' + product.name);
-    const frontThumb = typeof createImage === 'function' ? createImage({ ...product, name: '' }, 'thumbnail') : null;
-    if (frontThumb) frontBtn.append(frontThumb);
-    thumbs.append(frontBtn);
-
-    if (hasPhoto) {
-      const zoomThumbBtn = document.createElement('button');
-      zoomThumbBtn.type = 'button';
-      zoomThumbBtn.dataset.galleryView = 'zoom';
-      zoomThumbBtn.setAttribute('aria-pressed', 'false');
-      zoomThumbBtn.setAttribute('aria-label', 'Perbesar foto ' + product.name);
-      const zoomThumb = typeof createImage === 'function' ? createImage({ ...product, name: '' }, 'thumbnail') : null;
-      if (zoomThumb) zoomThumbBtn.append(zoomThumb);
-      thumbs.append(zoomThumbBtn);
-
-      frontBtn.addEventListener('click', () => {
-        frontBtn.setAttribute('aria-pressed', 'true');
-        zoomThumbBtn.setAttribute('aria-pressed', 'false');
-      });
-
-      zoomThumbBtn.addEventListener('click', () => {
-        openCurrentZoom(zoomThumbBtn);
-      });
-    }
   }
 
   const caption = document.createElement('p');
   caption.className = 'muted gallery-caption';
+  const notice = document.createElement('p');
+  notice.className = 'gallery-missing-photo';
+  notice.hidden = true;
+  gallery.append(notice);
 
   function formatCaption() {
     const activeAlt = slides[activeIndex]?.alt ? String(slides[activeIndex].alt).trim() : '';
     const hasCustomAlt = Boolean(activeAlt && activeAlt !== product.name);
-    if (hasCustomAlt && colorCaption) return `${activeAlt} · ${colorCaption}`;
+    const color = photoColors[activeIndex];
+    if (color) return 'Foto warna ' + color;
     if (hasCustomAlt) return activeAlt;
-    return colorCaption || product.name;
+    return colors.length > 1 ? 'Foto produk' : product.name;
   }
 
   function syncUI(scrollThumb = false) {
+    track.style.visibility = missingPhoto ? 'hidden' : '';
+    notice.hidden = !missingPhoto;
+    notice.textContent = missingPhoto ? 'Foto warna ' + selectedColor + ' belum tersedia' : '';
+    if (zoomBtn) zoomBtn.hidden = missingPhoto;
     if (isMulti) {
       track.style.transform = `translate3d(-${activeIndex * 100}%, 0, 0)`;
-      if (counterEl) counterEl.textContent = `${activeIndex + 1} / ${slides.length}`;
+      if (counterEl) counterEl.textContent = missingPhoto ? '' : `${activeIndex + 1} / ${slides.length}`;
       thumbButtons.forEach((btn, idx) => {
-        const isActive = idx === activeIndex;
+        const isActive = !missingPhoto && idx === activeIndex;
         btn.setAttribute('aria-pressed', String(isActive));
         if (isActive && scrollThumb) {
           btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
         }
       });
       dotButtons.forEach((dot, idx) => {
-        dot.setAttribute('aria-current', String(idx === activeIndex));
+        dot.setAttribute('aria-current', String(!missingPhoto && idx === activeIndex));
       });
     }
-    caption.textContent = formatCaption();
+    caption.textContent = missingPhoto ? '' : formatCaption();
+    onPhotoChange?.();
   }
 
   function goTo(nextIndex, scrollThumb = true) {
     if (!isMulti) return;
+    manuallySelected = true;
+    missingPhoto = false;
     activeIndex = (nextIndex + slides.length) % slides.length;
     syncUI(scrollThumb);
+    if (photoColors[activeIndex]) onPhotoColor?.(photoColors[activeIndex]);
+  }
+
+  function showColor(name) {
+    selectedColor = name;
+    const match = photoColors[activeIndex] === name ? activeIndex : photoColors.indexOf(name);
+    const generic = photoColors.indexOf('');
+    missingPhoto = hasPhoto && match < 0 && generic < 0;
+    activeIndex = match >= 0 ? match : Math.max(0, generic);
+    syncUI(false);
+  }
+
+  if (isMulti && colors.length > 1) {
+    thumbButtons.forEach((button, i) => {
+      const image = button.querySelector('img');
+      if (!image || slides[i].color) return;
+      const detect = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 32;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        if (!ctx || !image.naturalWidth) return;
+        try {
+          ctx.drawImage(image, 0, 0, 32, 32);
+          photoColors[i] = photoColor(ctx.getImageData(0, 0, 32, 32).data, colors);
+          if (photoColors[i]) button.setAttribute('aria-label', `Tampilkan foto ${i + 1}: ${photoColors[i]}`);
+        } catch {
+          return; // Cross-origin photos require an explicit color tag.
+        }
+        if (manuallySelected && i === activeIndex && photoColors[i]) onPhotoColor?.(photoColors[i]);
+        if (!manuallySelected && selectedColor) showColor(selectedColor);
+        else syncUI();
+      };
+      if (image.complete) detect();
+      else image.addEventListener('load', detect, { once: true });
+    });
   }
 
   if (hasPhoto) {
@@ -379,7 +430,9 @@ export function createProductImageGallery(product, options = {}) {
   }
 
   syncUI(false);
-  wrapper.append(gallery, thumbs, caption);
+  wrapper.append(gallery);
+  if (isMulti) wrapper.append(thumbs);
+  wrapper.append(caption);
 
   return {
     element: wrapper,
@@ -387,9 +440,13 @@ export function createProductImageGallery(product, options = {}) {
     getIndex() {
       return activeIndex;
     },
-    setCaption(text) {
-      colorCaption = text || '';
-      caption.textContent = formatCaption();
+    showColor(name) {
+      manuallySelected = false;
+      showColor(name);
+    },
+    getPhoto() {
+      if (missingPhoto) return null;
+      return slides[activeIndex] ? slideProduct(slides[activeIndex]) : product;
     },
   };
 }

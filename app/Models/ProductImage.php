@@ -11,6 +11,7 @@ class ProductImage extends Model
     protected $fillable = [
         'product_id',
         'path',
+        'color',
         'alt',
         'is_primary',
         'is_active',

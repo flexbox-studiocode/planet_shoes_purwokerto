@@ -336,9 +336,9 @@ class PriorityBugfixTest extends TestCase
             ->assertSee('id="cart-success-dialog"', false)
             ->assertSee('id="buy-now-dialog"', false)
             ->assertSee('id="cart-success-title">Berhasil ditambahkan ke keranjang</h2>', false)
-            ->assertSee('id="buy-now-title">Lanjutkan pesanan ini?</h2>', false)
+            ->assertSee('id="buy-now-title">Konfirmasi pilihan</h2>', false)
             ->assertSee('href="/keranjang" data-success-cart-link', false)
-            ->assertSee('href="/checkout" data-success-checkout-link', false);
+            ->assertSee('data-buy-confirm>Beli sekarang', false);
     }
 
     public function test_buy_now_adds_to_cart_and_redirects_to_checkout(): void
@@ -355,6 +355,23 @@ class PriorityBugfixTest extends TestCase
             ->assertSuccessful();
 
         $this->assertDatabaseCount('cart_items', 1);
+        $this->postJson(route('cart.items.store'), [
+            'variant_id' => $variant->id, 'quantity' => 2, 'buy_now' => true,
+        ])->assertOk()->assertJsonPath('item.quantity', 2);
+        $this->assertDatabaseHas('cart_items', ['product_variant_id' => $variant->id, 'quantity' => 2]);
+    }
+
+    public function test_guest_buy_now_preserves_selection_through_login(): void
+    {
+        $variant = $this->variantFor('Sepatu Pilihan', 'BN-GUEST', 300000, 3);
+        $customer = $this->customer('guest-buy-now@uji.test');
+        $this->postJson(route('cart.items.store'), [
+            'variant_id' => $variant->id, 'quantity' => 2, 'buy_now' => true,
+        ])->assertOk()->assertJsonPath('login_required', true);
+        $this->assertDatabaseCount('cart_items', 0);
+        $this->actingAs($customer, 'customer')->get(route('checkout.show'))
+            ->assertOk()->assertSee('Sepatu Pilihan')->assertSessionMissing('pending_buy_now');
+        $this->assertDatabaseHas('cart_items', ['product_variant_id' => $variant->id, 'quantity' => 2]);
     }
 
     // ---------------------------------------------------------------

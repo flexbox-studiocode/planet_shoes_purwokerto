@@ -76,6 +76,7 @@ class ProductMultiPhotoGalleryTest extends TestCase
         ProductImage::create([
             'product_id' => $product->id,
             'path' => '/assets/front.png',
+            'color' => 'Hitam',
             'alt' => 'Tampak Depan',
             'is_primary' => false,
             'is_active' => true,
@@ -92,7 +93,10 @@ class ProductMultiPhotoGalleryTest extends TestCase
 
         $response = $this->get(route('product', $product->slug));
 
+        $this->assertSame('/assets/front.png', $product->thumbnailForColor('hitam'));
+        $this->assertSame('/assets/main.png', $product->thumbnailForColor('Biru'));
         $response->assertOk()
+            ->assertSee('class="detail-main-image is-loaded" src="/assets/front.png"', false)
             ->assertSee('storefront_images', false)
             ->assertSee('/assets/main.png', false)
             ->assertSee('/assets/front.png', false)
@@ -102,7 +106,7 @@ class ProductMultiPhotoGalleryTest extends TestCase
             ->assertSee('Lihat foto 3 Sepatu Galeri SSR', false);
     }
 
-    public function test_single_photo_product_keeps_two_thumbnail_ssr_fallback(): void
+    public function test_single_photo_product_does_not_repeat_the_main_image_in_thumbnails(): void
     {
         $product = $this->createPublicProduct('Sepatu Satu Foto', 'sepatu-satu-foto');
         ProductImage::create([
@@ -116,8 +120,8 @@ class ProductMultiPhotoGalleryTest extends TestCase
 
         $this->get(route('product', $product->slug))
             ->assertOk()
-            ->assertSee('Lihat foto Sepatu Satu Foto', false)
-            ->assertSee('Perbesar foto Sepatu Satu Foto', false);
+            ->assertSee('class="detail-main-image is-loaded"', false)
+            ->assertDontSee('class="initial-thumbnail"', false);
     }
 
     private function createPublicProduct(string $name, string $slug): Product

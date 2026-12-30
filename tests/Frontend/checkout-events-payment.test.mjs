@@ -14,15 +14,16 @@ test('editorial.css removes the double diagonal stripe from the fitting event ca
   assert.match(editorialCss, /\.event-visual-fitting\{background:linear-gradient/);
 });
 
-test('checkout hides ETD day labels and marks courier and service logos visible', async () => {
+test('checkout displays courier estimates when available and marks courier and service logos visible', async () => {
   const [checkoutBlade, pagesCss, cataloguePhp] = await Promise.all([
     read('resources/views/checkout.blade.php'),
     read('resources/css/pages.css'),
     read('app/Services/Shipping/RateMapper/ServiceCatalogue.php'),
   ]);
 
-  assert.doesNotMatch(checkoutBlade, /class="svc-etd"/);
-  assert.doesNotMatch(checkoutBlade, /\{\{\s*\$rate\['etd'\]\s*\}\}/);
+  assert.match(checkoutBlade, /class="svc-etd"[^>]*>\$\{etd\}/);
+  assert.match(checkoutBlade, /Estimasi \{\{\s*\$rate\['etd'\]\s*\}\}/);
+  assert.match(checkoutBlade, /Estimasi belum tersedia dari kurir/);
   assert.match(checkoutBlade, /<img class="is-loaded" src="\$\{safeSrc\}"/);
   assert.match(checkoutBlade, /class="service-badge-icon"><img class="is-loaded" src="\$\{esc\(iconSrc\)\}"/);
   assert.match(pagesCss, /\.logo-box img\{[^}]*visibility:visible/);

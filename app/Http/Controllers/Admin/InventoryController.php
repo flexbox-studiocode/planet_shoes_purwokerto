@@ -32,6 +32,7 @@ class InventoryController extends Controller
         $branchId = $this->branchId();
 
         $variants = ProductVariant::query()
+            ->whereHas('product')
             ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
             ->with(['product.category', 'product.images', 'inventory', 'branch'])
             ->when($request->filled('q'), function ($query) use ($request) {
@@ -47,10 +48,10 @@ class InventoryController extends Controller
 
         return view('admin.inventory.index', [
             'variants' => $variants,
-            'activeCount' => ProductVariant::query()->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))->where('is_active', true)->count(),
-            'availableCount' => Inventory::query()->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))->sum('quantity_on_hand'),
-            'lowCount' => Inventory::query()->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))->whereBetween('quantity_on_hand', [1, 4])->count(),
-            'emptyCount' => Inventory::query()->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))->where('quantity_on_hand', 0)->count(),
+            'activeCount' => ProductVariant::query()->whereHas('product')->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))->where('is_active', true)->count(),
+            'availableCount' => Inventory::query()->whereHas('variant.product')->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))->sum('quantity_on_hand'),
+            'lowCount' => Inventory::query()->whereHas('variant.product')->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))->whereBetween('quantity_on_hand', [1, 4])->count(),
+            'emptyCount' => Inventory::query()->whereHas('variant.product')->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))->where('quantity_on_hand', 0)->count(),
         ]);
     }
 

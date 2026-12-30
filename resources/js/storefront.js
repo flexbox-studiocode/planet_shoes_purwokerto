@@ -1181,7 +1181,7 @@ if (byId('product-page')) {
       async onAddToCart({ product: item, size, color, quantity, variant: selectedVariant }) {
         const variant = selectedVariant || resolveVariant(item, size, color);
         if (!variant?.id) return toast('Varian produk tidak tersedia.');
-        await completeCartAction(() => postCartItem(variant.id, quantity), '/keranjang', {
+        await completeCartAction(() => postCartItem(variant.id, quantity), {
           name: item.name,
           size,
           color: color || variant.color || '',
@@ -1189,21 +1189,19 @@ if (byId('product-page')) {
           price: variant.price ?? item.price,
         });
       },
-      async onBuyNow({ product: item, size, color, quantity, variant: selectedVariant }) {
-        // Buy-now uses postBuyNowItem; legacy contract: postCartItem(variant.id, quantity).
-        if (!isCustomerAuthenticated()) {
-          openLoginDialog(document.querySelector('[data-action="buy-now"]'));
+      async onBuyNow({ product: item, size, color, quantity, variant: selectedVariant }, dialog, trigger) {
+        const variant = selectedVariant || resolveVariant(item, size, color);
+        if (!variant?.id) throw new Error('Varian produk tidak tersedia.');
+        const { response, payload } = await postBuyNowItem(variant.id, quantity);
+        if (response.ok && payload?.login_required) {
+          dialog.close();
+          openLoginDialog(trigger);
           return;
         }
-        const variant = selectedVariant || resolveVariant(item, size, color);
-        if (!variant?.id) return toast('Varian produk tidak tersedia.');
-        await completeCartAction(() => postBuyNowItem(variant.id, quantity), '/checkout', {
-          name: item.name,
-          size,
-          color: color || variant.color || '',
-          quantity,
-          price: variant.price ?? item.price,
-        });
+        if (!response.ok || !Number.isInteger(payload?.quantity)) {
+          throw new Error(payload?.message || 'Periksa stok dan jumlah, lalu coba lagi.');
+        }
+        location.assign('/checkout');
       },
     });
   }
@@ -1239,7 +1237,7 @@ async function getSuccessModal() {
   return successModal;
 }
 
-async function completeCartAction(post, target, productInfo = {}) {
+async function completeCartAction(post, productInfo = {}) {
   if (addingProduct) return;
   addingProduct = true;
   const controls = [...document.querySelectorAll('#detail-form [data-action]')];
@@ -1252,16 +1250,14 @@ async function completeCartAction(post, target, productInfo = {}) {
     updateCartCount(payload.quantity);
     animateCartAction();
     const modal = await getSuccessModal();
-    const isBuyNow = target === '/checkout';
     const info = {
       name: productInfo.name || '',
       size: productInfo.size || '',
       color: productInfo.color || '',
       quantity: productInfo.quantity || payload?.item?.quantity || 1,
       price: Number(productInfo.price || 0),
-      checkoutUrl: target,
     };
-    modal.openSuccessModal(isBuyNow ? 'buy-now' : 'cart', info);
+    modal.openSuccessModal(info);
     controls.forEach(control => { control.disabled = false; });
     addingProduct = false;
   } catch (error) {
@@ -1297,6 +1293,8 @@ function renderCartPage(createCartItemRow, createCartSummary) {
   const server = JSON.parse(data.textContent);
   const activeLines = server.lines.map(line => ({
     ...normalizeProduct(line.variant.product),
+    imageUrl: line.thumbnail || '',
+    storefrontImage: null,
     key: String(line.item.id),
     size: line.size,
     color: line.color,

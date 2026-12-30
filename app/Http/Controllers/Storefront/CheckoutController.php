@@ -41,6 +41,12 @@ class CheckoutController extends Controller
 
     public function show(Request $request): Response|RedirectResponse
     {
+        try {
+            $this->cart->resumeBuyNow();
+        } catch (\DomainException $exception) {
+            return redirect()->route('cart')->withErrors(['cart' => $exception->getMessage()]);
+        }
+
         $totals = $this->cart->totals(null, $this->cart->selectedItemIds());
 
         if ($totals['lines']->isEmpty()) {

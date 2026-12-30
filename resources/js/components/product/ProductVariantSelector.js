@@ -11,7 +11,10 @@ export function createProductVariantSelector(product, options = {}) {
   container.className = 'detail-variants';
 
   const colors = Array.isArray(product.colorOptions) ? product.colorOptions : [];
-  let selectedColor = colors[0] || null;
+  const colorName = variant => String(variant.color_name || variant.color || '').trim().toLowerCase();
+  const inStock = variant => Number(variant.inventory?.quantity_on_hand ?? variant.stock ?? variant.quantity ?? 1) > 0;
+  let selectedColor = colors.find(color => product.variants?.some(variant =>
+    colorName(variant) === color.name.toLowerCase() && inStock(variant))) || colors[0] || null;
 
   let colorLabelEl = null;
   if (colors.length > 0) {
@@ -20,7 +23,7 @@ export function createProductVariantSelector(product, options = {}) {
 
     colorLabelEl = document.createElement('p');
     colorLabelEl.className = 'detail-color-label';
-    colorLabelEl.textContent = selectedColor.name;
+    colorLabelEl.textContent = 'Warna · ' + selectedColor.name;
     colorBlock.append(colorLabelEl);
 
     if (colors.length > 1) {
@@ -37,10 +40,12 @@ export function createProductVariantSelector(product, options = {}) {
         swatchBtn.setAttribute('aria-label', 'Warna ' + color.name);
         swatchBtn.setAttribute('aria-pressed', String(color === selectedColor));
         swatchBtn.title = color.name;
-        swatchBtn.style.setProperty('--swatch', color.hex);
+        const dot = document.createElement('span');
+        dot.style.setProperty('--swatch', color.hex);
+        swatchBtn.append(dot, color.name);
         swatchBtn.addEventListener('click', () => {
           selectedColor = color;
-          colorLabelEl.textContent = color.name;
+          colorLabelEl.textContent = 'Warna · ' + color.name;
           for (const btn of colorList.querySelectorAll('.detail-color-swatch')) {
             btn.setAttribute('aria-pressed', String(btn === swatchBtn));
           }
@@ -62,8 +67,8 @@ export function createProductVariantSelector(product, options = {}) {
   sizeHead.className = 'size-head';
 
   const legend = document.createElement('legend');
-  const isOneSize = product.sizes.length === 1 && product.sizes[0] === 'One size';
-  legend.textContent = isOneSize ? 'Pilih ukuran' : 'Pilih ukuran (EU)';
+  const euSizes = product.sizes.length > 0 && product.sizes.every(size => /^\d+(?:[.,]\d+)?$/.test(size));
+  legend.textContent = euSizes ? 'Pilih ukuran (EU)' : 'Pilih ukuran';
 
   const helpBtn = document.createElement('button');
   helpBtn.type = 'button';
@@ -71,7 +76,8 @@ export function createProductVariantSelector(product, options = {}) {
   helpBtn.setAttribute('data-size-guide', '');
   helpBtn.textContent = 'Panduan ukuran';
 
-  sizeHead.append(legend, helpBtn);
+  sizeHead.append(legend);
+  if (euSizes) sizeHead.append(helpBtn);
 
   const sizeButtons = document.createElement('div');
   sizeButtons.className = 'size-buttons';
@@ -79,8 +85,7 @@ export function createProductVariantSelector(product, options = {}) {
   const sizeStock = product.sizeStock;
   const getVariant = size => (product.variants || []).find(variant =>
     String(variant.size) === String(size) &&
-    (!selectedColor || String(variant.color_name || variant.color || '') === selectedColor.name) &&
-    Number(variant.inventory?.quantity_on_hand ?? variant.stock ?? variant.quantity ?? 1) > 0
+    (!selectedColor || colorName(variant) === selectedColor.name.toLowerCase()) && inStock(variant)
   );
   const isSizeAvailable = size => {
     if (product.soldOut) return false;
@@ -160,10 +165,10 @@ export function createProductVariantSelector(product, options = {}) {
     }
     const currentSize = getSelectedSize();
     if (!currentSize) {
-      stockNote.textContent = 'Pilih ukuran untuk melihat ketersediaan stok.';
+      stockNote.textContent = selectedColor ? 'Warna ini habis. Pilih warna lain.' : 'Pilih ukuran untuk melihat ketersediaan stok.';
       return;
     }
-    const sizeLabel = currentSize === 'One size' ? 'One size' : `EU ${currentSize}`;
+    const sizeLabel = euSizes ? `EU ${currentSize}` : currentSize;
     if (sizeStock && Object.hasOwn(sizeStock, currentSize)) {
       const count = getStockForSize(currentSize);
       stockNote.textContent = count > 0
@@ -185,6 +190,11 @@ export function createProductVariantSelector(product, options = {}) {
 
   return {
     element: container,
+    selectColor(name) {
+      if (!name || selectedColor?.name === name) return;
+      const button = [...container.querySelectorAll('[data-color-name]')].find(el => el.dataset.colorName === name);
+      button?.click();
+    },
     getSelection() {
       const size = getSelectedSize();
       return {

@@ -56,6 +56,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::resource('products', ProductController::class)->except(['index', 'show']);
             Route::get('products/{product}/preview', [ProductController::class, 'preview'])->name('products.preview');
             Route::post('products/{product}/restore', [ProductController::class, 'restore'])->name('products.restore');
+            Route::post('products/{product}/trash', [ProductController::class, 'trash'])->name('products.trash');
+            Route::post('products/{product}/recover', [ProductController::class, 'recover'])->withTrashed()->name('products.recover');
             Route::post('products/{product}/force-destroy', [ProductController::class, 'forceDestroy'])->name('products.force-destroy');
             Route::post('products/{product}/variants', [ProductController::class, 'storeVariant'])->name('products.variants.store');
             Route::put('products/{product}/variants/{variant}', [ProductController::class, 'updateVariant'])->name('products.variants.update');

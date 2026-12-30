@@ -37,7 +37,11 @@ class CartController extends Controller
         }
 
         $products = new EloquentCollection($totals['lines']->pluck('variant.product')->filter()->all());
-        $products->loadMissing('images')->append('storefront_image');
+        $products->loadMissing('images');
+        $totals['lines'] = $totals['lines']->map(function (array $line) {
+            $line['thumbnail'] = $line['variant']->product->thumbnailForColor($line['color']);
+            return $line;
+        });
 
         return $this->renderStorefront('cart', 'cart', $request, [
             'cartTotals' => $totals + [
@@ -66,7 +70,9 @@ class CartController extends Controller
         $variant = ProductVariant::query()->with(['product.category', 'inventory'])->findOrFail($data['variant_id']);
 
         try {
-            $item = $this->cart->add($variant, $data['quantity']);
+            $item = $request->boolean('buy_now')
+                ? $this->cart->buyNow($variant, $data['quantity'])
+                : $this->cart->add($variant, $data['quantity']);
         } catch (\DomainException $exception) {
             if ($request->expectsJson()) {
                 return response()->json(['message' => $exception->getMessage()], 422);
@@ -75,10 +81,10 @@ class CartController extends Controller
             return back()->withErrors(['cart' => $exception->getMessage()])->withInput();
         }
 
-        // Buy Now checks out only the freshly added item; regular add keeps
-        // the existing selection untouched.
-        if ($request->boolean('buy_now')) {
-            $this->cart->setSelection([$item->id]);
+        if (! $item) {
+            return $request->expectsJson()
+                ? response()->json(['login_required' => true])
+                : redirect()->route('checkout.login');
         }
 
         if ($request->expectsJson()) {

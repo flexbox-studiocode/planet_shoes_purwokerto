@@ -31,6 +31,7 @@ class ReportController extends Controller
             'statusCounts' => $this->statusCounts($from, $to, $branchId),
             'topProducts' => $this->topProducts($from, $to, $branchId),
             'stock' => ProductVariant::query()
+                ->whereHas('product')
                 ->with(['product', 'inventory'])
                 ->when($branchId !== null, fn ($q) => $q->forBranch($branchId))
                 ->orderBy('sku')->limit(100)->get(),

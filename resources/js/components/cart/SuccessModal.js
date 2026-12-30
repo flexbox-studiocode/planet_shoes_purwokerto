@@ -1,7 +1,5 @@
 /**
- * Reusable storefront success modal with two variants:
- *  - 'cart'     : confirmation after "Tambah Keranjang"
- *  - 'buy-now'  : confirmation after "Beli Sekarang"
+ * Confirmation after adding an item to the cart.
  *
  * Single implementation: one timer, one open modal at a time, ESC to close,
  * focus management, scroll lock (shared with the storefront dialog helpers).
@@ -19,9 +17,7 @@ function syncScrollLock() {
   document.documentElement.classList.toggle('has-modal-open', Boolean(document.querySelector('dialog[open]')));
 }
 
-function dialogEl(type) {
-  return document.getElementById(type === 'buy-now' ? 'buy-now-dialog' : 'cart-success-dialog');
-}
+const dialog = document.getElementById('cart-success-dialog');
 
 function renderProductInfo(container, info) {
   if (!container) return;
@@ -64,8 +60,7 @@ export function closeSuccessModal() {
   }
 }
 
-export function openSuccessModal(type, info = {}) {
-  const dialog = dialogEl(type);
+export function openSuccessModal(info = {}) {
   if (!dialog) return false;
 
   // Never stack modals: close whatever is open first.
@@ -76,17 +71,6 @@ export function openSuccessModal(type, info = {}) {
   }
 
   renderProductInfo(dialog.querySelector('[data-success-product]'), info);
-
-  // Update navigation targets.
-  if (type === 'cart') {
-    const cartLink = dialog.querySelector('[data-success-cart-link]');
-    if (cartLink) cartLink.href = '/keranjang';
-    const continueLink = dialog.querySelector('[data-success-continue]');
-    if (continueLink) continueLink.href = '/katalog';
-  } else {
-    const checkoutLink = dialog.querySelector('[data-success-checkout-link]');
-    if (checkoutLink) checkoutLink.href = info.checkoutUrl || '/checkout';
-  }
 
   if (!dialog.open) {
     if (typeof dialog.showModal === 'function') {
@@ -107,10 +91,7 @@ export function openSuccessModal(type, info = {}) {
 }
 
 // Global listeners (registered once).
-for (const type of ['cart', 'buy-now']) {
-  const dialog = dialogEl(type);
-  if (!dialog) continue;
-
+if (dialog) {
   dialog.addEventListener('close', () => {
     if (activeDialog === dialog) {
       if (activeTimer) {
@@ -129,10 +110,6 @@ for (const type of ['cart', 'buy-now']) {
       closeSuccessModal();
     }
   });
-
-  // "Batal" on the buy-now modal closes it without navigating.
-  const cancel = dialog.querySelector('[data-success-cancel]');
-  if (cancel) cancel.addEventListener('click', () => closeSuccessModal());
 
   // Navigating from the modal closes it immediately.
   dialog.querySelectorAll('a[href]').forEach(link => {
