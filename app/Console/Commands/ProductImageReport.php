@@ -38,6 +38,7 @@ class ProductImageReport extends Command
             if (! $disk->exists($image->path)) {
                 $this->warn("  MISSING  #{$image->id} product={$image->product_id} {$image->path}");
                 $missing++;
+
                 continue;
             }
             $info = @getimagesize($disk->path($image->path));

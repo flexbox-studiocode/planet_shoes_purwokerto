@@ -2,9 +2,10 @@
 
 namespace App\Http\Controllers\Webhooks;
 
-use App\Http\Controllers\Controller;
 use App\Enums\OrderStatus;
+use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Models\Shipment;
 use App\Models\ShippingWebhookEvent;
 use App\Services\Mail\OrderEmailNotifier;
 use App\Services\Shipping\BiteshipShipmentService;
@@ -102,7 +103,7 @@ class ShippingWebhookController extends Controller
         }
 
         try {
-            $statusBefore = \App\Models\Shipment::query()
+            $statusBefore = Shipment::query()
                 ->where('biteship_order_id', (string) ($payload['order_id'] ?? ''))
                 ->first()?->order?->order_status;
 

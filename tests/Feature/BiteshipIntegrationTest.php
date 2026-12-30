@@ -7,7 +7,6 @@ use App\Enums\PaymentStatus;
 use App\Models\Category;
 use App\Models\Order;
 use App\Models\Product;
-use App\Models\ProductVariant;
 use App\Models\Shipment;
 use App\Models\ShippingWebhookEvent;
 use App\Services\Shipping\BiteshipProvider;
@@ -15,6 +14,7 @@ use App\Services\Shipping\BiteshipShipmentService;
 use App\Services\Shipping\ShippingAddress;
 use App\Services\Shipping\ShippingUnavailableException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -145,7 +145,7 @@ class BiteshipIntegrationTest extends TestCase
             ], 200),
         ]);
 
-        $provider = new BiteshipProvider();
+        $provider = new BiteshipProvider;
         $rates = $provider->rates(
             new ShippingAddress('Jawa Tengah', 'Purwokerto', 'Baturraden', '53151', 'Jl. Tujuan', -7.4249, 109.2396),
             [['name' => 'Sepatu', 'weight_grams' => 850, 'quantity' => 1, 'value' => 500000]],
@@ -182,7 +182,7 @@ class BiteshipIntegrationTest extends TestCase
             'api.biteship.com/v1/rates/couriers' => Http::response(['success' => true, 'pricing' => []], 200),
         ]);
 
-        (new BiteshipProvider())->rates(
+        (new BiteshipProvider)->rates(
             new ShippingAddress('Jawa Tengah', 'Purwokerto', 'Baturraden', '53151', 'Jl. Tujuan', -7.4249, 109.2396),
             [['name' => 'Sepatu', 'weight_grams' => 850, 'quantity' => 1, 'value' => 500000]],
         );
@@ -213,7 +213,7 @@ class BiteshipIntegrationTest extends TestCase
             'api.biteship.com/v1/rates/couriers' => Http::response(['success' => true, 'pricing' => []], 200),
         ]);
 
-        (new BiteshipProvider())->rates(
+        (new BiteshipProvider)->rates(
             new ShippingAddress('Jawa Tengah', 'Purwokerto', 'Baturraden', '53151', 'Jl. Tujuan', -7.4249, 109.2396),
             [['name' => 'Sepatu', 'weight_grams' => 850, 'quantity' => 3, 'value' => 500000]],
         );
@@ -233,7 +233,7 @@ class BiteshipIntegrationTest extends TestCase
 
         $this->expectException(ShippingUnavailableException::class);
 
-        (new BiteshipProvider())->rates(
+        (new BiteshipProvider)->rates(
             new ShippingAddress('Jawa Tengah', 'Purwokerto', 'Baturraden', '53151', 'Jl', -7.4249, 109.2396),
             [['name' => 'Sepatu', 'weight_grams' => 850, 'quantity' => 1, 'value' => 500000]],
         );
@@ -247,7 +247,7 @@ class BiteshipIntegrationTest extends TestCase
 
         $this->expectException(ShippingUnavailableException::class);
 
-        (new BiteshipProvider())->rates(
+        (new BiteshipProvider)->rates(
             new ShippingAddress('Jawa Tengah', 'Purwokerto', 'Baturraden', '53151', 'Jl', -7.4249, 109.2396),
             [['name' => 'Sepatu', 'weight_grams' => 850, 'quantity' => 1, 'value' => 500000]],
         );
@@ -258,12 +258,12 @@ class BiteshipIntegrationTest extends TestCase
     {
         Http::fake([
             'api.biteship.com/v1/rates/couriers' => function () {
-                throw new \Illuminate\Http\Client\ConnectionException('cURL error 28: Operation timed out');
+                throw new ConnectionException('cURL error 28: Operation timed out');
             },
         ]);
 
         try {
-            (new BiteshipProvider())->rates(
+            (new BiteshipProvider)->rates(
                 new ShippingAddress('Jawa Tengah', 'Purwokerto', 'Baturraden', '53151', 'Jl', -7.4249, 109.2396),
                 [['name' => 'Sepatu', 'weight_grams' => 850, 'quantity' => 1, 'value' => 500000]],
             );
@@ -281,7 +281,7 @@ class BiteshipIntegrationTest extends TestCase
             'api.biteship.com/v1/rates/couriers' => Http::response(['success' => true, 'pricing' => []], 200),
         ]);
 
-        $rates = (new BiteshipProvider())->rates(
+        $rates = (new BiteshipProvider)->rates(
             new ShippingAddress('Jawa Tengah', 'Purwokerto', 'Baturraden', '53151', 'Jl', -7.4249, 109.2396),
             [['name' => 'Sepatu', 'weight_grams' => 850, 'quantity' => 1, 'value' => 500000]],
         );
@@ -301,7 +301,7 @@ class BiteshipIntegrationTest extends TestCase
             ], 200),
         ]);
 
-        $rates = (new BiteshipProvider())->rates(
+        $rates = (new BiteshipProvider)->rates(
             new ShippingAddress('Jawa Tengah', 'Purwokerto', 'Baturraden', '53151', 'Jl', -7.4249, 109.2396),
             [['name' => 'Sepatu', 'weight_grams' => 850, 'quantity' => 1, 'value' => 500000]],
         );
@@ -322,7 +322,7 @@ class BiteshipIntegrationTest extends TestCase
         ]);
 
         try {
-            (new BiteshipProvider())->rates(
+            (new BiteshipProvider)->rates(
                 new ShippingAddress('Jawa Tengah', 'Purwokerto', 'Baturraden', '53151', 'Jl', -7.4249, 109.2396),
                 [['name' => 'Sepatu', 'weight_grams' => 850, 'quantity' => 1, 'value' => 500000]],
             );
@@ -393,7 +393,8 @@ class BiteshipIntegrationTest extends TestCase
                 return false;
             }
             $body = $request->data();
-            fwrite(STDERR, json_encode($body, JSON_PRETTY_PRINT) . "\n");
+            fwrite(STDERR, json_encode($body, JSON_PRETTY_PRINT)."\n");
+
             return $body['reference_id'] === 'PS-2026-0001'
                 && $body['courier_company'] === 'jne'
                 && $body['courier_type'] === 'reg'
@@ -636,7 +637,7 @@ class BiteshipIntegrationTest extends TestCase
         $this->assertSame('live', BiteshipProvider::environmentFromKey('biteship_live.eyJhbGciOiJIUzI1NiJ9.payload.sig'));
 
         config(['shipping.biteship.api_key' => 'biteship_test_abc']);
-        $this->assertSame('sandbox', (new BiteshipProvider())->apiEnvironment());
+        $this->assertSame('sandbox', (new BiteshipProvider)->apiEnvironment());
     }
 
     public function test_webhook_accepts_secret_in_configured_signature_header(): void
@@ -689,7 +690,7 @@ class BiteshipIntegrationTest extends TestCase
         ]);
 
         try {
-            (new BiteshipProvider())->rates(
+            (new BiteshipProvider)->rates(
                 new ShippingAddress('Jawa Tengah', 'Purwokerto', 'Baturraden', '53151', 'Jl', -7.4249, 109.2396),
                 [['name' => 'Sepatu', 'weight_grams' => 850, 'quantity' => 1, 'value' => 500000]],
             );
@@ -715,7 +716,7 @@ class BiteshipIntegrationTest extends TestCase
         ]);
 
         try {
-            (new BiteshipProvider())->rates(
+            (new BiteshipProvider)->rates(
                 new ShippingAddress('Jawa Tengah', 'Purwokerto', 'Baturraden', '53151', 'Jl', -7.4249, 109.2396),
                 [['name' => 'Sepatu', 'weight_grams' => 850, 'quantity' => 1, 'value' => 500000]],
             );
@@ -743,7 +744,7 @@ class BiteshipIntegrationTest extends TestCase
         config(['shipping.biteship.api_key' => ' "Bearer biteship_test_quoted" ']);
         Http::fake(['api.biteship.com/v1/rates/couriers' => Http::response(['success' => true, 'pricing' => []], 200)]);
 
-        (new BiteshipProvider())->rates(
+        (new BiteshipProvider)->rates(
             new ShippingAddress('Jawa Tengah', 'Purwokerto', 'Baturraden', '53151', 'Jl', -7.4249, 109.2396),
             [['name' => 'Sepatu', 'weight_grams' => 850, 'quantity' => 1, 'value' => 500000]],
         );
@@ -754,20 +755,20 @@ class BiteshipIntegrationTest extends TestCase
     public function test_key_diagnostics_report_safe_status_without_exposing_the_key(): void
     {
         config(['shipping.biteship.api_key' => '']);
-        $this->assertSame('unconfigured', (new BiteshipProvider())->keyDiagnostics()['status']);
+        $this->assertSame('unconfigured', (new BiteshipProvider)->keyDiagnostics()['status']);
 
         config(['shipping.biteship.api_key' => 'some_random_key']);
-        $diagnostics = (new BiteshipProvider())->keyDiagnostics();
+        $diagnostics = (new BiteshipProvider)->keyDiagnostics();
         $this->assertSame('unknown_prefix', $diagnostics['status']);
         $this->assertStringNotContainsString('some_random_key', $diagnostics['message']);
 
         config(['shipping.biteship.api_key' => 'biteship_test.eyJhbGciOiJIUzI1NiJ9.x.y']);
-        $diagnostics = (new BiteshipProvider())->keyDiagnostics();
+        $diagnostics = (new BiteshipProvider)->keyDiagnostics();
         $this->assertSame('sandbox', $diagnostics['status']);
         $this->assertStringNotContainsString('eyJhbGciOiJIUzI1NiJ9', json_encode($diagnostics));
 
         config(['shipping.biteship.api_key' => 'biteship_live.eyJhbGciOiJIUzI1NiJ9.x.y']);
-        $this->assertSame('live', (new BiteshipProvider())->keyDiagnostics()['status']);
+        $this->assertSame('live', (new BiteshipProvider)->keyDiagnostics()['status']);
     }
 
     public function test_instant_courier_duration_is_labelled_in_hours(): void
@@ -788,7 +789,7 @@ class BiteshipIntegrationTest extends TestCase
             ], 200),
         ]);
 
-        $rates = (new BiteshipProvider())->rates(
+        $rates = (new BiteshipProvider)->rates(
             new ShippingAddress('Jawa Tengah', 'Purwokerto', 'Baturraden', '53151', 'Jl', -7.4249, 109.2396),
             [['name' => 'Sepatu', 'weight_grams' => 850, 'quantity' => 1, 'value' => 500000]],
         );

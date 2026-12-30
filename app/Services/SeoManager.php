@@ -87,7 +87,7 @@ class SeoManager
         $e = static fn (string $v): string => htmlspecialchars($v, ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $items = [];
 
-        $logos = \App\Models\Brand::query()
+        $logos = Brand::query()
             ->where('is_active', true)
             ->whereNotNull('logo_path')
             ->get()

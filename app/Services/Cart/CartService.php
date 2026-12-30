@@ -220,12 +220,14 @@ class CartService
 
         if (! auth('customer')->check()) {
             session(['pending_buy_now' => ['variant_id' => $variant->id, 'quantity' => $quantity]]);
+
             return null;
         }
 
         $item = $this->add($variant, $quantity, $branch, replaceQuantity: true);
         $this->setSelection([$item->id]);
         session()->forget('pending_buy_now');
+
         return $item;
     }
 

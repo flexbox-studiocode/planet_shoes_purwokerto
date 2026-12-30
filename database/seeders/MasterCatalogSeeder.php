@@ -17,11 +17,16 @@ class MasterCatalogSeeder extends Seeder
 {
     /** @var array<int, string> brand names keyed by index from master list */
     protected $brandsAdded = 0;
+
     protected $brandsKept = 0;
+
     protected $brandsSkipped = 0;
+
     /** @var array<int, string> category names keyed by index from master list */
     protected $categoriesAdded = 0;
+
     protected $categoriesKept = 0;
+
     protected $categoriesSkipped = 0;
 
     public function run(): void
@@ -50,6 +55,7 @@ class MasterCatalogSeeder extends Seeder
                 // Brand already exists: keep its data unchanged.
                 // Do NOT overwrite slug/sort_order/is_active from master to preserve admin changes.
                 $this->brandsKept++;
+
                 continue;
             }
 
@@ -93,6 +99,7 @@ class MasterCatalogSeeder extends Seeder
                 // Category already exists: keep its data unchanged.
                 // Do NOT overwrite slug/is_active/sort_order from master to preserve admin changes and existing relations.
                 $this->categoriesKept++;
+
                 continue;
             }
 

@@ -65,6 +65,7 @@ class AdminSellerProductTest extends TestCase
         $this->get($updatedUrl)->assertNotFound()->assertHeader('X-Robots-Tag', 'noindex, nofollow');
         $this->get($origin.'/sitemap.xml')->assertOk()->assertDontSee($updatedUrl, false);
     }
+
     public function test_product_photos_variants_and_audited_stock_are_created_in_one_save(): void
     {
         Storage::fake('public');

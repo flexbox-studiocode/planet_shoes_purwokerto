@@ -26,6 +26,7 @@ class ProductImage extends Model
     public function contentHash(): ?string
     {
         $disk = Storage::disk('public');
+
         return $disk->exists($this->path) ? hash('sha256', $disk->get($this->path)) : null;
     }
 

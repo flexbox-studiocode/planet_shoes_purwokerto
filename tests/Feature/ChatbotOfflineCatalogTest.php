@@ -5,11 +5,13 @@ namespace Tests\Feature;
 use App\Enums\ProductStatus;
 use App\Models\Brand;
 use App\Models\Category;
+use App\Models\ChatbotConversation;
 use App\Models\ChatbotSetting;
 use App\Models\Inventory;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Services\Chatbot\ChatbotFallbackEngine;
+use App\Services\Chatbot\ChatbotService;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -229,11 +231,11 @@ class ChatbotOfflineCatalogTest extends TestCase
 
     public function test_ai_unavailable_messages_do_not_embed_a_phone_number(): void
     {
-        $conversation = \App\Models\ChatbotConversation::create([
+        $conversation = ChatbotConversation::create([
             'session_id' => 'offline-msg', 'last_activity_at' => now(), 'message_count' => 0,
         ]);
 
-        $reply = app(\App\Services\Chatbot\ChatbotService::class)->reply($conversation, null, 'Halo, apa kabar?');
+        $reply = app(ChatbotService::class)->reply($conversation, null, 'Halo, apa kabar?');
 
         $this->assertStringNotContainsString('0898', $reply['text']);
         $this->assertStringNotContainsString('WhatsApp', $reply['text']);

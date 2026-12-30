@@ -2,12 +2,17 @@
 
 namespace App\Jobs;
 
+use App\Models\CustomerEmailVerification;
 use App\Services\Mail\BrevoMailService;
+use App\Services\Mail\EmailDeliveryRecorder;
+use App\Services\Mail\EmailDeliveryResult;
 use App\Services\Mail\EmailPlainTextConverter;
+use App\Services\Mail\LocalOtpSink;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\Jobs\SyncJob;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -108,7 +113,7 @@ class SendTransactionalEmail implements ShouldQueue
         // bisa menyelesaikan verifikasi tanpa menunggu inbox/kuota Brevo.
         // Di staging/production ini mati total (lihat LocalOtpSink::enabled()).
         if ($this->template === 'verify-otp' && isset($this->data['code'])) {
-            app(\App\Services\Mail\LocalOtpSink::class)
+            app(LocalOtpSink::class)
                 ->record($this->toEmail, $this->subject, (string) $this->data['code']);
         }
 
@@ -130,7 +135,7 @@ class SendTransactionalEmail implements ShouldQueue
         $connection = $this->job?->getConnectionName();
 
         $canRetry = $connection !== null && ! in_array($connection, ['sync', 'null'], true)
-            && ! ($this->job instanceof \Illuminate\Queue\Jobs\SyncJob);
+            && ! ($this->job instanceof SyncJob);
 
         if ($canRetry) {
             $this->release($this->backoffForCurrentAttempt());
@@ -147,7 +152,7 @@ class SendTransactionalEmail implements ShouldQueue
      * Catat status pengiriman ke record verifikasi email (hanya untuk
      * template verify-otp yang menyertakan customer_id di payload data).
      */
-    private function recordDeliveryStatus(\App\Services\Mail\EmailDeliveryResult $result): void
+    private function recordDeliveryStatus(EmailDeliveryResult $result): void
     {
         if ($this->template !== 'verify-otp') {
             return;
@@ -159,12 +164,12 @@ class SendTransactionalEmail implements ShouldQueue
         }
 
         $status = match ($result->status) {
-            \App\Services\Mail\EmailDeliveryResult::DELIVERED => \App\Models\CustomerEmailVerification::DELIVERY_DELIVERED,
-            \App\Services\Mail\EmailDeliveryResult::HANDED_TO_PROVIDER => \App\Models\CustomerEmailVerification::DELIVERY_HANDED_TO_PROVIDER,
-            default => \App\Models\CustomerEmailVerification::DELIVERY_FAILED,
+            EmailDeliveryResult::DELIVERED => CustomerEmailVerification::DELIVERY_DELIVERED,
+            EmailDeliveryResult::HANDED_TO_PROVIDER => CustomerEmailVerification::DELIVERY_HANDED_TO_PROVIDER,
+            default => CustomerEmailVerification::DELIVERY_FAILED,
         };
 
-        app(\App\Services\Mail\EmailDeliveryRecorder::class)->recordForVerification((int) $customerId, $status);
+        app(EmailDeliveryRecorder::class)->recordForVerification((int) $customerId, $status);
     }
 
     /**
