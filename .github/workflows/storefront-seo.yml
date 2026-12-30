@@ -1,0 +1,105 @@
+﻿name: Storefront SEO regression
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  storefront:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: planet_shoes_testing
+          MYSQL_USER: seo_fixture
+          MYSQL_PASSWORD: local-ci-fixture
+          MYSQL_ROOT_PASSWORD: local-ci-root
+        ports:
+          - 3306/tcp
+        options: >-
+          --health-cmd="mysqladmin ping --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      APP_ENV: testing
+      APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      APP_URL: https://planetshoes.id
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: ${{ job.services.mysql.ports[3306] }}
+      DB_DATABASE: planet_shoes_testing
+      DB_USERNAME: seo_fixture
+      DB_PASSWORD: local-ci-fixture
+      MAIL_MAILER: array
+      DOIT_ENABLED: 'false'
+      SHIPPING_PROVIDER: mock
+      PAYMENT_MOCK_ENABLED: 'true'
+      STOREFRONT_QA_URL: http://127.0.0.1:8240
+      STOREFRONT_QA_OUTPUT: ${{ runner.temp }}/seo-evidence
+      SEO_LIGHTHOUSE_MODULES: ${{ runner.temp }}/seo-tools/node_modules
+      SEO_LIGHTHOUSE_PROXY_PORT: '8242'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql, gd, intl, bcmath
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: npm ci
+      - run: npm test
+      - run: npm run test:smoke
+      - run: npm run build:vercel
+      - run: npm run test:vercel
+      - run: npm run build
+      - run: vendor/bin/phpunit
+      - name: Install browser and Lighthouse
+        run: |
+          npx playwright install --with-deps chromium
+          npm install --prefix "$RUNNER_TEMP/seo-tools" --no-package-lock --no-audit --no-fund lighthouse@13.9.1
+      - name: Seed isolated storefront for crawler
+        run: |
+          php artisan migrate --force
+          php artisan db:seed --class=BranchSeeder --force
+          php artisan db:seed --class=CatalogSeeder --force
+          php artisan db:seed --class=CertificateSeeder --force
+          php tests/Browser/fixtures/seed-seo-ci.php
+          php artisan storage:link
+      - name: Verify crawler and Lighthouse
+        env:
+          APP_ENV: production
+          APP_URL: http://127.0.0.1:8240
+          ASSET_URL: http://127.0.0.1:8242
+          SEO_CANONICAL_URL: https://planetshoes.id
+          SESSION_DRIVER: file
+          CACHE_STORE: file
+          QUEUE_CONNECTION: sync
+        run: |
+          mkdir -p "$STOREFRONT_QA_OUTPUT"
+          (
+            cd public
+            exec php -S 127.0.0.1:8240 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php
+          ) > "$STOREFRONT_QA_OUTPUT/laravel.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid"' EXIT
+          curl --fail --silent --show-error --retry 10 --retry-connrefused "$STOREFRONT_QA_URL/up" > /dev/null
+          node tests/Browser/seo-crawl.mjs
+          node tests/Browser/seo-lighthouse.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: storefront-seo-evidence
+          path: ${{ runner.temp }}/seo-evidence
+          if-no-files-found: ignore
