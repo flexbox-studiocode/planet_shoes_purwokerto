@@ -104,6 +104,14 @@ class SendTransactionalEmail implements ShouldQueue
         // Dipakai halaman verifikasi untuk memberi feedback jujur.
         $this->recordDeliveryStatus($result);
 
+        // Di lingkungan local saja: simpan OTP ke file terpisah agar developer
+        // bisa menyelesaikan verifikasi tanpa menunggu inbox/kuota Brevo.
+        // Di staging/production ini mati total (lihat LocalOtpSink::enabled()).
+        if ($this->template === 'verify-otp' && isset($this->data['code'])) {
+            app(\App\Services\Mail\LocalOtpSink::class)
+                ->record($this->toEmail, $this->subject, (string) $this->data['code']);
+        }
+
         if ($result->ok()) {
             return;
         }

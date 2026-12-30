@@ -154,10 +154,19 @@ class CustomerAuthController extends Controller
 
         $verification = app(CustomerEmailVerificationService::class);
 
+        $localOtpInfo = '';
+        if (app(\App\Services\Mail\LocalOtpSink::class)->enabled()) {
+            $latest = app(\App\Services\Mail\LocalOtpSink::class)->latestOtpFor($customer->email);
+            if ($latest) {
+                $localOtpInfo = ' (OTP di log lokal: ' . $latest . ')';
+            }
+        }
+
         return response()->view('customer.verify-email', array_merge($this->viewData($seo, 'verify-email'), [
             'customer' => $customer,
             'resendSeconds' => $verification->secondsUntilResend($customer),
             'deliveryStatus' => $verification->deliveryStatusFor($customer),
+            'localOtpInfo' => $localOtpInfo,
         ]))->header('X-Robots-Tag', 'noindex, nofollow');
     }
 

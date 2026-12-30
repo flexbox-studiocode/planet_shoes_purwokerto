@@ -20,5 +20,11 @@
         <env name="SHIPPING_INSTANT_ENABLED" value="false" force="true"/>
         <env name="PAYMENT_MOCK_ENABLED" value="true" force="true"/>
         <env name="DOIT_ENABLED" value="false" force="true"/>
+        <!-- Test suite NEVER calls the real Brevo API: kredensial lokal tidak
+             boleh membakar kuota kirim (free plan) lewat alamat @example.test
+             yang akan soft-bounce. Test Brevo memakai Http::fake() +
+             config() inline untuk mensimulasikan provider. -->
+        <env name="BREVO_ENABLED" value="false" force="true"/>
+        <env name="BREVO_API_KEY" value="" force="true"/>
     </php>
 </phpunit>
