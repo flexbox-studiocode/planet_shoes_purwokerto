@@ -86,10 +86,25 @@ class SeoManager
         $e = static fn (string $v): string => htmlspecialchars($v, ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $items = [];
 
+        $logos = \App\Models\Brand::query()
+            ->where('is_active', true)
+            ->whereNotNull('logo_path')
+            ->get()
+            ->mapWithKeys(fn ($brand) => [$brand->name => $brand->logoUrl()])
+            ->all();
+
         foreach ($this->brandNames() as $name) {
             $slug = str_replace(' ', '-', strtolower($name));
             $href = '/brand?brand='.rawurlencode($name);
-            $items[] = '<a class="brand-directory-item" href="'.$e($href).'"><span class="brand-tile brand-'.$e($slug).'"><span class="brand-name">'.$e($name).'</span></span><span class="brand-caption">'.$e($name).'</span></a>';
+            $logoUrl = $logos[$name] ?? null;
+
+            if ($logoUrl) {
+                $art = '<span class="brand-tile brand-'.$e($slug).'"><span class="brand-logo-box"><img class="brand-logo brand-logo--managed" src="'.$e($logoUrl).'" alt="'.$e($name).'" loading="lazy" decoding="async" width="96" height="96"></span></span>';
+            } else {
+                $art = '<span class="brand-tile brand-'.$e($slug).'"><span class="brand-name">'.$e($name).'</span></span>';
+            }
+
+            $items[] = '<a class="brand-directory-item" href="'.$e($href).'">'.$art.'<span class="brand-caption">'.$e($name).'</span></a>';
         }
 
         return implode('', $items);

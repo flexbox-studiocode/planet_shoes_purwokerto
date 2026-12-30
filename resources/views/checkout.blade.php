@@ -127,7 +127,7 @@
         <p id="shipping-message" role="status" aria-live="polite"></p>
         <div id="shipping-rates" class="checkout-shipping-list">
           @foreach($shippingRates as $rate)
-            <label class="checkout-option-card checkout-shipping-card"><input type="radio" name="shipping_service" value="{{ $rate['service'] }}" data-cost="{{ $rate['cost_cents'] }}" data-provider="{{ $rate['provider'] ?? '' }}" @checked(old('shipping_service') === $rate['service'] && !empty($shippingRates))><span class="checkout-option-copy"><strong>{{ $rate['label'] }}</strong>@if($rate['is_mock'])<span>(MOCK DEVELOPMENT)</span>@endif</span><strong class="checkout-option-price">{{ \App\Support\Money::rupiah($rate['cost_cents']) }}</strong></label>
+            <label class="checkout-option-card checkout-shipping-card"><input type="radio" name="shipping_service" value="{{ $rate['service'] }}" data-cost="{{ $rate['cost_cents'] }}" data-provider="{{ $rate['provider'] ?? '' }}" @checked(old('shipping_service') === $rate['service'] && !empty($shippingRates))><span class="checkout-option-copy"><strong>{{ $rate['label'] }}</strong>@if($rate['is_mock'])<span>(MOCK DEVELOPMENT)</span>@endif @if(!empty($rate['etd']))<span class="checkout-option-etd">Estimasi {{ $rate['etd'] }}</span>@else<span class="checkout-option-etd">Estimasi belum tersedia dari kurir.</span>@endif @if(!empty($rate['service_description']))<span class="checkout-option-desc">{{ $rate['service_description'] }}</span>@endif</span><strong class="checkout-option-price">{{ \App\Support\Money::rupiah($rate['cost_cents']) }}</strong></label>
           @endforeach
         </div>
       </fieldset>
@@ -980,12 +980,16 @@
     const serviceBadges = (courier.services || []).map(svc => {
       const isSelected = selectedOption?.service === svc.service;
       const iconSrc = svc.icon_url || logo || FALLBACK_LOGO;
+      // ETA is the carrier's own estimate; when the API didn't supply one we
+      // say so instead of showing an empty gap.
+      const etd = svc.etd ? `Estimasi ${esc(svc.etd)}` : 'Estimasi belum tersedia dari kurir.';
       return `<div class="service-badge${isSelected ? ' selected' : ''}" data-service="${esc(svc.service)}" data-provider="${esc(courier.code)}" data-cost="${Number(svc.price || 0)}">
           <label class="service-badge-hit">
             <input type="radio" name="shipping_service_tier" value="${esc(svc.service)}" ${isSelected ? 'checked' : ''}>
             <span class="service-badge-icon"><img class="is-loaded" src="${esc(iconSrc)}" alt="${esc(svc.service_name || '')}" width="64" height="40" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${esc(logo || FALLBACK_LOGO)}'"></span>
             <span class="service-badge-info">
               <span class="svc-name">${esc(svc.service_name)}</span>
+              <span class="svc-etd">${etd}</span>
             </span>
             <span class="svc-price">${esc(svc.price_rupiah || '—')}</span>
           </label>

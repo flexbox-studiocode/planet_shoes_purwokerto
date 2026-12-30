@@ -174,7 +174,7 @@ abstract class ResourceController extends Controller
         return redirect()->route($this->routeName().'.index')->with('success', $this->title().' berhasil dinonaktifkan (arsip).');
     }
 
-    private function validated(Request $request, ?Model $record = null): array
+    protected function validated(Request $request, ?Model $record = null): array
     {
         $rules = $this->rules($request, $record);
         if (isset($rules['slug']) && $request->filled('name') && ! $request->filled('slug')) {

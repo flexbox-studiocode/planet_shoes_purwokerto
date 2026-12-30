@@ -4,6 +4,7 @@
 import { initRupiah } from './rupiah-input.js';
 import { initProductEditor } from './admin-products.js';
 import { initNotifications } from './admin-notifications.js';
+import { initBrandLogoUpload } from './brand-logo-upload.js';
 
 let activeModal = null;
 let activeResolve = null;
@@ -311,6 +312,7 @@ function initAll() {
   initProductEditor(document);
   initVoucherTypeToggle(document);
   initDateInputs(document);
+  initBrandLogoUpload(document);
 }
 
 if (document.readyState === 'loading') {

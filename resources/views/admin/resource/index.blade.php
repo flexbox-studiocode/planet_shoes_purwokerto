@@ -30,6 +30,9 @@
 <form method="get" class="admin-filters">
   <input aria-label="Cari {{ strtolower($title) }}" name="q" type="search" value="{{ request('q') }}" placeholder="Cari {{ strtolower($title) }}...">
   <select aria-label="Status" name="active"><option value="">Semua status</option><option value="1" @selected(request('active')==='1')>Aktif</option><option value="0" @selected(request('active')==='0')>Nonaktif</option></select>
+  @if(str_contains($routeName,'brands'))
+    <select aria-label="Kelengkapan logo" name="logo"><option value="">Semua logo</option><option value="1" @selected(request('logo')==='1')>Sudah ada logo</option><option value="0" @selected(request('logo')==='0')>Belum ada logo</option></select>
+  @endif
   <button class="button">Filter</button>
 </form>
 @if($canEdit && $bulkEndpoint)@include('admin.partials.bulk-bar', ['endpoint' => $bulkEndpoint, 'resource' => $bulkResource])@endif
@@ -41,7 +44,18 @@
   @if($canEdit && $bulkEndpoint)<td class="admin-check"><input type="checkbox" data-bulk-item value="{{ $record->id }}" aria-label="Pilih {{ $record->name ?? $record->code ?? $record->id }}"></td>@endif
   @foreach($columns as $key=>$label)
     <td>
-    @if(is_bool($record->{$key}))<span class="admin-badge {{ $record->{$key} ? 'green' : '' }}">{{ $record->{$key} ? 'Aktif' : 'Nonaktif' }}</span>
+    @if($routeName==='admin.brands' && $key==='name')
+      <span class="admin-brand-cell">
+        <span class="admin-brand-logo" aria-hidden="true">
+          @if($record->logoUrl())
+            <img src="{{ $record->logoUrl() }}" alt="" width="32" height="32" loading="lazy" decoding="async">
+          @else
+            <span class="admin-brand-logo-fallback">{{ $record->initials() }}</span>
+          @endif
+        </span>
+        <span class="admin-brand-name">{{ $record->name }}</span>
+      </span>
+    @elseif(is_bool($record->{$key}))<span class="admin-badge {{ $record->{$key} ? 'green' : '' }}">{{ $record->{$key} ? 'Aktif' : 'Nonaktif' }}</span>
     @elseif($routeName==='admin.promotions' && $key==='value'){{ $record->type==='percent' ? rtrim(rtrim(number_format((float)$record->value,2,',','.'),'0'),',').'%' : 'Rp '.number_format((float)$record->value,0,',','.') }}
     @elseif($routeName==='admin.promotions' && $key==='used_count'){{ $record->used_count }} / {{ $record->usage_limit ?? '∞' }}@if($record->isExhausted()) <span class="admin-badge">Habis</span>@endif
     @elseif($record->{$key} instanceof \DateTimeInterface){{ $record->{$key}->format('d M Y') }}

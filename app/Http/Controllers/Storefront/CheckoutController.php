@@ -225,7 +225,7 @@ class CheckoutController extends Controller
             return response()->json(['message' => $exception->getMessage()], 422);
         }
 
-        $instantInfo = $this->shipping->instantInfo($address);
+        $instantInfo = $this->shipping->instantInfo($address, $cart);
 
         // Persist the destination coordinates in each rate snapshot so the
         // Biteship order payload can carry destination_coordinate later.

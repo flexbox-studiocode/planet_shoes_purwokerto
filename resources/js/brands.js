@@ -1,5 +1,6 @@
 import { brandNames } from './taxonomy.js';
 import { additionalBrandLogos, brandLogoDimensions, croppedBrandLogos, createBrandWordmark } from './brand-logos.js';
+import { readBrandLogoMap, isManagedLogo, brandInitials } from './brand-logo-map.js';
 import { filterProducts } from './catalog.js';
 import { renderProductGrid } from './components/product/ProductGrid.js';
 
@@ -10,14 +11,28 @@ export function initBrands({ image, brands, catalog = [], createProductImage, fo
   const query = document.getElementById('brand-directory-query');
   const params = new URLSearchParams(location.search);
   const selectedParam = params.get('brand');
-  const names = [...new Set([...brandNames, ...catalog.map(product => product.brand).filter(Boolean)])];
+  const logoMap = readBrandLogoMap();
+  const names = [...new Set([...brandNames, ...catalog.map(product => product.brand).filter(Boolean), ...Object.keys(logoMap)])];
   const selected = names.includes(selectedParam) ? selectedParam : 'Adidas';
   const listing = catalog.filter(product => product.brand === selected);
   const collectionLink = category => '/katalog?' + new URLSearchParams({ brand: selected, ...(category ? { category } : {}) });
   function artwork(name, file) {
     const tile = document.createElement('span');
     tile.className = 'brand-tile brand-' + name.toLowerCase().replaceAll(' ', '-');
-    if (file) {
+    const managed = logoMap[name];
+    if (managed) {
+      // CMS-uploaded logo: uniform square box, contained, no crop requirement.
+      const logo = document.createElement('img');
+      logo.src = managed;
+      logo.alt = name;
+      logo.className = 'brand-logo brand-logo--managed';
+      logo.loading = 'lazy';
+      logo.decoding = 'async';
+      const box = document.createElement('span');
+      box.className = 'brand-logo-box';
+      box.append(logo);
+      tile.append(box);
+    } else if (file) {
       const dims = brandLogoDimensions[name];
       const logo = image(file, name, additionalBrandLogos[name] ? 'brand-logo' : '', dims ? { width: dims[0], height: dims[1] } : {});
       if (croppedBrandLogos.includes(name)) {

@@ -18,6 +18,8 @@ class CustomerAddress extends Model
         'village_id',
         'postal_code',
         'address',
+        'latitude',
+        'longitude',
         'is_primary',
     ];
 
@@ -25,6 +27,8 @@ class CustomerAddress extends Model
     {
         return [
             'is_primary' => 'boolean',
+            'latitude' => 'decimal:8',
+            'longitude' => 'decimal:8',
         ];
     }
 

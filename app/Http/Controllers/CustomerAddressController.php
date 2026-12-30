@@ -178,6 +178,8 @@ class CustomerAddressController extends Controller
             'village_id' => ['required', 'integer', 'exists:villages,id'],
             'postal_code' => ['required', 'string', 'regex:/^[0-9]{5}$/'],
             'address' => ['required', 'string', 'max:500'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
             'is_primary' => ['nullable', 'boolean'],
         ], [
             'label.required' => 'Label alamat wajib diisi.',
@@ -195,6 +197,8 @@ class CustomerAddressController extends Controller
             'postal_code.required' => 'Kode pos wajib diisi.',
             'postal_code.regex' => 'Kode pos harus 5 digit angka.',
             'address.required' => 'Alamat lengkap wajib diisi.',
+            'latitude.between' => 'Lintang harus antara -90 sampai 90.',
+            'longitude.between' => 'Bujur harus antara -180 sampai 180.',
         ]);
 
         $province = Province::find($data['province_id']);
@@ -222,6 +226,8 @@ class CustomerAddressController extends Controller
             'village_id' => $village->id,
             'postal_code' => $data['postal_code'],
             'address' => trim($data['address']),
+            'latitude' => isset($data['latitude']) && $data['latitude'] !== '' ? round((float) $data['latitude'], 8) : null,
+            'longitude' => isset($data['longitude']) && $data['longitude'] !== '' ? round((float) $data['longitude'], 8) : null,
             'is_primary' => (bool) ($data['is_primary'] ?? false),
         ];
     }
@@ -267,6 +273,8 @@ class CustomerAddressController extends Controller
             'village_code' => $address->village?->code,
             'postal_code' => $address->postal_code,
             'address' => $address->address,
+            'latitude' => $address->latitude !== null ? (float) $address->latitude : null,
+            'longitude' => $address->longitude !== null ? (float) $address->longitude : null,
             'is_primary' => $address->is_primary,
         ];
     }

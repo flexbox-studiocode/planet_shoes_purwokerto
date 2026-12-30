@@ -1,5 +1,17 @@
 @php
   $headerCustomer = auth('customer')->user();
+  // Managed brand logos (CMS uploads). Small payload consumed by the header
+  // brand menu, the /brand directory and the catalog brand filter. A brand
+  // without an uploaded logo simply stays out of the map and the JS falls
+  // back to static artwork / initials.
+  $headerBrandLogos = \App\Models\Brand::query()
+      ->where('is_active', true)
+      ->whereNotNull('logo_path')
+      ->orderBy('sort_order')
+      ->orderBy('name')
+      ->get()
+      ->mapWithKeys(fn ($brand) => [$brand->name => $brand->logoUrl()])
+      ->all();
   $headerIsMember = (bool) $headerCustomer?->isMember();
   $headerInitials = $headerCustomer
     ? (collect(explode(' ', trim((string) $headerCustomer->name)))->filter()->take(2)->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))->implode('') ?: 'PS')
@@ -232,6 +244,7 @@
       <span class="mobile-header-branch-action"><span>Ganti</span><span aria-hidden="true">&#8250;</span></span>
     </button>
   </div>
+  <script id="brand-logo-data" type="application/json">{{ json_encode($headerBrandLogos, JSON_UNESCAPED_SLASHES) }}</script>
   <script>
     (() => {
       // The active branch is resolved server-side (BranchContext) and shared as
