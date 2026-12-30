@@ -72,6 +72,58 @@ class CustomerAddressTest extends TestCase
         $this->postJson(route('customer.addresses.store'), [])->assertUnauthorized();
     }
 
+    public function test_coordinates_are_stored_and_returned_for_address(): void
+    {
+        $regions = $this->seedRegions();
+        $customer = $this->customer('coords@example.test');
+        $this->actingAs($customer, 'customer');
+
+        $response = $this->postJson(route('customer.addresses.store'), $this->payload($regions, [
+            'latitude' => -7.41679,
+            'longitude' => 109.24327,
+        ]))->assertCreated()->json();
+
+        $this->assertSame(-7.41679, $response['address']['latitude']);
+        $this->assertSame(109.24327, $response['address']['longitude']);
+        $this->assertDatabaseHas('customer_addresses', [
+            'customer_id' => $customer->id,
+            'latitude' => -7.41679,
+            'longitude' => 109.24327,
+        ]);
+
+        // Coordinates survive a round-trip through update.
+        $this->putJson(route('customer.addresses.update', $response['address']['id']), $this->payload($regions, [
+            'latitude' => -7.43,
+            'longitude' => 109.25,
+        ]))->assertOk()->json();
+
+        $this->assertDatabaseHas('customer_addresses', [
+            'id' => $response['address']['id'],
+            'latitude' => -7.43,
+            'longitude' => 109.25,
+        ]);
+
+        // Out-of-range coordinates are rejected and never touch the DB.
+        $this->postJson(route('customer.addresses.store'), $this->payload($regions, [
+            'label' => 'Bad Coords',
+            'latitude' => 999,
+            'longitude' => 999,
+        ]))->assertStatus(422)->assertJsonValidationErrors(['latitude', 'longitude']);
+    }
+
+    public function test_address_without_coordinates_is_valid(): void
+    {
+        $regions = $this->seedRegions();
+        $customer = $this->customer('nocoords@example.test');
+        $this->actingAs($customer, 'customer');
+
+        $response = $this->postJson(route('customer.addresses.store'), $this->payload($regions))
+            ->assertCreated()->json();
+
+        $this->assertNull($response['address']['latitude']);
+        $this->assertNull($response['address']['longitude']);
+    }
+
     public function test_customer_can_create_update_delete_and_switch_primary_addresses_with_single_primary_invariant(): void
     {
         $regions = $this->seedRegions();

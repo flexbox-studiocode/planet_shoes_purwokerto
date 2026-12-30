@@ -66,6 +66,29 @@
   desktop.addEventListener('change', syncMenu);
   window.addEventListener('pageshow', () => { if (desktop.matches) menu.open = true; });
 </script>
+<script>
+  // Sidebar scroll persistence: the desktop sidebar scrolls independently
+  // (position: sticky; overflow-y: auto), so a full page reload resets it to
+  // the top and the admin loses their place in long menus. Restore before
+  // first paint to avoid a visible jump, then save on every scroll (throttled
+  // to rAF so the writes stay cheap). sessionStorage is per-tab and survives
+  // reloads/navigation within the admin.
+  (() => {
+    const sidebar = document.querySelector('.admin-sidebar');
+    if (!sidebar || !matchMedia('(min-width: 761px)').matches) return;
+    const KEY = 'adminSidebarScroll';
+    try { sidebar.scrollTop = sessionStorage.getItem(KEY) || 0; } catch {}
+    let scheduled = false;
+    sidebar.addEventListener('scroll', () => {
+      if (scheduled) return;
+      scheduled = true;
+      requestAnimationFrame(() => { scheduled = false; try { sessionStorage.setItem(KEY, sidebar.scrollTop); } catch {} });
+    }, { passive: true });
+    // Also persist right before navigating away (belt and braces: the scroll
+    // listener already saved it, this covers the final frame).
+    addEventListener('pagehide', () => { try { sessionStorage.setItem(KEY, sidebar.scrollTop); } catch {} });
+  })();
+</script>
 <div class="admin-workspace">
   <header class="admin-topbar">
     <div>

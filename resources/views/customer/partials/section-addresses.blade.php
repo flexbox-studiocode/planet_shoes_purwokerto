@@ -109,6 +109,26 @@
         <textarea id="addr-street" name="address" rows="3" placeholder="Nama jalan, nomor rumah, RT/RW, dan patokan" required maxlength="500"></textarea>
       </div>
 
+      <!-- Picker koordinat: GPS + input manual. Jika ada koordinat, opsi region tetap bisa diedit. -->
+      <div class="account-input-row">
+        <div class="account-input-group">
+          <label for="addr-latitude">Lintang</label>
+          <input id="addr-latitude" name="latitude" type="number" step="any" min="-90" max="90" placeholder="Contoh: -6.9175" aria-label="Lintang koordinat">
+        </div>
+        <div class="account-input-group">
+          <label for="addr-longitude">Bujur</label>
+          <input id="addr-longitude" name="longitude" type="number" step="any" min="-180" max="180" placeholder="Contoh: 107.6191" aria-label="Bujur koordinat">
+        </div>
+      </div>
+
+      <div class="account-input-group" style="grid-column: span 2;">
+        <button type="button" class="account-btn account-btn-outline account-btn-sm" id="addr-gps-btn" aria-label="Ambil koordinat GPS">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 5L12 15M12 15L4 9"/></svg>
+          GPS
+        </button>
+        <span class="muted account-field-note" id="addr-gps-status" role="status" aria-live="polite" hidden>Mendapatkan koordinat…</span>
+      </div>
+
       <label class="account-inline-check">
         <input type="checkbox" name="is_primary" value="1">
         <span>Jadikan sebagai alamat utama</span>

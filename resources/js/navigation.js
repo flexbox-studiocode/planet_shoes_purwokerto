@@ -1,4 +1,5 @@
 import { brandNames, shoppingCategoryGroups, filterBrands, catalogLink } from './taxonomy.js';
+import { readBrandLogoMap } from './brand-logo-map.js';
 
 function categoryIcon(kind) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -83,6 +84,7 @@ function createBrandMenuInitializer() {
     built = true;
     const search = document.getElementById('brand-menu-query');
     const clear = document.getElementById('brand-menu-clear');
+    const logoMap = readBrandLogoMap();
     const render = () => {
       const names = filterBrands(search.value);
       list.replaceChildren(...names.map(name => {
@@ -93,7 +95,19 @@ function createBrandMenuInitializer() {
         const mark = document.createElement('span');
         mark.className = 'brand-choice-mark';
         mark.setAttribute('aria-hidden', 'true');
-        mark.textContent = name.replace(/[^a-z0-9]/gi, '').slice(0, 2).toUpperCase();
+        const logoUrl = logoMap[name];
+        if (logoUrl) {
+          const img = document.createElement('img');
+          img.src = logoUrl;
+          img.alt = '';
+          img.loading = 'lazy';
+          img.decoding = 'async';
+          img.className = 'brand-choice-logo';
+          mark.classList.add('brand-choice-mark--logo');
+          mark.append(img);
+        } else {
+          mark.textContent = name.replace(/[^a-z0-9]/gi, '').slice(0, 2).toUpperCase();
+        }
         const label = document.createElement('span');
         label.textContent = name;
         const arrow = document.createElement('span');

@@ -944,3 +944,39 @@ html.is-webkit .admin-date-wrap[data-empty="true"]:not(:focus-within) .admin-dat
   .admin-ai-unified .admin-grid-small { grid-template-columns: 1fr; }
   .admin-ai-status-pill { white-space: normal; }
 }
+
+/* ---- Brand logo upload (CMS) ----------------------------------------- */
+.admin-logo-upload { display: grid; gap: 10px; min-width: 0; }
+.admin-logo-preview { display: flex; align-items: center; gap: 14px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #fafafa; min-width: 0; }
+.admin-logo-box {
+  display: inline-grid; place-items: center; flex: 0 0 72px; width: 72px; height: 72px;
+  padding: 8px; background: #fff; border: 1px solid var(--line); border-radius: 10px;
+  overflow: hidden;
+}
+.admin-logo-box img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.admin-logo-box--fallback { font-weight: 700; font-size: 20px; color: #333; letter-spacing: .5px; background: #fff; }
+.admin-logo-preview-meta { display: grid; gap: 2px; min-width: 0; }
+.admin-logo-preview-meta strong { font-size: 13px; overflow-wrap: anywhere; }
+.admin-logo-drop {
+  display: inline-flex; align-items: center; gap: 10px; padding: 10px 14px; min-height: 44px;
+  border: 1px dashed #bbb; border-radius: 10px; background: #fff; cursor: pointer; font-size: 12px; font-weight: 600;
+}
+.admin-logo-drop:hover, .admin-logo-drop:focus-within { border-color: #333; }
+.admin-logo-drop input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.admin-logo-drop:focus-within { outline: 2px solid #1c6dd0; outline-offset: 2px; }
+.admin-logo-filename { margin: 0; font-size: 11px; overflow-wrap: anywhere; }
+.admin-logo-remove { margin-top: 2px; }
+@media (max-width: 480px) {
+  .admin-logo-preview { flex-wrap: wrap; }
+  .admin-logo-drop { width: 100%; justify-content: center; }
+}
+
+/* ---- Admin brand table logo cell ------------------------------------- */
+.admin-brand-cell { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+.admin-brand-logo {
+  display: inline-grid; place-items: center; flex: 0 0 36px; width: 36px; height: 36px;
+  padding: 4px; background: #fff; border: 1px solid var(--line); border-radius: 8px; overflow: hidden;
+}
+.admin-brand-logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.admin-brand-logo-fallback { font-size: 11px; font-weight: 700; color: #444; }
+.admin-brand-name { font-weight: 500; overflow-wrap: anywhere; }

@@ -36,6 +36,20 @@ final class ServiceCatalogue
         'jne:yes' => ['name' => 'YES', 'description' => 'Layanan cepat dengan ketentuan cakupan JNE.',            'icon' => 'jne-yes'],
         'jne:oke' => ['name' => 'OKE', 'description' => 'Layanan ekonomis.',                                      'icon' => 'jne-oke'],
         'jne:jtr' => ['name' => 'JTR', 'description' => 'Layanan kargo dengan ketentuan berat dan dimensi.',      'icon' => 'jne-jtr'],
+
+        // GoSend (Biteship code `gojek`) — not part of the checkout grouping yet
+        // but kept so a GoSend rate is never left with an empty description.
+        'gojek:instant'  => ['name' => 'Instant',  'description' => 'Pengiriman cepat dalam kota lewat kurir GoSend.',        'icon' => 'gojek-instant'],
+        'gojek:same_day' => ['name' => 'Same Day', 'description' => 'Pengiriman pada hari yang sama sesuai jadwal kurir.',     'icon' => 'gojek-same-day'],
+
+        // POS Indonesia
+        'pos:reg'      => ['name' => 'Reguler',   'description' => 'Layanan pos reguler ke seluruh Indonesia.',                    'icon' => 'pos-reg'],
+        'pos:nextday'  => ['name' => 'Next Day',  'description' => 'Pengiriman pos hari berikutnya jika tersedia pada rute.',      'icon' => 'pos-nextday'],
+        'pos:sameday'  => ['name' => 'Same Day',  'description' => 'Pengiriman pos di hari yang sama untuk area tertentu.',         'icon' => 'pos-sameday'],
+        'pos:cargo'    => ['name' => 'Cargo',     'description' => 'Layanan kargo pos untuk paket besar dengan ketentuan berat.',  'icon' => 'pos-cargo'],
+
+        // J&T Cargo
+        'jntcargo:ft'  => ['name' => 'Freight',   'description' => 'Layanan kargo J&T untuk paket bervolume besar.',               'icon' => 'jntcargo-ft'],
     ];
 
     /**

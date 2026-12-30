@@ -8,10 +8,20 @@ use App\Models\Branch;
  * Internal Planet Shoes instant delivery.
  *
  * Origin is the designated Purwokerto branch (slug from config), whose
- * coordinates must be verified and stored in the database. A config fallback
- * lets ops pin an origin without editing the branch row. If no origin
- * coordinate exists the service is disabled rather than guessed. Delivery is
- * free inside the configured radius (default 15 km) measured with Haversine.
+ * coordinates must be verified and stored in the database. There is NO
+ * config-coordinate fallback: if the branch row has no usable coordinates
+ * the service stays disabled rather than guessing an origin.
+ *
+ * Branch gate: a cart origin is honoured only when it belongs to the
+ * designated branch AND that branch has instant delivery enabled. Any other
+ * branch (e.g. Purbalingga) — or a branch with the flag off — means Instant
+ * is unavailable for that cart, even when coordinates exist. The same gate
+ * protects order placement indirectly: an instant rate can only enter the
+ * cached rate set after passing it, so CheckoutService::rateByService()
+ * returns null (and the order is rejected) for a non-Purwokerto cart.
+ *
+ * Delivery is free inside the configured radius (default 15 km) measured
+ * with Haversine.
  */
 class InstantDeliveryProvider
 {
@@ -34,16 +44,30 @@ class InstantDeliveryProvider
      * plus the distance so the checkout can explain the outcome instead of
      * silently hiding the service.
      *
-     * @param  array{name?: string, latitude?: ?float, longitude?: ?float, radius_km?: ?int}|null  $origin
-     *                                                                                                      The branch origin for this cart. When null the designated
-     *                                                                                                      Purwokerto branch (or config) is used (legacy behaviour).
+     * @param  array{name?: string, slug?: ?string, latitude?: ?float, longitude?: ?float, instant_delivery_enabled?: bool, instant_delivery_radius_km?: ?int, radius_km?: ?int}|null  $origin
+     *                                                                                                                                                                                      The branch origin for this cart (ShippingService::originFor). When null the designated
+     *                                                                                                                                                                                      Purwokerto branch row is used (direct/legacy evaluation without a cart).
      * @return array{available: bool, distance_km: ?float, reason: string, origin: ?string, rate: ?array}
      */
     public function evaluate(ShippingAddress $address, ?array $origin = null): array
     {
-        $origin = $this->resolveOrigin($origin);
+        // Branch gate: a supplied origin must be the designated branch with
+        // the per-branch instant flag on. Purbalingga carts (or a branch with
+        // instant disabled) never get an instant rate.
+        if ($origin !== null && ! $this->originAllowsInstant($origin)) {
+            return [
+                'available' => false,
+                'distance_km' => null,
+                'reason' => 'Instant Planet Shoes hanya tersedia untuk pesanan dari cabang '
+                    .$this->designatedBranchName().'.',
+                'origin' => isset($origin['name']) ? (string) $origin['name'] : null,
+                'rate' => null,
+            ];
+        }
 
-        if ($origin === null) {
+        $resolved = $this->resolveOrigin($origin);
+
+        if ($resolved === null) {
             return [
                 'available' => false,
                 'distance_km' => null,
@@ -58,29 +82,29 @@ class InstantDeliveryProvider
                 'available' => false,
                 'distance_km' => null,
                 'reason' => 'Instant Planet Shoes membutuhkan titik koordinat alamat tujuan.',
-                'origin' => $origin['name'],
+                'origin' => $resolved['name'],
                 'rate' => null,
             ];
         }
 
         $distance = $this->distanceKm(
-            $origin['latitude'],
-            $origin['longitude'],
+            $resolved['latitude'],
+            $resolved['longitude'],
             (float) $address->latitude,
             (float) $address->longitude,
         );
 
-        if ($distance > $origin['radius_km']) {
+        if ($distance > $resolved['radius_km']) {
             return [
                 'available' => false,
                 'distance_km' => $distance,
                 'reason' => sprintf(
                     'Di luar radius %d km dari %s (jarak %.1f km). Instant Planet Shoes tidak tersedia.',
-                    $origin['radius_km'],
-                    $origin['name'],
+                    $resolved['radius_km'],
+                    $resolved['name'],
                     $distance,
                 ),
-                'origin' => $origin['name'],
+                'origin' => $resolved['name'],
                 'rate' => null,
             ];
         }
@@ -91,9 +115,9 @@ class InstantDeliveryProvider
             'reason' => sprintf(
                 'Gratis ongkir, jarak %.1f km dari %s.',
                 $distance,
-                $origin['name'],
+                $resolved['name'],
             ),
-            'origin' => $origin['name'],
+            'origin' => $resolved['name'],
             'rate' => [
                 'provider' => 'planet-shoes-instant',
                 'service' => self::SERVICE,
@@ -112,13 +136,32 @@ class InstantDeliveryProvider
     }
 
     /**
+     * True when the supplied cart origin belongs to the designated branch and
+     * that branch has instant delivery enabled.
+     *
+     * @param  array{name?: string, slug?: ?string, instant_delivery_enabled?: bool}  $origin
+     */
+    private function originAllowsInstant(array $origin): bool
+    {
+        $slug = (string) ($origin['slug'] ?? '');
+
+        // An origin without branch identity (legacy config fallback) is
+        // rejected: instant never ships from an unverified origin.
+        if ($slug === '' || $slug !== $this->designatedSlug()) {
+            return false;
+        }
+
+        return (bool) ($origin['instant_delivery_enabled'] ?? false);
+    }
+
+    /**
      * Resolve the origin used for the Haversine check.
      *
-     * When a branch origin is supplied (the cart's branch), it is honoured only
-     * if that branch has instant delivery enabled and usable coordinates. When
-     * none is supplied we fall back to the designated Purwokerto branch/config.
+     * A supplied origin has already passed the branch gate; it is used only
+     * when it carries usable coordinates. When none is supplied we fall back
+     * to the designated Purwokerto branch row (never config coordinates).
      *
-     * @param  array{name?: string, latitude?: ?float, longitude?: ?float, radius_km?: ?int}|null  $origin
+     * @param  array{name?: string, slug?: ?string, latitude?: ?float, longitude?: ?float, instant_delivery_radius_km?: ?int, radius_km?: ?int}|null  $origin
      * @return array{name: string, latitude: float, longitude: float, radius_km: int}|null
      */
     private function resolveOrigin(?array $origin): ?array
@@ -132,54 +175,53 @@ class InstantDeliveryProvider
                     'name' => (string) ($origin['name'] ?? 'Planet Shoes'),
                     'latitude' => (float) $lat,
                     'longitude' => (float) $lng,
-                    'radius_km' => (int) ($origin['radius_km'] ?? config('shipping.instant.radius_km', 15)),
+                    'radius_km' => (int) ($origin['instant_delivery_radius_km'] ?? $origin['radius_km'] ?? config('shipping.instant.radius_km', 15)),
                 ];
             }
+
+            return null;
         }
 
         return $this->origin();
     }
 
     /**
-     * Resolve the single designated origin and its radius. Prefers the branch
-     * row (verified admin data); falls back to config coordinates so ops can
-     * pin an origin without a verified branch row. Returns null when neither
-     * has usable coordinates so instant delivery stays disabled.
+     * Resolve the designated branch origin and its radius from the branch row
+     * (verified admin data). Returns null when the branch is missing,
+     * inactive, has instant disabled or has no coordinates, so instant
+     * delivery stays disabled rather than guessed.
      *
      * @return array{name: string, latitude: float, longitude: float, radius_km: int}|null
      */
     private function origin(): ?array
     {
-        $slug = (string) config('shipping.instant.branch_slug', self::BRANCH_SLUG);
-        $radius = (int) config('shipping.instant.radius_km', 15);
-
         $branch = Branch::query()
-            ->where('slug', $slug)
+            ->where('slug', $this->designatedSlug())
             ->where('is_active', true)
             ->first();
 
-        if ($branch && $branch->instant_delivery_enabled && $branch->latitude !== null && $branch->longitude !== null) {
-            return [
-                'name' => $branch->name,
-                'latitude' => (float) $branch->latitude,
-                'longitude' => (float) $branch->longitude,
-                'radius_km' => (int) ($branch->instant_delivery_radius_km ?: $radius),
-            ];
-        }
-
-        $latitude = config('shipping.origin.latitude');
-        $longitude = config('shipping.origin.longitude');
-
-        if ($latitude === null || $longitude === null) {
+        if (! $branch || ! $branch->instant_delivery_enabled || $branch->latitude === null || $branch->longitude === null) {
             return null;
         }
 
         return [
-            'name' => $branch?->name ?? 'Planet Shoes Purwokerto',
-            'latitude' => (float) $latitude,
-            'longitude' => (float) $longitude,
-            'radius_km' => $radius,
+            'name' => $branch->name,
+            'latitude' => (float) $branch->latitude,
+            'longitude' => (float) $branch->longitude,
+            'radius_km' => (int) ($branch->instant_delivery_radius_km ?: config('shipping.instant.radius_km', 15)),
         ];
+    }
+
+    private function designatedSlug(): string
+    {
+        return (string) config('shipping.instant.branch_slug', self::BRANCH_SLUG);
+    }
+
+    private function designatedBranchName(): string
+    {
+        $branch = Branch::query()->where('slug', $this->designatedSlug())->first();
+
+        return $branch?->name ?? 'Planet Shoes Purwokerto';
     }
 
     public function distanceKm(float $lat1, float $lng1, float $lat2, float $lng2): float

@@ -34,7 +34,11 @@ class ShippingService
      * owns the cart. Falls back to the configured default origin only when the
      * cart is not branch-scoped (legacy contexts).
      *
-     * @return array{name: string, phone: string, address: string, postal_code: string, latitude: ?float, longitude: ?float}
+     * The returned array also carries the branch identity + instant-delivery
+     * settings so InstantDeliveryProvider can enforce its branch gate without
+     * a second query. An origin with no branch identity has instant disabled.
+     *
+     * @return array{name: string, phone: string, address: string, postal_code: string, latitude: ?float, longitude: ?float, slug: ?string, instant_delivery_enabled: bool, instant_delivery_radius_km: ?int}
      */
     public function originFor(Cart $cart): array
     {
@@ -42,7 +46,12 @@ class ShippingService
         $branch ??= app(BranchContext::class)->current();
 
         if ($branch) {
-            return $branch->shippingOrigin();
+            $origin = $branch->shippingOrigin();
+            $origin['slug'] = $branch->slug;
+            $origin['instant_delivery_enabled'] = (bool) $branch->instant_delivery_enabled;
+            $origin['instant_delivery_radius_km'] = (int) ($branch->instant_delivery_radius_km ?: config('shipping.instant.radius_km', 15));
+
+            return $origin;
         }
 
         $fallback = (array) config('shipping.origin', []);
@@ -54,6 +63,9 @@ class ShippingService
             'postal_code' => $fallback['postal_code'] ?? '',
             'latitude' => $fallback['latitude'] ?? null,
             'longitude' => $fallback['longitude'] ?? null,
+            'slug' => null,
+            'instant_delivery_enabled' => false,
+            'instant_delivery_radius_km' => null,
         ];
     }
 
@@ -159,6 +171,23 @@ class ShippingService
     }
 
     /**
+     * Whether Instant Planet Shoes is enabled for this cart's branch. The env
+     * flag must be on AND the branch must be the designated instant branch
+     * with its own flag on.
+     */
+    public function instantAvailableFor(Cart $cart): bool
+    {
+        if (! $this->instantEnabled()) {
+            return false;
+        }
+
+        $origin = $this->originFor($cart);
+
+        return ($origin['slug'] ?? null) === (string) config('shipping.instant.branch_slug', InstantDeliveryProvider::BRANCH_SLUG)
+            && (bool) ($origin['instant_delivery_enabled'] ?? false);
+    }
+
+    /**
      * @return array{provider: string, service: string, label: string, cost_cents: int, etd: ?string, is_mock: bool}|null
      */
     public function rateByService(Cart $cart, string $service, ?ShippingAddress $address = null): ?array
@@ -222,10 +251,20 @@ class ShippingService
         return (bool) config('shipping.instant.enabled', false);
     }
 
-    private function cacheKey(Cart $cart): string
+    private function cacheKey(Cart $cart, ?array $origin = null): string
     {
-        // Include the cart's branch so a rate cache from one branch can never
-        // be reused for another (different origin ⇒ different shipping cost).
-        return 'shipping-rates:'.$cart->id.':'.($cart->branch_id ?? 'global');
+        // Include the cart's branch AND an origin/config fingerprint so a rate
+        // cache from one branch — or one origin coordinate / instant radius —
+        // can never be reused after an admin edit (different origin ⇒
+        // different shipping cost, different instant radius ⇒ different
+        // availability).
+        $origin ??= $this->originFor($cart);
+
+        return 'shipping-rates:'.$cart->id.':'.($cart->branch_id ?? 'global').':'.hash('sha256', json_encode([
+            'lat' => $origin['latitude'] ?? null,
+            'lng' => $origin['longitude'] ?? null,
+            'radius' => $origin['instant_delivery_radius_km'] ?? config('shipping.instant.radius_km', 15),
+            'enabled' => $origin['instant_delivery_enabled'] ?? false,
+        ]));
     }
 }

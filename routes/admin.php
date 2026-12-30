@@ -52,6 +52,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::resource('brands', BrandController::class)->except(['index', 'show']);
             Route::post('brands/{brand}/restore', [BrandController::class, 'restore'])->name('brands.restore');
             Route::post('brands/{brand}/force-destroy', [BrandController::class, 'forceDestroy'])->name('brands.force-destroy');
+            Route::delete('brands/{brand}/logo-destroy', [BrandController::class, 'destroyLogo'])->name('brands.logo.destroy');
             Route::resource('products', ProductController::class)->except(['index', 'show']);
             Route::get('products/{product}/preview', [ProductController::class, 'preview'])->name('products.preview');
             Route::post('products/{product}/restore', [ProductController::class, 'restore'])->name('products.restore');

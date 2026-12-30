@@ -1,5 +1,6 @@
 import './cookie-consent.js';
 import { initNavigation, initBrandRail, initRailScrollbar } from './navigation.js';
+import { readBrandLogoMap, buildBrandList, isManagedLogo } from './brand-logo-map.js';
 import { initCustomerNotifications } from './notifications.js';
 import { initMotion } from './motion.js';
 import { brandNames, navigationCategories, catalogContext } from './taxonomy.js';
@@ -637,9 +638,15 @@ const baseBrands = [
   ['Nike', 'af8daa2917b5934f.png'], ['Adidas', '710d2ea6c4db68af.png'], ['Puma', '518416afb5191f1f.png'],
 ];
 function buildBrandsList(additionalBrandLogos = {}) {
-  const result = baseBrands.map(item => [...item]);
+  const managed = readBrandLogoMap();
+  // Managed (CMS-uploaded) logo wins over the bundled static artwork.
+  const logoFor = name => managed[name] || additionalBrandLogos[name] || null;
+  const result = baseBrands.map(([name, file]) => [name, logoFor(name) || file]);
   for (const name of brandNames) {
-    if (!result.some(([brand]) => brand === name)) result.push([name, additionalBrandLogos[name] || null]);
+    if (!result.some(([brand]) => brand === name)) result.push([name, logoFor(name)]);
+  }
+  for (const name of Object.keys(managed)) {
+    if (!result.some(([brand]) => brand === name)) result.push([name, managed[name]]);
   }
   return result;
 }
@@ -686,7 +693,18 @@ if (byId('brand-list') || byId('brand-directory')) {
         link.setAttribute('aria-label', 'Lihat koleksi ' + brand);
         if (file) {
           const dims = brandLogoDimensions[brand];
-          const logo = image(file, brand, additionalBrandLogos[brand] ? 'brand-logo' : '', { eager: index < 12, ...(dims ? { width: dims[0], height: dims[1] } : {}) });
+          let logo;
+          if (isManagedLogo(file)) {
+            logo = document.createElement('img');
+            logo.alt = brand;
+            logo.className = 'brand-logo brand-logo--managed';
+            logo.loading = index < 12 ? 'eager' : 'lazy';
+            logo.decoding = 'async';
+            logo.src = file;
+            markLoadedOnReady(logo);
+          } else {
+            logo = image(file, brand, additionalBrandLogos[brand] ? 'brand-logo' : '', { eager: index < 12, ...(dims ? { width: dims[0], height: dims[1] } : {}) });
+          }
           if (croppedBrandLogos.includes(brand)) {
             const logoWindow = document.createElement('span');
             logoWindow.className = 'brand-logo-window';

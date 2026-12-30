@@ -316,6 +316,10 @@ export function initAccountHub() {
     const postalInput = addressForm.querySelector('#addr-postal');
     const postalStatus = addressForm.querySelector('[data-postal-status]');
     const streetInput = addressForm.querySelector('#addr-street');
+    const latitudeInput = addressForm.querySelector('#addr-latitude');
+    const longitudeInput = addressForm.querySelector('#addr-longitude');
+    const gpsButton = addressForm.querySelector('#addr-gps-btn');
+    const gpsStatus = addressForm.querySelector('#addr-gps-status');
     const primaryCheckbox = addressForm.querySelector('input[name="is_primary"]');
     const defaultRecipient = recipientInput?.value || customerName;
     const defaultPhone = phoneInput?.value || customerPhone;
@@ -547,6 +551,31 @@ export function initAccountHub() {
       else setPostalStatus('', '');
     });
 
+    // GPS / manual coordinate picker: fills latitude/longitude inputs.
+    // Optional on purpose — a customer may keep coordinates empty; shipping
+    // then falls back to postal-code couriers only.
+    gpsButton?.addEventListener('click', () => {
+      if (!('geolocation' in navigator)) {
+        if (gpsStatus) { gpsStatus.hidden = false; gpsStatus.textContent = 'Perangkat tidak mendukung GPS.'; }
+        return;
+      }
+      if (gpsButton) gpsButton.disabled = true;
+      if (gpsStatus) { gpsStatus.hidden = false; gpsStatus.textContent = 'Mendapatkan koordinat…'; }
+      navigator.geolocation.getCurrentPosition(
+        position => {
+          if (gpsButton) gpsButton.disabled = false;
+          if (latitudeInput) latitudeInput.value = String(Number(position.coords.latitude.toFixed(8)));
+          if (longitudeInput) longitudeInput.value = String(Number(position.coords.longitude.toFixed(8)));
+          if (gpsStatus) { gpsStatus.textContent = 'Koordinat GPS terpasang. Periksa dan sesuaikan bila perlu.'; }
+        },
+        () => {
+          if (gpsButton) gpsButton.disabled = false;
+          if (gpsStatus) { gpsStatus.textContent = 'Gagal mendapatkan GPS. Isi koordinat manual atau lanjutkan tanpa koordinat.'; }
+        },
+        { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 },
+      );
+    });
+
     function resetAddressForm() {
       setAddressFormOpen(false);
       addressForm.reset();
@@ -555,6 +584,9 @@ export function initAccountHub() {
       if (recipientInput) recipientInput.value = defaultRecipient;
       if (phoneInput) phoneInput.value = defaultPhone;
       if (postalInput) postalInput.value = '';
+      if (latitudeInput) latitudeInput.value = '';
+      if (longitudeInput) longitudeInput.value = '';
+      if (gpsStatus) { gpsStatus.hidden = true; gpsStatus.textContent = ''; }
       setPostalStatus('');
       renderLevel('province', '');
       resetLevels('regency');
@@ -635,8 +667,11 @@ export function initAccountHub() {
       phoneInput.value = address.recipient_phone || '';
       streetInput.value = address.address || '';
       postalInput.value = address.postal_code || '';
+      if (latitudeInput) latitudeInput.value = address.latitude != null ? String(address.latitude) : '';
+      if (longitudeInput) longitudeInput.value = address.longitude != null ? String(address.longitude) : '';
       primaryCheckbox.checked = Boolean(address.is_primary);
       setPostalStatus('');
+      if (gpsStatus) { gpsStatus.hidden = true; gpsStatus.textContent = ''; }
       if (formTitle) formTitle.textContent = `Ubah alamat: ${address.label}`;
       if (formSubtitle) formSubtitle.textContent = 'Perbarui rincian alamat pengirimanmu di bawah ini.';
       if (submitBtn) submitBtn.textContent = 'Perbarui alamat';
@@ -734,6 +769,10 @@ export function initAccountHub() {
         village_id: Number(levels.village.select.value),
         postal_code: postalInput.value.trim(),
         address: streetInput.value.trim(),
+        ...(latitudeInput && latitudeInput.value !== '' && Number.isFinite(Number(latitudeInput.value))
+          ? { latitude: Number(latitudeInput.value) } : {}),
+        ...(longitudeInput && longitudeInput.value !== '' && Number.isFinite(Number(longitudeInput.value))
+          ? { longitude: Number(longitudeInput.value) } : {}),
         is_primary: Boolean(primaryCheckbox.checked),
       };
 
