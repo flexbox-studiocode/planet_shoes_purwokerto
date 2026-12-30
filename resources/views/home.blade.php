@@ -51,7 +51,7 @@
       <a href="/kontak"><img src="/assets/5edd7e17a96fd73d.svg" data-asset="5edd7e17a96fd73d.svg" alt="" width="22" height="22" loading="lazy" decoding="async">WhatsApp: 0898 1103 354</a>
     </div></div>
     <section class="wrap section-one-category-links home-revised"><h2>Belanja berdasarkan kategori</h2>
-      <div><a href="/katalog?category=Lifestyle">Lifestyle</a><a href="/katalog?category=Sepatu%20Running">Running</a><a href="/katalog?category=Aksesoris">Aksesoris</a><a href="/katalog">Semua produk</a></div>
+      <div><a href="/katalog?category=Sepatu%20Lifestyle">Lifestyle</a><a href="/katalog?category=Sepatu%20Running">Running</a><a href="/katalog?category=Aksesoris">Aksesoris</a><a href="/katalog">Semua produk</a></div>
     </section>
     <section id="produk" class="wrap products" aria-label="Koleksi produk">
       <div class="section-title home-original"><p class="eyebrow">PILIHAN PLANET SHOES</p><h2 id="product-title">Temukan langkahmu.</h2></div>
@@ -65,7 +65,7 @@
       <div id="product-empty" class="empty" hidden><span class="catalog-placeholder-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l1 13H5L6 7Z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg></span><h2>Katalog sedang disiapkan</h2><p>Foto, harga, varian, dan ketersediaan produk akan tampil setelah katalog terhubung ke database.</p><button type="button" class="button" id="reset-products">Lihat semua produk</button></div>
     </section>
     <section class="wrap section-one-banner section-one-running-banner home-revised">
-      <div><h2>Cari sepatu untuk lari</h2><p>Bandingkan pilihan sepatu running.</p></div><img src="/assets/52c3c0ba26f8b62e.png" data-asset="52c3c0ba26f8b62e.png" alt="" width="265" height="253" loading="lazy" decoding="async"><a class="button dark" href="/katalog?category=Running">Lihat running</a>
+      <div><h2>Cari sepatu untuk lari</h2><p>Bandingkan pilihan sepatu running.</p></div><img src="/assets/52c3c0ba26f8b62e.png" data-asset="52c3c0ba26f8b62e.png" alt="" width="265" height="253" loading="lazy" decoding="async"><a class="button dark" href="/katalog?category=Sepatu%20Running">Lihat running</a>
     </section>
     <section class="wrap section-one-product-group home-revised" aria-labelledby="bestseller-title">
       <div class="section-one-section-head"><h2 id="bestseller-title">Terlaris</h2><a class="button" href="/katalog?sort=popular">Lihat semua</a></div>

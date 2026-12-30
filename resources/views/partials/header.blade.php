@@ -308,13 +308,13 @@
             <div class="header-search-group">
               <p class="header-search-eyebrow">Pencarian Populer</p>
               <div class="header-search-tags">
-                <a href="/katalog?category=Running" class="header-search-tag">Sepatu Running</a>
-                <a href="/katalog?category=Futsal" class="header-search-tag">Sepatu Futsal</a>
+                <a href="/katalog?category=Sepatu%20Running" class="header-search-tag">Sepatu Running</a>
+                <a href="/katalog?category=Sepatu%20Futsal" class="header-search-tag">Sepatu Futsal</a>
                 <a href="/brand?brand=Ortuseight" class="header-search-tag">Ortuseight</a>
                 <a href="/brand?brand=Specs" class="header-search-tag">Specs</a>
                 <a href="/brand?brand=Mills" class="header-search-tag">Mills</a>
                 <a href="/brand?brand=Nineten" class="header-search-tag">Nineten</a>
-                <a href="/katalog?category=Sepak%20Bola" class="header-search-tag">Sepatu Bola</a>
+                <a href="/katalog?category=Sepatu%20Bola" class="header-search-tag">Sepatu Bola</a>
                 <a href="/katalog?category=Jersey" class="header-search-tag">Jersey</a>
                 <a href="/katalog?category=Sandal" class="header-search-tag">Sandal</a>
               </div>
@@ -334,19 +334,19 @@
           <div class="header-search-categories">
             <p class="header-search-eyebrow">Kategori Cepat</p>
             <div class="header-search-cards">
-              <a href="/katalog?category=Running" class="header-search-card">
+              <a href="/katalog?category=Sepatu%20Running" class="header-search-card">
                 <span class="header-search-card-media"><img class="is-loaded" src="/assets/d29a61c785f8acb7.webp" data-asset="d29a61c785f8acb7.png" alt="" width="160" height="160" loading="lazy" decoding="async"></span>
                 <span class="header-search-card-title">Sepatu Running</span>
               </a>
-              <a href="/katalog?category=Futsal" class="header-search-card">
+              <a href="/katalog?category=Sepatu%20Futsal" class="header-search-card">
                 <span class="header-search-card-media"><img class="is-loaded" src="/assets/c5e751cc96e980dd.webp" data-asset="c5e751cc96e980dd.png" alt="" width="160" height="160" loading="lazy" decoding="async"></span>
                 <span class="header-search-card-title">Sepatu Futsal</span>
               </a>
-              <a href="/katalog?category=Sepak%20Bola" class="header-search-card">
+              <a href="/katalog?category=Sepatu%20Bola" class="header-search-card">
                 <span class="header-search-card-media"><img class="is-loaded" src="/assets/533897aa1596aabd.webp" data-asset="533897aa1596aabd.png" alt="" width="160" height="160" loading="lazy" decoding="async"></span>
                 <span class="header-search-card-title">Sepatu Bola</span>
               </a>
-              <a href="/katalog?category=Lifestyle" class="header-search-card">
+              <a href="/katalog?category=Sepatu%20Lifestyle" class="header-search-card">
                 <span class="header-search-card-media"><img class="is-loaded" src="/assets/75d8fe35848a11ce.webp" data-asset="75d8fe35848a11ce.png" alt="" width="160" height="160" loading="lazy" decoding="async"></span>
                 <span class="header-search-card-title">Sepatu Lifestyle</span>
               </a>

@@ -1,0 +1,71 @@
+{
+  "before": {
+    "sitemapTotal": 59,
+    "sitemapValid200Canonical": 59,
+    "sampledRoutes": 103,
+    "uniqueInternalLinks": 190,
+    "brokenInternalLinks": 0,
+    "legacyCategoryLinks": [
+      "/katalog?category=Running",
+      "/katalog?category=Futsal",
+      "/katalog?category=Sepak%20Bola",
+      "/katalog?category=Lifestyle",
+      "/katalog?brand=Adidas&category=Lifestyle",
+      "/katalog?brand=Adidas&category=Running",
+      "/katalog?kategori=Running",
+      "/katalog?kategori=Futsal",
+      "/katalog?kategori=Lifestyle",
+      "/katalog?kategori=Sepak%20Bola"
+    ],
+    "assetsOk": 57,
+    "assetsTotal": 57,
+    "renderedScreens": 16,
+    "renderedErrorsOrBrokenImages": 0,
+    "stores": [
+      {
+        "id": "https://planetshoes.id/cabang#purwokerto",
+        "image": "https://planetshoes.id/assets/04d1f2180453be51.png",
+        "openingHours": "Setiap hari 09.00 – 21.00 WIB",
+        "hasOpeningHoursSpecification": false
+      },
+      {
+        "id": "https://planetshoes.id/cabang#purbalingga",
+        "image": "https://planetshoes.id/assets/04d1f2180453be51.png",
+        "openingHours": "Setiap hari 09.00 – 21.00 WIB",
+        "hasOpeningHoursSpecification": false
+      }
+    ],
+    "pdpOffersWithIncompleteShippingDetails": 59,
+    "googlebotParityMatches": 6,
+    "googlebotParityTotal": 6
+  },
+  "after": {
+    "sitemapTotal": 59,
+    "sitemapValid200Canonical": 59,
+    "sampledRoutes": 103,
+    "uniqueInternalLinks": 181,
+    "brokenInternalLinks": 0,
+    "legacyCategoryLinks": [],
+    "assetsOk": 57,
+    "assetsTotal": 57,
+    "renderedScreens": 16,
+    "renderedErrorsOrBrokenImages": 0,
+    "stores": [
+      {
+        "id": "https://planetshoes.id/cabang#purwokerto",
+        "image": "https://planetshoes.id/assets/04d1f2180453be51.webp",
+        "openingHours": "Mo-Su 09:00-21:00",
+        "hasOpeningHoursSpecification": true
+      },
+      {
+        "id": "https://planetshoes.id/cabang#purbalingga",
+        "image": null,
+        "openingHours": "Mo-Su 09:00-21:00",
+        "hasOpeningHoursSpecification": true
+      }
+    ],
+    "pdpOffersWithIncompleteShippingDetails": 0,
+    "googlebotParityMatches": 6,
+    "googlebotParityTotal": 6
+  }
+}

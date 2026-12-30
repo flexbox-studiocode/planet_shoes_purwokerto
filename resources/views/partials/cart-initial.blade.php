@@ -83,10 +83,10 @@
       <p>Pilih produk dan ukuran yang kamu perlukan, lalu tambahkan ke keranjang.</p>
       <a class="button cart-empty-cta" href="/katalog">Mulai belanja</a>
       <nav class="cart-empty-shortcuts" aria-label="Kategori populer">
-        <a href="/katalog?kategori=Running">Running</a>
-        <a href="/katalog?kategori=Futsal">Futsal</a>
-        <a href="/katalog?kategori=Lifestyle">Lifestyle</a>
-        <a href="/katalog?kategori=Sepak%20Bola">Sepak Bola</a>
+        <a href="/katalog?category=Sepatu%20Running">Running</a>
+        <a href="/katalog?category=Sepatu%20Futsal">Futsal</a>
+        <a href="/katalog?category=Sepatu%20Lifestyle">Lifestyle</a>
+        <a href="/katalog?category=Sepatu%20Bola">Sepak Bola</a>
       </nav>
     </div>
   </div>

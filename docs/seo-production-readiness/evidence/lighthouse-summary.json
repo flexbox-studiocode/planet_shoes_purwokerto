@@ -1,0 +1,218 @@
+[
+  {
+    "device": "mobile",
+    "route": "/",
+    "attempt": 1,
+    "score": 100,
+    "failed": [],
+    "error": null,
+    "validDocument": true
+  },
+  {
+    "device": "mobile",
+    "route": "/kategori",
+    "attempt": 1,
+    "score": 100,
+    "failed": [],
+    "error": null,
+    "validDocument": true
+  },
+  {
+    "device": "mobile",
+    "route": "/brand",
+    "attempt": 1,
+    "score": 100,
+    "failed": [],
+    "error": null,
+    "validDocument": true
+  },
+  {
+    "device": "mobile",
+    "route": "/cabang",
+    "attempt": 1,
+    "score": 100,
+    "failed": [],
+    "error": null,
+    "validDocument": true
+  },
+  {
+    "device": "mobile",
+    "route": "/katalog",
+    "attempt": 1,
+    "score": 100,
+    "failed": [],
+    "error": null,
+    "validDocument": true
+  },
+  {
+    "device": "mobile",
+    "route": "/katalog?category=Aksesoris",
+    "attempt": 1,
+    "score": 100,
+    "failed": [],
+    "error": null,
+    "validDocument": true
+  },
+  {
+    "device": "mobile",
+    "route": "/katalog?page=2",
+    "attempt": 1,
+    "score": 100,
+    "failed": [],
+    "error": null,
+    "validDocument": true
+  },
+  {
+    "device": "mobile",
+    "route": "/produk/contoh-sepatu-voli-pro",
+    "attempt": 1,
+    "score": 100,
+    "failed": [],
+    "error": null,
+    "validDocument": true
+  },
+  {
+    "device": "mobile",
+    "route": "/produk/contoh-sepatu-lari-purbalingga?cabang=purbalingga",
+    "attempt": 1,
+    "score": 100,
+    "failed": [],
+    "error": null,
+    "validDocument": true
+  },
+  {
+    "device": "mobile",
+    "route": "/kebijakan-privasi",
+    "attempt": 1,
+    "score": 100,
+    "failed": [],
+    "error": null,
+    "validDocument": true
+  },
+  {
+    "device": "mobile",
+    "route": "/kegiatan/seo-qa-lari-komunitas",
+    "attempt": 1,
+    "score": 100,
+    "failed": [],
+    "error": null,
+    "validDocument": true
+  },
+  {
+    "device": "mobile",
+    "route": "/sertifikat/mitra-resmi-produk-original",
+    "attempt": 1,
+    "score": 100,
+    "failed": [],
+    "error": null,
+    "validDocument": true
+  },
+  {
+    "device": "desktop",
+    "route": "/",
+    "attempt": 1,
+    "score": 100,
+    "failed": [],
+    "error": null,
+    "validDocument": true
+  },
+  {
+    "device": "desktop",
+    "route": "/kategori",
+    "attempt": 1,
+    "score": 100,
+    "failed": [],
+    "error": null,
+    "validDocument": true
+  },
+  {
+    "device": "desktop",
+    "route": "/brand",
+    "attempt": 1,
+    "score": 100,
+    "failed": [],
+    "error": null,
+    "validDocument": true
+  },
+  {
+    "device": "desktop",
+    "route": "/cabang",
+    "attempt": 1,
+    "score": 100,
+    "failed": [],
+    "error": null,
+    "validDocument": true
+  },
+  {
+    "device": "desktop",
+    "route": "/katalog",
+    "attempt": 1,
+    "score": 100,
+    "failed": [],
+    "error": null,
+    "validDocument": true
+  },
+  {
+    "device": "desktop",
+    "route": "/katalog?category=Aksesoris",
+    "attempt": 1,
+    "score": 100,
+    "failed": [],
+    "error": null,
+    "validDocument": true
+  },
+  {
+    "device": "desktop",
+    "route": "/katalog?page=2",
+    "attempt": 1,
+    "score": 100,
+    "failed": [],
+    "error": null,
+    "validDocument": true
+  },
+  {
+    "device": "desktop",
+    "route": "/produk/contoh-sepatu-voli-pro",
+    "attempt": 1,
+    "score": 100,
+    "failed": [],
+    "error": null,
+    "validDocument": true
+  },
+  {
+    "device": "desktop",
+    "route": "/produk/contoh-sepatu-lari-purbalingga?cabang=purbalingga",
+    "attempt": 1,
+    "score": 100,
+    "failed": [],
+    "error": null,
+    "validDocument": true
+  },
+  {
+    "device": "desktop",
+    "route": "/kebijakan-privasi",
+    "attempt": 1,
+    "score": 100,
+    "failed": [],
+    "error": null,
+    "validDocument": true
+  },
+  {
+    "device": "desktop",
+    "route": "/kegiatan/seo-qa-lari-komunitas",
+    "attempt": 1,
+    "score": 100,
+    "failed": [],
+    "error": null,
+    "validDocument": true
+  },
+  {
+    "device": "desktop",
+    "route": "/sertifikat/mitra-resmi-produk-original",
+    "attempt": 1,
+    "score": 100,
+    "failed": [],
+    "error": null,
+    "validDocument": true
+  }
+]

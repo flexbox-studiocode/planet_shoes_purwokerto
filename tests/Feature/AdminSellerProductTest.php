@@ -25,6 +25,46 @@ class AdminSellerProductTest extends TestCase
         ]];
     }
 
+    public function test_admin_product_lifecycle_updates_public_seo(): void
+    {
+        config(['app.env' => 'production', 'seo.canonical_url' => 'https://planetshoes.id', 'seo.indexable' => true]);
+        $data = $this->payload();
+        $data['status'] = 'active';
+        $data['description'] = 'Sepatu lari untuk fixture pengujian.';
+        $this->post(route('admin.products.store'), $data)->assertSessionHasNoErrors()->assertRedirect();
+
+        $origin = 'https://planetshoes.id';
+        $product = Product::where('name', $data['name'])->firstOrFail();
+        $originalUrl = $origin.'/produk/'.$product->slug;
+        $this->get($origin.'/sitemap.xml')->assertOk()->assertSee($originalUrl, false);
+        $this->get($originalUrl)->assertOk()
+            ->assertSee('<link rel="canonical" href="'.$originalUrl.'">', false)
+            ->assertSee('<title>Sepatu QA Seller', false)
+            ->assertSee('https://schema.org/InStock', false);
+
+        $updates = $product->variants->mapWithKeys(fn ($variant) => [
+            $variant->id => ['quantity' => 0, 'original_quantity' => $variant->inventory->quantity_on_hand, 'price' => 400000],
+        ])->all();
+        $this->put(route('admin.products.update', $product), [
+            'name' => 'Sepatu QA Seller Baru',
+            'category_id' => $product->category_id,
+            'status' => 'active',
+            'variant_updates' => $updates,
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $updatedUrl = $origin.'/produk/sepatu-qa-seller-baru';
+        $this->get($originalUrl)->assertNotFound()->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+        $this->get($updatedUrl)->assertOk()
+            ->assertSee('<link rel="canonical" href="'.$updatedUrl.'">', false)
+            ->assertSee('https://schema.org/OutOfStock', false);
+        $this->get($origin.'/sitemap.xml')->assertOk()
+            ->assertSee('<loc>'.$updatedUrl.'</loc>', false)
+            ->assertDontSee('<loc>'.$originalUrl.'</loc>', false);
+
+        $this->delete(route('admin.products.destroy', $product))->assertRedirect();
+        $this->get($updatedUrl)->assertNotFound()->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+        $this->get($origin.'/sitemap.xml')->assertOk()->assertDontSee($updatedUrl, false);
+    }
     public function test_product_photos_variants_and_audited_stock_are_created_in_one_save(): void
     {
         Storage::fake('public');

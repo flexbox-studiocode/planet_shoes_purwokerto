@@ -1,0 +1,2128 @@
+{
+  "pages": [
+    {
+      "route": "/kebijakan-privasi",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/kebijakan-privasi"
+      ],
+      "title": "Kebijakan Privasi — Planet Shoes",
+      "description": "Cara Planet Shoes mengelola data pribadi pelanggan.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/kebijakan-privasi",
+      "linkCount": 110,
+      "imageCount": 21,
+      "depth": 1
+    },
+    {
+      "route": "/syarat-dan-ketentuan",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/syarat-dan-ketentuan"
+      ],
+      "title": "Syarat dan Ketentuan — Planet Shoes",
+      "description": "Ketentuan penggunaan layanan dan transaksi Planet Shoes.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/syarat-dan-ketentuan",
+      "linkCount": 111,
+      "imageCount": 21,
+      "depth": 1
+    },
+    {
+      "route": "/kebijakan-retur",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/kebijakan-retur"
+      ],
+      "title": "Kebijakan Retur dan Refund — Planet Shoes",
+      "description": "Prosedur pengajuan retur, penukaran dan pengembalian dana.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/kebijakan-retur",
+      "linkCount": 112,
+      "imageCount": 21,
+      "depth": 1
+    },
+    {
+      "route": "/kebijakan-pengiriman",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/kebijakan-pengiriman"
+      ],
+      "title": "Kebijakan Pengiriman — Planet Shoes",
+      "description": "Informasi ongkos kirim, alamat, dan pelacakan pesanan.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/kebijakan-pengiriman",
+      "linkCount": 109,
+      "imageCount": 21,
+      "depth": 1
+    },
+    {
+      "route": "/kebijakan-cookie",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/kebijakan-cookie"
+      ],
+      "title": "Kebijakan Cookie — Planet Shoes",
+      "description": "Penggunaan cookie, penyimpanan browser, dan pilihan analytics.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/kebijakan-cookie",
+      "linkCount": 108,
+      "imageCount": 21,
+      "depth": 1
+    },
+    {
+      "route": "/kebijakan-garansi",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/kebijakan-garansi"
+      ],
+      "title": "Kebijakan Garansi — Planet Shoes",
+      "description": "Informasi layanan garansi jika tersedia pada produk.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/kebijakan-garansi",
+      "linkCount": 110,
+      "imageCount": 21,
+      "depth": 1
+    },
+    {
+      "route": "/",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/"
+      ],
+      "title": "Planet Shoes Purwokerto — Toko Sepatu Olahraga Purwokerto & Purbalingga",
+      "description": "Toko sepatu olahraga Purwokerto & Purbalingga terlengkap: sepatu running, futsal, bola, voli, badminton, sneakers, dan apparel dari 49 brand original.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/",
+      "linkCount": 169,
+      "imageCount": 56,
+      "depth": 0
+    },
+    {
+      "route": "/kategori",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/kategori"
+      ],
+      "title": "Kategori Sepatu Olahraga Purwokerto & Purbalingga — Planet Shoes",
+      "description": "Jelajahi 23 kategori sepatu olahraga, apparel, dan perlengkapan di Planet Shoes Purwokerto & Purbalingga: running, futsal, bola, voli, basket, badminton, dan sneakers.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/kategori",
+      "linkCount": 124,
+      "imageCount": 21,
+      "depth": 1
+    },
+    {
+      "route": "/brand",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/brand"
+      ],
+      "title": "Daftar 49 Brand Sepatu Olahraga — Planet Shoes Purwokerto & Purbalingga",
+      "description": "Temukan 49 brand sepatu dan perlengkapan olahraga di Planet Shoes Purwokerto & Purbalingga: Specs, Ortuseight, Mills, Nineten, Nike, Adidas, Puma, Mizuno, hingga Yonex.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/brand",
+      "linkCount": 159,
+      "imageCount": 22,
+      "depth": 1
+    },
+    {
+      "route": "/katalog",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/katalog"
+      ],
+      "title": "Katalog Sepatu Olahraga Purwokerto & Purbalingga — Planet Shoes",
+      "description": "Belanja katalog sepatu running, futsal, sepak bola, voli, badminton, sneakers, jersey, dan perlengkapan olahraga original di Planet Shoes Purwokerto & Purbalingga.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/katalog",
+      "linkCount": 166,
+      "imageCount": 26,
+      "depth": 1
+    },
+    {
+      "route": "/cabang",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/cabang"
+      ],
+      "title": "Planet Shoes Purwokerto & Purbalingga — Toko Sepatu, Lokasi & Kontak",
+      "description": "Kunjungi toko sepatu Planet Shoes cabang Purwokerto (Banyumas) dan Planet Shoes Purbalingga. Cek lokasi Google Maps, WhatsApp resmi, dan Instagram cabang.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/cabang",
+      "linkCount": 105,
+      "imageCount": 24,
+      "depth": 1
+    },
+    {
+      "route": "/tentang",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/tentang"
+      ],
+      "title": "Tentang Planet Shoes Purwokerto & Purbalingga — Profil Toko & Sertifikat",
+      "description": "Kenali profil Planet Shoes, toko sepatu olahraga di Purwokerto (Banyumas) dan Purbalingga sejak 2019. Lihat sertifikat kemitraan, jam operasional, dan FAQ belanja.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/tentang",
+      "linkCount": 112,
+      "imageCount": 29,
+      "depth": 1
+    },
+    {
+      "route": "/kontak",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/kontak"
+      ],
+      "title": "Hubungi Planet Shoes Purwokerto & Purbalingga — WhatsApp & Instagram",
+      "description": "Kontak resmi Planet Shoes Purwokerto dan Purbalingga via WhatsApp 0898 1103 354 dan Instagram untuk cek stok, konsultasi ukuran sepatu, dan bantuan pesanan.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/kontak",
+      "linkCount": 104,
+      "imageCount": 21,
+      "depth": 1
+    },
+    {
+      "route": "/asisten-ai",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/asisten-ai"
+      ],
+      "title": "Planet AI — Asisten Belanja Planet Shoes",
+      "description": "Tanya Planet AI seputar rekomendasi sepatu, ukuran, stok katalog, promo, dan informasi cabang Planet Shoes Purwokerto & Purbalingga.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/asisten-ai",
+      "linkCount": 106,
+      "imageCount": 21,
+      "depth": 1
+    },
+    {
+      "route": "/panduan-ukuran",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/panduan-ukuran"
+      ],
+      "title": "Panduan Ukuran Sepatu (EU, UK, US & cm) — Planet Shoes Purwokerto",
+      "description": "Cara mengukur panjang kaki dalam cm dan tabel konversi ukuran sepatu EU, UK, US agar pas saat belanja di Planet Shoes Purwokerto & Purbalingga.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/panduan-ukuran",
+      "linkCount": 103,
+      "imageCount": 21,
+      "depth": 1
+    },
+    {
+      "route": "/kegiatan",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/kegiatan"
+      ],
+      "title": "Event & Komunitas Lari Purwokerto — Planet Shoes",
+      "description": "Ikuti kegiatan komunitas dan event olahraga Planet Shoes di Purwokerto, termasuk Sunday 5K Run dan sesi fitting sepatu. Jadwal resmi diumumkan di sini.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/kegiatan",
+      "linkCount": 103,
+      "imageCount": 23,
+      "depth": 1
+    },
+    {
+      "route": "/katalog?category=Aksesoris",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/katalog?category=Aksesoris"
+      ],
+      "title": "Aksesoris | Planet Shoes Purwokerto",
+      "description": "Temukan koleksi Aksesoris di Planet Shoes Purwokerto & Purbalingga.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/katalog?category=Aksesoris",
+      "linkCount": 105,
+      "imageCount": 25,
+      "depth": 1
+    },
+    {
+      "route": "/katalog?category=Sepatu%20Basket",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/katalog?category=Sepatu%20Basket"
+      ],
+      "title": "Sepatu Basket | Planet Shoes Purwokerto",
+      "description": "Temukan koleksi Sepatu Basket di Planet Shoes Purwokerto & Purbalingga.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/katalog?category=Sepatu%20Basket",
+      "linkCount": 105,
+      "imageCount": 25,
+      "depth": 2
+    },
+    {
+      "route": "/katalog?category=Sepatu%20Futsal",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/katalog?category=Sepatu%20Futsal"
+      ],
+      "title": "Sepatu Futsal | Planet Shoes Purwokerto",
+      "description": "Temukan koleksi Sepatu Futsal di Planet Shoes Purwokerto & Purbalingga.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/katalog?category=Sepatu%20Futsal",
+      "linkCount": 105,
+      "imageCount": 25,
+      "depth": 1
+    },
+    {
+      "route": "/katalog?category=Sepatu%20Running",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/katalog?category=Sepatu%20Running"
+      ],
+      "title": "Sepatu Running | Planet Shoes Purwokerto",
+      "description": "Temukan koleksi Sepatu Running di Planet Shoes Purwokerto & Purbalingga.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/katalog?category=Sepatu%20Running",
+      "linkCount": 166,
+      "imageCount": 26,
+      "depth": 1
+    },
+    {
+      "route": "/katalog?category=Sepatu%20Voli",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/katalog?category=Sepatu%20Voli"
+      ],
+      "title": "Sepatu Voli | Planet Shoes Purwokerto",
+      "description": "Temukan koleksi Sepatu Voli di Planet Shoes Purwokerto & Purbalingga.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/katalog?category=Sepatu%20Voli",
+      "linkCount": 105,
+      "imageCount": 25,
+      "depth": 2
+    },
+    {
+      "route": "/katalog?category=T-shirt",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/katalog?category=T-shirt"
+      ],
+      "title": "T-shirt | Planet Shoes Purwokerto",
+      "description": "Temukan koleksi T-shirt di Planet Shoes Purwokerto & Purbalingga.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/katalog?category=T-shirt",
+      "linkCount": 105,
+      "imageCount": 25,
+      "depth": 1
+    },
+    {
+      "route": "/brand?brand=Mills",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/brand?brand=Mills"
+      ],
+      "title": "Mills Purwokerto & Purbalingga — Koleksi Sepatu & Olahraga | Planet Shoes",
+      "description": "Temukan koleksi Mills (Aksesoris) original di Planet Shoes Purwokerto & Purbalingga. Cek harga, pilihan ukuran EU, dan ketersediaan stok.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/brand?brand=Mills",
+      "linkCount": 159,
+      "imageCount": 22,
+      "depth": 1
+    },
+    {
+      "route": "/brand?brand=Nike",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/brand?brand=Nike"
+      ],
+      "title": "Nike Purwokerto & Purbalingga — Koleksi Sepatu & Olahraga | Planet Shoes",
+      "description": "Temukan koleksi Nike (Sepatu Running) original di Planet Shoes Purwokerto & Purbalingga. Cek harga, pilihan ukuran EU, dan ketersediaan stok.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/brand?brand=Nike",
+      "linkCount": 223,
+      "imageCount": 23,
+      "depth": 2
+    },
+    {
+      "route": "/brand?brand=PS%20Apparel",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/brand?brand=PS%20Apparel"
+      ],
+      "title": "PS Apparel Purwokerto & Purbalingga — Koleksi Sepatu & Olahraga | Planet Shoes",
+      "description": "Temukan koleksi PS Apparel (T-shirt) original di Planet Shoes Purwokerto & Purbalingga. Cek harga, pilihan ukuran EU, dan ketersediaan stok.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/brand?brand=PS%20Apparel",
+      "linkCount": 159,
+      "imageCount": 22,
+      "depth": 2
+    },
+    {
+      "route": "/brand?brand=Puma",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/brand?brand=Puma"
+      ],
+      "title": "Puma Purwokerto & Purbalingga — Koleksi Sepatu & Olahraga | Planet Shoes",
+      "description": "Temukan koleksi Puma (Sepatu Basket) original di Planet Shoes Purwokerto & Purbalingga. Cek harga, pilihan ukuran EU, dan ketersediaan stok.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/brand?brand=Puma",
+      "linkCount": 159,
+      "imageCount": 22,
+      "depth": 2
+    },
+    {
+      "route": "/brand?brand=Specs",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/brand?brand=Specs"
+      ],
+      "title": "Specs Purwokerto & Purbalingga — Koleksi Sepatu & Olahraga | Planet Shoes",
+      "description": "Temukan koleksi Specs (Sepatu Futsal) original di Planet Shoes Purwokerto & Purbalingga. Cek harga, pilihan ukuran EU, dan ketersediaan stok.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/brand?brand=Specs",
+      "linkCount": 159,
+      "imageCount": 22,
+      "depth": 1
+    },
+    {
+      "route": "/katalog?cabang=purbalingga",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/katalog?cabang=purbalingga"
+      ],
+      "title": "Katalog Sepatu Olahraga Purbalingga — Planet Shoes",
+      "description": "Belanja katalog sepatu running, futsal, sepak bola, voli, badminton, sneakers, jersey, dan perlengkapan olahraga original di Planet Shoes Purbalingga.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/katalog?cabang=purbalingga",
+      "linkCount": 105,
+      "imageCount": 25,
+      "depth": null
+    },
+    {
+      "route": "/brand?cabang=purbalingga",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/brand?cabang=purbalingga"
+      ],
+      "title": "Daftar 49 Brand Sepatu Olahraga — Planet Shoes Purbalingga",
+      "description": "Temukan 49 brand sepatu dan perlengkapan olahraga di Planet Shoes Purbalingga: Specs, Ortuseight, Mills, Nineten, Nike, Adidas, Puma, Mizuno, hingga Yonex.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/brand?cabang=purbalingga",
+      "linkCount": 155,
+      "imageCount": 22,
+      "depth": null
+    },
+    {
+      "route": "/katalog?category=Sepatu%20Trail%20Run&cabang=purbalingga",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/katalog?category=Sepatu%20Trail%20Run&cabang=purbalingga"
+      ],
+      "title": "Sepatu Trail Run | Planet Shoes Purbalingga",
+      "description": "Temukan koleksi Sepatu Trail Run di Planet Shoes Purbalingga.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/katalog?category=Sepatu%20Trail%20Run&cabang=purbalingga",
+      "linkCount": 105,
+      "imageCount": 25,
+      "depth": null
+    },
+    {
+      "route": "/brand?brand=Ortuseight&cabang=purbalingga",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/brand?brand=Ortuseight&cabang=purbalingga"
+      ],
+      "title": "Ortuseight Purbalingga — Koleksi Sepatu & Olahraga | Planet Shoes",
+      "description": "Temukan koleksi Ortuseight (Sepatu Trail Run) original di Planet Shoes Purbalingga. Cek harga, pilihan ukuran EU, dan ketersediaan stok.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/brand?brand=Ortuseight&cabang=purbalingga",
+      "linkCount": 159,
+      "imageCount": 22,
+      "depth": null
+    },
+    {
+      "route": "/produk/contoh-sepatu-voli-pro",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/produk/contoh-sepatu-voli-pro"
+      ],
+      "title": "Contoh Sepatu Voli Pro | Planet Shoes",
+      "description": "Data contoh pengembangan lokal untuk Contoh Sepatu Voli Pro.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/produk/contoh-sepatu-voli-pro",
+      "linkCount": 107,
+      "imageCount": 23,
+      "depth": 1
+    },
+    {
+      "route": "/produk/contoh-sepatu-running-lite",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/produk/contoh-sepatu-running-lite"
+      ],
+      "title": "Contoh Sepatu Running Lite | Planet Shoes",
+      "description": "Data contoh pengembangan lokal untuk Contoh Sepatu Running Lite.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/produk/contoh-sepatu-running-lite",
+      "linkCount": 107,
+      "imageCount": 24,
+      "depth": 1
+    },
+    {
+      "route": "/produk/contoh-sepatu-futsal-control",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/produk/contoh-sepatu-futsal-control"
+      ],
+      "title": "Contoh Sepatu Futsal Control | Planet Shoes",
+      "description": "Data contoh pengembangan lokal untuk Contoh Sepatu Futsal Control.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/produk/contoh-sepatu-futsal-control",
+      "linkCount": 107,
+      "imageCount": 23,
+      "depth": 1
+    },
+    {
+      "route": "/produk/contoh-sepatu-basket-air",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/produk/contoh-sepatu-basket-air"
+      ],
+      "title": "Contoh Sepatu Basket Air | Planet Shoes",
+      "description": "Data contoh pengembangan lokal untuk Contoh Sepatu Basket Air.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/produk/contoh-sepatu-basket-air",
+      "linkCount": 107,
+      "imageCount": 23,
+      "depth": 1
+    },
+    {
+      "route": "/produk/contoh-kaos-olahraga",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/produk/contoh-kaos-olahraga"
+      ],
+      "title": "Contoh Kaos Olahraga | Planet Shoes",
+      "description": "Data contoh pengembangan lokal untuk Contoh Kaos Olahraga.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/produk/contoh-kaos-olahraga",
+      "linkCount": 107,
+      "imageCount": 23,
+      "depth": 1
+    },
+    {
+      "route": "/produk/contoh-kaos-kaki-sport",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/produk/contoh-kaos-kaki-sport"
+      ],
+      "title": "Contoh Kaos Kaki Sport | Planet Shoes",
+      "description": "Data contoh pengembangan lokal untuk Contoh Kaos Kaki Sport.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/produk/contoh-kaos-kaki-sport",
+      "linkCount": 107,
+      "imageCount": 23,
+      "depth": 1
+    },
+    {
+      "route": "/produk/contoh-sepatu-lari-purbalingga?cabang=purbalingga",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/produk/contoh-sepatu-lari-purbalingga?cabang=purbalingga"
+      ],
+      "title": "Contoh Sepatu Lari Purbalingga — Ortuseight | Planet Shoes Purbalingga",
+      "description": "Fixture pengujian lokal contoh-sepatu-lari-purbalingga. Harga Rp450.000, Ukuran 42, Stok tersedia. Tersedia di Planet Shoes Purbalingga.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/produk/contoh-sepatu-lari-purbalingga?cabang=purbalingga",
+      "linkCount": 107,
+      "imageCount": 23,
+      "depth": null
+    },
+    {
+      "route": "/produk/seo-qa-running-01",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/produk/seo-qa-running-01"
+      ],
+      "title": "Seo Qa Running 01 — Nike Sepatu Running | Planet Shoes Purwokerto",
+      "description": "Fixture pengujian lokal seo-qa-running-01. Harga Rp450.000, Ukuran 42, Stok tersedia. Tersedia di Planet Shoes Purwokerto.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/produk/seo-qa-running-01",
+      "linkCount": 107,
+      "imageCount": 23,
+      "depth": 1
+    },
+    {
+      "route": "/produk/seo-qa-running-02",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/produk/seo-qa-running-02"
+      ],
+      "title": "Seo Qa Running 02 — Nike Sepatu Running | Planet Shoes Purwokerto",
+      "description": "Fixture pengujian lokal seo-qa-running-02. Harga Rp450.000, Ukuran 42, Stok tersedia. Tersedia di Planet Shoes Purwokerto.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/produk/seo-qa-running-02",
+      "linkCount": 107,
+      "imageCount": 23,
+      "depth": 1
+    },
+    {
+      "route": "/produk/seo-qa-running-03",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/produk/seo-qa-running-03"
+      ],
+      "title": "Seo Qa Running 03 — Nike Sepatu Running | Planet Shoes Purwokerto",
+      "description": "Fixture pengujian lokal seo-qa-running-03. Harga Rp450.000, Ukuran 42, Stok tersedia. Tersedia di Planet Shoes Purwokerto.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/produk/seo-qa-running-03",
+      "linkCount": 107,
+      "imageCount": 23,
+      "depth": 2
+    },
+    {
+      "route": "/produk/seo-qa-running-04",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/produk/seo-qa-running-04"
+      ],
+      "title": "Seo Qa Running 04 — Nike Sepatu Running | Planet Shoes Purwokerto",
+      "description": "Fixture pengujian lokal seo-qa-running-04. Harga Rp450.000, Ukuran 42, Stok tersedia. Tersedia di Planet Shoes Purwokerto.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/produk/seo-qa-running-04",
+      "linkCount": 107,
+      "imageCount": 23,
+      "depth": 2
+    },
+    {
+      "route": "/produk/seo-qa-running-05",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/produk/seo-qa-running-05"
+      ],
+      "title": "Seo Qa Running 05 — Nike Sepatu Running | Planet Shoes Purwokerto",
+      "description": "Fixture pengujian lokal seo-qa-running-05. Harga Rp450.000, Ukuran 42, Stok tersedia. Tersedia di Planet Shoes Purwokerto.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/produk/seo-qa-running-05",
+      "linkCount": 107,
+      "imageCount": 23,
+      "depth": 2
+    },
+    {
+      "route": "/produk/seo-qa-running-06",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/produk/seo-qa-running-06"
+      ],
+      "title": "Seo Qa Running 06 — Nike Sepatu Running | Planet Shoes Purwokerto",
+      "description": "Fixture pengujian lokal seo-qa-running-06. Harga Rp450.000, Ukuran 42, Stok tersedia. Tersedia di Planet Shoes Purwokerto.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/produk/seo-qa-running-06",
+      "linkCount": 107,
+      "imageCount": 23,
+      "depth": 2
+    },
+    {
+      "route": "/produk/seo-qa-running-07",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/produk/seo-qa-running-07"
+      ],
+      "title": "Seo Qa Running 07 — Nike Sepatu Running | Planet Shoes Purwokerto",
+      "description": "Fixture pengujian lokal seo-qa-running-07. Harga Rp450.000, Ukuran 42, Stok tersedia. Tersedia di Planet Shoes Purwokerto.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/produk/seo-qa-running-07",
+      "linkCount": 107,
+      "imageCount": 23,
+      "depth": 2
+    },
+    {
+      "route": "/produk/seo-qa-running-08",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/produk/seo-qa-running-08"
+      ],
+      "title": "Seo Qa Running 08 — Nike Sepatu Running | Planet Shoes Purwokerto",
+      "description": "Fixture pengujian lokal seo-qa-running-08. Harga Rp450.000, Ukuran 42, Stok tersedia. Tersedia di Planet Shoes Purwokerto.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/produk/seo-qa-running-08",
+      "linkCount": 107,
+      "imageCount": 23,
+      "depth": 2
+    },
+    {
+      "route": "/produk/seo-qa-running-09",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/produk/seo-qa-running-09"
+      ],
+      "title": "Seo Qa Running 09 — Nike Sepatu Running | Planet Shoes Purwokerto",
+      "description": "Fixture pengujian lokal seo-qa-running-09. Harga Rp450.000, Ukuran 42, Stok tersedia. Tersedia di Planet Shoes Purwokerto.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/produk/seo-qa-running-09",
+      "linkCount": 107,
+      "imageCount": 23,
+      "depth": 2
+    },
+    {
+      "route": "/produk/seo-qa-running-10",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/produk/seo-qa-running-10"
+      ],
+      "title": "Seo Qa Running 10 — Nike Sepatu Running | Planet Shoes Purwokerto",
+      "description": "Fixture pengujian lokal seo-qa-running-10. Harga Rp450.000, Ukuran 42, Stok tersedia. Tersedia di Planet Shoes Purwokerto.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/produk/seo-qa-running-10",
+      "linkCount": 107,
+      "imageCount": 23,
+      "depth": 2
+    },
+    {
+      "route": "/produk/seo-qa-running-11",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/produk/seo-qa-running-11"
+      ],
+      "title": "Seo Qa Running 11 — Nike Sepatu Running | Planet Shoes Purwokerto",
+      "description": "Fixture pengujian lokal seo-qa-running-11. Harga Rp450.000, Ukuran 42, Stok tersedia. Tersedia di Planet Shoes Purwokerto.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/produk/seo-qa-running-11",
+      "linkCount": 107,
+      "imageCount": 23,
+      "depth": 2
+    },
+    {
+      "route": "/produk/seo-qa-running-12",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/produk/seo-qa-running-12"
+      ],
+      "title": "Seo Qa Running 12 — Nike Sepatu Running | Planet Shoes Purwokerto",
+      "description": "Fixture pengujian lokal seo-qa-running-12. Harga Rp450.000, Ukuran 42, Stok tersedia. Tersedia di Planet Shoes Purwokerto.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/produk/seo-qa-running-12",
+      "linkCount": 107,
+      "imageCount": 23,
+      "depth": 2
+    },
+    {
+      "route": "/produk/seo-qa-running-13",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/produk/seo-qa-running-13"
+      ],
+      "title": "Seo Qa Running 13 — Nike Sepatu Running | Planet Shoes Purwokerto",
+      "description": "Fixture pengujian lokal seo-qa-running-13. Harga Rp450.000, Ukuran 42, Stok tersedia. Tersedia di Planet Shoes Purwokerto.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/produk/seo-qa-running-13",
+      "linkCount": 107,
+      "imageCount": 23,
+      "depth": 2
+    },
+    {
+      "route": "/produk/seo-qa-running-14",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/produk/seo-qa-running-14"
+      ],
+      "title": "Seo Qa Running 14 — Nike Sepatu Running | Planet Shoes Purwokerto",
+      "description": "Fixture pengujian lokal seo-qa-running-14. Harga Rp450.000, Ukuran 42, Stok tersedia. Tersedia di Planet Shoes Purwokerto.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/produk/seo-qa-running-14",
+      "linkCount": 107,
+      "imageCount": 23,
+      "depth": 2
+    },
+    {
+      "route": "/produk/seo-qa-running-15",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/produk/seo-qa-running-15"
+      ],
+      "title": "Seo Qa Running 15 — Nike Sepatu Running | Planet Shoes Purwokerto",
+      "description": "Fixture pengujian lokal seo-qa-running-15. Harga Rp450.000, Ukuran 42, Stok tersedia. Tersedia di Planet Shoes Purwokerto.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/produk/seo-qa-running-15",
+      "linkCount": 107,
+      "imageCount": 23,
+      "depth": 2
+    },
+    {
+      "route": "/produk/seo-qa-running-16",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/produk/seo-qa-running-16"
+      ],
+      "title": "Seo Qa Running 16 — Nike Sepatu Running | Planet Shoes Purwokerto",
+      "description": "Fixture pengujian lokal seo-qa-running-16. Harga Rp450.000, Ukuran 42, Stok tersedia. Tersedia di Planet Shoes Purwokerto.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/produk/seo-qa-running-16",
+      "linkCount": 107,
+      "imageCount": 23,
+      "depth": 3
+    },
+    {
+      "route": "/kegiatan/seo-qa-lari-komunitas",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/kegiatan/seo-qa-lari-komunitas"
+      ],
+      "title": "Kegiatan QA Lari Komunitas — Planet Shoes Purwokerto",
+      "description": "Fixture acara untuk audit SEO lokal.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/kegiatan/seo-qa-lari-komunitas",
+      "linkCount": 104,
+      "imageCount": 22,
+      "depth": null
+    },
+    {
+      "route": "/sertifikat/mitra-resmi-produk-original",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/sertifikat/mitra-resmi-produk-original"
+      ],
+      "title": "Sertifikat Kemitraan Resmi — Sertifikat Planet Shoes Purwokerto",
+      "description": "Bukti kemitraan resmi yang menjamin seluruh produk sepatu, apparel, dan perlengkapan olahraga di Planet Shoes Purwokerto & Purbalingga berasal dari jalur distribusi terpercaya dan 100% original. Foto dokumen resmi siap diperbarui oleh admin.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/sertifikat/mitra-resmi-produk-original",
+      "linkCount": 108,
+      "imageCount": 21,
+      "depth": 2
+    },
+    {
+      "route": "/sertifikat/legalitas-usaha-operasional",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/sertifikat/legalitas-usaha-operasional"
+      ],
+      "title": "Dokumen Legalitas Usaha — Sertifikat Planet Shoes Purwokerto",
+      "description": "Dokumen legalitas dan perizinan operasional resmi yang mendukung kegiatan usaha Planet Shoes di Purwokerto dan Purbalingga secara transparan dan sesuai ketentuan yang berlaku.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/sertifikat/legalitas-usaha-operasional",
+      "linkCount": 108,
+      "imageCount": 21,
+      "depth": 2
+    },
+    {
+      "route": "/sertifikat/apresiasi-komunitas-olahraga",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/sertifikat/apresiasi-komunitas-olahraga"
+      ],
+      "title": "Piagam Apresiasi Komunitas — Sertifikat Planet Shoes Purwokerto",
+      "description": "Apresiasi atas dukungan dan kolaborasi Planet Shoes bersama komunitas lari, sepak bola, dan futsal lokal di kawasan Banyumas Raya dalam berbagai kegiatan positif dan sosial.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/sertifikat/apresiasi-komunitas-olahraga",
+      "linkCount": 108,
+      "imageCount": 21,
+      "depth": 2
+    },
+    {
+      "route": "/sertifikat/kepercayaan-pelanggan-toko",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/sertifikat/kepercayaan-pelanggan-toko"
+      ],
+      "title": "Penghargaan Kepercayaan Pelanggan — Sertifikat Planet Shoes Purwokerto",
+      "description": "Pencapaian kepercayaan lebih dari 89K+ komunitas yang mengenal Planet Shoes sebagai Toko Olahraga Ngangeni, baik melalui kunjungan langsung di cabang maupun transaksi online.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/sertifikat/kepercayaan-pelanggan-toko",
+      "linkCount": 108,
+      "imageCount": 21,
+      "depth": 2
+    },
+    {
+      "route": "/katalog?page=2",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/katalog?page=2"
+      ],
+      "title": "Halaman 2 — Katalog Sepatu Olahraga Purwokerto & Purbalingga — Planet Shoes",
+      "description": "Halaman 2. Belanja katalog sepatu running, futsal, sepak bola, voli, badminton, sneakers, jersey, dan perlengkapan olahraga original di Planet Shoes Purwokerto & Purbalingga.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/katalog?page=2",
+      "linkCount": 126,
+      "imageCount": 25,
+      "depth": 2
+    },
+    {
+      "route": "/katalog?category=Sepatu%20Running&page=2",
+      "status": 200,
+      "canonical": [
+        "https://planetshoes.id/katalog?category=Sepatu%20Running&page=2"
+      ],
+      "title": "Halaman 2 — Sepatu Running | Planet Shoes Purwokerto",
+      "description": "Halaman 2. Temukan koleksi Sepatu Running di Planet Shoes Purwokerto & Purbalingga.",
+      "robots": "index, follow, max-image-preview:large",
+      "h1": 1,
+      "ogUrl": "https://planetshoes.id/katalog?category=Sepatu%20Running&page=2",
+      "linkCount": 106,
+      "imageCount": 25,
+      "depth": 2
+    }
+  ],
+  "links": [
+    {
+      "route": "/",
+      "status": 200,
+      "from": "/kebijakan-privasi"
+    },
+    {
+      "route": "/kategori",
+      "status": 200,
+      "from": "/kebijakan-privasi"
+    },
+    {
+      "route": "/brand",
+      "status": 200,
+      "from": "/kebijakan-privasi"
+    },
+    {
+      "route": "/kegiatan",
+      "status": 200,
+      "from": "/kebijakan-privasi"
+    },
+    {
+      "route": "/tentang",
+      "status": 200,
+      "from": "/kebijakan-privasi"
+    },
+    {
+      "route": "/cabang",
+      "status": 200,
+      "from": "/kebijakan-privasi"
+    },
+    {
+      "route": "/pilih-cabang?branch=purwokerto",
+      "status": 302,
+      "from": "/kebijakan-privasi"
+    },
+    {
+      "route": "/pilih-cabang?branch=purbalingga",
+      "status": 302,
+      "from": "/kebijakan-privasi"
+    },
+    {
+      "route": "/masuk",
+      "status": 200,
+      "from": "/kebijakan-privasi"
+    },
+    {
+      "route": "/keranjang",
+      "status": 200,
+      "from": "/kebijakan-privasi"
+    },
+    {
+      "route": "/katalog",
+      "status": 200,
+      "from": "/kebijakan-privasi"
+    },
+    {
+      "route": "/kegiatan?tampilan=ringkas",
+      "status": 200,
+      "from": "/kebijakan-privasi"
+    },
+    {
+      "route": "/tentang?tampilan=ringkas",
+      "status": 200,
+      "from": "/kebijakan-privasi"
+    },
+    {
+      "route": "/katalog?category=Sepatu%20Running",
+      "status": 200,
+      "from": "/kebijakan-privasi"
+    },
+    {
+      "route": "/katalog?category=Sepatu%20Futsal",
+      "status": 200,
+      "from": "/kebijakan-privasi"
+    },
+    {
+      "route": "/brand?brand=Ortuseight",
+      "status": 200,
+      "from": "/kebijakan-privasi"
+    },
+    {
+      "route": "/brand?brand=Specs",
+      "status": 200,
+      "from": "/kebijakan-privasi"
+    },
+    {
+      "route": "/brand?brand=Mills",
+      "status": 200,
+      "from": "/kebijakan-privasi"
+    },
+    {
+      "route": "/brand?brand=Nineten",
+      "status": 200,
+      "from": "/kebijakan-privasi"
+    },
+    {
+      "route": "/katalog?category=Sepatu%20Bola",
+      "status": 200,
+      "from": "/kebijakan-privasi"
+    },
+    {
+      "route": "/katalog?category=Jersey",
+      "status": 200,
+      "from": "/kebijakan-privasi"
+    },
+    {
+      "route": "/katalog?category=Sandal",
+      "status": 200,
+      "from": "/kebijakan-privasi"
+    },
+    {
+      "route": "/brand?brand=Eagle",
+      "status": 200,
+      "from": "/kebijakan-privasi"
+    },
+    {
+      "route": "/brand?brand=Mizuno",
+      "status": 200,
+      "from": "/kebijakan-privasi"
+    },
+    {
+      "route": "/katalog?category=Sepatu%20Lifestyle",
+      "status": 200,
+      "from": "/kebijakan-privasi"
+    },
+    {
+      "route": "/?tampilan=ringkas",
+      "status": 200,
+      "from": "/kebijakan-privasi"
+    },
+    {
+      "route": "/tentang?tampilan=profil",
+      "status": 200,
+      "from": "/kebijakan-privasi"
+    },
+    {
+      "route": "/pengaduan?tampilan=kontak",
+      "status": 200,
+      "from": "/kebijakan-privasi"
+    },
+    {
+      "route": "/kebijakan-privasi",
+      "status": 200,
+      "from": "/kebijakan-privasi"
+    },
+    {
+      "route": "/syarat-dan-ketentuan",
+      "status": 200,
+      "from": "/kebijakan-privasi"
+    },
+    {
+      "route": "/kebijakan-retur",
+      "status": 200,
+      "from": "/kebijakan-privasi"
+    },
+    {
+      "route": "/kebijakan-pengiriman",
+      "status": 200,
+      "from": "/kebijakan-privasi"
+    },
+    {
+      "route": "/kebijakan-cookie",
+      "status": 200,
+      "from": "/kebijakan-privasi"
+    },
+    {
+      "route": "/kebijakan-garansi",
+      "status": 200,
+      "from": "/kebijakan-privasi"
+    },
+    {
+      "route": "/kontak",
+      "status": 200,
+      "from": "/kebijakan-privasi"
+    },
+    {
+      "route": "/akun",
+      "status": 302,
+      "from": "/kebijakan-privasi"
+    },
+    {
+      "route": "/katalog?category=T-shirt",
+      "status": 200,
+      "from": "/kebijakan-privasi"
+    },
+    {
+      "route": "/katalog?category=Aksesoris",
+      "status": 200,
+      "from": "/kebijakan-privasi"
+    },
+    {
+      "route": "/pengaduan",
+      "status": 200,
+      "from": "/kebijakan-privasi"
+    },
+    {
+      "route": "/asisten-ai",
+      "status": 200,
+      "from": "/kebijakan-privasi"
+    },
+    {
+      "route": "/panduan-ukuran",
+      "status": 200,
+      "from": "/kebijakan-privasi"
+    },
+    {
+      "route": "/akun/lupa-kata-sandi",
+      "status": 200,
+      "from": "/kebijakan-privasi"
+    },
+    {
+      "route": "/checkout/masuk",
+      "status": 200,
+      "from": "/kebijakan-privasi"
+    },
+    {
+      "route": "/daftar",
+      "status": 200,
+      "from": "/kebijakan-privasi"
+    },
+    {
+      "route": "/pengaduan?topik=refund",
+      "status": 200,
+      "from": "/kebijakan-retur"
+    },
+    {
+      "route": "/produk/contoh-sepatu-voli-pro",
+      "status": 200,
+      "from": "/"
+    },
+    {
+      "route": "/produk/contoh-sepatu-voli-pro?action=buy",
+      "status": 200,
+      "from": "/"
+    },
+    {
+      "route": "/produk/contoh-sepatu-running-lite",
+      "status": 200,
+      "from": "/"
+    },
+    {
+      "route": "/produk/contoh-sepatu-running-lite?action=buy",
+      "status": 200,
+      "from": "/"
+    },
+    {
+      "route": "/produk/contoh-sepatu-futsal-control",
+      "status": 200,
+      "from": "/"
+    },
+    {
+      "route": "/produk/contoh-sepatu-futsal-control?action=buy",
+      "status": 200,
+      "from": "/"
+    },
+    {
+      "route": "/produk/contoh-sepatu-basket-air",
+      "status": 200,
+      "from": "/"
+    },
+    {
+      "route": "/produk/contoh-sepatu-basket-air?action=buy",
+      "status": 200,
+      "from": "/"
+    },
+    {
+      "route": "/produk/contoh-kaos-olahraga",
+      "status": 200,
+      "from": "/"
+    },
+    {
+      "route": "/produk/contoh-kaos-olahraga?action=buy",
+      "status": 200,
+      "from": "/"
+    },
+    {
+      "route": "/produk/contoh-kaos-kaki-sport",
+      "status": 200,
+      "from": "/"
+    },
+    {
+      "route": "/produk/contoh-kaos-kaki-sport?action=buy",
+      "status": 200,
+      "from": "/"
+    },
+    {
+      "route": "/produk/seo-qa-running-01",
+      "status": 200,
+      "from": "/"
+    },
+    {
+      "route": "/produk/seo-qa-running-01?action=buy",
+      "status": 200,
+      "from": "/"
+    },
+    {
+      "route": "/produk/seo-qa-running-02",
+      "status": 200,
+      "from": "/"
+    },
+    {
+      "route": "/produk/seo-qa-running-02?action=buy",
+      "status": 200,
+      "from": "/"
+    },
+    {
+      "route": "/katalog?sort=popular",
+      "status": 200,
+      "from": "/"
+    },
+    {
+      "route": "/katalog?sort=discount",
+      "status": 200,
+      "from": "/"
+    },
+    {
+      "route": "/katalog?category=sepatu-voli",
+      "status": 200,
+      "from": "/kategori"
+    },
+    {
+      "route": "/katalog?category=sepatu-trail-run",
+      "status": 200,
+      "from": "/kategori"
+    },
+    {
+      "route": "/katalog?category=sepatu-tennis",
+      "status": 200,
+      "from": "/kategori"
+    },
+    {
+      "route": "/katalog?category=sepatu-spike",
+      "status": 200,
+      "from": "/kategori"
+    },
+    {
+      "route": "/katalog?category=sepatu-running",
+      "status": 200,
+      "from": "/kategori"
+    },
+    {
+      "route": "/katalog?category=sepatu-padel",
+      "status": 200,
+      "from": "/kategori"
+    },
+    {
+      "route": "/katalog?category=sepatu-minisoccer",
+      "status": 200,
+      "from": "/kategori"
+    },
+    {
+      "route": "/katalog?category=sepatu-hyrox",
+      "status": 200,
+      "from": "/kategori"
+    },
+    {
+      "route": "/katalog?category=sepatu-lifestyle",
+      "status": 200,
+      "from": "/kategori"
+    },
+    {
+      "route": "/katalog?category=sepatu-futsal",
+      "status": 200,
+      "from": "/kategori"
+    },
+    {
+      "route": "/katalog?category=sepatu-bola",
+      "status": 200,
+      "from": "/kategori"
+    },
+    {
+      "route": "/katalog?category=sepatu-basket",
+      "status": 200,
+      "from": "/kategori"
+    },
+    {
+      "route": "/katalog?category=sepatu-badminton",
+      "status": 200,
+      "from": "/kategori"
+    },
+    {
+      "route": "/katalog?category=t-shirt",
+      "status": 200,
+      "from": "/kategori"
+    },
+    {
+      "route": "/katalog?category=jersey",
+      "status": 200,
+      "from": "/kategori"
+    },
+    {
+      "route": "/katalog?category=jaket",
+      "status": 200,
+      "from": "/kategori"
+    },
+    {
+      "route": "/katalog?category=celana",
+      "status": 200,
+      "from": "/kategori"
+    },
+    {
+      "route": "/katalog?category=kaos-kaki",
+      "status": 200,
+      "from": "/kategori"
+    },
+    {
+      "route": "/katalog?category=tas",
+      "status": 200,
+      "from": "/kategori"
+    },
+    {
+      "route": "/katalog?category=sarung-tangan",
+      "status": 200,
+      "from": "/kategori"
+    },
+    {
+      "route": "/katalog?category=sandal",
+      "status": 200,
+      "from": "/kategori"
+    },
+    {
+      "route": "/katalog?category=bola",
+      "status": 200,
+      "from": "/kategori"
+    },
+    {
+      "route": "/katalog?category=aksesoris",
+      "status": 200,
+      "from": "/kategori"
+    },
+    {
+      "route": "/katalog?brand=Adidas",
+      "status": 200,
+      "from": "/brand"
+    },
+    {
+      "route": "/katalog?brand=Adidas&category=Sepatu%20Lifestyle",
+      "status": 200,
+      "from": "/brand"
+    },
+    {
+      "route": "/katalog?brand=Adidas&category=Sepatu%20Running",
+      "status": 200,
+      "from": "/brand"
+    },
+    {
+      "route": "/brand?brand=ACME",
+      "status": 200,
+      "from": "/brand"
+    },
+    {
+      "route": "/brand?brand=Adidas",
+      "status": 200,
+      "from": "/brand"
+    },
+    {
+      "route": "/brand?brand=Air%20Pro",
+      "status": 200,
+      "from": "/brand"
+    },
+    {
+      "route": "/brand?brand=Ardiles",
+      "status": 200,
+      "from": "/brand"
+    },
+    {
+      "route": "/brand?brand=Asics",
+      "status": 200,
+      "from": "/brand"
+    },
+    {
+      "route": "/brand?brand=ASIS",
+      "status": 200,
+      "from": "/brand"
+    },
+    {
+      "route": "/brand?brand=Avo",
+      "status": 200,
+      "from": "/brand"
+    },
+    {
+      "route": "/brand?brand=Ayres",
+      "status": 200,
+      "from": "/brand"
+    },
+    {
+      "route": "/brand?brand=Desle",
+      "status": 200,
+      "from": "/brand"
+    },
+    {
+      "route": "/brand?brand=Diego",
+      "status": 200,
+      "from": "/brand"
+    },
+    {
+      "route": "/brand?brand=FAT",
+      "status": 200,
+      "from": "/brand"
+    },
+    {
+      "route": "/brand?brand=Fixch",
+      "status": 200,
+      "from": "/brand"
+    },
+    {
+      "route": "/brand?brand=FOX",
+      "status": 200,
+      "from": "/brand"
+    },
+    {
+      "route": "/brand?brand=Gavrill",
+      "status": 200,
+      "from": "/brand"
+    },
+    {
+      "route": "/brand?brand=GG",
+      "status": 200,
+      "from": "/brand"
+    },
+    {
+      "route": "/brand?brand=Gumi",
+      "status": 200,
+      "from": "/brand"
+    },
+    {
+      "route": "/brand?brand=Hundred",
+      "status": 200,
+      "from": "/brand"
+    },
+    {
+      "route": "/brand?brand=Jonas",
+      "status": 200,
+      "from": "/brand"
+    },
+    {
+      "route": "/brand?brand=KANKY",
+      "status": 200,
+      "from": "/brand"
+    },
+    {
+      "route": "/brand?brand=Karge",
+      "status": 200,
+      "from": "/brand"
+    },
+    {
+      "route": "/brand?brand=Li-Ning",
+      "status": 200,
+      "from": "/brand"
+    },
+    {
+      "route": "/brand?brand=Lycan",
+      "status": 200,
+      "from": "/brand"
+    },
+    {
+      "route": "/brand?brand=Mikasa",
+      "status": 200,
+      "from": "/brand"
+    },
+    {
+      "route": "/brand?brand=MOLTEN",
+      "status": 200,
+      "from": "/brand"
+    },
+    {
+      "route": "/brand?brand=Nike",
+      "status": 200,
+      "from": "/brand"
+    },
+    {
+      "route": "/brand?brand=PGS",
+      "status": 200,
+      "from": "/brand"
+    },
+    {
+      "route": "/brand?brand=Piero",
+      "status": 200,
+      "from": "/brand"
+    },
+    {
+      "route": "/brand?brand=Pinto",
+      "status": 200,
+      "from": "/brand"
+    },
+    {
+      "route": "/brand?brand=PS",
+      "status": 200,
+      "from": "/brand"
+    },
+    {
+      "route": "/brand?brand=PS%20Apparel",
+      "status": 200,
+      "from": "/brand"
+    },
+    {
+      "route": "/brand?brand=Puma",
+      "status": 200,
+      "from": "/brand"
+    },
+    {
+      "route": "/brand?brand=Recoir",
+      "status": 200,
+      "from": "/brand"
+    },
+    {
+      "route": "/brand?brand=Reush",
+      "status": 200,
+      "from": "/brand"
+    },
+    {
+      "route": "/brand?brand=SAIFEINU",
+      "status": 200,
+      "from": "/brand"
+    },
+    {
+      "route": "/brand?brand=Speed",
+      "status": 200,
+      "from": "/brand"
+    },
+    {
+      "route": "/brand?brand=Tecra",
+      "status": 200,
+      "from": "/brand"
+    },
+    {
+      "route": "/brand?brand=TKB",
+      "status": 200,
+      "from": "/brand"
+    },
+    {
+      "route": "/brand?brand=Unerd",
+      "status": 200,
+      "from": "/brand"
+    },
+    {
+      "route": "/brand?brand=VEGETO",
+      "status": 200,
+      "from": "/brand"
+    },
+    {
+      "route": "/brand?brand=Volt%20Alva",
+      "status": 200,
+      "from": "/brand"
+    },
+    {
+      "route": "/brand?brand=Vpan",
+      "status": 200,
+      "from": "/brand"
+    },
+    {
+      "route": "/brand?brand=WHITAKER",
+      "status": 200,
+      "from": "/brand"
+    },
+    {
+      "route": "/brand?brand=Yonex",
+      "status": 200,
+      "from": "/brand"
+    },
+    {
+      "route": "/produk/seo-qa-running-03",
+      "status": 200,
+      "from": "/katalog"
+    },
+    {
+      "route": "/produk/seo-qa-running-03?action=buy",
+      "status": 200,
+      "from": "/katalog"
+    },
+    {
+      "route": "/produk/seo-qa-running-04",
+      "status": 200,
+      "from": "/katalog"
+    },
+    {
+      "route": "/produk/seo-qa-running-04?action=buy",
+      "status": 200,
+      "from": "/katalog"
+    },
+    {
+      "route": "/produk/seo-qa-running-05",
+      "status": 200,
+      "from": "/katalog"
+    },
+    {
+      "route": "/produk/seo-qa-running-05?action=buy",
+      "status": 200,
+      "from": "/katalog"
+    },
+    {
+      "route": "/produk/seo-qa-running-06",
+      "status": 200,
+      "from": "/katalog"
+    },
+    {
+      "route": "/produk/seo-qa-running-06?action=buy",
+      "status": 200,
+      "from": "/katalog"
+    },
+    {
+      "route": "/produk/seo-qa-running-07",
+      "status": 200,
+      "from": "/katalog"
+    },
+    {
+      "route": "/produk/seo-qa-running-07?action=buy",
+      "status": 200,
+      "from": "/katalog"
+    },
+    {
+      "route": "/produk/seo-qa-running-08",
+      "status": 200,
+      "from": "/katalog"
+    },
+    {
+      "route": "/produk/seo-qa-running-08?action=buy",
+      "status": 200,
+      "from": "/katalog"
+    },
+    {
+      "route": "/produk/seo-qa-running-09",
+      "status": 200,
+      "from": "/katalog"
+    },
+    {
+      "route": "/produk/seo-qa-running-09?action=buy",
+      "status": 200,
+      "from": "/katalog"
+    },
+    {
+      "route": "/produk/seo-qa-running-10",
+      "status": 200,
+      "from": "/katalog"
+    },
+    {
+      "route": "/produk/seo-qa-running-10?action=buy",
+      "status": 200,
+      "from": "/katalog"
+    },
+    {
+      "route": "/produk/seo-qa-running-11",
+      "status": 200,
+      "from": "/katalog"
+    },
+    {
+      "route": "/produk/seo-qa-running-11?action=buy",
+      "status": 200,
+      "from": "/katalog"
+    },
+    {
+      "route": "/produk/seo-qa-running-12",
+      "status": 200,
+      "from": "/katalog"
+    },
+    {
+      "route": "/produk/seo-qa-running-12?action=buy",
+      "status": 200,
+      "from": "/katalog"
+    },
+    {
+      "route": "/produk/seo-qa-running-13",
+      "status": 200,
+      "from": "/katalog"
+    },
+    {
+      "route": "/produk/seo-qa-running-13?action=buy",
+      "status": 200,
+      "from": "/katalog"
+    },
+    {
+      "route": "/katalog?page=2",
+      "status": 200,
+      "from": "/katalog"
+    },
+    {
+      "route": "/sertifikat/mitra-resmi-produk-original",
+      "status": 200,
+      "from": "/tentang"
+    },
+    {
+      "route": "/sertifikat/legalitas-usaha-operasional",
+      "status": 200,
+      "from": "/tentang"
+    },
+    {
+      "route": "/sertifikat/apresiasi-komunitas-olahraga",
+      "status": 200,
+      "from": "/tentang"
+    },
+    {
+      "route": "/sertifikat/kepercayaan-pelanggan-toko",
+      "status": 200,
+      "from": "/tentang"
+    },
+    {
+      "route": "/kegiatan/sunday-5k-run",
+      "status": 200,
+      "from": "/kegiatan"
+    },
+    {
+      "route": "/produk/seo-qa-running-14",
+      "status": 200,
+      "from": "/katalog?category=Sepatu%20Running"
+    },
+    {
+      "route": "/produk/seo-qa-running-14?action=buy",
+      "status": 200,
+      "from": "/katalog?category=Sepatu%20Running"
+    },
+    {
+      "route": "/produk/seo-qa-running-15",
+      "status": 200,
+      "from": "/katalog?category=Sepatu%20Running"
+    },
+    {
+      "route": "/produk/seo-qa-running-15?action=buy",
+      "status": 200,
+      "from": "/katalog?category=Sepatu%20Running"
+    },
+    {
+      "route": "/katalog?category=Sepatu%20Running&page=2",
+      "status": 200,
+      "from": "/katalog?category=Sepatu%20Running"
+    },
+    {
+      "route": "/produk/seo-qa-running-16",
+      "status": 200,
+      "from": "/brand?brand=Nike"
+    },
+    {
+      "route": "/produk/seo-qa-running-16?action=buy",
+      "status": 200,
+      "from": "/brand?brand=Nike"
+    },
+    {
+      "route": "/produk/contoh-sepatu-lari-purbalingga?cabang=purbalingga",
+      "status": 200,
+      "from": "/katalog?cabang=purbalingga"
+    },
+    {
+      "route": "/produk/contoh-sepatu-lari-purbalingga?cabang=purbalingga&action=buy",
+      "status": 200,
+      "from": "/katalog?cabang=purbalingga"
+    },
+    {
+      "route": "/katalog?category=Sepatu%20Voli",
+      "status": 200,
+      "from": "/produk/contoh-sepatu-voli-pro"
+    },
+    {
+      "route": "/katalog?category=Sepatu%20Basket",
+      "status": 200,
+      "from": "/produk/contoh-sepatu-basket-air"
+    },
+    {
+      "route": "/katalog?category=Sepatu%20Trail%20Run",
+      "status": 200,
+      "from": "/produk/contoh-sepatu-lari-purbalingga?cabang=purbalingga"
+    },
+    {
+      "route": "/katalog?page=1",
+      "status": 200,
+      "from": "/katalog?page=2"
+    },
+    {
+      "route": "/katalog?category=Sepatu%20Running&page=1",
+      "status": 200,
+      "from": "/katalog?category=Sepatu%20Running&page=2"
+    }
+  ],
+  "private": [
+    {
+      "route": "/masuk",
+      "status": 200,
+      "robots": "noindex, nofollow"
+    },
+    {
+      "route": "/daftar",
+      "status": 200,
+      "robots": "noindex, nofollow"
+    },
+    {
+      "route": "/keranjang",
+      "status": 200,
+      "robots": "noindex, follow"
+    },
+    {
+      "route": "/checkout",
+      "status": 302,
+      "robots": "noindex, nofollow"
+    },
+    {
+      "route": "/akun",
+      "status": 302,
+      "robots": "noindex, nofollow"
+    },
+    {
+      "route": "/admin",
+      "status": 302,
+      "robots": "noindex, nofollow"
+    },
+    {
+      "route": "/admin/login",
+      "status": 200,
+      "robots": "noindex, nofollow"
+    },
+    {
+      "route": "/chatbot/status",
+      "status": 200,
+      "robots": "noindex, nofollow"
+    },
+    {
+      "route": "/katalog?q=sepatu",
+      "status": 200,
+      "robots": "noindex, follow"
+    },
+    {
+      "route": "/produk/tidak-ada-seo-qa",
+      "status": 404,
+      "robots": "noindex, nofollow"
+    }
+  ],
+  "optionalMerchantGaps": [
+    {
+      "route": "/produk/contoh-sepatu-voli-pro",
+      "sku": "CONTOH-001-39",
+      "image": false,
+      "offer": true
+    },
+    {
+      "route": "/produk/contoh-sepatu-voli-pro",
+      "sku": "CONTOH-001-40",
+      "image": false,
+      "offer": true
+    },
+    {
+      "route": "/produk/contoh-sepatu-voli-pro",
+      "sku": "CONTOH-001-41",
+      "image": false,
+      "offer": true
+    },
+    {
+      "route": "/produk/contoh-sepatu-voli-pro",
+      "sku": "CONTOH-001-42",
+      "image": false,
+      "offer": true
+    },
+    {
+      "route": "/produk/contoh-sepatu-voli-pro",
+      "sku": "CONTOH-001-43",
+      "image": false,
+      "offer": true
+    },
+    {
+      "route": "/produk/contoh-sepatu-voli-pro",
+      "sku": "CONTOH-001-44",
+      "image": false,
+      "offer": true
+    },
+    {
+      "route": "/produk/contoh-sepatu-futsal-control",
+      "sku": "CONTOH-003-39",
+      "image": false,
+      "offer": true
+    },
+    {
+      "route": "/produk/contoh-sepatu-futsal-control",
+      "sku": "CONTOH-003-40",
+      "image": false,
+      "offer": true
+    },
+    {
+      "route": "/produk/contoh-sepatu-futsal-control",
+      "sku": "CONTOH-003-41",
+      "image": false,
+      "offer": true
+    },
+    {
+      "route": "/produk/contoh-sepatu-futsal-control",
+      "sku": "CONTOH-003-42",
+      "image": false,
+      "offer": true
+    },
+    {
+      "route": "/produk/contoh-sepatu-futsal-control",
+      "sku": "CONTOH-003-43",
+      "image": false,
+      "offer": true
+    },
+    {
+      "route": "/produk/contoh-sepatu-futsal-control",
+      "sku": "CONTOH-003-44",
+      "image": false,
+      "offer": true
+    },
+    {
+      "route": "/produk/contoh-sepatu-basket-air",
+      "sku": "CONTOH-004-39",
+      "image": false,
+      "offer": true
+    },
+    {
+      "route": "/produk/contoh-sepatu-basket-air",
+      "sku": "CONTOH-004-40",
+      "image": false,
+      "offer": true
+    },
+    {
+      "route": "/produk/contoh-sepatu-basket-air",
+      "sku": "CONTOH-004-41",
+      "image": false,
+      "offer": true
+    },
+    {
+      "route": "/produk/contoh-sepatu-basket-air",
+      "sku": "CONTOH-004-42",
+      "image": false,
+      "offer": true
+    },
+    {
+      "route": "/produk/contoh-sepatu-basket-air",
+      "sku": "CONTOH-004-43",
+      "image": false,
+      "offer": true
+    },
+    {
+      "route": "/produk/contoh-sepatu-basket-air",
+      "sku": "CONTOH-004-44",
+      "image": false,
+      "offer": true
+    },
+    {
+      "route": "/produk/contoh-kaos-olahraga",
+      "sku": "CONTOH-005-39",
+      "image": false,
+      "offer": true
+    },
+    {
+      "route": "/produk/contoh-kaos-olahraga",
+      "sku": "CONTOH-005-40",
+      "image": false,
+      "offer": true
+    },
+    {
+      "route": "/produk/contoh-kaos-olahraga",
+      "sku": "CONTOH-005-41",
+      "image": false,
+      "offer": true
+    },
+    {
+      "route": "/produk/contoh-kaos-olahraga",
+      "sku": "CONTOH-005-42",
+      "image": false,
+      "offer": true
+    },
+    {
+      "route": "/produk/contoh-kaos-olahraga",
+      "sku": "CONTOH-005-43",
+      "image": false,
+      "offer": true
+    },
+    {
+      "route": "/produk/contoh-kaos-olahraga",
+      "sku": "CONTOH-005-44",
+      "image": false,
+      "offer": true
+    },
+    {
+      "route": "/produk/contoh-kaos-kaki-sport",
+      "sku": "CONTOH-006-39",
+      "image": false,
+      "offer": true
+    },
+    {
+      "route": "/produk/contoh-kaos-kaki-sport",
+      "sku": "CONTOH-006-40",
+      "image": false,
+      "offer": true
+    },
+    {
+      "route": "/produk/contoh-kaos-kaki-sport",
+      "sku": "CONTOH-006-41",
+      "image": false,
+      "offer": true
+    },
+    {
+      "route": "/produk/contoh-kaos-kaki-sport",
+      "sku": "CONTOH-006-42",
+      "image": false,
+      "offer": true
+    },
+    {
+      "route": "/produk/contoh-kaos-kaki-sport",
+      "sku": "CONTOH-006-43",
+      "image": false,
+      "offer": true
+    },
+    {
+      "route": "/produk/contoh-kaos-kaki-sport",
+      "sku": "CONTOH-006-44",
+      "image": false,
+      "offer": true
+    },
+    {
+      "route": "/produk/contoh-sepatu-lari-purbalingga?cabang=purbalingga",
+      "sku": "contoh-sepatu-lari-purbalingga",
+      "image": false,
+      "offer": true
+    },
+    {
+      "route": "/produk/seo-qa-running-01",
+      "sku": "seo-qa-running-01",
+      "image": false,
+      "offer": true
+    },
+    {
+      "route": "/produk/seo-qa-running-02",
+      "sku": "seo-qa-running-02",
+      "image": false,
+      "offer": true
+    },
+    {
+      "route": "/produk/seo-qa-running-03",
+      "sku": "seo-qa-running-03",
+      "image": false,
+      "offer": true
+    },
+    {
+      "route": "/produk/seo-qa-running-04",
+      "sku": "seo-qa-running-04",
+      "image": false,
+      "offer": true
+    },
+    {
+      "route": "/produk/seo-qa-running-05",
+      "sku": "seo-qa-running-05",
+      "image": false,
+      "offer": true
+    },
+    {
+      "route": "/produk/seo-qa-running-06",
+      "sku": "seo-qa-running-06",
+      "image": false,
+      "offer": true
+    },
+    {
+      "route": "/produk/seo-qa-running-07",
+      "sku": "seo-qa-running-07",
+      "image": false,
+      "offer": true
+    },
+    {
+      "route": "/produk/seo-qa-running-08",
+      "sku": "seo-qa-running-08",
+      "image": false,
+      "offer": true
+    },
+    {
+      "route": "/produk/seo-qa-running-09",
+      "sku": "seo-qa-running-09",
+      "image": false,
+      "offer": true
+    },
+    {
+      "route": "/produk/seo-qa-running-10",
+      "sku": "seo-qa-running-10",
+      "image": false,
+      "offer": true
+    },
+    {
+      "route": "/produk/seo-qa-running-11",
+      "sku": "seo-qa-running-11",
+      "image": false,
+      "offer": true
+    },
+    {
+      "route": "/produk/seo-qa-running-12",
+      "sku": "seo-qa-running-12",
+      "image": false,
+      "offer": true
+    },
+    {
+      "route": "/produk/seo-qa-running-13",
+      "sku": "seo-qa-running-13",
+      "image": false,
+      "offer": true
+    },
+    {
+      "route": "/produk/seo-qa-running-14",
+      "sku": "seo-qa-running-14",
+      "image": false,
+      "offer": true
+    },
+    {
+      "route": "/produk/seo-qa-running-15",
+      "sku": "seo-qa-running-15",
+      "image": false,
+      "offer": true
+    },
+    {
+      "route": "/produk/seo-qa-running-16",
+      "sku": "seo-qa-running-16",
+      "image": false,
+      "offer": true
+    }
+  ],
+  "errors": []
+}
