@@ -24,8 +24,11 @@ test('geolocation error classifier provides distinct messages for every failure 
   assert.equal(uniqueMessages.size, 5, 'Every GPS failure mode must surface a specific message');
 });
 
-test('coordinate validator accepts valid ranges and rejects invalid values', () => {
+test('coordinate validator accepts valid ranges and rejects invalid or blank values', () => {
   assert.equal(isValidCoordinates(DEFAULT_MAP_CENTER.lat, DEFAULT_MAP_CENTER.lng), true);
+  assert.equal(isValidCoordinates('', ''), false);
+  assert.equal(isValidCoordinates(null, null), false);
+  assert.equal(isValidCoordinates(undefined, undefined), false);
   assert.equal(isValidCoordinates(-91, 109), false);
   assert.equal(isValidCoordinates(-7.4, 181), false);
   assert.equal(isValidCoordinates('abc', 109), false);

@@ -10,6 +10,12 @@ const MIN_ZOOM = 5;
 const MAX_ZOOM = 19;
 
 export function isValidCoordinates(lat, lng) {
+  if (
+    lat === '' || lat === null || lat === undefined || typeof lat === 'boolean'
+    || lng === '' || lng === null || lng === undefined || typeof lng === 'boolean'
+  ) {
+    return false;
+  }
   const nLat = Number(lat);
   const nLng = Number(lng);
   return Number.isFinite(nLat)
@@ -158,8 +164,7 @@ function worldToLatLng(x, y, zoom) {
 function tileUrl(z, x, y) {
   const max = 2 ** z;
   const wrappedX = ((x % max) + max) % max;
-  const sub = ['a', 'b', 'c', 'd'][Math.abs(wrappedX + y) % 4];
-  return `https://${sub}.basemaps.cartocdn.com/rastertiles/voyager/${z}/${wrappedX}/${y}.png`;
+  return `https://tile.openstreetmap.org/${z}/${wrappedX}/${y}.png`;
 }
 
 let sharedDialog = null;
@@ -212,7 +217,7 @@ function ensureMapDialog() {
             <circle cx="16" cy="15.5" r="5.5" fill="#ffea00"/>
           </svg>
         </div>
-        <span class="ps-map-attribution">&copy; OpenStreetMap contributors &copy; CARTO</span>
+        <span class="ps-map-attribution">&copy; OpenStreetMap contributors</span>
       </div>
 
       <div class="ps-map-coords-row">

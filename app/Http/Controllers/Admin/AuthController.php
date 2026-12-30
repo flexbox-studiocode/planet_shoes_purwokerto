@@ -83,6 +83,14 @@ class AuthController extends Controller
             }
         }
 
+        if ($selectedBranch !== null && $selectedBranch !== '' && $request->user()->isSuperAdmin()) {
+            $branch = $this->context->find($selectedBranch);
+
+            if ($branch) {
+                $request->session()->put(BranchScope::ADMIN_SESSION_KEY, $branch->slug);
+            }
+        }
+
         RateLimiter::clear($key);
         $request->session()->regenerate();
 
