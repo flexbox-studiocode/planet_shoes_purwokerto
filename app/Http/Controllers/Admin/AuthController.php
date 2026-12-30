@@ -42,7 +42,19 @@ class AuthController extends Controller
 
         $remember = (bool) $request->boolean('remember');
 
-        if (! Auth::attempt($credentials + ['is_active' => true], $remember)) {
+        // The `branch` field is a UI selector (a branch slug), never a users
+        // column. It must not be passed to Auth::attempt(), otherwise Eloquent
+        // would build `where branch is null` against a non-existent column.
+        // Branch assignment is validated below against users.branch_id.
+        $selectedBranch = is_string($credentials['branch'] ?? null) ? $credentials['branch'] : null;
+
+        $attempt = [
+            'email' => $credentials['email'],
+            'password' => $credentials['password'],
+            'is_active' => true,
+        ];
+
+        if (! Auth::attempt($attempt, $remember)) {
             RateLimiter::hit($key, 60);
 
             throw ValidationException::withMessages([
@@ -58,8 +70,6 @@ class AuthController extends Controller
 
         // Branch admins are pinned to their own branch: a mismatch between the
         // selected branch and the account's branch is rejected, never honoured.
-        $selectedBranch = is_string($credentials['branch'] ?? null) ? $credentials['branch'] : null;
-
         if ($selectedBranch !== null && $selectedBranch !== '' && ! $request->user()->isSuperAdmin()) {
             $branch = $this->context->find($selectedBranch);
 
