@@ -68,8 +68,11 @@ class AuthController extends Controller
             throw ValidationException::withMessages(['email' => 'Akun ini tidak memiliki akses admin.']);
         }
 
-        // Branch admins are pinned to their own branch: a mismatch between the
-        // selected branch and the account's branch is rejected, never honoured.
+        // Branch identity comes strictly from the authenticated account. Reject
+        // any tampered branch parameter that does not match a branch admin's
+        // assigned branch, and never leave stale admin switcher session keys.
+        $request->session()->forget(BranchScope::ADMIN_SESSION_KEY);
+
         if ($selectedBranch !== null && $selectedBranch !== '' && ! $request->user()->isSuperAdmin()) {
             $branch = $this->context->find($selectedBranch);
 
@@ -77,14 +80,6 @@ class AuthController extends Controller
                 Auth::logout();
                 RateLimiter::hit($key, 60);
                 throw ValidationException::withMessages(['branch' => 'Akun ini terdaftar untuk cabang lain.']);
-            }
-        }
-
-        if ($selectedBranch !== null && $selectedBranch !== '' && $request->user()->isSuperAdmin()) {
-            $branch = $this->context->find($selectedBranch);
-
-            if ($branch) {
-                $request->session()->put(BranchScope::ADMIN_SESSION_KEY, $branch->slug);
             }
         }
 

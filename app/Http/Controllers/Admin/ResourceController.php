@@ -119,11 +119,11 @@ abstract class ResourceController extends Controller
     {
         $data = $this->validated($request);
 
-        if ($this->branchOwned() && ! array_key_exists('branch_id', $data)) {
-            // A branch admin's record is always owned by their branch. A super
-            // admin without a switched branch has to pick one; fall back to
-            // the active admin branch if any.
-            $data['branch_id'] = $this->activeBranchId();
+        if ($this->branchOwned()) {
+            // Branch-pinned admins can never forge branch_id via request body.
+            if (! $request->user()?->isSuperAdmin() || ! array_key_exists('branch_id', $data)) {
+                $data['branch_id'] = $this->activeBranchId();
+            }
         }
 
         try {
@@ -156,6 +156,9 @@ abstract class ResourceController extends Controller
         $record = ($this->model())::query()->findOrFail($id);
         $this->authorizeRecord($record);
         $data = $this->validated($request, $record);
+        if ($this->branchOwned() && ! $request->user()?->isSuperAdmin()) {
+            unset($data['branch_id']);
+        }
         try {
             $record->update($data);
         } catch (QueryException $exception) {

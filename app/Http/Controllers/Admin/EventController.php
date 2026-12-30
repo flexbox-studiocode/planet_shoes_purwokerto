@@ -215,7 +215,11 @@ class EventController extends Controller
             return $this->bulkError($request, 'Maksimal '.BulkArchiveService::MAX_IDS.' event per permintaan.');
         }
 
-        $result = $archiver->archive(Event::class, $parsed['ids'], function (Event $event) {
+        $user = $request->user();
+        $result = $archiver->archive(Event::class, $parsed['ids'], function (Event $event) use ($user) {
+            if (! $user?->belongsToBranch($event->branch_id)) {
+                return $event->title_id.' bukan milik cabang Anda.';
+            }
             if (! $event->is_active) {
                 return $event->title_id.' sudah diarsipkan.';
             }

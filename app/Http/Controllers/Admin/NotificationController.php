@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\InventoryMovement;
 use App\Models\MembershipApplication;
 use App\Models\OrderStatusHistory;
+use App\Services\Branch\BranchScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -15,15 +16,18 @@ class NotificationController extends Controller
 {
     private const LIMIT = 12;
 
+    public function __construct(private readonly BranchScope $scope) {}
+
     public function __invoke(Request $request): JsonResponse
     {
         $user = $request->user();
+        $branchId = $this->scope->activeBranchId($request, $user);
         $items = collect();
         if ($user->canManage('view-orders')) {
-            $items = $items->concat($this->orderEvents());
+            $items = $items->concat($this->orderEvents($branchId));
         }
         if ($user->canManage('view-inventory')) {
-            $items = $items->concat($this->stockEvents());
+            $items = $items->concat($this->stockEvents($branchId));
         }
         if ($user->canManage('manage-members')) {
             $items = $items->concat($this->memberEvents());
@@ -33,9 +37,10 @@ class NotificationController extends Controller
             ->header('Cache-Control', 'private, no-store');
     }
 
-    private function orderEvents(): Collection
+    private function orderEvents(?int $branchId): Collection
     {
-        return OrderStatusHistory::with('order:id,order_number,access_token')
+        return OrderStatusHistory::with('order:id,order_number,access_token,branch_id')
+            ->whereHas('order', fn ($q) => $q->when($branchId !== null, fn ($inner) => $inner->where('branch_id', $branchId)))
             ->whereIn('to_status', [OrderStatus::PendingPayment, OrderStatus::Processing, OrderStatus::Cancelled])
             ->where(fn ($query) => $query->whereNull('from_status')->orWhereColumn('from_status', '!=', 'to_status'))
             ->latest('id')->limit(self::LIMIT)->get()
@@ -52,10 +57,11 @@ class NotificationController extends Controller
             ]);
     }
 
-    private function stockEvents(): Collection
+    private function stockEvents(?int $branchId): Collection
     {
-        return InventoryMovement::with('variant:id,sku')
+        return InventoryMovement::with('variant:id,sku,branch_id')
             ->whereHas('variant.product')
+            ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
             ->where('quantity_before', '>', 0)->where('quantity_after', '<', 5)
             ->where(fn ($query) => $query->where('quantity_before', '>=', 5)->orWhere('quantity_after', 0))
             ->latest('id')->limit(self::LIMIT)->get()

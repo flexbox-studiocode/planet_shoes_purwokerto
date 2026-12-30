@@ -91,22 +91,9 @@
 </script>
 <div class="admin-workspace">
   <header class="admin-topbar">
-    <div>
-      <strong>{{ ($adminActiveBranch ?? null)?->name ?: 'Planet Shoes (Semua Cabang)' }}</strong>
-      <span class="admin-tag">{{ ($adminActiveBranch ?? null)?->code() ?: 'ADMIN' }}</span>
-      @if($user?->isSuperAdmin())
-        @php($adminBranchOptions = $adminAllowedBranches ?? collect())
-        <form class="admin-branch-switcher" method="get" action="{{ request()->url() }}">
-          <label class="sr-only" for="admin-branch-switch">Cabang aktif admin</label>
-          <select id="admin-branch-switch" name="cabang" onchange="this.form.submit()">
-            <option value="" @selected(($adminActiveBranchId ?? null) === null)>Semua cabang</option>
-            @foreach($adminBranchOptions as $branchOption)
-              <option value="{{ $branchOption->slug }}" @selected(($adminActiveBranchId ?? null) === $branchOption->id)>{{ $branchOption->code() }} · {{ $branchOption->name }}</option>
-            @endforeach
-          </select>
-          <noscript><button type="submit">Ganti</button></noscript>
-        </form>
-      @endif
+    <div class="admin-topbar-identity" data-admin-identity>
+      <span class="admin-identity-badge is-{{ $adminIdentityTone ?? ($user?->identityBadgeTone() ?? 'default') }}" data-admin-identity-badge>{{ $adminIdentityBadge ?? ($user?->identityBadge() ?? 'ADMIN') }}</span>
+      <span class="admin-identity-branch" data-admin-identity-branch>{{ $adminIdentityBranchSummary ?? ($user?->identityBranchSummary() ?? 'Planet Shoes') }}</span>
     </div>
     <div class="admin-topbar-actions">
       <a class="admin-website-link" href="{{ route('home') }}" target="_blank" rel="noopener" aria-label="Lihat website di tab baru">

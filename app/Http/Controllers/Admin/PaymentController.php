@@ -100,8 +100,10 @@ class PaymentController extends Controller
      * when a webhook was lost or delayed. Safe to run repeatedly — it is
      * idempotent and only changes state when the provider's state differs.
      */
-    public function reconcile(Payment $payment, PaymentService $payments): RedirectResponse
+    public function reconcile(Request $request, Payment $payment, PaymentService $payments): RedirectResponse
     {
+        $this->scope->authorize($request->user(), $payment->branch_id ?? $payment->order?->branch_id);
+
         if ($payment->provider !== 'doit') {
             return back()->withErrors(['payment' => 'Hanya pembayaran DOIT.id yang dapat direkonsiliasi.']);
         }
