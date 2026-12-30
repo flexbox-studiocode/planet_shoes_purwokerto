@@ -42,9 +42,9 @@ class MembershipRegistrationFormTest extends TestCase
             ->assertSee('ID1023269523933')
             ->assertSee('Unduh QRIS')
             ->assertSee('Salin Nominal')
-            ->assertSee('1. Data & Alamat', false)
+            ->assertSee('1. Data &amp; Alamat', false)
             ->assertSee('2. Bayar QRIS')
-            ->assertSee('3. Upload & Kirim', false);
+            ->assertSee('3. Upload &amp; Kirim', false);
     }
 
     public function test_validation_rejects_missing_required_fields_invalid_proof_and_oversized_file(): void
