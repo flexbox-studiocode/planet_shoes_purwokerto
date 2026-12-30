@@ -1,0 +1,1169 @@
+{
+  "before": {
+    "sitemapUrls": 57,
+    "sitemapErrors": [
+      {
+        "route": "/produk/contoh-sepatu-lari-purbalingga",
+        "status": 404,
+        "canonical": [],
+        "xrobots": "noindex, nofollow"
+      }
+    ],
+    "allSitemapLocsUnique": true,
+    "htmlRouteCount": 105,
+    "linkCount": 188,
+    "brokenLinks": [
+      {
+        "route": "/produk/contoh-sepatu-lari-purbalingga",
+        "status": 404,
+        "redirect": null,
+        "pages": [
+          "/katalog?cabang=purbalingga",
+          "/katalog?category=Sepatu%20Trail%20Run&cabang=purbalingga",
+          "/brand?brand=Ortuseight&cabang=purbalingga"
+        ]
+      },
+      {
+        "route": "/produk/contoh-sepatu-lari-purbalingga?action=buy",
+        "status": 404,
+        "redirect": null,
+        "pages": [
+          "/katalog?cabang=purbalingga",
+          "/katalog?category=Sepatu%20Trail%20Run&cabang=purbalingga",
+          "/brand?brand=Ortuseight&cabang=purbalingga"
+        ]
+      }
+    ],
+    "assetCount": 57,
+    "brokenAssets": [],
+    "staticImages": {
+      "svg": {
+        "count": 145,
+        "bytes": 200917
+      },
+      "png": {
+        "count": 84,
+        "bytes": 48195201
+      },
+      "webp": {
+        "count": 70,
+        "bytes": 1423902
+      },
+      "jpg": {
+        "count": 1,
+        "bytes": 258535
+      }
+    },
+    "heaviestStaticImages": [
+      {
+        "file": "b7915770d5f246e6.png",
+        "bytes": 4310715
+      },
+      {
+        "file": "81b47f3775978d62.png",
+        "bytes": 2391615
+      },
+      {
+        "file": "62d85aa9e5e3638c.png",
+        "bytes": 2340040
+      },
+      {
+        "file": "2bcdac2c2434a179.png",
+        "bytes": 2299015
+      },
+      {
+        "file": "6f5515a5e2a7de21.png",
+        "bytes": 2276515
+      },
+      {
+        "file": "7152d6f46c9aeab5.png",
+        "bytes": 2253560
+      },
+      {
+        "file": "14d14f2678ff9b79.png",
+        "bytes": 1762003
+      },
+      {
+        "file": "21b863431677db48.png",
+        "bytes": 1725597
+      }
+    ],
+    "imageTags": 1312,
+    "missingAlt": 0,
+    "emptyAlt": 1300,
+    "responsiveImageTags": 0,
+    "missingImageSize": 0,
+    "sitemapImageUrls": 1,
+    "missingSeo": [],
+    "duplicateTitles": [],
+    "duplicateDescriptions": [],
+    "missingMainOrH1": [],
+    "robots": [
+      {
+        "host": "planetshoes.id",
+        "route": "/robots.txt",
+        "status": 200,
+        "xrobots": null,
+        "redirect": null,
+        "hasCookie": false,
+        "robots": "User-agent: *\nAllow: /\nDisallow: /admin\nAllow: /admin/login\nDisallow: /api/\nDisallow: /up\n\nSitemap: https://planetshoes.id/sitemap.xml\n"
+      },
+      {
+        "host": "www.planetshoes.id",
+        "route": "/robots.txt",
+        "status": 200,
+        "xrobots": "noindex, nofollow",
+        "redirect": null,
+        "hasCookie": false,
+        "robots": "User-agent: *\nDisallow: /\n"
+      },
+      {
+        "host": "preview.planetshoes.id",
+        "route": "/robots.txt",
+        "status": 200,
+        "xrobots": "noindex, nofollow",
+        "redirect": null,
+        "hasCookie": false,
+        "robots": "User-agent: *\nDisallow: /\n"
+      },
+      {
+        "host": "localhost",
+        "route": "/robots.txt",
+        "status": 200,
+        "xrobots": "noindex, nofollow",
+        "redirect": null,
+        "hasCookie": false,
+        "robots": "User-agent: *\nDisallow: /\n"
+      }
+    ],
+    "googlebotProbes": [
+      {
+        "route": "/",
+        "human": 200,
+        "bot": 200,
+        "sameSeoSignals": true
+      },
+      {
+        "route": "/katalog",
+        "human": 200,
+        "bot": 200,
+        "sameSeoSignals": true
+      },
+      {
+        "route": "/cabang",
+        "human": 200,
+        "bot": 200,
+        "sameSeoSignals": true
+      },
+      {
+        "route": "/produk/contoh-sepatu-running-lite",
+        "human": 200,
+        "bot": 200,
+        "sameSeoSignals": true
+      },
+      {
+        "route": "/produk/contoh-sepatu-lari-purbalingga?cabang=purbalingga",
+        "human": 200,
+        "bot": 200,
+        "sameSeoSignals": true
+      },
+      {
+        "route": "/tidak-ada-seo-qa",
+        "human": 404,
+        "bot": 404,
+        "sameSeoSignals": true
+      }
+    ],
+    "schema": {
+      "types": {
+        "WebPage": 13,
+        "BreadcrumbList": 55,
+        "ListItem": 254,
+        "Organization": 1,
+        "ContactPoint": 1,
+        "ImageObject": 1,
+        "WebSite": 1,
+        "SearchAction": 1,
+        "EntryPoint": 1,
+        "SportingGoodsStore": 4,
+        "PostalAddress": 5,
+        "GeoCoordinates": 4,
+        "CollectionPage": 17,
+        "ItemList": 15,
+        "AboutPage": 1,
+        "FAQPage": 1,
+        "Question": 3,
+        "Answer": 3,
+        "ContactPage": 1,
+        "ProductGroup": 6,
+        "Brand": 22,
+        "Product": 52,
+        "Offer": 52,
+        "MerchantReturnPolicy": 52,
+        "OfferShippingDetails": 52,
+        "DefinedRegion": 52,
+        "Event": 1,
+        "Place": 1
+      },
+      "errors": [],
+      "warnings": [
+        [
+          "/",
+          "Optional OpeningHoursSpecification unavailable"
+        ],
+        [
+          "/cabang",
+          "Optional OpeningHoursSpecification unavailable"
+        ],
+        [
+          "/produk/contoh-sepatu-voli-pro",
+          "Product image unavailable in fixture"
+        ],
+        [
+          "/produk/contoh-sepatu-voli-pro",
+          "Optional shipping enhancement lacks rate or delivery time"
+        ],
+        [
+          "/produk/contoh-sepatu-running-lite",
+          "Optional shipping enhancement lacks rate or delivery time"
+        ],
+        [
+          "/produk/contoh-sepatu-futsal-control",
+          "Product image unavailable in fixture"
+        ],
+        [
+          "/produk/contoh-sepatu-futsal-control",
+          "Optional shipping enhancement lacks rate or delivery time"
+        ],
+        [
+          "/produk/contoh-sepatu-basket-air",
+          "Product image unavailable in fixture"
+        ],
+        [
+          "/produk/contoh-sepatu-basket-air",
+          "Optional shipping enhancement lacks rate or delivery time"
+        ],
+        [
+          "/produk/contoh-kaos-olahraga",
+          "Product image unavailable in fixture"
+        ],
+        [
+          "/produk/contoh-kaos-olahraga",
+          "Optional shipping enhancement lacks rate or delivery time"
+        ],
+        [
+          "/produk/contoh-kaos-kaki-sport",
+          "Product image unavailable in fixture"
+        ],
+        [
+          "/produk/contoh-kaos-kaki-sport",
+          "Optional shipping enhancement lacks rate or delivery time"
+        ],
+        [
+          "/produk/seo-qa-running-01",
+          "Product image unavailable in fixture"
+        ],
+        [
+          "/produk/seo-qa-running-01",
+          "Optional shipping enhancement lacks rate or delivery time"
+        ],
+        [
+          "/produk/seo-qa-running-02",
+          "Product image unavailable in fixture"
+        ],
+        [
+          "/produk/seo-qa-running-02",
+          "Optional shipping enhancement lacks rate or delivery time"
+        ],
+        [
+          "/produk/seo-qa-running-03",
+          "Product image unavailable in fixture"
+        ],
+        [
+          "/produk/seo-qa-running-03",
+          "Optional shipping enhancement lacks rate or delivery time"
+        ],
+        [
+          "/produk/seo-qa-running-04",
+          "Product image unavailable in fixture"
+        ],
+        [
+          "/produk/seo-qa-running-04",
+          "Optional shipping enhancement lacks rate or delivery time"
+        ],
+        [
+          "/produk/seo-qa-running-05",
+          "Product image unavailable in fixture"
+        ],
+        [
+          "/produk/seo-qa-running-05",
+          "Optional shipping enhancement lacks rate or delivery time"
+        ],
+        [
+          "/produk/seo-qa-running-06",
+          "Product image unavailable in fixture"
+        ],
+        [
+          "/produk/seo-qa-running-06",
+          "Optional shipping enhancement lacks rate or delivery time"
+        ],
+        [
+          "/produk/seo-qa-running-07",
+          "Product image unavailable in fixture"
+        ],
+        [
+          "/produk/seo-qa-running-07",
+          "Optional shipping enhancement lacks rate or delivery time"
+        ],
+        [
+          "/produk/seo-qa-running-08",
+          "Product image unavailable in fixture"
+        ],
+        [
+          "/produk/seo-qa-running-08",
+          "Optional shipping enhancement lacks rate or delivery time"
+        ],
+        [
+          "/produk/seo-qa-running-09",
+          "Product image unavailable in fixture"
+        ],
+        [
+          "/produk/seo-qa-running-09",
+          "Optional shipping enhancement lacks rate or delivery time"
+        ],
+        [
+          "/produk/seo-qa-running-10",
+          "Product image unavailable in fixture"
+        ],
+        [
+          "/produk/seo-qa-running-10",
+          "Optional shipping enhancement lacks rate or delivery time"
+        ],
+        [
+          "/produk/seo-qa-running-11",
+          "Product image unavailable in fixture"
+        ],
+        [
+          "/produk/seo-qa-running-11",
+          "Optional shipping enhancement lacks rate or delivery time"
+        ],
+        [
+          "/produk/seo-qa-running-12",
+          "Product image unavailable in fixture"
+        ],
+        [
+          "/produk/seo-qa-running-12",
+          "Optional shipping enhancement lacks rate or delivery time"
+        ],
+        [
+          "/produk/seo-qa-running-13",
+          "Product image unavailable in fixture"
+        ],
+        [
+          "/produk/seo-qa-running-13",
+          "Optional shipping enhancement lacks rate or delivery time"
+        ],
+        [
+          "/produk/seo-qa-running-14",
+          "Product image unavailable in fixture"
+        ],
+        [
+          "/produk/seo-qa-running-14",
+          "Optional shipping enhancement lacks rate or delivery time"
+        ],
+        [
+          "/produk/seo-qa-running-15",
+          "Product image unavailable in fixture"
+        ],
+        [
+          "/produk/seo-qa-running-15",
+          "Optional shipping enhancement lacks rate or delivery time"
+        ],
+        [
+          "/produk/seo-qa-running-16",
+          "Product image unavailable in fixture"
+        ],
+        [
+          "/produk/seo-qa-running-16",
+          "Optional shipping enhancement lacks rate or delivery time"
+        ]
+      ]
+    },
+    "mediaVariants": [
+      {
+        "src": "/storage/seo-qa/running-lite-samping.jpg",
+        "alt": "Contoh sepatu running Lite tampak samping",
+        "loading": null,
+        "fetchpriority": "high",
+        "srcset": null
+      }
+    ],
+    "rendered": [
+      {
+        "device": "mobile",
+        "route": "/",
+        "title": "Planet Shoes Purwokerto — Toko Sepatu Olahraga Purwokerto & Purbalingga",
+        "status": 200,
+        "errors": [],
+        "h1": [
+          "SEPATUHITAM."
+        ],
+        "scrollWidth": 390,
+        "brokenImages": []
+      },
+      {
+        "device": "mobile",
+        "route": "/katalog",
+        "title": "Katalog Sepatu Olahraga Purwokerto & Purbalingga — Planet Shoes",
+        "status": 200,
+        "errors": [],
+        "h1": [
+          "Semua produk"
+        ],
+        "scrollWidth": 390,
+        "brokenImages": []
+      },
+      {
+        "device": "mobile",
+        "route": "/produk/contoh-sepatu-running-lite",
+        "title": "Contoh Sepatu Running Lite | Planet Shoes",
+        "status": 200,
+        "errors": [],
+        "h1": [
+          "Contoh Sepatu Running Lite"
+        ],
+        "scrollWidth": 390,
+        "brokenImages": []
+      },
+      {
+        "device": "mobile",
+        "route": "/produk/contoh-sepatu-lari-purbalingga?cabang=purbalingga",
+        "title": "Contoh Sepatu Lari Purbalingga — Ortuseight | Planet Shoes Purbalingga",
+        "status": 200,
+        "errors": [],
+        "h1": [
+          "Contoh Sepatu Lari Purbalingga"
+        ],
+        "scrollWidth": 390,
+        "brokenImages": []
+      },
+      {
+        "device": "mobile",
+        "route": "/cabang",
+        "title": "Planet Shoes Purwokerto & Purbalingga — Toko Sepatu, Lokasi & Kontak",
+        "status": 200,
+        "errors": [],
+        "h1": [
+          "Dua cabang. Satu tujuan."
+        ],
+        "scrollWidth": 390,
+        "brokenImages": []
+      },
+      {
+        "device": "mobile",
+        "route": "/brand?brand=Nike",
+        "title": "Nike — Koleksi Brand di Planet Shoes Purwokerto",
+        "status": 200,
+        "errors": [],
+        "h1": [
+          "Brand"
+        ],
+        "scrollWidth": 390,
+        "brokenImages": []
+      },
+      {
+        "device": "mobile",
+        "route": "/katalog?category=Sepatu%20Running",
+        "title": "Sepatu Running | Planet Shoes Purwokerto",
+        "status": 200,
+        "errors": [],
+        "h1": [
+          "Running"
+        ],
+        "scrollWidth": 390,
+        "brokenImages": []
+      },
+      {
+        "device": "mobile",
+        "route": "/kegiatan",
+        "title": "Event & Komunitas Lari Purwokerto — Planet Shoes",
+        "status": 200,
+        "errors": [],
+        "h1": [
+          "Event Planet Shoes"
+        ],
+        "scrollWidth": 390,
+        "brokenImages": []
+      },
+      {
+        "device": "desktop",
+        "route": "/",
+        "title": "Planet Shoes Purwokerto — Toko Sepatu Olahraga Purwokerto & Purbalingga",
+        "status": 200,
+        "errors": [],
+        "h1": [
+          "SEPATUHITAM."
+        ],
+        "scrollWidth": 1335,
+        "brokenImages": []
+      },
+      {
+        "device": "desktop",
+        "route": "/katalog",
+        "title": "Katalog Sepatu Olahraga Purwokerto & Purbalingga — Planet Shoes",
+        "status": 200,
+        "errors": [],
+        "h1": [
+          "Semua produk"
+        ],
+        "scrollWidth": 1335,
+        "brokenImages": []
+      },
+      {
+        "device": "desktop",
+        "route": "/produk/contoh-sepatu-running-lite",
+        "title": "Contoh Sepatu Running Lite | Planet Shoes",
+        "status": 200,
+        "errors": [],
+        "h1": [
+          "Contoh Sepatu Running Lite"
+        ],
+        "scrollWidth": 1335,
+        "brokenImages": []
+      },
+      {
+        "device": "desktop",
+        "route": "/produk/contoh-sepatu-lari-purbalingga?cabang=purbalingga",
+        "title": "Contoh Sepatu Lari Purbalingga — Ortuseight | Planet Shoes Purbalingga",
+        "status": 200,
+        "errors": [],
+        "h1": [
+          "Contoh Sepatu Lari Purbalingga"
+        ],
+        "scrollWidth": 1335,
+        "brokenImages": []
+      },
+      {
+        "device": "desktop",
+        "route": "/cabang",
+        "title": "Planet Shoes Purwokerto & Purbalingga — Toko Sepatu, Lokasi & Kontak",
+        "status": 200,
+        "errors": [],
+        "h1": [
+          "Dua cabang. Satu tujuan."
+        ],
+        "scrollWidth": 1335,
+        "brokenImages": []
+      },
+      {
+        "device": "desktop",
+        "route": "/brand?brand=Nike",
+        "title": "Nike — Koleksi Brand di Planet Shoes Purwokerto",
+        "status": 200,
+        "errors": [],
+        "h1": [
+          "Brand"
+        ],
+        "scrollWidth": 1335,
+        "brokenImages": []
+      },
+      {
+        "device": "desktop",
+        "route": "/katalog?category=Sepatu%20Running",
+        "title": "Sepatu Running | Planet Shoes Purwokerto",
+        "status": 200,
+        "errors": [],
+        "h1": [
+          "Running"
+        ],
+        "scrollWidth": 1335,
+        "brokenImages": []
+      },
+      {
+        "device": "desktop",
+        "route": "/kegiatan",
+        "title": "Event & Komunitas Lari Purwokerto — Planet Shoes",
+        "status": 200,
+        "errors": [],
+        "h1": [
+          "Event Planet Shoes"
+        ],
+        "scrollWidth": 1335,
+        "brokenImages": []
+      }
+    ]
+  },
+  "after": {
+    "sitemapUrls": 59,
+    "sitemapErrors": [],
+    "allSitemapLocsUnique": true,
+    "htmlRouteCount": 103,
+    "linkCount": 190,
+    "brokenLinks": [],
+    "assetCount": 57,
+    "brokenAssets": [],
+    "staticImages": {
+      "svg": {
+        "count": 145,
+        "bytes": 200917
+      },
+      "png": {
+        "count": 84,
+        "bytes": 48195201
+      },
+      "webp": {
+        "count": 70,
+        "bytes": 1423902
+      },
+      "jpg": {
+        "count": 1,
+        "bytes": 258535
+      }
+    },
+    "heaviestStaticImages": [
+      {
+        "file": "b7915770d5f246e6.png",
+        "bytes": 4310715
+      },
+      {
+        "file": "81b47f3775978d62.png",
+        "bytes": 2391615
+      },
+      {
+        "file": "62d85aa9e5e3638c.png",
+        "bytes": 2340040
+      },
+      {
+        "file": "2bcdac2c2434a179.png",
+        "bytes": 2299015
+      },
+      {
+        "file": "6f5515a5e2a7de21.png",
+        "bytes": 2276515
+      },
+      {
+        "file": "7152d6f46c9aeab5.png",
+        "bytes": 2253560
+      },
+      {
+        "file": "14d14f2678ff9b79.png",
+        "bytes": 1762003
+      },
+      {
+        "file": "21b863431677db48.png",
+        "bytes": 1725597
+      }
+    ],
+    "imageTags": 1382,
+    "missingAlt": 0,
+    "emptyAlt": 1370,
+    "responsiveImageTags": 0,
+    "missingImageSize": 0,
+    "sitemapImageUrls": 1,
+    "missingSeo": [],
+    "duplicateTitles": [],
+    "duplicateDescriptions": [],
+    "missingMainOrH1": [],
+    "robots": [
+      {
+        "host": "planetshoes.id",
+        "route": "/robots.txt",
+        "status": 200,
+        "xrobots": null,
+        "redirect": null,
+        "hasCookie": false,
+        "robots": "User-agent: *\nAllow: /\nDisallow: /admin\nAllow: /admin/login\nDisallow: /api/\nDisallow: /up\n\nSitemap: https://planetshoes.id/sitemap.xml\n"
+      },
+      {
+        "host": "www.planetshoes.id",
+        "route": "/robots.txt",
+        "status": 301,
+        "xrobots": null,
+        "redirect": "https://planetshoes.id/robots.txt",
+        "hasCookie": false
+      },
+      {
+        "host": "preview.planetshoes.id",
+        "route": "/robots.txt",
+        "status": 200,
+        "xrobots": "noindex, nofollow",
+        "redirect": null,
+        "hasCookie": false,
+        "robots": "User-agent: *\nDisallow: /\n"
+      },
+      {
+        "host": "localhost",
+        "route": "/robots.txt",
+        "status": 200,
+        "xrobots": "noindex, nofollow",
+        "redirect": null,
+        "hasCookie": false,
+        "robots": "User-agent: *\nDisallow: /\n"
+      }
+    ],
+    "googlebotProbes": [
+      {
+        "route": "/",
+        "human": 200,
+        "bot": 200,
+        "sameSeoSignals": true
+      },
+      {
+        "route": "/katalog",
+        "human": 200,
+        "bot": 200,
+        "sameSeoSignals": true
+      },
+      {
+        "route": "/cabang",
+        "human": 200,
+        "bot": 200,
+        "sameSeoSignals": true
+      },
+      {
+        "route": "/produk/contoh-sepatu-running-lite",
+        "human": 200,
+        "bot": 200,
+        "sameSeoSignals": true
+      },
+      {
+        "route": "/produk/contoh-sepatu-lari-purbalingga?cabang=purbalingga",
+        "human": 200,
+        "bot": 200,
+        "sameSeoSignals": true
+      },
+      {
+        "route": "/tidak-ada-seo-qa",
+        "human": 404,
+        "bot": 404,
+        "sameSeoSignals": true
+      }
+    ],
+    "schema": {
+      "types": {
+        "WebPage": 13,
+        "BreadcrumbList": 58,
+        "ListItem": 264,
+        "Organization": 1,
+        "ContactPoint": 1,
+        "ImageObject": 1,
+        "WebSite": 1,
+        "SearchAction": 1,
+        "EntryPoint": 1,
+        "SportingGoodsStore": 4,
+        "PostalAddress": 5,
+        "GeoCoordinates": 4,
+        "CollectionPage": 19,
+        "ItemList": 17,
+        "AboutPage": 1,
+        "FAQPage": 1,
+        "Question": 3,
+        "Answer": 3,
+        "ContactPage": 1,
+        "ProductGroup": 6,
+        "Brand": 23,
+        "Product": 53,
+        "Offer": 53,
+        "MerchantReturnPolicy": 53,
+        "OfferShippingDetails": 53,
+        "DefinedRegion": 53,
+        "Event": 1,
+        "Place": 1
+      },
+      "errors": [],
+      "warnings": [
+        [
+          "/",
+          "Optional OpeningHoursSpecification unavailable"
+        ],
+        [
+          "/cabang",
+          "Optional OpeningHoursSpecification unavailable"
+        ],
+        [
+          "/produk/contoh-sepatu-voli-pro",
+          "Product image unavailable in fixture"
+        ],
+        [
+          "/produk/contoh-sepatu-voli-pro",
+          "Optional shipping enhancement lacks rate or delivery time"
+        ],
+        [
+          "/produk/contoh-sepatu-running-lite",
+          "Optional shipping enhancement lacks rate or delivery time"
+        ],
+        [
+          "/produk/contoh-sepatu-futsal-control",
+          "Product image unavailable in fixture"
+        ],
+        [
+          "/produk/contoh-sepatu-futsal-control",
+          "Optional shipping enhancement lacks rate or delivery time"
+        ],
+        [
+          "/produk/contoh-sepatu-basket-air",
+          "Product image unavailable in fixture"
+        ],
+        [
+          "/produk/contoh-sepatu-basket-air",
+          "Optional shipping enhancement lacks rate or delivery time"
+        ],
+        [
+          "/produk/contoh-kaos-olahraga",
+          "Product image unavailable in fixture"
+        ],
+        [
+          "/produk/contoh-kaos-olahraga",
+          "Optional shipping enhancement lacks rate or delivery time"
+        ],
+        [
+          "/produk/contoh-kaos-kaki-sport",
+          "Product image unavailable in fixture"
+        ],
+        [
+          "/produk/contoh-kaos-kaki-sport",
+          "Optional shipping enhancement lacks rate or delivery time"
+        ],
+        [
+          "/produk/contoh-sepatu-lari-purbalingga?cabang=purbalingga",
+          "Product image unavailable in fixture"
+        ],
+        [
+          "/produk/contoh-sepatu-lari-purbalingga?cabang=purbalingga",
+          "Optional shipping enhancement lacks rate or delivery time"
+        ],
+        [
+          "/produk/seo-qa-running-01",
+          "Product image unavailable in fixture"
+        ],
+        [
+          "/produk/seo-qa-running-01",
+          "Optional shipping enhancement lacks rate or delivery time"
+        ],
+        [
+          "/produk/seo-qa-running-02",
+          "Product image unavailable in fixture"
+        ],
+        [
+          "/produk/seo-qa-running-02",
+          "Optional shipping enhancement lacks rate or delivery time"
+        ],
+        [
+          "/produk/seo-qa-running-03",
+          "Product image unavailable in fixture"
+        ],
+        [
+          "/produk/seo-qa-running-03",
+          "Optional shipping enhancement lacks rate or delivery time"
+        ],
+        [
+          "/produk/seo-qa-running-04",
+          "Product image unavailable in fixture"
+        ],
+        [
+          "/produk/seo-qa-running-04",
+          "Optional shipping enhancement lacks rate or delivery time"
+        ],
+        [
+          "/produk/seo-qa-running-05",
+          "Product image unavailable in fixture"
+        ],
+        [
+          "/produk/seo-qa-running-05",
+          "Optional shipping enhancement lacks rate or delivery time"
+        ],
+        [
+          "/produk/seo-qa-running-06",
+          "Product image unavailable in fixture"
+        ],
+        [
+          "/produk/seo-qa-running-06",
+          "Optional shipping enhancement lacks rate or delivery time"
+        ],
+        [
+          "/produk/seo-qa-running-07",
+          "Product image unavailable in fixture"
+        ],
+        [
+          "/produk/seo-qa-running-07",
+          "Optional shipping enhancement lacks rate or delivery time"
+        ],
+        [
+          "/produk/seo-qa-running-08",
+          "Product image unavailable in fixture"
+        ],
+        [
+          "/produk/seo-qa-running-08",
+          "Optional shipping enhancement lacks rate or delivery time"
+        ],
+        [
+          "/produk/seo-qa-running-09",
+          "Product image unavailable in fixture"
+        ],
+        [
+          "/produk/seo-qa-running-09",
+          "Optional shipping enhancement lacks rate or delivery time"
+        ],
+        [
+          "/produk/seo-qa-running-10",
+          "Product image unavailable in fixture"
+        ],
+        [
+          "/produk/seo-qa-running-10",
+          "Optional shipping enhancement lacks rate or delivery time"
+        ],
+        [
+          "/produk/seo-qa-running-11",
+          "Product image unavailable in fixture"
+        ],
+        [
+          "/produk/seo-qa-running-11",
+          "Optional shipping enhancement lacks rate or delivery time"
+        ],
+        [
+          "/produk/seo-qa-running-12",
+          "Product image unavailable in fixture"
+        ],
+        [
+          "/produk/seo-qa-running-12",
+          "Optional shipping enhancement lacks rate or delivery time"
+        ],
+        [
+          "/produk/seo-qa-running-13",
+          "Product image unavailable in fixture"
+        ],
+        [
+          "/produk/seo-qa-running-13",
+          "Optional shipping enhancement lacks rate or delivery time"
+        ],
+        [
+          "/produk/seo-qa-running-14",
+          "Product image unavailable in fixture"
+        ],
+        [
+          "/produk/seo-qa-running-14",
+          "Optional shipping enhancement lacks rate or delivery time"
+        ],
+        [
+          "/produk/seo-qa-running-15",
+          "Product image unavailable in fixture"
+        ],
+        [
+          "/produk/seo-qa-running-15",
+          "Optional shipping enhancement lacks rate or delivery time"
+        ],
+        [
+          "/produk/seo-qa-running-16",
+          "Product image unavailable in fixture"
+        ],
+        [
+          "/produk/seo-qa-running-16",
+          "Optional shipping enhancement lacks rate or delivery time"
+        ]
+      ]
+    },
+    "mediaVariants": [
+      {
+        "src": "/storage/seo-qa/running-lite-samping.jpg",
+        "alt": "Contoh sepatu running Lite tampak samping",
+        "loading": null,
+        "fetchpriority": "high",
+        "srcset": null
+      }
+    ],
+    "rendered": [
+      {
+        "device": "mobile",
+        "route": "/",
+        "title": "Planet Shoes Purwokerto — Toko Sepatu Olahraga Purwokerto & Purbalingga",
+        "status": 200,
+        "errors": [],
+        "h1": [
+          "SEPATUHITAM."
+        ],
+        "scrollWidth": 390,
+        "brokenImages": []
+      },
+      {
+        "device": "mobile",
+        "route": "/katalog",
+        "title": "Katalog Sepatu Olahraga Purwokerto & Purbalingga — Planet Shoes",
+        "status": 200,
+        "errors": [],
+        "h1": [
+          "Semua produk"
+        ],
+        "scrollWidth": 390,
+        "brokenImages": []
+      },
+      {
+        "device": "mobile",
+        "route": "/produk/contoh-sepatu-running-lite",
+        "title": "Contoh Sepatu Running Lite | Planet Shoes",
+        "status": 200,
+        "errors": [],
+        "h1": [
+          "Contoh Sepatu Running Lite"
+        ],
+        "scrollWidth": 390,
+        "brokenImages": []
+      },
+      {
+        "device": "mobile",
+        "route": "/produk/contoh-sepatu-lari-purbalingga?cabang=purbalingga",
+        "title": "Contoh Sepatu Lari Purbalingga — Ortuseight | Planet Shoes Purbalingga",
+        "status": 200,
+        "errors": [],
+        "h1": [
+          "Contoh Sepatu Lari Purbalingga"
+        ],
+        "scrollWidth": 390,
+        "brokenImages": []
+      },
+      {
+        "device": "mobile",
+        "route": "/cabang",
+        "title": "Planet Shoes Purwokerto & Purbalingga — Toko Sepatu, Lokasi & Kontak",
+        "status": 200,
+        "errors": [],
+        "h1": [
+          "Dua cabang. Satu tujuan."
+        ],
+        "scrollWidth": 390,
+        "brokenImages": []
+      },
+      {
+        "device": "mobile",
+        "route": "/brand?brand=Nike",
+        "title": "Nike Purwokerto & Purbalingga — Koleksi Sepatu & Olahraga | Planet Shoes",
+        "status": 200,
+        "errors": [],
+        "h1": [
+          "Brand"
+        ],
+        "scrollWidth": 390,
+        "brokenImages": []
+      },
+      {
+        "device": "mobile",
+        "route": "/katalog?category=Sepatu%20Running",
+        "title": "Sepatu Running | Planet Shoes Purwokerto",
+        "status": 200,
+        "errors": [],
+        "h1": [
+          "Running"
+        ],
+        "scrollWidth": 390,
+        "brokenImages": []
+      },
+      {
+        "device": "mobile",
+        "route": "/kegiatan",
+        "title": "Event & Komunitas Lari Purwokerto — Planet Shoes",
+        "status": 200,
+        "errors": [],
+        "h1": [
+          "Event Planet Shoes"
+        ],
+        "scrollWidth": 390,
+        "brokenImages": []
+      },
+      {
+        "device": "desktop",
+        "route": "/",
+        "title": "Planet Shoes Purwokerto — Toko Sepatu Olahraga Purwokerto & Purbalingga",
+        "status": 200,
+        "errors": [],
+        "h1": [
+          "SEPATUHITAM."
+        ],
+        "scrollWidth": 1335,
+        "brokenImages": []
+      },
+      {
+        "device": "desktop",
+        "route": "/katalog",
+        "title": "Katalog Sepatu Olahraga Purwokerto & Purbalingga — Planet Shoes",
+        "status": 200,
+        "errors": [],
+        "h1": [
+          "Semua produk"
+        ],
+        "scrollWidth": 1335,
+        "brokenImages": []
+      },
+      {
+        "device": "desktop",
+        "route": "/produk/contoh-sepatu-running-lite",
+        "title": "Contoh Sepatu Running Lite | Planet Shoes",
+        "status": 200,
+        "errors": [],
+        "h1": [
+          "Contoh Sepatu Running Lite"
+        ],
+        "scrollWidth": 1335,
+        "brokenImages": []
+      },
+      {
+        "device": "desktop",
+        "route": "/produk/contoh-sepatu-lari-purbalingga?cabang=purbalingga",
+        "title": "Contoh Sepatu Lari Purbalingga — Ortuseight | Planet Shoes Purbalingga",
+        "status": 200,
+        "errors": [],
+        "h1": [
+          "Contoh Sepatu Lari Purbalingga"
+        ],
+        "scrollWidth": 1335,
+        "brokenImages": []
+      },
+      {
+        "device": "desktop",
+        "route": "/cabang",
+        "title": "Planet Shoes Purwokerto & Purbalingga — Toko Sepatu, Lokasi & Kontak",
+        "status": 200,
+        "errors": [],
+        "h1": [
+          "Dua cabang. Satu tujuan."
+        ],
+        "scrollWidth": 1335,
+        "brokenImages": []
+      },
+      {
+        "device": "desktop",
+        "route": "/brand?brand=Nike",
+        "title": "Nike Purwokerto & Purbalingga — Koleksi Sepatu & Olahraga | Planet Shoes",
+        "status": 200,
+        "errors": [],
+        "h1": [
+          "Brand"
+        ],
+        "scrollWidth": 1335,
+        "brokenImages": []
+      },
+      {
+        "device": "desktop",
+        "route": "/katalog?category=Sepatu%20Running",
+        "title": "Sepatu Running | Planet Shoes Purwokerto",
+        "status": 200,
+        "errors": [],
+        "h1": [
+          "Running"
+        ],
+        "scrollWidth": 1335,
+        "brokenImages": []
+      },
+      {
+        "device": "desktop",
+        "route": "/kegiatan",
+        "title": "Event & Komunitas Lari Purwokerto — Planet Shoes",
+        "status": 200,
+        "errors": [],
+        "h1": [
+          "Event Planet Shoes"
+        ],
+        "scrollWidth": 1335,
+        "brokenImages": []
+      }
+    ]
+  }
+}
