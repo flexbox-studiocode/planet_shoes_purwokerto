@@ -88,9 +88,14 @@ class CustomerAuthController extends Controller
         Auth::guard('customer')->login($customer);
         $request->session()->regenerate();
 
+        // Feedback jujur: status aktual pengiriman OTP (bisa queued, handed,
+        // atau failed bila provider menolak). Tidak pernah mengklaim
+        // "terkirim" bila provider belum menerima.
+        $status = app(CustomerEmailVerificationService::class)->deliveryStatusFor($customer->fresh());
+
         return redirect()
             ->route('customer.verify.show')
-            ->with('status', 'Kode verifikasi 6 digit sudah dikirim ke email Anda. Berlaku 10 menit.');
+            ->with('status', $this->otpDeliveryMessage((string) $status));
     }
 
     public function login(Request $request): RedirectResponse
@@ -147,10 +152,31 @@ class CustomerAuthController extends Controller
             return redirect()->route('customer.profile');
         }
 
+        $verification = app(CustomerEmailVerificationService::class);
+
         return response()->view('customer.verify-email', array_merge($this->viewData($seo, 'verify-email'), [
             'customer' => $customer,
-            'resendSeconds' => app(CustomerEmailVerificationService::class)->secondsUntilResend($customer),
+            'resendSeconds' => $verification->secondsUntilResend($customer),
+            'deliveryStatus' => $verification->deliveryStatusFor($customer),
         ]))->header('X-Robots-Tag', 'noindex, nofollow');
+    }
+
+    /**
+     * Pesan status pengiriman OTP yang jujur. Jangan pernah mengklaim email
+     * sudah "terkirim" kalau provider belum menerima.
+     */
+    private function otpDeliveryMessage(string $status): string
+    {
+        return match ($status) {
+            \App\Models\CustomerEmailVerification::DELIVERY_HANDED_TO_PROVIDER,
+            \App\Models\CustomerEmailVerification::DELIVERY_DELIVERED
+                => 'Kode verifikasi 6 digit sudah dikirim ke email Anda. Berlaku 10 menit. Cek juga folder Spam/Promosi bila belum terlihat.',
+            \App\Models\CustomerEmailVerification::DELIVERY_QUEUED
+                => 'Kode verifikasi 6 digit sedang dikirim ke email Anda. Berlakunya 10 menit. Email mungkin butuh beberapa saat untuk tiba.',
+            \App\Models\CustomerEmailVerification::DELIVERY_FAILED
+                => 'Pengiriman email verifikasi gagal. Silakan tekan "Kirim ulang kode" beberapa saat lagi, atau ganti alamat email bila alamatnya salah.',
+            default => 'Kode verifikasi 6 digit sudah diproses untuk email Anda. Berlaku 10 menit.',
+        };
     }
 
     public function verifyEmail(Request $request, CustomerEmailVerificationService $verification): RedirectResponse
@@ -171,9 +197,13 @@ class CustomerAuthController extends Controller
 
     public function resendVerification(Request $request, CustomerEmailVerificationService $verification): RedirectResponse
     {
-        $verification->resend($request->user('customer'));
+        $customer = $request->user('customer');
 
-        return back()->with('status', 'Kode verifikasi baru sudah dikirim ke email Anda. Berlaku 10 menit.');
+        $verification->resend($customer);
+
+        $status = $verification->deliveryStatusFor($customer->fresh());
+
+        return back()->with('status', $this->otpDeliveryMessage((string) $status));
     }
 
     public function changeVerificationEmail(Request $request, CustomerEmailVerificationService $verification): RedirectResponse
@@ -201,9 +231,11 @@ class CustomerAuthController extends Controller
         abort_if($customer->hasVerifiedEmail(), 403);
         $verification->changeEmail($customer, $data);
 
+        $status = $verification->deliveryStatusFor($customer->fresh());
+
         return redirect()
             ->route('customer.verify.show')
-            ->with('status', 'Kode verifikasi sudah dikirim ke email baru Anda. Berlaku 10 menit.');
+            ->with('status', $this->otpDeliveryMessage((string) $status));
     }
 
     public function sendResetLink(Request $request): RedirectResponse

@@ -11,6 +11,15 @@ class CustomerEmailVerification extends Model
 
     public const MAX_ATTEMPTS = 5;
 
+    /** Status pengiriman OTP terakhir. Jujur ke pelanggan. */
+    public const DELIVERY_QUEUED = 'queued';
+
+    public const DELIVERY_HANDED_TO_PROVIDER = 'handed_to_provider';
+
+    public const DELIVERY_DELIVERED = 'delivered';
+
+    public const DELIVERY_FAILED = 'failed';
+
     protected $fillable = [
         'customer_id',
         'code_hash',
@@ -18,6 +27,8 @@ class CustomerEmailVerification extends Model
         'attempts',
         'consumed_at',
         'last_sent_at',
+        'delivery_status',
+        'delivery_reported_at',
     ];
 
     protected function casts(): array
@@ -26,6 +37,7 @@ class CustomerEmailVerification extends Model
             'expires_at' => 'datetime',
             'consumed_at' => 'datetime',
             'last_sent_at' => 'datetime',
+            'delivery_reported_at' => 'datetime',
         ];
     }
 
@@ -47,5 +59,25 @@ class CustomerEmailVerification extends Model
     public function isExhausted(): bool
     {
         return $this->attempts >= self::MAX_ATTEMPTS;
+    }
+
+    /**
+     * Apakah email OTP terakhir diketahui gagal dikirim? Dipakai halaman
+     * verifikasi untuk memberi pesan jujur "kirim ulang".
+     */
+    public function lastDeliveryFailed(): bool
+    {
+        return $this->delivery_status === self::DELIVERY_FAILED;
+    }
+
+    /**
+     * Apakah provider (Brevo) sudah menerima pengiriman OTP terakhir.
+     */
+    public function lastDeliveryAccepted(): bool
+    {
+        return in_array($this->delivery_status, [
+            self::DELIVERY_HANDED_TO_PROVIDER,
+            self::DELIVERY_DELIVERED,
+        ], true);
     }
 }

@@ -4,6 +4,7 @@ namespace App\Services\Auth;
 
 use App\Models\Customer;
 use App\Models\CustomerEmailVerification;
+use App\Services\Mail\BrevoMailService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -20,6 +21,8 @@ use Illuminate\Validation\ValidationException;
  *  - Kode lama langsung tidak berlaku saat kode baru dibuat.
  *  - Kode sekali pakai (consumed_at).
  *  - Kode tidak pernah ditulis ke log.
+ *  - Status pengiriman dilacak jujur (queued / handed_to_provider /
+ *    delivered / failed) di `delivery_status`.
  */
 class CustomerEmailVerificationService
 {
@@ -50,11 +53,30 @@ class CustomerEmailVerificationService
             $locked->fill($attributes);
             $locked->email_verified_at = null;
             $locked->save();
-            $this->issue($locked);
+            $this->issueLocked($locked);
         });
     }
 
+    /**
+     * Menerbitkan kode OTP baru untuk customer. Dipanggil setelah customer
+     * dibuat / saat resend / saat ganti email.
+     *
+     * Menggunakan transaksi + locking agar tidak ada race condition ketika
+     * resend dan verify terjadi bersamaan.
+     */
     public function issue(Customer $customer): void
+    {
+        DB::transaction(function () use ($customer) {
+            $locked = Customer::query()->lockForUpdate()->findOrFail($customer->id);
+            $this->issueLocked($locked);
+        });
+    }
+
+    /**
+     * Versi internal: dipanggil di dalam transaksi yang sudah memegang lock
+     * baris customer.
+     */
+    private function issueLocked(Customer $customer): void
     {
         $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
 
@@ -66,19 +88,38 @@ class CustomerEmailVerificationService
                 'attempts' => 0,
                 'consumed_at' => null,
                 'last_sent_at' => now(),
+                // Email baru masuk antrean; belum tentu terkirim. Status ini
+                // jujur: pelanggan akan diberi tahu kalau provider menolak.
+                'delivery_status' => CustomerEmailVerification::DELIVERY_QUEUED,
+                'delivery_reported_at' => now(),
             ],
         );
 
         // Only hash + expiry hit the database; plaintext code lives in the
         // queue payload long enough to render the email, never in logs.
-        app(\App\Services\Mail\BrevoMailService::class)->queue(
-            'verify-otp',
-            ['name' => $customer->name, 'code' => $code],
-            $customer->email,
-            'Kode Verifikasi Email Planet Shoes',
-            $customer->name,
-            true, // securitySensitive: OTP tidak boleh lewat click tracking
-        );
+        try {
+            app(BrevoMailService::class)->queue(
+                'verify-otp',
+                ['name' => $customer->name, 'code' => $code, 'customer_id' => $customer->id],
+                $customer->email,
+                'Kode Verifikasi Email Planet Shoes',
+                $customer->name,
+                true, // securitySensitive: OTP tidak boleh lewat click tracking
+            );
+        } catch (\Throwable $exception) {
+            // Kegagalan dispatch (mis. queue driver error) tidak boleh
+            // membuat pelanggan percaya email sudah dikirim. Tandai gagal.
+            Log::error('Gagal mengantri email OTP', [
+                'error' => class_basename($exception),
+            ]);
+
+            CustomerEmailVerification::query()
+                ->where('customer_id', $customer->id)
+                ->update([
+                    'delivery_status' => CustomerEmailVerification::DELIVERY_FAILED,
+                    'delivery_reported_at' => now(),
+                ]);
+        }
     }
 
     /**
@@ -125,7 +166,7 @@ class CustomerEmailVerificationService
         }
 
         try {
-            app(\App\Services\Mail\BrevoMailService::class)->queue(
+            app(BrevoMailService::class)->queue(
                 'welcome',
                 ['name' => $verified->name],
                 $verified->email,
@@ -159,7 +200,9 @@ class CustomerEmailVerificationService
                 ]);
             }
 
-            $this->issue($locked);
+            // issueLocked mengganti code_hash sehingga kode lama otomatis
+            // tidak berlaku (hash lama ditimpa). Reset attempt counter juga.
+            $this->issueLocked($locked);
         });
     }
 
@@ -173,5 +216,16 @@ class CustomerEmailVerificationService
         $readyAt = $existing->last_sent_at->copy()->addSeconds(self::RESEND_COOLDOWN_SECONDS);
 
         return max(0, (int) ceil(now()->diffInSeconds($readyAt, false)));
+    }
+
+    /**
+     * Status pengiriman OTP terakhir untuk customer (null bila belum ada).
+     * Dipakai halaman verifikasi untuk menampilkan pesan jujur.
+     */
+    public function deliveryStatusFor(Customer $customer): ?string
+    {
+        return CustomerEmailVerification::query()
+            ->where('customer_id', $customer->id)
+            ->value('delivery_status');
     }
 }

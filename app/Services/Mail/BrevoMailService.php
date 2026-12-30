@@ -29,19 +29,63 @@ class BrevoMailService
      */
     public function send(string $toEmail, string $subject, string $html, ?string $toName = null, ?string $text = null, bool $securitySensitive = false): bool
     {
+        return $this->sendDetailed($toEmail, $subject, $html, $toName, $text, $securitySensitive)->ok();
+    }
+
+    /**
+     * Versi rinci dari send(): mengembalikan status yang jujur kepada
+     * pemanggil (queued / handed_to_provider / delivered / failed).
+     */
+    public function sendDetailed(
+        string $toEmail,
+        string $subject,
+        string $html,
+        ?string $toName = null,
+        ?string $text = null,
+        bool $securitySensitive = false,
+    ): EmailDeliveryResult {
+        $toEmail = trim($toEmail);
+
+        if (! filter_var($toEmail, FILTER_VALIDATE_EMAIL)) {
+            Log::warning('Brevo: email penerima tidak valid', [
+                'subject' => $subject,
+                'reason' => 'invalid_recipient',
+            ]);
+
+            return EmailDeliveryResult::failed('invalid_recipient');
+        }
+
         $textContent = $text !== null && trim($text) !== ''
             ? $text
             : $this->plainText->fromHtml($html);
 
         // Fallback: local/testing environments without Brevo credentials keep
-        // working through the configured Laravel mailer (log/array).
+        // working through the configured Laravel mailer (log/array). Email
+        // benar-benar tidak dikirim ke kotak surat pelanggan di sini, jadi
+        // status yang dikembalikan BUKAN delivered.
         if (! $this->enabled()) {
-            // Message @mixins Symfony Email, so html()/text() set the two bodies.
-            Mail::send([], [], function ($message) use ($toEmail, $toName, $subject, $html, $textContent) {
-                $message->to($toEmail, $toName)->subject($subject)->html($html)->text($textContent);
-            });
+            try {
+                // Message @mixins Symfony Email, so html()/text() set the two bodies.
+                Mail::send([], [], function ($message) use ($toEmail, $toName, $subject, $html, $textContent) {
+                    $message->to($toEmail, $toName)->subject($subject)->html($html)->text($textContent);
+                });
+            } catch (\Throwable $exception) {
+                Log::error('Mail fallback: gagal mengirim email', [
+                    'subject' => $subject,
+                    'reason' => 'fallback_failed',
+                    'error' => class_basename($exception),
+                ]);
 
-            return true;
+                return EmailDeliveryResult::failed('fallback_failed');
+            }
+
+            // Fallback "log"/"array" mailer TIDAK mengirim email sungguhan.
+            $mailer = (string) config('mail.default');
+            if (in_array($mailer, ['log', 'array'], true)) {
+                return EmailDeliveryResult::handedToProvider(null, 'laravel_mailer_'.$mailer);
+            }
+
+            return EmailDeliveryResult::handedToProvider(null, 'laravel_mailer');
         }
 
         $payload = [
@@ -78,27 +122,63 @@ class BrevoMailService
                 ->post('/smtp/email', $payload);
         } catch (\Throwable $exception) {
             // Timeouts and connection errors land here.
+            // Jangan log API key. Log safe facts only.
             Log::error('Brevo: gagal mengirim email', [
                 'subject' => $subject,
                 'reason' => 'connection',
-                'error' => class_basename($exception),
+                'status' => null,
             ]);
 
-            return false;
+            return EmailDeliveryResult::failed('connection');
         }
 
         if ($response->successful()) {
-            return true;
+            // Provider menerima request (2xx). Ini BUKAN jaminan "delivered" —
+            // Brevo hanya mengembalikan messageId; status delivery dilacak
+            // lewat transactional activity di dashboard Brevo.
+            $messageId = $this->safeMessageId($response);
+
+            Log::info('Brevo: email diterima provider', [
+                'subject' => $subject,
+                'status' => $response->status(),
+                'message_id' => $messageId,
+            ]);
+
+            return EmailDeliveryResult::handedToProvider($response->status(), 'brevo_api');
         }
 
-        // 401/403 → bad key; 429 → quota/rate limit. Log only safe facts.
+        // 401/403 → bad key / sender access issue. Log safely tanpa secret.
+        // 429 → rate limit / quota exceeded. Handle dengan backoff.
+        // Semua status HTTP log tanpa body response yang berisi credential.
+        $safeReason = match ($response->status()) {
+            401, 403 => 'credential_access',
+            429 => 'rate_limit',
+            default => 'api_error',
+        };
+
         Log::error('Brevo: pengiriman email ditolak', [
             'subject' => $subject,
             'status' => $response->status(),
-            'reason' => $response->status() === 429 ? 'rate_limit' : 'api_error',
+            'reason' => $safeReason,
         ]);
 
-        return false;
+        return EmailDeliveryResult::failed($safeReason, $response->status(), 'brevo_api');
+    }
+
+    /**
+     * Ambil messageId dari response Brevo tanpa pernah melempar.
+     */
+    private function safeMessageId($response): ?string
+    {
+        try {
+            $json = $response->json();
+
+            return is_array($json) && isset($json['messageId'])
+                ? (string) $json['messageId']
+                : null;
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /**
