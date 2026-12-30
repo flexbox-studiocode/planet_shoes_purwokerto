@@ -826,7 +826,6 @@ if (byId('product-grid')) {
     renderProductGrid(byId('product-grid'), found, {
       createImage: createProductImage,
       formatPrice: money,
-      getProductUrl: item => productUrl(item.slug || item.id),
       onQuickView: previewProductPhoto,
     });
     document.dispatchEvent(new Event('storefront:products-rendered'));
@@ -867,7 +866,6 @@ if (byId('product-grid')) {
     renderProductGrid(bestsellers, sold, {
       createImage: createProductImage,
       formatPrice: money,
-      getProductUrl: item => productUrl(item.slug || item.id),
       onQuickView: previewProductPhoto,
     });
     byId('home-bestsellers-empty').hidden = sold.length > 0;
@@ -878,7 +876,6 @@ if (byId('product-grid')) {
     renderProductGrid(deals, discounted, {
       createImage: createProductImage,
       formatPrice: money,
-      getProductUrl: item => productUrl(item.slug || item.id),
       onQuickView: previewProductPhoto,
     });
     byId('home-discounts-empty').hidden = discounted.length > 0;
@@ -1006,7 +1003,6 @@ if (byId('catalog-grid')) {
     renderProductGrid(byId('catalog-grid'), found, {
       createImage: createProductImage,
       formatPrice: money,
-      getProductUrl: item => productUrl(item.slug || item.id),
       onQuickView: previewProductPhoto,
       detailed: true,
       searchResult: Boolean(query),

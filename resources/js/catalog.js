@@ -162,6 +162,7 @@ export function normalizeProduct(raw) {
     categorySlug: raw.category?.slug || raw.categorySlug || '',
     image: typeof raw.image === 'string' ? raw.image : '',
     imageUrl: resolveProductImageUrl(raw),
+    storefrontUrl: typeof raw.storefront_url === 'string' && raw.storefront_url.startsWith('/produk/') ? raw.storefront_url : '',
     storefrontImage: raw.storefront_image || null,
     storefrontImages: Array.isArray(raw.storefront_images) && raw.storefront_images.length > 0
       ? raw.storefront_images

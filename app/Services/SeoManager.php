@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Models\Certificate;
 use App\Models\Event;
 use App\Models\Product;
+use App\Services\Branch\BranchContext;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
@@ -147,6 +148,27 @@ class SeoManager
         return ($this->config['indexable'] ?? null) !== false;
     }
 
+    public function canonicalBranchSlug(?Branch $branch): ?string
+    {
+        return $branch !== null && $branch->slug !== app(BranchContext::class)->defaultBranch()?->slug
+            ? $branch->slug
+            : null;
+    }
+
+    public function withBranch(string $path, ?string $branchSlug): string
+    {
+        if ($branchSlug === null) {
+            return $path;
+        }
+
+        return $path.(str_contains($path, '?') ? '&' : '?').'cabang='.rawurlencode($branchSlug);
+    }
+
+    public function productPath(string $slug, ?string $branchSlug = null): string
+    {
+        return $this->withBranch('/produk/'.rawurlencode($slug), $branchSlug);
+    }
+
     public function resolveForRequest(string $page, Request $request, array $product = []): array
     {
         return $this->resolve($page, $request->query(), $product, $request);
@@ -175,11 +197,20 @@ class SeoManager
         // Tracking parameters describe attribution, not a different collection.
         $query = array_filter($query, static fn ($key) => ! str_starts_with((string) $key, 'utm_') && ! in_array($key, ['gclid', 'fbclid', 'msclkid'], true), ARRAY_FILTER_USE_KEY);
 
-        $prevUrl = null;
-        $nextUrl = null;
+        $branch = $live && in_array($page, ['catalog', 'brands'], true)
+            ? app(BranchContext::class)->current()
+            : null;
+        $branchSlug = $this->canonicalBranchSlug($branch);
+        $explicitBranch = $query['cabang'] ?? null;
+        if ($branch !== null && ($explicitBranch === $branch->slug || ($query['branch'] ?? null) === $branch->slug)) {
+            unset($query['cabang'], $query['branch']);
+        }
+
+        $prevPath = null;
+        $nextPath = null;
 
         if ($page === 'catalog') {
-            $resolved = $this->resolveCatalog($query, $pageMeta, $live, $product['pagination'] ?? null);
+            $resolved = $this->resolveCatalog($query, $pageMeta, $live, $product['pagination'] ?? null, $branch);
             $title = $resolved['title'];
             $description = $resolved['description'];
             $robots = $resolved['robots'];
@@ -188,7 +219,7 @@ class SeoManager
             $prevPath = $resolved['prevPath'] ?? null;
             $nextPath = $resolved['nextPath'] ?? null;
         } elseif ($page === 'brands') {
-            $resolved = $this->resolveBrands($query, $pageMeta, $live, $product);
+            $resolved = $this->resolveBrands($query, $pageMeta, $live, $product, $branch);
             $title = $resolved['title'];
             $description = $resolved['description'];
             $robots = $resolved['robots'];
@@ -220,19 +251,40 @@ class SeoManager
             $category = trim((string) ($product['category'] ?? ''));
             $title = $this->buildProductTitle($product);
             $description = $this->buildProductDescription($product);
-            $canonicalPath = '/produk/'.rawurlencode($slug);
+            $branchSlug = $product['branchSlug'] ?? null;
+            $canonicalPath = $this->productPath($slug, $branchSlug);
             $robots = 'index, follow, max-image-preview:large';
             $breadcrumbItems = [
                 ['name' => 'Beranda', 'path' => '/'],
-                ['name' => 'Katalog', 'path' => '/katalog'],
+                ['name' => 'Katalog', 'path' => $this->withBranch('/katalog', $branchSlug)],
             ];
             if ($category !== '') {
                 $breadcrumbItems[] = [
                     'name' => $category,
-                    'path' => '/katalog?category='.rawurlencode($category),
+                    'path' => $this->withBranch('/katalog?category='.rawurlencode($category), $branchSlug),
                 ];
             }
             $breadcrumbItems[] = ['name' => $name, 'path' => $canonicalPath];
+        }
+
+        if ($branchSlug !== null && in_array($page, ['catalog', 'brands'], true)) {
+            $canonicalPath = $this->withBranch($canonicalPath, $branchSlug);
+            $prevPath = $prevPath === null ? null : $this->withBranch($prevPath, $branchSlug);
+            $nextPath = $nextPath === null ? null : $this->withBranch($nextPath, $branchSlug);
+            foreach ($breadcrumbItems as &$item) {
+                if (str_starts_with($item['path'], '/katalog') || str_starts_with($item['path'], '/brand')) {
+                    $item['path'] = $this->withBranch($item['path'], $branchSlug);
+                }
+            }
+            unset($item);
+            $locality = trim(str_replace('Planet Shoes ', '', $branch->name));
+            $replacements = ['Purwokerto & Purbalingga' => $locality, 'Purwokerto' => $locality];
+            $title = strtr($title, $replacements);
+            $description = strtr($description, $replacements);
+            $product['branchSlug'] = $branchSlug;
+        }
+        if ($branchSlug !== null && $explicitBranch !== $branchSlug) {
+            $robots = 'noindex, follow';
         }
 
         if (! $knownPage || $page === 'event' || ($page === 'product' && $product === [])) {
@@ -341,19 +393,28 @@ class SeoManager
                 $registerUrl($page['path']);
             }
         }
-        foreach ($this->publicCategories() as $category) {
-            $lastmod = $category->updated_at?->toAtomString();
-            $registerUrl('/katalog?category='.rawurlencode($category->name), $lastmod);
-        }
-        foreach ($this->publicBrands() as $brand) {
-            if ($brand->name !== 'Adidas') {
-                $lastmod = $brand->updated_at?->toAtomString();
-                $registerUrl('/brand?brand='.rawurlencode($brand->name), $lastmod);
+        $branches = app(BranchContext::class)->all()->keyBy('id');
+        foreach ($branches->isEmpty() ? [null] : $branches as $branch) {
+            $branchSlug = $this->canonicalBranchSlug($branch);
+            if ($branchSlug !== null && Product::query()->public()->forBranch($branch)->exists()) {
+                $registerUrl($this->withBranch('/katalog', $branchSlug));
+                $registerUrl($this->withBranch('/brand', $branchSlug));
+            }
+            foreach ($this->publicCategories($branch) as $category) {
+                $path = $this->withBranch('/katalog?category='.rawurlencode($category->name), $branchSlug);
+                $registerUrl($path, $category->updated_at?->toAtomString());
+            }
+            foreach ($this->publicBrands($branch) as $brand) {
+                if ($brand->name !== 'Adidas') {
+                    $path = $this->withBranch('/brand?brand='.rawurlencode($brand->name), $branchSlug);
+                    $registerUrl($path, $brand->updated_at?->toAtomString());
+                }
             }
         }
         foreach (Product::query()->public()
+            ->when($branches->isNotEmpty(), fn ($query) => $query->whereIn('branch_id', $branches->keys()))
             ->with(['images' => fn ($q) => $q->where('is_active', true)->orderByDesc('is_primary')->orderBy('sort_order')])
-            ->select('id', 'slug', 'name', 'updated_at')
+            ->select('id', 'branch_id', 'slug', 'updated_at')
             ->lazyById() as $product) {
             $images = [];
             foreach ($product->images as $img) {
@@ -363,17 +424,18 @@ class SeoManager
                     : '/storage/'.ltrim($pathValue, '/');
                 $loc = $this->absoluteImageUrl($rawPath, $siteUrl);
                 if ($loc !== null) {
-                    $images[] = ['loc' => $loc, 'title' => trim((string) ($img->alt ?: $product->name))];
+                    $images[] = $loc;
                 }
             }
-            $registerUrl('/produk/'.rawurlencode($product->slug), $product->updated_at?->toAtomString(), $images);
+            $path = $this->productPath($product->slug, $this->canonicalBranchSlug($branches->get($product->branch_id)));
+            $registerUrl($path, $product->updated_at?->toAtomString(), $images);
         }
         foreach (Event::query()->public()->select('id', 'slug', 'title_id', 'banner_path', 'updated_at')->lazyById() as $event) {
             $images = [];
             if (! empty($event->banner_path)) {
                 $loc = $this->absoluteImageUrl('/storage/'.ltrim($event->banner_path, '/'), $siteUrl);
                 if ($loc !== null) {
-                    $images[] = ['loc' => $loc, 'title' => (string) $event->title_id];
+                    $images[] = $loc;
                 }
             }
             $registerUrl('/kegiatan/'.rawurlencode($event->slug), $event->updated_at?->toAtomString(), $images);
@@ -384,7 +446,7 @@ class SeoManager
             if ($certImg !== null) {
                 $loc = $this->absoluteImageUrl($certImg, $siteUrl);
                 if ($loc !== null) {
-                    $images[] = ['loc' => $loc, 'title' => (string) $certificate->name];
+                    $images[] = $loc;
                 }
             }
             $registerUrl('/sertifikat/'.rawurlencode($certificate->slug), $certificate->updated_at?->toAtomString(), $images);
@@ -399,12 +461,7 @@ class SeoManager
                 $parts[] = '<lastmod>'.$escapeXml($meta['lastmod']).'</lastmod>';
             }
             foreach ($meta['images'] as $image) {
-                $imgXml = '<image:image><image:loc>'.$escapeXml($image['loc']).'</image:loc>';
-                if ($image['title'] !== '') {
-                    $imgXml .= '<image:title>'.$escapeXml($image['title']).'</image:title>';
-                }
-                $imgXml .= '</image:image>';
-                $parts[] = $imgXml;
+                $parts[] = '<image:image><image:loc>'.$escapeXml($image).'</image:loc></image:image>';
             }
             $entries[] = '  <url>'.implode('', $parts).'</url>';
         }
@@ -420,7 +477,7 @@ class SeoManager
     public function buildProductSchema(array $product, ?string $siteUrl = null): array
     {
         $slug = (string) ($product['slug'] ?? $product['id'] ?? '');
-        $url = ($siteUrl ?? '').'/produk/'.rawurlencode($slug);
+        $url = ($siteUrl ?? '').$this->productPath($slug, $product['branchSlug'] ?? null);
         $name = (string) ($product['name'] ?? '');
 
         $rawImages = is_array($product['images'] ?? null) ? $product['images'] : [];
@@ -634,15 +691,16 @@ class SeoManager
         return $result;
     }
 
-    private function resolveCatalog(array $query, array $pageMeta, bool $live, ?array $pagination = null): array
+    private function resolveCatalog(array $query, array $pageMeta, bool $live, ?array $pagination, ?Branch $branch): array
     {
-        $categoryMap = $live ? $this->publicCategoryMap() : $this->categoryMap();
-        $validBrands = $live ? $this->publicBrands()->pluck('name')->all() : $this->brandNames();
-        $allowedKeys = ['category', 'brand', 'q', 'size', 'minimum', 'maximum', 'sort', 'page'];
+        $categoryMap = $live ? $this->publicCategoryMap($branch) : $this->categoryMap();
+        $validBrands = $live ? $this->publicBrands($branch)->pluck('name')->all() : $this->brandNames();
+        $allowedKeys = ['category', 'brand', 'q', 'size', 'color', 'minimum', 'maximum', 'sort', 'page'];
 
         $rawCategory = is_string($query['category'] ?? null) ? trim($query['category']) : '';
         $rawBrand = is_string($query['brand'] ?? null) ? trim($query['brand']) : '';
         $rawSearch = is_string($query['q'] ?? null) ? trim($query['q']) : '';
+        $rawColor = is_string($query['color'] ?? null) ? trim($query['color']) : '';
         $rawSize = is_string($query['size'] ?? null) ? trim($query['size']) : '';
         $rawMin = is_string($query['minimum'] ?? null) ? trim($query['minimum']) : '';
         $rawMax = is_string($query['maximum'] ?? null) ? trim($query['maximum']) : '';
@@ -666,7 +724,7 @@ class SeoManager
         $validBrand = $rawBrand !== '' && in_array($rawBrand, $validBrands, true) ? $rawBrand : null;
         $invalidCategory = $rawCategory !== '' && $categoryMeta === null;
         $invalidBrand = $rawBrand !== '' && $validBrand === null;
-        $hasFacetParams = $rawSearch !== '' || $rawSize !== '' || $rawMin !== '' || $rawMax !== '' || ($rawSort !== '' && $rawSort !== 'featured');
+        $hasFacetParams = $rawSearch !== '' || $rawColor !== '' || $rawSize !== '' || $rawMin !== '' || $rawMax !== '' || ($rawSort !== '' && $rawSort !== 'featured');
 
         if ($hasUnknownParam || $invalidCategory || $invalidBrand || $hasFacetParams || $invalidPage || $outOfRangePage) {
             $canonicalPath = $categoryMeta !== null && $validBrand === null && $rawSearch === ''
@@ -740,7 +798,7 @@ class SeoManager
 
             return [
                 'title' => $pageNumber > 1 ? 'Halaman '.$pageNumber.' — '.$baseTitle : $baseTitle,
-                'description' => $baseDesc,
+                'description' => $pageNumber > 1 ? 'Halaman '.$pageNumber.'. '.$baseDesc : $baseDesc,
                 'robots' => ($isCanonicalCategory && ! $isDuplicatePageOne) ? 'index, follow, max-image-preview:large' : 'noindex, follow',
                 'canonicalPath' => $pageUrl($pageNumber),
                 'prevPath' => $prevPath,
@@ -753,7 +811,7 @@ class SeoManager
 
         return [
             'title' => $pageNumber > 1 ? 'Halaman '.$pageNumber.' — '.$pageMeta['title'] : $pageMeta['title'],
-            'description' => $pageMeta['description'],
+            'description' => $pageNumber > 1 ? 'Halaman '.$pageNumber.'. '.$pageMeta['description'] : $pageMeta['description'],
             'robots' => $isDuplicatePageOne ? 'noindex, follow' : ($pageMeta['robots'] ?? 'index, follow, max-image-preview:large'),
             'canonicalPath' => $pageUrl($pageNumber),
             'prevPath' => $prevPath,
@@ -762,7 +820,7 @@ class SeoManager
         ];
     }
 
-    private function resolveBrands(array $query, array $pageMeta, bool $live, array $context = []): array
+    private function resolveBrands(array $query, array $pageMeta, bool $live, array $context, ?Branch $branch): array
     {
         $rawBrand = is_string($query['brand'] ?? null) ? trim($query['brand']) : '';
         $hasOtherParams = false;
@@ -783,7 +841,7 @@ class SeoManager
             ];
         }
 
-        $isValid = $rawBrand !== '' && in_array($rawBrand, $live ? $this->publicBrands()->pluck('name')->all() : $this->brandNames(), true);
+        $isValid = $rawBrand !== '' && in_array($rawBrand, $live ? $this->publicBrands($branch)->pluck('name')->all() : $this->brandNames(), true);
         if (! $isValid || $hasOtherParams) {
             return [
                 'title' => $pageMeta['title'],
@@ -962,7 +1020,7 @@ class SeoManager
                         'name' => (string) $item['name'],
                     ];
                     if ($siteUrl !== null) {
-                        $entry['url'] = $siteUrl.'/produk/'.rawurlencode((string) $item['slug']);
+                        $entry['url'] = $siteUrl.$this->productPath((string) $item['slug'], $product['branchSlug'] ?? null);
                     }
                     $itemListElements[] = $entry;
                 }
@@ -1257,16 +1315,16 @@ class SeoManager
         return null;
     }
 
-    private function publicCategories(): Collection
+    private function publicCategories(?Branch $branch): Collection
     {
         return Category::query()->where('is_active', true)
-            ->whereHas('products', fn ($query) => $query->public())->orderBy('name')->get(['name', 'slug', 'updated_at']);
+            ->whereHas('products', fn ($query) => $query->public()->forBranch($branch))->orderBy('name')->get(['name', 'slug', 'updated_at']);
     }
 
-    private function publicBrands(): Collection
+    private function publicBrands(?Branch $branch): Collection
     {
         return Brand::query()->where('is_active', true)
-            ->whereHas('products', fn ($query) => $query->public())->orderBy('name')->get(['name', 'updated_at']);
+            ->whereHas('products', fn ($query) => $query->public()->forBranch($branch))->orderBy('name')->get(['name', 'updated_at']);
     }
 
     private function buildProductTitle(array $product): string
@@ -1290,7 +1348,7 @@ class SeoManager
 
         $descriptor = $suffixParts !== [] ? ' — '.implode(' ', $suffixParts) : '';
 
-        return $name.$descriptor.' | Planet Shoes Purwokerto';
+        return $name.$descriptor.' | '.($product['branchName'] ?? 'Planet Shoes Purwokerto');
     }
 
     private function buildProductDescription(array $product): string
@@ -1323,7 +1381,8 @@ class SeoManager
         }
 
         $factSentence = $facts !== [] ? implode(', ', $facts).'. ' : '';
-        $storeTail = 'Tersedia di Planet Shoes Purwokerto & Purbalingga.';
+        $storeName = $product['branchName'] ?? 'Planet Shoes Purwokerto & Purbalingga';
+        $storeTail = 'Tersedia di '.$storeName.'.';
 
         if ($rawDesc !== '') {
             $base = rtrim($rawDesc, '. ').'. ';
@@ -1334,15 +1393,15 @@ class SeoManager
 
         $brandText = ($brand !== '' && mb_stripos($name, $brand) === false) ? ' '.$brand : '';
 
-        return trim("Beli {$name}{$brandText} original di Planet Shoes Purwokerto & Purbalingga. {$factSentence}Cek detail & pesan online.");
+        return trim("Beli {$name}{$brandText} original di {$storeName}. {$factSentence}Cek detail & pesan online.");
     }
 
-    private function publicCategoryMap(): array
+    private function publicCategoryMap(?Branch $branch): array
     {
         $static = $this->categoryMap();
         $map = [];
         $aliases = [];
-        foreach ($this->publicCategories() as $category) {
+        foreach ($this->publicCategories($branch) as $category) {
             $name = $category->name;
             $meta = $static[$name]
                 ?? collect($static)->first(static fn (array $item): bool => mb_strtolower((string) ($item['label'] ?? '')) === mb_strtolower($name))

@@ -33,7 +33,7 @@ for (const url of urls) {
   assert.equal(response.status, 200, url);
   assert(!response.headers.get('x-robots-tag')?.includes('noindex'), url);
   const body = await response.text();
-  assert(body.includes(`rel="canonical" href="${url}"`), url);
+  assert(body.includes(`rel="canonical" href="${url.replaceAll('&', '&amp;')}"`), url);
   assert.match(body, /<meta name="robots" content="index, follow, max-image-preview:large">/, url);
   report.crawl.push({ url, status: response.status, canonical: true });
 }
@@ -82,9 +82,14 @@ for (const name of (process.env.STOREFRONT_QA_ENGINES || 'chromium,firefox,webki
     async function go(route) {
       const response = await page.goto(base + route, { waitUntil: 'domcontentloaded' });
       assert.equal(response.status(), 200, route);
-      const dialog = page.locator('#branch-dialog');
-      if (await dialog.isVisible()) await dialog.locator('[data-branch-select="purwokerto"]').first().click();
       await page.waitForLoadState('networkidle');
+      const dialog = page.locator('#branch-dialog');
+      await page.waitForFunction(() => Boolean(document.documentElement.dataset.preferredBranch || document.querySelector('#branch-dialog[open]')));
+      if (await dialog.isVisible()) {
+        await dialog.locator('[data-branch-select="purwokerto"]').first().click();
+        await dialog.waitFor({ state: 'hidden' });
+      }
+      await page.waitForFunction(() => Boolean(document.documentElement.dataset.preferredBranch));
       await page.locator('main').waitFor();
     }
     const widths = (process.env.STOREFRONT_QA_WIDTHS || '320,360,390,430,768,1024,1200,1280,1440,1920').split(',').map(Number);
@@ -119,17 +124,20 @@ for (const name of (process.env.STOREFRONT_QA_ENGINES || 'chromium,firefox,webki
     report.browser.push({ engine: name, interaction: 'mobile filter drawer opens and closes', passed: true });
     await page.setViewportSize({ width: 1200, height: 900 });
     await go('/katalog');
-    await page.locator(`#catalog-grid a[href$="/produk/${product}"]`).first().click();
+    await page.locator(`#catalog-grid a[href$="/produk/${product}"]`).first().press('Enter');
     await page.waitForURL('**/produk/' + product);
+    await page.waitForFunction(() => Boolean(document.documentElement.dataset.preferredBranch));
     await page.locator('#detail-form').waitFor();
     const size = page.locator('.size-buttons label').filter({ has: page.locator('input:not([disabled])') }).first();
     if (await size.count()) await size.click();
     const add = page.locator('[data-action="add-to-cart"]');
     assert(await add.isEnabled(), 'Supported variant selected');
     await add.click();
+    await page.locator('[data-success-cart-link]').click();
     await page.waitForURL('**/keranjang');
     assert(await page.locator('.cart-item').first().isVisible());
-    await page.reload();
+    await page.waitForFunction(() => Boolean(document.documentElement.dataset.preferredBranch));
+    await page.reload({ waitUntil: 'networkidle' });
     assert(await page.locator('.cart-item').first().isVisible(), 'Cart persists after reload');
     assert.deepEqual(errors, []);
     report.browser.push({ engine: name, interaction: 'catalog → detail → size → cart → reload', passed: true });

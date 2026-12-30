@@ -253,8 +253,100 @@ class SeoTest extends TestCase
         $this->assertStringContainsString('xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"', $sitemap);
         $this->assertStringContainsString('<lastmod>', $sitemap);
         $this->assertStringContainsString('<image:loc>https://planetshoes.id/storage/products/ortuseight-hyperblast-2-side.webp</image:loc>', $sitemap);
-        $this->assertStringContainsString('<image:title>Ortuseight Hyperblast 2 tampak samping</image:title>', $sitemap);
+        $this->assertStringNotContainsString('<image:title>', $sitemap);
         $this->assertStringContainsString('<image:loc>https://planetshoes.id/storage/events/purwokerto-fun-run-2026.webp</image:loc>', $sitemap);
+    }
+
+    public function test_sitemap_and_storefront_signals_respect_the_resolved_catalog_branch(): void
+    {
+        config(['app.env' => 'production', 'seo.canonical_url' => 'https://planetshoes.id', 'seo.indexable' => true]);
+        $purwokerto = Branch::create(['slug' => 'purwokerto', 'name' => 'Planet Shoes Purwokerto', 'is_active' => true]);
+        $purbalingga = Branch::create(['slug' => 'purbalingga', 'name' => 'Planet Shoes Purbalingga', 'is_active' => true]);
+        $inactive = Branch::create(['slug' => 'nonaktif', 'name' => 'Cabang Nonaktif', 'is_active' => false]);
+        $category = Category::create(['name' => 'Sepatu Trail Run', 'slug' => 'sepatu-trail-run', 'is_active' => true]);
+        $brand = Brand::create(['name' => 'Ortuseight', 'slug' => 'ortuseight', 'is_active' => true]);
+        $product = Product::create([
+            'branch_id' => $purbalingga->id,
+            'category_id' => $category->id,
+            'brand_id' => $brand->id,
+            'name' => 'Sepatu Trail Uji',
+            'slug' => 'sepatu-trail-uji',
+            'status' => 'active',
+        ]);
+        $product->variants()->create(['sku' => 'TRAIL-UJI', 'size' => '42', 'price' => 450000, 'is_active' => true]);
+        Product::create([
+            'branch_id' => $inactive->id,
+            'category_id' => $category->id,
+            'name' => 'Produk Cabang Nonaktif',
+            'slug' => 'produk-cabang-nonaktif',
+            'status' => 'active',
+        ]);
+        $origin = 'https://planetshoes.id';
+        $productPath = '/produk/sepatu-trail-uji?cabang=purbalingga';
+        $categoryPath = '/katalog?category=Sepatu%20Trail%20Run&cabang=purbalingga';
+        $brandPath = '/brand?brand=Ortuseight&cabang=purbalingga';
+        $sitemap = simplexml_load_string($this->get($origin.'/sitemap.xml')->assertOk()->getContent());
+        $urls = array_map('strval', $sitemap->xpath('//*[local-name()="url"]/*[local-name()="loc"]'));
+
+        $this->assertContains($origin.$productPath, $urls);
+        $this->assertContains($origin.$categoryPath, $urls);
+        $this->assertContains($origin.$brandPath, $urls);
+        $this->assertNotContains($origin.'/produk/sepatu-trail-uji', $urls);
+        $this->assertNotContains($origin.'/katalog?category=Sepatu%20Trail%20Run', $urls);
+        $this->assertNotContains($origin.'/brand?brand=Ortuseight', $urls);
+        $this->assertStringNotContainsString('produk-cabang-nonaktif', implode(' ', $urls));
+
+        $this->get($origin.'/produk/sepatu-trail-uji?cabang='.$purwokerto->slug)->assertNotFound();
+        $this->get($origin.'/katalog?category=Sepatu%20Trail%20Run')->assertHeader('X-Robots-Tag', 'noindex, follow');
+        $this->get($origin.'/brand?brand=Ortuseight')->assertHeader('X-Robots-Tag', 'noindex, follow');
+
+        foreach ([$categoryPath, $brandPath] as $path) {
+            $this->get($origin.$path)->assertOk()
+                ->assertSee('<link rel="canonical" href="'.e($origin.$path).'">', false)
+                ->assertSee('href="'.$origin.$productPath.'"', false);
+        }
+        $html = $this->get($origin.$productPath)->assertOk()
+            ->assertSee('<link rel="canonical" href="'.$origin.$productPath.'">', false)
+            ->assertSee('<meta property="og:url" content="'.$origin.$productPath.'">', false)
+            ->getContent();
+
+        preg_match('~<script type="application/ld\+json">(.*?)</script>~s', $html, $json);
+        $graph = collect(json_decode($json[1], true, flags: JSON_THROW_ON_ERROR)['@graph']);
+        $schema = $graph->firstWhere('@type', 'Product');
+        $this->assertSame($origin.$productPath, $schema['url']);
+        $this->assertSame($origin.$productPath, $schema['offers']['url']);
+        $this->get($origin.'/produk/sepatu-trail-uji')->assertOk()->assertHeader('X-Robots-Tag', 'noindex, follow');
+    }
+
+    public function test_configured_www_alias_redirects_to_https_with_the_original_path_and_query(): void
+    {
+        config(['app.env' => 'production', 'seo.canonical_url' => 'https://planetshoes.id', 'seo.indexable' => true]);
+
+        $uri = '/katalog?category=Sepatu%20Running&page=2';
+        $this->get('http://www.planetshoes.id'.$uri)
+            ->assertStatus(301)
+            ->assertRedirect('https://planetshoes.id'.$uri);
+        $this->head('https://www.planetshoes.id/sitemap.xml')
+            ->assertStatus(301)
+            ->assertRedirect('https://planetshoes.id/sitemap.xml');
+        $this->get('https://preview.planetshoes.id/')->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+
+        config(['app.env' => 'staging']);
+        $this->get('https://www.planetshoes.id/robots.txt')
+            ->assertOk()
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow')
+            ->assertSee('Disallow: /', false);
+    }
+
+    public function test_public_utility_endpoints_exclude_json_from_search(): void
+    {
+        config(['app.env' => 'production', 'seo.canonical_url' => 'https://planetshoes.id', 'seo.indexable' => true]);
+        $category = Category::create(['name' => 'Sepatu', 'slug' => 'sepatu', 'is_active' => true]);
+        Product::create(['category_id' => $category->id, 'name' => 'Produk Uji', 'slug' => 'produk-uji', 'status' => 'active']);
+
+        foreach (['/produk/produk-uji/ulasan', '/chatbot/status'] as $path) {
+            $this->getJson('https://planetshoes.id'.$path)->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+        }
     }
 
     public function test_catalog_pagination_emits_self_canonical_and_prev_next_while_blocking_invalid_pages(): void

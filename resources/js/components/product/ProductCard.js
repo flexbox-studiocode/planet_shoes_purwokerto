@@ -32,7 +32,7 @@ export function createProductCard(product, options = {}) {
   const {
     createImage = defaultCreateImage,
     formatPrice = defaultFormatPrice,
-    getProductUrl = item => '/produk/' + encodeURIComponent(item.slug || item.id),
+    getProductUrl = item => item.storefrontUrl || '/produk/' + encodeURIComponent(item.slug || item.id),
     onQuickView = null,
     detailed = false,
     searchResult = false,
@@ -170,7 +170,7 @@ export function createProductCard(product, options = {}) {
 
     const buyLink = document.createElement('a');
     buyLink.className = 'button dark';
-    buyLink.href = url + '?action=buy';
+    buyLink.href = url + (url.includes('?') ? '&' : '?') + 'action=buy';
     buyLink.innerHTML = CART_ICON_SVG + '<span>Beli Sekarang</span>';
 
     actions.append(cartLink, buyLink);
