@@ -1,4 +1,5 @@
 import { initLanguage, translate } from './language.js';
+import { initDatePicker } from './date-picker.js';
 
 const SECTION_BREADCRUMBS = {
   profil: 'Profil saya',
@@ -175,30 +176,17 @@ export function initAccountHub() {
     showSection(resolveSectionFromHash(), { updateHash: false });
   });
 
-  // 1. Profile form (native PUT submit + local birth_date & locale persistence)
+  // 1. Profile form (native PUT submit; birth_date persisted in DB, locale in localStorage)
   const profileForm = root.querySelector('[data-profile-form]');
   if (profileForm) {
-    const savedProfile = readStorage(profileKey, {});
     const birthInput = profileForm.querySelector('#profile-birth-date');
+    const birthPickerEl = profileForm.querySelector('[data-date-picker]');
+    const birthPicker = birthPickerEl ? initDatePicker(birthPickerEl) : null;
     const localeSelect = profileForm.querySelector('#profile-locale');
     const currentLang = (() => {
       try { return localStorage.getItem('planet-shoes:language') || 'id'; } catch { return 'id'; }
     })();
 
-    if (birthInput && savedProfile.birth_date) {
-      birthInput.value = savedProfile.birth_date;
-    }
-    if (birthInput) {
-      const isWebKit = /AppleWebKit/i.test(navigator.userAgent) && !/Chrome|Chromium|Edg|OPR|Firefox/i.test(navigator.userAgent);
-      if (isWebKit) document.documentElement.classList.add('is-webkit');
-      const dateWrap = birthInput.closest('.account-date-wrap');
-      const syncDateEmpty = () => {
-        if (dateWrap) dateWrap.dataset.empty = birthInput.value ? 'false' : 'true';
-      };
-      syncDateEmpty();
-      birthInput.addEventListener('input', syncDateEmpty);
-      birthInput.addEventListener('change', syncDateEmpty);
-    }
     if (localeSelect) {
       localeSelect.value = currentLang;
     }
@@ -217,10 +205,10 @@ export function initAccountHub() {
       if (profileForm.querySelector('#profile-phone')) profileForm.querySelector('#profile-phone').value = initialSnapshot.phone;
       const currentPassword = profileForm.querySelector('input[name="current_password"]');
       if (currentPassword) currentPassword.value = '';
-      if (birthInput) {
+      if (birthPicker) {
+        birthPicker.setValue(initialSnapshot.birth_date);
+      } else if (birthInput) {
         birthInput.value = initialSnapshot.birth_date;
-        const dateWrap = birthInput.closest('.account-date-wrap');
-        if (dateWrap) dateWrap.dataset.empty = birthInput.value ? 'false' : 'true';
       }
       if (localeSelect) localeSelect.value = initialSnapshot.locale;
       showFeedback('Perubahan formulir profil dibatalkan.');
@@ -228,10 +216,7 @@ export function initAccountHub() {
 
     profileForm.addEventListener('submit', () => {
       const nextLocale = localeSelect?.value || 'id';
-      writeStorage(profileKey, {
-        birth_date: birthInput?.value || '',
-        locale: nextLocale,
-      });
+      writeStorage(profileKey, { locale: nextLocale });
       syncLanguagePreference(nextLocale);
     });
   }

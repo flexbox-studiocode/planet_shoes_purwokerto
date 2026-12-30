@@ -406,6 +406,247 @@ html.is-webkit .account-date-wrap[data-empty="true"]:not(:focus-within) .account
   opacity: 1;
 }
 
+.ps-date-field {
+  position: relative;
+}
+
+.ps-date-display-input {
+  cursor: pointer;
+  padding-right: 76px;
+}
+
+.ps-date-trigger-btn,
+.ps-date-clear-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 6px;
+  color: #525252;
+}
+
+.ps-date-trigger-btn {
+  right: 8px;
+  width: 34px;
+  height: 34px;
+}
+
+.ps-date-trigger-btn img {
+  position: static;
+  pointer-events: none;
+}
+
+.ps-date-clear-btn {
+  right: 44px;
+  width: 28px;
+  height: 28px;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.ps-date-trigger-btn:hover,
+.ps-date-clear-btn:hover {
+  background: #f1f1f1;
+  color: #171717;
+}
+
+.ps-date-dialog {
+  width: min(376px, calc(100vw - 24px));
+  max-width: 100%;
+  padding: 0;
+  border: 1px solid #e3e3e3;
+  border-radius: 16px;
+  background: #fff;
+  color: #171717;
+  box-shadow: 0 24px 60px rgba(17, 17, 17, 0.22);
+  margin: auto;
+}
+
+.ps-date-dialog::backdrop {
+  background: rgba(17, 17, 17, 0.56);
+  backdrop-filter: blur(2px);
+}
+
+.ps-date-dialog-shell {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ps-date-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ps-date-dialog-head h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.ps-date-icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid #e3e3e3;
+  background: #fff;
+  color: #171717;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.ps-date-icon-btn:hover {
+  background: #f6f6f4;
+}
+
+.ps-date-controls {
+  display: grid;
+  grid-template-columns: 36px 1fr 36px;
+  align-items: center;
+  gap: 8px;
+}
+
+.ps-date-selects {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 8px;
+}
+
+.ps-date-select {
+  height: 38px;
+  border: 1px solid #d4d4d4;
+  border-radius: 8px;
+  background: #fff;
+  color: #171717;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 0 10px;
+}
+
+.ps-date-nav-btn {
+  width: 36px;
+  height: 38px;
+  border: 1px solid #d4d4d4;
+  border-radius: 8px;
+  background: #fff;
+  color: #171717;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ps-date-nav-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.ps-date-weekdays,
+.ps-date-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  text-align: center;
+}
+
+.ps-date-weekdays span {
+  font-size: 11px;
+  font-weight: 700;
+  color: #646464;
+  padding: 4px 0;
+  text-transform: uppercase;
+}
+
+.ps-date-day {
+  height: 38px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #171717;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.ps-date-day:hover:not(:disabled) {
+  background: #f6f6f4;
+  border-color: #d4d4d4;
+}
+
+.ps-date-day.is-today:not(.is-selected) {
+  border-color: #171717;
+}
+
+.ps-date-day.is-selected {
+  background: #ffea00;
+  border-color: #171717;
+  color: #171717;
+  font-weight: 700;
+}
+
+.ps-date-day:disabled {
+  color: #b5b5b5;
+  cursor: not-allowed;
+}
+
+.ps-date-preview {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #525252;
+  background: #fafaf7;
+  border: 1px solid #ecece7;
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.ps-date-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #ecece7;
+}
+
+.ps-date-footer-left,
+.ps-date-footer-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+@media (max-width: 520px) {
+  .ps-date-dialog {
+    width: calc(100vw - 16px);
+  }
+  .ps-date-day {
+    height: 40px;
+  }
+  .ps-date-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .ps-date-footer-left,
+  .ps-date-footer-right {
+    justify-content: space-between;
+  }
+  .ps-date-footer-right > button {
+    flex: 1 1 0;
+  }
+}
+
 .account-pw-field {
   display: flex;
   align-items: center;
