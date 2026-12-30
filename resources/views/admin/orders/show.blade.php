@@ -11,6 +11,18 @@
 </section>
 <section class="admin-panel"><h2>Pengiriman</h2>
   <p><strong>{{ $order->recipient_name }}</strong> · {{ $order->recipient_phone }}<br>{{ $order->address }}, {{ $order->district }}, {{ $order->city }} {{ $order->postal_code }}</p>
+  @php
+    $destLat = $order->shipping_rate_snapshot['destination_latitude'] ?? null;
+    $destLng = $order->shipping_rate_snapshot['destination_longitude'] ?? null;
+    $instantDist = $order->shipping_rate_snapshot['distance_km'] ?? null;
+  @endphp
+  @if($destLat !== null && $destLng !== null)
+    <p class="admin-note">
+      Titik lokasi tujuan: <code>{{ number_format((float) $destLat, 6, '.', '') }}, {{ number_format((float) $destLng, 6, '.', '') }}</code>
+      @if($instantDist !== null) · Jarak {{ number_format((float) $instantDist, 1, ',', '.') }} km @endif
+      · <a href="https://www.google.com/maps/search/?api=1&query={{ urlencode($destLat.','.$destLng) }}" target="_blank" rel="noopener noreferrer">Buka di Google Maps</a>
+    </p>
+  @endif
   <p class="admin-note">Status: <span class="{{ \App\Support\StatusPresentation::adminOrderBadge($order->order_status) }}">{{ $order->order_status->label() }}</span> · <span class="{{ \App\Support\StatusPresentation::adminPaymentBadge($order->payment_status) }}">{{ $order->payment_status->label() }}</span></p>
   @php($isInstant = ($order->shipping_provider ?? '') === 'planet-shoes-instant' || ($order->shipping_rate_snapshot['provider'] ?? '') === 'planet-shoes-instant')
   @if($isInstant)

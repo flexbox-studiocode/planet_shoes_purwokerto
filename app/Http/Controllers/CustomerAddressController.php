@@ -178,8 +178,11 @@ class CustomerAddressController extends Controller
             'village_id' => ['required', 'integer', 'exists:villages,id'],
             'postal_code' => ['required', 'string', 'regex:/^[0-9]{5}$/'],
             'address' => ['required', 'string', 'max:500'],
-            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
-            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_with:longitude'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:latitude'],
+            'location_source' => ['nullable', 'string', 'in:'.implode(',', [CustomerAddress::SOURCE_GPS, CustomerAddress::SOURCE_MAP_PIN, CustomerAddress::SOURCE_MANUAL])],
+            'location_accuracy_meters' => ['nullable', 'integer', 'min:0', 'max:100000'],
+            'location_confirmed' => ['nullable', 'boolean'],
             'is_primary' => ['nullable', 'boolean'],
         ], [
             'label.required' => 'Label alamat wajib diisi.',
@@ -198,7 +201,10 @@ class CustomerAddressController extends Controller
             'postal_code.regex' => 'Kode pos harus 5 digit angka.',
             'address.required' => 'Alamat lengkap wajib diisi.',
             'latitude.between' => 'Lintang harus antara -90 sampai 90.',
+            'latitude.required_with' => 'Lintang wajib diisi jika bujur diisi.',
             'longitude.between' => 'Bujur harus antara -180 sampai 180.',
+            'longitude.required_with' => 'Bujur wajib diisi jika lintang diisi.',
+            'location_source.in' => 'Sumber titik lokasi tidak valid.',
         ]);
 
         $province = Province::find($data['province_id']);
@@ -216,6 +222,24 @@ class CustomerAddressController extends Controller
             throw ValidationException::withMessages(['village_id' => 'Desa/kelurahan tidak berada di kecamatan yang dipilih.']);
         }
 
+        $latitude = isset($data['latitude']) && $data['latitude'] !== '' ? round((float) $data['latitude'], 8) : null;
+        $longitude = isset($data['longitude']) && $data['longitude'] !== '' ? round((float) $data['longitude'], 8) : null;
+        $hasCoords = $latitude !== null && $longitude !== null;
+
+        $locationSource = $hasCoords
+            ? ($data['location_source'] ?? $address?->location_source ?? CustomerAddress::SOURCE_MANUAL)
+            : null;
+        $locationAccuracy = $hasCoords && isset($data['location_accuracy_meters']) && $data['location_accuracy_meters'] !== ''
+            ? (int) $data['location_accuracy_meters']
+            : ($hasCoords && $locationSource === CustomerAddress::SOURCE_GPS ? $address?->location_accuracy_meters : null);
+
+        $coordsChanged = $address === null
+            || ($address->latitude !== null ? round((float) $address->latitude, 8) : null) !== $latitude
+            || ($address->longitude !== null ? round((float) $address->longitude, 8) : null) !== $longitude;
+        $locationConfirmedAt = $hasCoords
+            ? (! empty($data['location_confirmed']) || $coordsChanged ? now() : ($address?->location_confirmed_at ?? now()))
+            : null;
+
         return [
             'label' => trim($data['label']),
             'recipient_name' => trim($data['recipient_name']),
@@ -226,8 +250,11 @@ class CustomerAddressController extends Controller
             'village_id' => $village->id,
             'postal_code' => $data['postal_code'],
             'address' => trim($data['address']),
-            'latitude' => isset($data['latitude']) && $data['latitude'] !== '' ? round((float) $data['latitude'], 8) : null,
-            'longitude' => isset($data['longitude']) && $data['longitude'] !== '' ? round((float) $data['longitude'], 8) : null,
+            'latitude' => $latitude,
+            'longitude' => $longitude,
+            'location_source' => $locationSource,
+            'location_accuracy_meters' => $locationAccuracy,
+            'location_confirmed_at' => $locationConfirmedAt,
             'is_primary' => (bool) ($data['is_primary'] ?? false),
         ];
     }
@@ -275,6 +302,9 @@ class CustomerAddressController extends Controller
             'address' => $address->address,
             'latitude' => $address->latitude !== null ? (float) $address->latitude : null,
             'longitude' => $address->longitude !== null ? (float) $address->longitude : null,
+            'location_source' => $address->location_source,
+            'location_accuracy_meters' => $address->location_accuracy_meters,
+            'location_confirmed_at' => $address->location_confirmed_at?->toIso8601String(),
             'is_primary' => $address->is_primary,
         ];
     }

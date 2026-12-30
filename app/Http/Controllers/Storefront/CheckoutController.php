@@ -195,8 +195,8 @@ class CheckoutController extends Controller
             'village' => ['nullable', 'string', 'max:255'],
             'postal_code' => ['nullable', 'string', 'max:10'],
             'address' => ['nullable', 'string', 'max:500'],
-            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
-            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_with:longitude'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:latitude'],
         ]);
 
         // Region names are never trusted from the frontend alone: they must
@@ -319,8 +319,8 @@ class CheckoutController extends Controller
             'district' => ['required', 'string', 'max:100'],
             'village' => ['required', 'string', 'max:255'],
             'postal_code' => ['nullable', 'string', 'max:10'],
-            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
-            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_with:longitude'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:latitude'],
             'notes' => ['nullable', 'string', 'max:500'],
             'shipping_service' => ['required', 'string', 'max:100'],
             'promotion_code' => ['nullable', 'string', 'max:64'],

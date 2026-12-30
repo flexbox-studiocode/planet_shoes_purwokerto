@@ -339,4 +339,54 @@ class CustomerAddressTest extends TestCase
         $this->assertSame('Jl. Historis No. 10', $order->address);
         $this->assertSame('53115', $order->postal_code);
     }
+
+    public function test_location_metadata_and_paired_coordinate_validation_work_for_gps_and_map_pin(): void
+    {
+        $regions = $this->seedRegions();
+        $customer = $this->customer('gps-meta@example.test');
+        $this->actingAs($customer, 'customer');
+
+        // Reject half-filled coordinate pair (latitude without longitude)
+        $this->postJson(route('customer.addresses.store'), $this->payload($regions, [
+            'latitude' => -7.41679113,
+        ]))->assertStatus(422)->assertJsonValidationErrors('longitude');
+
+        // Reject invalid location_source
+        $this->postJson(route('customer.addresses.store'), $this->payload($regions, [
+            'latitude' => -7.41679113,
+            'longitude' => 109.24327861,
+            'location_source' => 'spoofed',
+        ]))->assertStatus(422)->assertJsonValidationErrors('location_source');
+
+        // Save with GPS metadata
+        $created = $this->postJson(route('customer.addresses.store'), $this->payload($regions, [
+            'label' => 'Rumah GPS',
+            'latitude' => -7.41679113,
+            'longitude' => 109.24327861,
+            'location_source' => CustomerAddress::SOURCE_GPS,
+            'location_accuracy_meters' => 18,
+            'location_confirmed' => true,
+        ]))->assertCreated()->json('address');
+
+        $this->assertSame(-7.41679113, $created['latitude']);
+        $this->assertSame(109.24327861, $created['longitude']);
+        $this->assertSame('gps', $created['location_source']);
+        $this->assertSame(18, $created['location_accuracy_meters']);
+        $this->assertNotNull($created['location_confirmed_at']);
+
+        // Update via map_pin updates source and clears GPS accuracy
+        $updated = $this->putJson(route('customer.addresses.update', $created['id']), $this->payload($regions, [
+            'label' => 'Rumah Pin Peta',
+            'latitude' => -7.4201,
+            'longitude' => 109.2452,
+            'location_source' => CustomerAddress::SOURCE_MAP_PIN,
+            'location_confirmed' => true,
+        ]))->assertOk()->json('address');
+
+        $this->assertSame(-7.4201, $updated['latitude']);
+        $this->assertSame(109.2452, $updated['longitude']);
+        $this->assertSame('map_pin', $updated['location_source']);
+        $this->assertNull($updated['location_accuracy_meters']);
+        $this->assertNotNull($updated['location_confirmed_at']);
+    }
 }

@@ -7,6 +7,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class CustomerAddress extends Model
 {
+    public const SOURCE_GPS = 'gps';
+
+    public const SOURCE_MAP_PIN = 'map_pin';
+
+    public const SOURCE_MANUAL = 'manual';
+
     protected $fillable = [
         'customer_id',
         'label',
@@ -20,6 +26,9 @@ class CustomerAddress extends Model
         'address',
         'latitude',
         'longitude',
+        'location_source',
+        'location_accuracy_meters',
+        'location_confirmed_at',
         'is_primary',
     ];
 
@@ -29,6 +38,8 @@ class CustomerAddress extends Model
             'is_primary' => 'boolean',
             'latitude' => 'decimal:8',
             'longitude' => 'decimal:8',
+            'location_accuracy_meters' => 'integer',
+            'location_confirmed_at' => 'datetime',
         ];
     }
 
