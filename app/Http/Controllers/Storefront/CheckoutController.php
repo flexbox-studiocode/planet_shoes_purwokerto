@@ -121,6 +121,8 @@ class CheckoutController extends Controller
                 'district' => $selectedAddress->district?->name ?? '',
                 'village' => $selectedAddress->village?->name ?? '',
                 'postal_code' => $selectedAddress->postal_code ?? '',
+                'latitude' => $selectedAddress->latitude !== null ? (string) $selectedAddress->latitude : '',
+                'longitude' => $selectedAddress->longitude !== null ? (string) $selectedAddress->longitude : '',
             ];
         } elseif ($hasOldAddress) {
             $prefill = [
@@ -132,6 +134,8 @@ class CheckoutController extends Controller
                 'district' => $request->old('district'),
                 'village' => $request->old('village'),
                 'postal_code' => $request->old('postal_code'),
+                'latitude' => $request->old('latitude'),
+                'longitude' => $request->old('longitude'),
             ];
         } else {
             $prefill = [];
@@ -201,9 +205,17 @@ class CheckoutController extends Controller
 
         // Region names are never trusted from the frontend alone: they must
         // resolve to a real hierarchy row (province → regency → district).
-        if ($this->resolveRegionChain($data) === null) {
+        $regionChain = $this->resolveRegionChain($data);
+        if ($regionChain === null) {
             return response()->json(['message' => 'Wilayah pengiriman tidak dikenali. Pilih ulang provinsi, kota/kabupaten, dan kecamatan.'], 422);
         }
+
+        // Backfill postal_code from the verified administrative village when the
+        // customer did not type a postal code or share GPS coordinates.
+        $resolvedPostalCode = filled($data['postal_code'] ?? null)
+            ? trim((string) $data['postal_code'])
+            : ($regionChain['village']?->postal_code ?? null);
+        $data['postal_code'] = $resolvedPostalCode;
 
         // Invalidate any previously calculated rates before attempting a new calculation.
         // This ensures a stale shipping service from an older address can never be reused.
@@ -219,7 +231,7 @@ class CheckoutController extends Controller
             $data['province'],
             $data['city'],
             $data['district'],
-            $data['postal_code'] ?? null,
+            $resolvedPostalCode,
             $data['address'] ?? null,
             isset($data['latitude']) ? (float) $data['latitude'] : null,
             isset($data['longitude']) ? (float) $data['longitude'] : null,
@@ -281,6 +293,7 @@ class CheckoutController extends Controller
         return response()->json([
             'rates' => $mappedRates,
             'grouped' => $grouped,
+            'carrier_notice' => $this->shipping->lastCarrierError(),
             'instant' => $instantInfo === null ? null : [
                 'available' => $instantInfo['available'],
                 'distance_km' => $instantInfo['distance_km'],
@@ -377,8 +390,12 @@ class CheckoutController extends Controller
         // The final address (manual entry or saved-address override) must resolve
         // to a real region hierarchy in the database; names from the frontend are
         // never trusted on their own.
-        if ($this->resolveRegionChain($finalData) === null) {
+        $regionChain = $this->resolveRegionChain($finalData);
+        if ($regionChain === null) {
             return back()->withErrors(['province' => 'Wilayah yang dipilih tidak dikenali. Pilih ulang provinsi, kota/kabupaten, kecamatan, dan kelurahan.'])->withInput();
+        }
+        if (blank($finalData['postal_code'] ?? null) && filled($regionChain['village']?->postal_code ?? null)) {
+            $finalData['postal_code'] = $regionChain['village']->postal_code;
         }
 
         if (! hash_equals((string) session('checkout_token'), $finalData['checkout_token'])) {

@@ -156,6 +156,15 @@ class CheckoutService
         $totalDiscount = min($subtotal, $discount + $memberDiscount + $loyaltyDiscount);
         $grand = max(0, $subtotal - $totalDiscount + $shipping);
 
+        // Preserve the confirmed destination coordinate snapshot on the order so
+        // later edits to saved addresses never alter historical order records.
+        $rateSnapshot = array_merge($rate, array_filter([
+            'destination_latitude' => $address->latitude,
+            'destination_longitude' => $address->longitude,
+            'destination_address' => $address->address,
+            'destination_postal_code' => $address->postalCode,
+        ], fn ($value) => $value !== null && $value !== ''));
+
         $order = Order::create([
             'customer_id' => Auth::guard('customer')->id(),
             'branch_id' => $branch?->id,
@@ -181,7 +190,7 @@ class CheckoutService
             'promotion_code' => $promotion?->code,
             'shipping_provider' => $rate['provider'],
             'shipping_service' => $rate['label'].($rate['is_mock'] ? ' [MOCK]' : ''),
-            'shipping_rate_snapshot' => $rate,
+            'shipping_rate_snapshot' => $rateSnapshot,
             'placed_at' => now(),
             'policy_version' => ! empty($data['terms']) ? config('policies.version') : null,
             'policy_accepted_at' => ! empty($data['terms']) ? now() : null,
