@@ -23,6 +23,9 @@
           Kode 6 digit dikirim ke <strong>{{ $customer->email }}</strong>. Kode berlaku 10 menit.
         @endif
       </p>
+      @if (! empty($localOtpInfo ?? ''))
+        <p class="account-status" role="status">Mode lokal: {{ $localOtpInfo }}</p>
+      @endif
 
       @if (session('status'))
         <p class="account-status{{ $deliveryFailed ? ' account-errors' : '' }}" role="{{ $deliveryFailed ? 'alert' : 'status' }}">{{ session('status') }}</p>

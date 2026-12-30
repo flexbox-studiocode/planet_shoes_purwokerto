@@ -113,4 +113,17 @@ return [
         'name' => env('MAIL_FROM_NAME', 'Example'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Local OTP Sink (hanya lingkungan local)
+    |--------------------------------------------------------------------------
+    |
+    | Di local, pengiriman OTP bisa gagal karena kuota Brevo free plan habis.
+    | Saat LOCAL_OTP_SINK=true dan APP_ENV=local, OTP ditulis ke
+    | storage/logs/local-otp.log supaya developer bisa menyelesaikan
+    | verifikasi. Di staging/production nilai ini diabaikan (selalu mati).
+    |
+    */
+    'local_otp_sink' => (bool) env('LOCAL_OTP_SINK', true),
+
 ];
