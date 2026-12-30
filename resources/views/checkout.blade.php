@@ -129,8 +129,8 @@
       <fieldset class="section-one-shipping"><legend>Metode pengiriman</legend>
         <input type="hidden" name="shipping_service" value="">
         <input type="hidden" name="shipping_provider" value="">
-        <input type="hidden" name="latitude" value="{{ old('latitude') }}">
-        <input type="hidden" name="longitude" value="{{ old('longitude') }}">
+        <input type="hidden" name="latitude" value="{{ old('latitude', $prefill['latitude'] ?? '') }}">
+        <input type="hidden" name="longitude" value="{{ old('longitude', $prefill['longitude'] ?? '') }}">
         <div class="checkout-shipping-toolbar">
           <button class="button section-one-outline" type="button" id="calculate-shipping">Hitung ongkir</button>
           <span class="checkout-shipping-status" id="shipping-status" role="status" aria-live="polite" hidden>
@@ -855,8 +855,12 @@
     const picker = await loadMapPickerModule();
     if (!picker) return;
     checkoutGpsBtn.disabled = true;
-    if (checkoutLocStatus) checkoutLocStatus.textContent = 'Meminta izin dan mencari posisi GPS…';
-    const result = await picker.requestCurrentGpsPosition();
+    const result = await picker.requestGpsWithConsent({
+      triggerEl: checkoutGpsBtn,
+      onBeforeLocate: () => {
+        if (checkoutLocStatus) checkoutLocStatus.textContent = 'Meminta izin browser dan mencari posisi GPS…';
+      },
+    });
     checkoutGpsBtn.disabled = false;
     if (!result.ok) {
       if (checkoutLocStatus) checkoutLocStatus.textContent = result.message;
@@ -1140,7 +1144,7 @@
       rates.append(note);
     }
 
-    // 2. Courier tier (Grab / J&T / JNE)
+    // 2. Courier tier (Grab / J&T / JNE / J&T Cargo)
     const couriers = (result.grouped?.couriers || []).filter(c => c.available);
     if (couriers.length > 0) {
       const tierHeader = document.createElement('p');
@@ -1151,6 +1155,11 @@
         const unavailableSet = new Set(courier.unavailable_services || []);
         rates.append(renderCourierCard(courier, unavailableSet));
       });
+    } else if (result.carrier_notice) {
+      const notice = document.createElement('p');
+      notice.className = 'checkout-field-note instant-note';
+      notice.textContent = 'Kurir reguler sementara tidak tersedia: ' + result.carrier_notice;
+      rates.append(notice);
     }
 
     const hasInstant = !!result.instant?.available;

@@ -8,6 +8,7 @@ use App\Models\ChatbotSetting;
 use App\Models\Order;
 use App\Services\Branch\BranchContext;
 use App\Services\Branch\BranchScope;
+use App\Services\Maps\MapConfigService;
 use App\Services\Notifications\CustomerNotificationService;
 use App\Services\SeoManager;
 use Illuminate\Support\Facades\Cache;
@@ -77,6 +78,12 @@ class AppServiceProvider extends ServiceProvider
             }
 
             $view->with('chatbotLauncher', $launcher);
+        });
+
+        View::composer('partials.head', function ($view): void {
+            if (request()->is('akun', 'akun/*', 'checkout', 'checkout/*')) {
+                $view->with('mapClientConfig', app(MapConfigService::class)->clientConfig());
+            }
         });
 
         View::composer('partials.header', function ($view): void {

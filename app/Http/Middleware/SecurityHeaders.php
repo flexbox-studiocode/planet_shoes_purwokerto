@@ -23,7 +23,13 @@ class SecurityHeaders
         }
 
         if (! $headers->has('Permissions-Policy')) {
-            $headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+            $allowsGeolocation = $request->is('akun', 'akun/*', 'checkout', 'checkout/*');
+            $headers->set(
+                'Permissions-Policy',
+                $allowsGeolocation
+                    ? 'camera=(), microphone=(), geolocation=(self)'
+                    : 'camera=(), microphone=(), geolocation=()',
+            );
         }
 
         $isSensitive = $request->is(
