@@ -296,4 +296,235 @@ class CustomerEmailVerificationTest extends TestCase
         $this->assertSame(60, CustomerEmailVerificationService::RESEND_COOLDOWN_SECONDS);
         $this->assertNotNull($service);
     }
+
+    // ---------------------------------------------------------------------
+    // OTP issuance + delivery feedback coverage
+    // ---------------------------------------------------------------------
+
+    public function test_otp_payload_carries_the_customer_id_so_delivery_status_can_be_recorded(): void
+    {
+        Queue::fake();
+
+        $this->register();
+
+        $customer = Customer::firstOrFail();
+
+        Queue::assertPushed(SendTransactionalEmail::class, function ($job) use ($customer) {
+            return $job->template === 'verify-otp'
+                && ($job->data['customer_id'] ?? null) === $customer->id
+                && $job->toEmail === $customer->email
+                && $job->securitySensitive === true;
+        });
+    }
+
+    public function test_initial_delivery_status_is_queued_not_delivered(): void
+    {
+        Queue::fake();
+
+        $this->register();
+
+        $verification = CustomerEmailVerification::firstOrFail();
+
+        // Jangan pernah mengklaim delivered hanya karena job masuk queue.
+        $this->assertSame(CustomerEmailVerification::DELIVERY_QUEUED, $verification->delivery_status);
+        $this->assertFalse($verification->lastDeliveryAccepted());
+        $this->assertFalse($verification->lastDeliveryFailed());
+    }
+
+    public function test_registration_feedback_is_honest_about_queued_email(): void
+    {
+        Queue::fake();
+
+        $response = $this->register();
+
+        // Status message tidak boleh mengklaim "sudah terkirim/diterima".
+        $status = (string) session('status');
+        $this->assertStringContainsString('sedang dikirim', $status);
+        $this->assertStringNotContainsString('sudah terkirim ke inbox', $status);
+    }
+
+    public function test_delivery_status_is_failed_when_provider_rejects_on_sync_driver(): void
+    {
+        // Sync driver menjalankan job langsung. Kalau provider menolak, status
+        // pengiriman harus jujur menjadi failed (bukan diklaim terkirim).
+        config([
+            'services.brevo.enabled' => true,
+            'services.brevo.api_key' => 'xkeysib-test-key',
+            'services.brevo.sender_email' => 'no-reply@planetshoes.id',
+            'services.brevo.api_url' => 'https://api.brevo.com/v3',
+            'services.brevo.timeout' => 5,
+            'services.brevo.retries' => 1,
+            'queue.default' => 'sync',
+        ]);
+        \Illuminate\Support\Facades\Http::fake([
+            'api.brevo.com/*' => \Illuminate\Support\Facades\Http::response(['message' => 'unauthorized'], 401),
+        ]);
+
+        $customer = Customer::create([
+            'name' => 'Gagal Kirim',
+            'email' => 'gagal-kirim@example.test',
+            'password' => 'PlanetShoes@2026',
+            'is_active' => true,
+        ]);
+
+        app(CustomerEmailVerificationService::class)->issue($customer);
+
+        $verification = CustomerEmailVerification::where('customer_id', $customer->id)->firstOrFail();
+
+        $this->assertSame(CustomerEmailVerification::DELIVERY_FAILED, $verification->delivery_status);
+        $this->assertTrue($verification->lastDeliveryFailed());
+    }
+
+    public function test_delivery_status_becomes_handed_to_provider_when_brevo_accepts(): void
+    {
+        config([
+            'services.brevo.enabled' => true,
+            'services.brevo.api_key' => 'xkeysib-test-key',
+            'services.brevo.sender_email' => 'no-reply@planetshoes.id',
+            'services.brevo.api_url' => 'https://api.brevo.com/v3',
+            'services.brevo.timeout' => 5,
+            'services.brevo.retries' => 1,
+            'queue.default' => 'sync',
+        ]);
+        \Illuminate\Support\Facades\Http::fake([
+            'api.brevo.com/*' => \Illuminate\Support\Facades\Http::response(['messageId' => '<ok@brevo>'], 201),
+        ]);
+
+        $customer = Customer::create([
+            'name' => 'Sukses Provider',
+            'email' => 'sukses-provider@example.test',
+            'password' => 'PlanetShoes@2026',
+            'is_active' => true,
+        ]);
+
+        app(CustomerEmailVerificationService::class)->issue($customer);
+
+        $verification = CustomerEmailVerification::where('customer_id', $customer->id)->firstOrFail();
+
+        $this->assertSame(CustomerEmailVerification::DELIVERY_HANDED_TO_PROVIDER, $verification->delivery_status);
+        $this->assertTrue($verification->lastDeliveryAccepted());
+    }
+
+    public function test_verify_page_exposes_delivery_status_to_the_view(): void
+    {
+        Queue::fake();
+        $this->register();
+        $customer = Customer::firstOrFail();
+
+        // Simulasikan provider menerima email.
+        CustomerEmailVerification::query()
+            ->where('customer_id', $customer->id)
+            ->update(['delivery_status' => CustomerEmailVerification::DELIVERY_HANDED_TO_PROVIDER]);
+
+        $this->actingAs($customer, 'customer')
+            ->get(route('customer.verify.show'))
+            ->assertOk()
+            ->assertSee('Kode 6 digit dikirim ke');
+    }
+
+    public function test_verify_page_shows_failed_state_when_delivery_failed(): void
+    {
+        Queue::fake();
+        $this->register();
+        $customer = Customer::firstOrFail();
+
+        CustomerEmailVerification::query()
+            ->where('customer_id', $customer->id)
+            ->update(['delivery_status' => CustomerEmailVerification::DELIVERY_FAILED]);
+
+        $this->actingAs($customer, 'customer')
+            ->get(route('customer.verify.show'))
+            ->assertOk()
+            ->assertSee('belum berhasil');
+    }
+
+    public function test_hashing_is_one_way_and_code_has_six_digits(): void
+    {
+        Queue::fake();
+        $this->register();
+
+        $code = $this->queuedCode();
+        $verification = CustomerEmailVerification::firstOrFail();
+
+        $this->assertMatchesRegularExpression('/^\d{6}$/', $code);
+        $this->assertStringNotContainsString($code, $verification->code_hash);
+        $this->assertStringStartsWith('$2y$', $verification->code_hash);
+        $this->assertTrue(Hash::check($code, $verification->code_hash));
+    }
+
+    public function test_verify_rejects_expired_code_and_accepts_after_resend(): void
+    {
+        Queue::fake();
+        $this->register();
+        $firstCode = $this->queuedCode();
+        $customer = Customer::firstOrFail();
+
+        $this->travel(11)->minutes();
+
+        $this->actingAs($customer, 'customer')
+            ->post(route('customer.verify.submit'), ['code' => $firstCode])
+            ->assertSessionHasErrors('code');
+
+        // Resend setelah cooldown → kode baru.
+        $this->travel(61)->seconds();
+        $this->actingAs($customer, 'customer')->post(route('customer.verify.resend'));
+
+        $codes = [];
+        Queue::assertPushed(SendTransactionalEmail::class, function ($job) use (&$codes) {
+            if ($job->template === 'verify-otp') {
+                $codes[] = $job->data['code'];
+            }
+
+            return true;
+        });
+        $newest = end($codes);
+
+        $this->actingAs($customer, 'customer')
+            ->post(route('customer.verify.submit'), ['code' => $newest])
+            ->assertRedirect(route('customer.profile'));
+
+        $this->assertNotNull($customer->fresh()->email_verified_at);
+    }
+
+    public function test_change_email_sends_otp_to_the_new_address(): void
+    {
+        Queue::fake();
+        $this->register(overrides: ['email' => 'awal@example.test']);
+        $customer = Customer::firstOrFail();
+
+        // Registrasi awal memang mengirim ke alamat lama; setelah ganti email,
+        // OTP baru harus menuju alamat baru.
+        $this->actingAs($customer, 'customer')
+            ->post(route('customer.verify.email'), ['email' => 'tujuan@example.test'])
+            ->assertRedirect(route('customer.verify.show'));
+
+        Queue::assertPushed(SendTransactionalEmail::class, fn ($job) => $job->template === 'verify-otp'
+            && $job->toEmail === 'tujuan@example.test');
+
+        $recipients = [];
+        Queue::assertPushed(SendTransactionalEmail::class, function ($job) use (&$recipients) {
+            if ($job->template === 'verify-otp') {
+                $recipients[] = $job->toEmail;
+            }
+
+            return true;
+        });
+        $this->assertSame('tujuan@example.test', end($recipients));
+    }
+
+    public function test_resend_payload_still_targets_the_same_customer_email(): void
+    {
+        Queue::fake();
+        $this->register();
+        $customer = Customer::firstOrFail();
+
+        $this->travel(61)->seconds();
+        $this->actingAs($customer, 'customer')->post(route('customer.verify.resend'));
+
+        Queue::assertPushed(SendTransactionalEmail::class, function ($job) use ($customer) {
+            return $job->template === 'verify-otp'
+                && $job->toEmail === $customer->email
+                && ($job->data['customer_id'] ?? null) === $customer->id;
+        });
+    }
 }
