@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 44" width="120" height="44" role="img" aria-label="J&amp;T Cargo">
+  <rect width="120" height="44" rx="8" fill="#0d5c3e"/>
+  <rect x="3" y="3" width="114" height="38" rx="6" fill="none" stroke="#ffea00" stroke-width="1.5" opacity="0.45"/>
+  <text x="14" y="21" font-family="Montserrat, Arial, sans-serif" font-size="13" font-weight="800" fill="#ffffff" letter-spacing="0.5">J&amp;T</text>
+  <rect x="46" y="10" width="60" height="15" rx="3" fill="#ffea00"/>
+  <text x="76" y="21" text-anchor="middle" font-family="Montserrat, Arial, sans-serif" font-size="10" font-weight="800" fill="#111111" letter-spacing="0.6">CARGO</text>
+  <text x="14" y="34" font-family="Montserrat, Arial, sans-serif" font-size="8.5" font-weight="600" fill="#d1fae5" letter-spacing="0.4">FREIGHT &amp; HEAVY PARCEL</text>
+</svg>

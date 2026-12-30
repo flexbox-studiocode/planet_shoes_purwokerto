@@ -199,9 +199,9 @@ class ShippingRateGroupingTest extends TestCase
         // No instant group since no planet-shoes-instant rates present
         $this->assertNull($grouped['instant'], 'Instant Planet Shoes should be null when no instant rates');
 
-        // All three checkout couriers are always listed (so the UI can show an
-        // "unavailable" state); only JNE has a service for this route.
-        $this->assertCount(3, $grouped['couriers']);
+        // All four checkout couriers are listed (grab, jnt, jne, jntcargo);
+        // only JNE has a service for this route.
+        $this->assertCount(4, $grouped['couriers']);
         $byCode = [];
         foreach ($grouped['couriers'] as $courier) {
             $byCode[$courier['code']] = $courier;
@@ -258,7 +258,7 @@ class ShippingRateGroupingTest extends TestCase
         $grouped = $catalogue->group($pricing);
 
         $this->assertNull($grouped['instant']);
-        $this->assertCount(3, $grouped['couriers']);
+        $this->assertCount(4, $grouped['couriers']);
 
         // No mock services should appear
         $allSvcCodes = array_merge(

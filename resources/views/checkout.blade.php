@@ -1003,6 +1003,7 @@
   const COURIER_LOGOS = {
     grab: '/assets/courier-grab.svg',
     jnt: '/assets/courier-jnt.svg',
+    jntcargo: '/assets/courier-jntcargo.svg',
     jne: '/assets/courier-jne.svg',
     gojek: '/assets/courier-gosend.svg',
     pos: '/assets/courier-pos.svg',
@@ -1072,6 +1073,8 @@
           <details class="svc-detail">
             <summary>Info</summary>
             <span>${esc(svc.description || 'Informasi layanan belum tersedia.')}</span>
+            ${svc.service_note ? `<span class="svc-note">${esc(svc.service_note)}</span>` : ''}
+            ${svc.description_api && svc.description_api !== svc.description ? `<span class="svc-api-note">Catatan kurir: ${esc(svc.description_api)}</span>` : ''}
             ${svc.available_for_insurance ? `<span class="svc-insurance">Asuransi tersedia${svc.insurance_fee ? ' · ' + currencyFromCents(Number(svc.insurance_fee) * 100) : ''}</span>` : ''}
           </details>
         </div>`;

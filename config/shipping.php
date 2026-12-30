@@ -23,8 +23,8 @@ return [
          *    declared item value, which the provider sends automatically.
          *  - The Biteship Starter plan allows at most 3 installed couriers.
          */
-        'couriers' => array_values(array_filter(array_map('trim', explode(',', env('BITESHIP_COURIERS', 'jnt,jne,grab'))))),
-        'max_couriers' => (int) env('BITESHIP_MAX_COURIERS', 3),
+        'couriers' => array_values(array_filter(array_map('trim', explode(',', env('BITESHIP_COURIERS', 'grab,jnt,jne,jntcargo'))))),
+        'max_couriers' => (int) env('BITESHIP_MAX_COURIERS', 4),
         'timeout_seconds' => (int) env('BITESHIP_TIMEOUT_SECONDS', 15),
         /*
          * Human labels for courier codes so checkout shows the storefront name

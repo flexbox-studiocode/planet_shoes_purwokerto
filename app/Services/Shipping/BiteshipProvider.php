@@ -244,19 +244,28 @@ class BiteshipProvider implements ShippingRateProvider
     }
 
     /**
-     * Biteship returns durations as "2 - 3 days" (or a plain number), and
-     * instant couriers report hours ("1 - 3 hours"). Convert to a short
-     * Indonesian-friendly label while preserving the unit and range.
+     * Biteship returns durations as "2 - 3 days", "1 - 3 hours", or minutes.
+     * Convert to a short Indonesian label preserving unit & range; return null
+     * when provider gave no duration (never fabricate an ETA).
      */
-    private function formatDuration(string|int|float $duration): string
+    public function formatDuration(string|int|float|null $duration): ?string
     {
+        if ($duration === null) {
+            return null;
+        }
+
         $text = trim((string) $duration);
+        if ($text === '') {
+            return null;
+        }
 
-        $isHour = (bool) preg_match('/hour|jam/i', $text);
-        $unit = $isHour ? 'jam' : 'hari';
+        $unit = match (true) {
+            (bool) preg_match('/min|menit/i', $text) => 'menit',
+            (bool) preg_match('/hour|jam/i', $text) => 'jam',
+            default => 'hari',
+        };
 
-        if (preg_match('/(\d+)\s*-\s*(\d+)/', $text, $matches)) {
-            // Collapse an identical range ("1 - 1 days") to "1 hari".
+        if (preg_match('/(\d+)\s*[-–]\s*(\d+)/u', $text, $matches)) {
             if ($matches[1] === $matches[2]) {
                 return $matches[1].' '.$unit;
             }
@@ -303,18 +312,20 @@ class BiteshipProvider implements ShippingRateProvider
             throw new ShippingUnavailableException('Biteship membutuhkan koordinat atau kode pos tujuan.');
         }
 
-        $couriers = array_values(array_filter((array) config('shipping.biteship.couriers', [])));
+        // Never pass internal Instant Planet Shoes identifiers to Biteship API.
+        $couriers = array_values(array_filter(
+            array_map(fn ($c) => strtolower(trim((string) $c)), (array) config('shipping.biteship.couriers', [])),
+            fn (string $code) => $code !== '' && ! in_array($code, ['instant', 'planet-shoes-instant', 'instant-planet-shoes'], true),
+        ));
 
         if ($couriers === []) {
             throw new ShippingUnavailableException('Daftar kurir Biteship kosong. Isi BITESHIP_COURIERS.');
         }
 
-        // The account is on the Starter plan (max 3 installed couriers). When
-        // more are configured we must never silently drop a checkout courier
-        // (grab/jnt/jne) — prioritise those first, then truncate with a log.
-        $maxCouriers = (int) config('shipping.biteship.max_couriers', 3);
+        // Keep checkout priority order (grab, jnt, jne, jntcargo) when plan max_couriers caps the request.
+        $maxCouriers = (int) config('shipping.biteship.max_couriers', 4);
         if ($maxCouriers > 0 && count($couriers) > $maxCouriers) {
-            $priority = ['grab', 'jnt', 'jne'];
+            $priority = ['grab', 'jnt', 'jne', 'jntcargo'];
             $couriers = array_values(array_unique(array_merge(
                 array_values(array_intersect($priority, $couriers)),
                 $couriers,
@@ -444,9 +455,11 @@ class BiteshipProvider implements ShippingRateProvider
                 'service' => $courierCode.':'.$serviceCode,
                 'label' => $courierName.' - '.($catalogueService['name'] ?? $serviceName),
                 'service_description' => $catalogueService['description'] ?? $serviceDescription,
+                'service_note' => $catalogueService['note'] ?? null,
                 'service_icon' => $catalogueService['icon'] ?? null,
                 'cost_cents' => $price * 100,
-                'etd' => $duration ? $this->formatDuration($duration) : null,
+                'etd' => $this->formatDuration($duration),
+                'eta_source' => 'biteship',
                 'is_mock' => false,
                 'insurance_fee' => (int) ($rate['insurance_fee'] ?? 0),
                 'available_for_insurance' => (bool) ($rate['available_for_insurance'] ?? false),
