@@ -11,6 +11,7 @@ use App\Http\Controllers\Storefront\BranchSwitchController;
 use App\Http\Controllers\Storefront\CartController;
 use App\Http\Controllers\Storefront\CheckoutController;
 use App\Http\Controllers\Storefront\HomeController;
+use App\Http\Controllers\Storefront\MapTileController;
 use App\Http\Controllers\Storefront\OrderStatusController;
 use App\Http\Controllers\Storefront\ProductImageController;
 use App\Http\Controllers\Storefront\ProductReviewController;
@@ -122,6 +123,17 @@ Route::prefix('wilayah')->name('regions.')->group(function () {
     Route::get('/kabupaten-kota', [RegionController::class, 'regencies'])->name('regencies');
     Route::get('/kecamatan', [RegionController::class, 'districts'])->name('districts');
     Route::get('/desa-kelurahan', [RegionController::class, 'villages'])->name('villages');
+});
+
+Route::prefix('peta')->name('maps.')->group(function () {
+    Route::get('/tile/{z}/{x}/{y}', [MapTileController::class, 'tile'])
+        ->whereNumber('z')->whereNumber('x')->whereNumber('y')
+        ->withoutMiddleware('web')
+        ->middleware('throttle:240,1,map-tiles')
+        ->name('tile');
+    Route::get('/reverse-geocode', [MapTileController::class, 'reverseGeocode'])
+        ->middleware('throttle:30,1,map-reverse-geocode')
+        ->name('reverse-geocode');
 });
 
 Route::get('/keranjang', [CartController::class, 'index'])->name('cart');

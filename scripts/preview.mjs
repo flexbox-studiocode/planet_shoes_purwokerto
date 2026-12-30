@@ -229,6 +229,7 @@ export async function renderPreview(view, depth = 0, context = {}) {
     .replace(/@vite\(\['resources\/css\/app\.css', 'resources\/js\/app\.js'\]\)/g, '<link rel="stylesheet" href="/preview.css"><script type="module" src="/preview-app.js"></script>')
     .replace(/@vite\('resources\/js\/error-language\.js'\)/g, '<script type="module" src="/resources/js/error-language.js"></script>')
     .replace(/@json\(\$availableAssets\)/g, assetsJson)
+    .replace(/@isset\(\$mapClientConfig\)[\s\S]*?@endisset\s*/g, '')
     .replace('@json($activeBranch?->slug ?? null)', 'null')
     .replace('{{ json_encode($headerBrandLogos, JSON_UNESCAPED_SLASHES) }}', '{}')
     .replace(/\{\{ route\('branch\.switch', \['branch' => '(purwokerto|purbalingga)'\]\) \}\}/g, '/cabang#$1')

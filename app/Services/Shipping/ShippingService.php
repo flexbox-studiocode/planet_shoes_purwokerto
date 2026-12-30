@@ -7,9 +7,17 @@ use App\Models\Cart;
 use App\Services\Branch\BranchContext;
 use App\Services\Cart\CartService;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 
 class ShippingService
 {
+    private ?string $lastCarrierError = null;
+
+    public function lastCarrierError(): ?string
+    {
+        return $this->lastCarrierError;
+    }
+
     public function provider(): ShippingRateProvider
     {
         $name = config('shipping.provider');
@@ -42,12 +50,55 @@ class ShippingService
      */
     public function originFor(Cart $cart): array
     {
-        $branch = $cart->branch_id ? Branch::query()->find($cart->branch_id) : null;
-        $branch ??= app(BranchContext::class)->current();
+        // A branch-scoped cart MUST ship strictly from its own owning branch —
+        // never fall back to another branch or legacy global env coordinates.
+        if ($cart->branch_id !== null) {
+            $branch = Branch::query()->find($cart->branch_id);
+
+            if (! $branch || ! $branch->is_active) {
+                Log::error('Origin cabang cart tidak ditemukan atau nonaktif', [
+                    'cart_id' => $cart->id,
+                    'branch_id' => $cart->branch_id,
+                ]);
+
+                return [
+                    'name' => 'Planet Shoes',
+                    'phone' => '',
+                    'address' => '',
+                    'postal_code' => '',
+                    'latitude' => null,
+                    'longitude' => null,
+                    'slug' => null,
+                    'branch_scoped' => true,
+                    'instant_delivery_enabled' => false,
+                    'instant_delivery_radius_km' => null,
+                    'instant_open_time' => null,
+                    'instant_close_time' => null,
+                    'instant_cutoff_time' => null,
+                    'instant_eta_text' => null,
+                    'instant_config_version' => 1,
+                ];
+            }
+        } else {
+            $branch = app(BranchContext::class)->current();
+        }
 
         if ($branch) {
             $origin = $branch->shippingOrigin();
+            $lat = $origin['latitude'] ?? null;
+            $lng = $origin['longitude'] ?? null;
+            if (! $this->isValidCoordinatePair($lat, $lng)) {
+                Log::error('Koordinat asal cabang tidak valid atau kosong', [
+                    'branch_id' => $branch->id,
+                    'branch_slug' => $branch->slug,
+                    'has_lat' => $lat !== null,
+                    'has_lng' => $lng !== null,
+                ]);
+                $origin['latitude'] = null;
+                $origin['longitude'] = null;
+            }
             $origin['slug'] = $branch->slug;
+            $origin['branch_scoped'] = true;
             $origin['instant_delivery_enabled'] = (bool) $branch->instant_delivery_enabled;
             $origin['instant_delivery_radius_km'] = (int) ($branch->instant_delivery_radius_km ?: config('shipping.instant.radius_km', 15));
             $origin['instant_open_time'] = $branch->instant_open_time;
@@ -59,16 +110,24 @@ class ShippingService
             return $origin;
         }
 
+        // Legacy fallback ONLY when the application has no branches table rows at all.
         $fallback = (array) config('shipping.origin', []);
+        $fallbackLat = $fallback['latitude'] ?? null;
+        $fallbackLng = $fallback['longitude'] ?? null;
+        if (! $this->isValidCoordinatePair($fallbackLat, $fallbackLng)) {
+            $fallbackLat = null;
+            $fallbackLng = null;
+        }
 
         return [
             'name' => $fallback['name'] ?? 'Planet Shoes',
             'phone' => $fallback['phone'] ?? '',
             'address' => $fallback['address'] ?? '',
             'postal_code' => $fallback['postal_code'] ?? '',
-            'latitude' => $fallback['latitude'] ?? null,
-            'longitude' => $fallback['longitude'] ?? null,
+            'latitude' => $fallbackLat !== null ? (float) $fallbackLat : null,
+            'longitude' => $fallbackLng !== null ? (float) $fallbackLng : null,
             'slug' => null,
+            'branch_scoped' => false,
             'instant_delivery_enabled' => false,
             'instant_delivery_radius_km' => null,
             'instant_open_time' => null,
@@ -77,6 +136,20 @@ class ShippingService
             'instant_eta_text' => null,
             'instant_config_version' => 1,
         ];
+    }
+
+    private function isValidCoordinatePair(mixed $lat, mixed $lng): bool
+    {
+        if (! is_numeric($lat) || ! is_numeric($lng)) {
+            return false;
+        }
+
+        $fLat = (float) $lat;
+        $fLng = (float) $lng;
+
+        return $fLat >= -90.0 && $fLat <= 90.0
+            && $fLng >= -180.0 && $fLng <= 180.0
+            && ! ($fLat === 0.0 && $fLng === 0.0);
     }
 
     /**
@@ -102,11 +175,15 @@ class ShippingService
             }
         }
 
+        $this->lastCarrierError = null;
+
         try {
             $apiRates = $this->provider()->rates($address, $packages, $origin);
 
             $rates = array_merge($rates, $apiRates);
         } catch (ShippingUnavailableException $exception) {
+            $this->lastCarrierError = $exception->getMessage();
+
             if ($rates === []) {
                 throw $exception;
             }

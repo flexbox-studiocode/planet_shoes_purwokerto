@@ -7,6 +7,9 @@
 <meta name="theme-color" content="#111111">
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <script id="asset-manifest" type="application/json">@json($availableAssets)</script>
+@isset($mapClientConfig)
+<script id="map-config" type="application/json">@json($mapClientConfig)</script>
+@endisset
 @if(request()->routeIs('customer.profile'))
   @vite(['resources/css/profile.css', 'resources/js/app.js'])
 @else

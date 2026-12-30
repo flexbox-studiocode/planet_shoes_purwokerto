@@ -298,18 +298,36 @@ class BiteshipProvider implements ShippingRateProvider
         $originLat = $origin['latitude'] ?? null;
         $originLng = $origin['longitude'] ?? null;
 
-        if ($originLat === null || $originLng === null) {
-            throw new ShippingUnavailableException('Biteship belum dikonfigurasi lengkap: koordinat asal wajib.');
+        if (! $this->isValidCoordinatePair($originLat, $originLng)) {
+            Log::error('Biteship origin tidak valid atau belum dikonfigurasi', [
+                'branch' => $origin['slug'] ?? null,
+                'has_lat' => $originLat !== null,
+                'has_lng' => $originLng !== null,
+            ]);
+
+            throw new ShippingUnavailableException(
+                'Konfigurasi koordinat asal cabang belum lengkap. Silakan hubungi admin toko atau coba kembali beberapa saat lagi.'
+            );
         }
 
         $destinationLat = $address->latitude ?? null;
         $destinationLng = $address->longitude ?? null;
+        $hasDestinationCoords = $this->isValidCoordinatePair($destinationLat, $destinationLng);
+        $destinationPostal = preg_replace('/\D+/', '', (string) ($address->postalCode ?? '')) ?? '';
+        $hasDestinationPostal = strlen($destinationPostal) === 5;
+        $destinationAreaId = null;
 
-        // Docs: rates can be by coordinate, postal code, area ID or a mix.
-        // Courier instant services (grab/gojek) require coordinates; fall back
-        // to postal code when a customer did not share coordinates.
-        if (($destinationLat === null || $destinationLng === null) && blank($address->postalCode)) {
-            throw new ShippingUnavailableException('Biteship membutuhkan koordinat atau kode pos tujuan.');
+        // Regular couriers do not require GPS: prefer coordinates when valid,
+        // otherwise use 5-digit postal code, and finally try Biteship area
+        // lookup from administrative address (district/city/province).
+        if (! $hasDestinationCoords && ! $hasDestinationPostal) {
+            $destinationAreaId = $this->resolveDestinationAreaId($address);
+
+            if ($destinationAreaId === null) {
+                throw new ShippingUnavailableException(
+                    'Masukkan kode pos 5 digit atau tentukan titik lokasi di peta untuk menghitung ongkir.'
+                );
+            }
         }
 
         // Never pass internal Instant Planet Shoes identifiers to Biteship API.
@@ -363,11 +381,21 @@ class BiteshipProvider implements ShippingRateProvider
             'items' => $items,
         ];
 
-        if ($destinationLat !== null && $destinationLng !== null) {
+        $originPostal = preg_replace('/\D+/', '', (string) ($origin['postal_code'] ?? '')) ?? '';
+        if (strlen($originPostal) === 5) {
+            $body['origin_postal_code'] = (int) $originPostal;
+        }
+
+        if ($hasDestinationCoords) {
             $body['destination_latitude'] = (float) $destinationLat;
             $body['destination_longitude'] = (float) $destinationLng;
-        } elseif (filled($address->postalCode)) {
-            $body['destination_postal_code'] = (int) $address->postalCode;
+            if ($hasDestinationPostal) {
+                $body['destination_postal_code'] = (int) $destinationPostal;
+            }
+        } elseif ($hasDestinationPostal) {
+            $body['destination_postal_code'] = (int) $destinationPostal;
+        } elseif ($destinationAreaId !== null) {
+            $body['destination_area_id'] = $destinationAreaId;
         }
 
         try {
@@ -472,5 +500,60 @@ class BiteshipProvider implements ShippingRateProvider
         }
 
         return $rates;
+    }
+
+    private function isValidCoordinatePair(mixed $lat, mixed $lng): bool
+    {
+        if (! is_numeric($lat) || ! is_numeric($lng)) {
+            return false;
+        }
+
+        $fLat = (float) $lat;
+        $fLng = (float) $lng;
+
+        return $fLat >= -90.0 && $fLat <= 90.0
+            && $fLng >= -180.0 && $fLng <= 180.0
+            && ! ($fLat === 0.0 && $fLng === 0.0);
+    }
+
+    /**
+     * Resolve a Biteship area ID from administrative destination fields
+     * (district, city, province) when neither GPS coordinates nor a 5-digit
+     * postal code are available. Never throws — returns null on miss/failure.
+     */
+    private function resolveDestinationAreaId(ShippingAddress $address): ?string
+    {
+        $query = trim(implode(', ', array_filter([
+            trim($address->district),
+            trim($address->city),
+            trim($address->province),
+        ])));
+
+        if ($query === '' || $this->apiKey() === '') {
+            return null;
+        }
+
+        try {
+            $response = $this->client()->get('/v1/maps/areas', [
+                'countries' => 'ID',
+                'input' => $query,
+                'type' => 'single',
+            ]);
+
+            if ($response->failed()) {
+                return null;
+            }
+
+            $areas = $response->json('areas', []);
+            if (! is_array($areas) || $areas === []) {
+                return null;
+            }
+
+            $id = $areas[0]['id'] ?? null;
+
+            return is_string($id) && trim($id) !== '' ? trim($id) : null;
+        } catch (\Throwable) {
+            return null;
+        }
     }
 }

@@ -1,13 +1,35 @@
+import {
+  DEFAULT_CLIENT_MAP_CONFIG,
+  classifyTileError,
+  ensureLeafletMapAdapter,
+  isBlockedTileUrl,
+  normalizeMapConfig,
+  readMapConfigFromDom,
+} from './map-adapter.js';
+
+export {
+  DEFAULT_CLIENT_MAP_CONFIG,
+  classifyTileError,
+  isBlockedTileUrl,
+  normalizeMapConfig,
+  readMapConfigFromDom,
+};
+
 export const DEFAULT_MAP_CENTER = Object.freeze({
   lat: -7.416791134734331,
   lng: 109.24327861071106,
   zoom: 15,
 });
 
+export const GPS_OPTIONS = Object.freeze({
+  enableHighAccuracy: true,
+  timeout: 15000,
+  maximumAge: 0,
+});
+
+export const GPS_PERMISSION_EXPLAINER = 'Planet Shoes meminta izin lokasi untuk membantu menentukan titik alamat pengiriman, menghitung ongkir, dan memeriksa ketersediaan Instant Planet Shoes.';
+
 export const LOW_ACCURACY_METERS = 150;
-const TILE_SIZE = 256;
-const MIN_ZOOM = 5;
-const MAX_ZOOM = 19;
 
 export function isValidCoordinates(lat, lng) {
   if (
@@ -38,7 +60,7 @@ export function classifyGeolocationError(error, { isSecureContext = true, hasApi
     return {
       code: 'INSECURE_CONTEXT',
       tone: 'warning',
-      message: 'GPS membutuhkan koneksi aman (HTTPS). Gunakan pin peta manual atau aktifkan HTTPS lokal.',
+      message: 'GPS membutuhkan koneksi aman (HTTPS). Gunakan pin peta manual, isi koordinat manual, atau aktifkan HTTPS lokal.',
     };
   }
   const code = Number(error?.code || 0);
@@ -46,31 +68,122 @@ export function classifyGeolocationError(error, { isSecureContext = true, hasApi
     return {
       code: 'PERMISSION_DENIED',
       tone: 'error',
-      message: 'Izin lokasi ditolak. Aktifkan izin lokasi di browser atau geser pin pada peta secara manual.',
+      message: 'Izin lokasi ditolak. Aktifkan izin lokasi di pengaturan browser, atau tentukan lokasi manual di peta.',
     };
   }
   if (code === 2) {
     return {
       code: 'POSITION_UNAVAILABLE',
       tone: 'error',
-      message: 'Sinyal lokasi tidak tersedia saat ini. Pastikan GPS aktif atau geser pin pada peta secara manual.',
+      message: 'Sinyal lokasi tidak tersedia saat ini. Pastikan layanan lokasi perangkat aktif atau geser pin di peta secara manual.',
     };
   }
   if (code === 3) {
     return {
       code: 'TIMEOUT',
       tone: 'error',
-      message: 'Waktu pencarian lokasi habis. Coba lagi di area terbuka atau geser pin pada peta secara manual.',
+      message: 'Waktu pencarian lokasi habis (15 detik). Coba lagi di area terbuka atau geser pin di peta secara manual.',
     };
   }
   return {
     code: 'UNKNOWN',
     tone: 'error',
-    message: 'Gagal mendapatkan lokasi perangkat. Geser pin pada peta atau isi koordinat secara manual.',
+    message: 'Gagal mendapatkan lokasi perangkat. Geser pin di peta atau isi koordinat secara manual.',
   };
 }
 
-export function requestCurrentGpsPosition({ timeout = 12000 } = {}) {
+let sharedConsentDialog = null;
+
+function ensureGpsConsentDialog() {
+  if (sharedConsentDialog && sharedConsentDialog.isConnected) return sharedConsentDialog;
+  const existing = document.getElementById('ps-gps-permission-dialog');
+  if (existing) {
+    sharedConsentDialog = existing;
+    return existing;
+  }
+
+  const dialog = document.createElement('dialog');
+  dialog.id = 'ps-gps-permission-dialog';
+  dialog.className = 'ps-confirm-dialog ps-gps-permission-dialog';
+  dialog.setAttribute('role', 'dialog');
+  dialog.setAttribute('aria-modal', 'true');
+  dialog.setAttribute('aria-labelledby', 'ps-gps-consent-title');
+  dialog.setAttribute('aria-describedby', 'ps-gps-consent-desc');
+  dialog.innerHTML = `
+    <div class="ps-confirm-dialog-shell">
+      <div class="ps-confirm-dialog-badge ps-gps-consent-badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+      </div>
+      <h2 id="ps-gps-consent-title" class="ps-confirm-dialog-title">Izinkan akses lokasi?</h2>
+      <p id="ps-gps-consent-desc" class="ps-confirm-dialog-desc">${GPS_PERMISSION_EXPLAINER}</p>
+      <div class="ps-confirm-dialog-actions">
+        <button type="button" class="account-btn account-btn-outline" data-gps-cancel>Batal</button>
+        <button type="button" class="account-btn account-btn-primary" data-gps-allow>Lanjutkan dan Izinkan Lokasi</button>
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(dialog);
+  sharedConsentDialog = dialog;
+  return dialog;
+}
+
+/**
+ * Show an explicit, accessible permission explainer BEFORE invoking
+ * `navigator.geolocation.getCurrentPosition()`. Never forces browser permission.
+ *
+ * @returns {Promise<boolean>} true only when user clicks "Lanjutkan dan Izinkan Lokasi"
+ */
+export function confirmGpsPermission({ triggerEl = null } = {}) {
+  if (typeof document === 'undefined') return Promise.resolve(true);
+
+  const dialog = ensureGpsConsentDialog();
+  const allowBtn = dialog.querySelector('[data-gps-allow]');
+  const cancelBtn = dialog.querySelector('[data-gps-cancel]');
+
+  return new Promise(resolve => {
+    let settled = false;
+    const finish = allowed => {
+      if (settled) return;
+      settled = true;
+      dialog.removeEventListener('click', onClick);
+      dialog.removeEventListener('cancel', onCancel);
+      if (dialog.open) dialog.close();
+      if (!allowed && triggerEl && triggerEl.isConnected && typeof triggerEl.focus === 'function') {
+        triggerEl.focus({ preventScroll: true });
+      }
+      resolve(allowed);
+    };
+
+    const onClick = event => {
+      if (event.target === dialog || event.target.closest('[data-gps-cancel]')) {
+        finish(false);
+        return;
+      }
+      if (event.target.closest('[data-gps-allow]')) {
+        finish(true);
+      }
+    };
+
+    const onCancel = event => {
+      event.preventDefault();
+      finish(false);
+    };
+
+    dialog.addEventListener('click', onClick);
+    dialog.addEventListener('cancel', onCancel);
+
+    if (typeof dialog.showModal === 'function') {
+      if (!dialog.open) dialog.showModal();
+    } else {
+      dialog.setAttribute('open', '');
+    }
+
+    (allowBtn || cancelBtn)?.focus({ preventScroll: true });
+  });
+}
+
+export function requestCurrentGpsPosition({ timeout = GPS_OPTIONS.timeout } = {}) {
   return new Promise(resolve => {
     const hasApi = typeof navigator !== 'undefined' && 'geolocation' in navigator;
     const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
@@ -92,10 +205,10 @@ export function requestCurrentGpsPosition({ timeout = 12000 } = {}) {
           : null;
         const isLowAccuracy = accuracyMeters !== null && accuracyMeters > LOW_ACCURACY_METERS;
         const message = isLowAccuracy
-          ? `Lokasi ditemukan dengan akurasi rendah (±${accuracyMeters} m). Geser pin di peta agar sesuai titik rumahmu.`
+          ? `Akurasi lokasi rendah (±${accuracyMeters} m). Coba GPS lagi atau geser pin secara manual agar sesuai titik rumahmu.`
           : accuracyMeters !== null
-            ? `Lokasi GPS ditemukan (±${accuracyMeters} m). Periksa posisi pin lalu konfirmasi lokasi.`
-            : 'Lokasi GPS ditemukan. Periksa posisi pin lalu konfirmasi lokasi.';
+            ? `Lokasi GPS ditemukan (±${accuracyMeters} m). Periksa posisi pin lalu klik Konfirmasi Lokasi.`
+            : 'Lokasi GPS ditemukan. Periksa posisi pin lalu klik Konfirmasi Lokasi.';
 
         resolve({
           ok: true,
@@ -111,60 +224,65 @@ export function requestCurrentGpsPosition({ timeout = 12000 } = {}) {
         const classified = classifyGeolocationError(err, { isSecureContext: secure, hasApi: true });
         resolve({ ok: false, ...classified });
       },
-      { enableHighAccuracy: true, timeout, maximumAge: 0 },
+      {
+        enableHighAccuracy: GPS_OPTIONS.enableHighAccuracy,
+        timeout,
+        maximumAge: GPS_OPTIONS.maximumAge,
+      },
     );
   });
 }
 
-export async function reverseGeocode(lat, lng, { signal } = {}) {
+/**
+ * Explicit user-consented GPS flow:
+ * 1. Displays the Planet Shoes permission explainer modal first.
+ * 2. Only calls `navigator.geolocation.getCurrentPosition()` if user consents.
+ */
+export async function requestGpsWithConsent({ triggerEl = null, timeout = GPS_OPTIONS.timeout, onBeforeLocate = null } = {}) {
+  const allowed = await confirmGpsPermission({ triggerEl });
+  if (!allowed) {
+    return {
+      ok: false,
+      cancelled: true,
+      code: 'USER_CANCELLED',
+      tone: 'info',
+      message: 'Permintaan izin lokasi dibatalkan. Kamu dapat menentukan titik lokasi secara manual di peta.',
+    };
+  }
+  onBeforeLocate?.();
+  return requestCurrentGpsPosition({ timeout });
+}
+
+export async function reverseGeocode(lat, lng, { signal, endpoint = null } = {}) {
   if (!isValidCoordinates(lat, lng)) return null;
+  const config = readMapConfigFromDom();
+  const targetEndpoint = endpoint ?? config.reverseGeocodeUrl;
+  if (!targetEndpoint) return null;
+
   try {
-    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&zoom=18&addressdetails=1&accept-language=id`;
+    const separator = targetEndpoint.includes('?') ? '&' : '?';
+    const url = `${targetEndpoint}${separator}lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`;
     const response = await fetch(url, {
       signal,
+      credentials: 'same-origin',
       headers: { Accept: 'application/json' },
     });
     if (!response.ok) return null;
-    const data = await response.json();
-    const displayName = typeof data?.display_name === 'string' ? data.display_name.trim() : '';
-    if (!displayName) return null;
-    const addr = data.address || {};
+    const payload = await response.json();
+    const data = payload?.data;
+    if (!data || typeof data.displayName !== 'string' || !data.displayName.trim()) {
+      return null;
+    }
     return {
-      displayName,
-      road: addr.road || addr.pedestrian || addr.residential || '',
-      suburb: addr.village || addr.suburb || addr.neighbourhood || '',
-      city: addr.city || addr.county || addr.town || '',
-      postcode: addr.postcode || '',
+      displayName: data.displayName.trim(),
+      road: data.road || '',
+      suburb: data.suburb || '',
+      city: data.city || '',
+      postcode: data.postcode || '',
     };
   } catch {
     return null;
   }
-}
-
-// Web Mercator projection helpers for slippy tiles
-function latLngToWorld(lat, lng, zoom) {
-  const scale = TILE_SIZE * (2 ** zoom);
-  const sinLat = Math.sin((Math.max(-85.0511, Math.min(85.0511, lat)) * Math.PI) / 180);
-  const x = ((lng + 180) / 360) * scale;
-  const y = (0.5 - Math.log((1 + sinLat) / (1 - sinLat)) / (4 * Math.PI)) * scale;
-  return { x, y };
-}
-
-function worldToLatLng(x, y, zoom) {
-  const scale = TILE_SIZE * (2 ** zoom);
-  const lng = (x / scale) * 360 - 180;
-  const n = Math.PI - (2 * Math.PI * y) / scale;
-  const lat = (180 / Math.PI) * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
-  return {
-    lat: Number(Math.max(-85.0511, Math.min(85.0511, lat)).toFixed(8)),
-    lng: Number((((lng + 540) % 360) - 180).toFixed(8)),
-  };
-}
-
-function tileUrl(z, x, y) {
-  const max = 2 ** z;
-  const wrappedX = ((x % max) + max) % max;
-  return `https://tile.openstreetmap.org/${z}/${wrappedX}/${y}.png`;
 }
 
 let sharedDialog = null;
@@ -188,7 +306,7 @@ function ensureMapDialog() {
       <header class="ps-map-dialog-head">
         <div>
           <h2 id="ps-map-dialog-title">Tentukan titik lokasi alamat</h2>
-          <p class="ps-map-dialog-sub">Geser peta atau ketuk area yang diinginkan agar pin berada tepat di lokasi rumahmu.</p>
+          <p class="ps-map-dialog-sub">Geser pin, ketuk area peta, atau isi koordinat manual agar titik lokasi tepat di rumahmu.</p>
         </div>
         <button type="button" class="ps-date-icon-btn" data-map-cancel aria-label="Tutup pemilih peta">
           <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>
@@ -209,15 +327,21 @@ function ensureMapDialog() {
 
       <p class="ps-map-status" data-map-status role="status" aria-live="polite" hidden></p>
 
-      <div class="ps-map-stage" data-map-stage tabindex="0" aria-label="Peta interaktif lokasi alamat. Gunakan klik, seret, atau tombol panah untuk menggeser pin.">
-        <div class="ps-map-tiles" data-map-tiles aria-hidden="true"></div>
-        <div class="ps-map-pin" aria-hidden="true">
-          <svg viewBox="0 0 32 42" width="32" height="42" fill="none">
-            <path d="M16 1C7.716 1 1 7.716 1 16c0 10.5 13.4 23.6 14.3 24.5a1 1 0 0 0 1.4 0C17.6 39.6 31 26.5 31 16 31 7.716 24.284 1 16 1Z" fill="#171717" stroke="#ffea00" stroke-width="2.5"/>
-            <circle cx="16" cy="15.5" r="5.5" fill="#ffea00"/>
-          </svg>
+      <div class="ps-map-accuracy-box" data-map-accuracy-warning role="alert" hidden>
+        <p data-map-accuracy-text></p>
+        <div class="ps-map-accuracy-actions">
+          <button type="button" class="account-btn account-btn-outline account-btn-sm" data-map-retry-gps>Coba GPS Lagi</button>
+          <button type="button" class="account-btn account-btn-outline account-btn-sm" data-map-manual-focus>Tentukan Manual di Peta</button>
         </div>
-        <span class="ps-map-attribution">&copy; OpenStreetMap contributors</span>
+      </div>
+
+      <div class="ps-map-stage" data-map-stage tabindex="0" aria-label="Peta interaktif lokasi alamat. Gunakan klik, seret pin, atau tombol panah untuk memindahkan titik lokasi.">
+        <div class="ps-map-canvas" data-map-canvas></div>
+        <div class="ps-map-tile-fallback" data-map-tile-fallback role="status" aria-live="polite" hidden>
+          <strong data-map-tile-fallback-title>Tile peta sedang tidak tersedia</strong>
+          <p data-map-tile-fallback-message>Kamu tetap dapat menggunakan GPS atau mengisi koordinat lintang dan bujur secara manual di bawah.</p>
+          <button type="button" class="account-btn account-btn-outline account-btn-sm" data-map-retry-tiles>Muat Ulang Peta</button>
+        </div>
       </div>
 
       <div class="ps-map-coords-row">
@@ -265,7 +389,7 @@ export function openMapLocationPicker({
 } = {}) {
   const dialog = ensureMapDialog();
   const stage = dialog.querySelector('[data-map-stage]');
-  const tilesEl = dialog.querySelector('[data-map-tiles]');
+  const canvas = dialog.querySelector('[data-map-canvas]');
   const latInput = dialog.querySelector('[data-map-lat]');
   const lngInput = dialog.querySelector('[data-map-lng]');
   const statusEl = dialog.querySelector('[data-map-status]');
@@ -274,7 +398,13 @@ export function openMapLocationPicker({
   const reverseBox = dialog.querySelector('[data-map-reverse-box]');
   const reverseText = dialog.querySelector('[data-map-reverse-text]');
   const useSuggestionBtn = dialog.querySelector('[data-map-use-suggestion]');
+  const tileFallback = dialog.querySelector('[data-map-tile-fallback]');
+  const tileFallbackTitle = dialog.querySelector('[data-map-tile-fallback-title]');
+  const tileFallbackMessage = dialog.querySelector('[data-map-tile-fallback-message]');
+  const accuracyBox = dialog.querySelector('[data-map-accuracy-warning]');
+  const accuracyText = dialog.querySelector('[data-map-accuracy-text]');
 
+  const mapConfig = readMapConfigFromDom();
   const hasInitial = isValidCoordinates(latitude, longitude);
   let state = {
     lat: hasInitial ? Number(latitude) : DEFAULT_MAP_CENTER.lat,
@@ -285,11 +415,10 @@ export function openMapLocationPicker({
     suggestion: null,
   };
 
+  let adapter = null;
   let reverseTimer = null;
   let reverseAbort = null;
-  let dragging = false;
-  let dragMoved = false;
-  let dragStart = null;
+  let settleTimer = null;
 
   function setStatus(text, tone = 'info') {
     if (!statusEl) return;
@@ -304,42 +433,33 @@ export function openMapLocationPicker({
     statusEl.textContent = text;
   }
 
+  function syncAccuracyWarning() {
+    if (!accuracyBox || !accuracyText) return;
+    const low = state.source === 'gps' && state.accuracyMeters !== null && state.accuracyMeters > LOW_ACCURACY_METERS;
+    accuracyBox.hidden = !low;
+    if (low) {
+      accuracyText.textContent = `Akurasi GPS saat ini rendah (±${state.accuracyMeters} meter). Pastikan titik pin benar sebelum menyimpan.`;
+    }
+  }
+
+  function setTileFallback(tileState) {
+    if (!tileFallback) return;
+    if (!tileState || tileState.ok) {
+      tileFallback.hidden = true;
+      stage?.classList.remove('has-tile-error');
+      return;
+    }
+    tileFallback.hidden = false;
+    stage?.classList.add('has-tile-error');
+    if (tileFallbackTitle) tileFallbackTitle.textContent = tileState.title || 'Tile peta sedang tidak tersedia';
+    if (tileFallbackMessage) tileFallbackMessage.textContent = tileState.message || 'Gunakan GPS atau isi lintang dan bujur secara manual.';
+  }
+
   function syncInputs() {
     if (latInput) latInput.value = String(Number(state.lat.toFixed(8)));
     if (lngInput) lngInput.value = String(Number(state.lng.toFixed(8)));
     if (zoomLabel) zoomLabel.textContent = `${state.zoom}x`;
-  }
-
-  function renderTiles() {
-    if (!stage || !tilesEl) return;
-    const width = stage.clientWidth || 520;
-    const height = stage.clientHeight || 300;
-    const center = latLngToWorld(state.lat, state.lng, state.zoom);
-    const halfW = width / 2;
-    const halfH = height / 2;
-    const startTileX = Math.floor((center.x - halfW) / TILE_SIZE);
-    const endTileX = Math.floor((center.x + halfW) / TILE_SIZE);
-    const startTileY = Math.floor((center.y - halfH) / TILE_SIZE);
-    const endTileY = Math.floor((center.y + halfH) / TILE_SIZE);
-    const maxTile = 2 ** state.zoom;
-
-    const frag = document.createDocumentFragment();
-    for (let tx = startTileX; tx <= endTileX; tx += 1) {
-      for (let ty = startTileY; ty <= endTileY; ty += 1) {
-        if (ty < 0 || ty >= maxTile) continue;
-        const img = document.createElement('img');
-        img.className = 'ps-map-tile';
-        img.alt = '';
-        img.draggable = false;
-        img.decoding = 'async';
-        img.src = tileUrl(state.zoom, tx, ty);
-        img.style.left = `${Math.round(tx * TILE_SIZE - (center.x - halfW))}px`;
-        img.style.top = `${Math.round(ty * TILE_SIZE - (center.y - halfH))}px`;
-        img.addEventListener('error', () => { img.classList.add('is-fallback'); });
-        frag.appendChild(img);
-      }
-    }
-    tilesEl.replaceChildren(frag);
+    syncAccuracyWarning();
   }
 
   function scheduleReverseGeocode() {
@@ -347,7 +467,10 @@ export function openMapLocationPicker({
     if (reverseAbort) reverseAbort.abort();
     reverseTimer = setTimeout(async () => {
       reverseAbort = new AbortController();
-      const result = await reverseGeocode(state.lat, state.lng, { signal: reverseAbort.signal });
+      const result = await reverseGeocode(state.lat, state.lng, {
+        signal: reverseAbort.signal,
+        endpoint: mapConfig.reverseGeocodeUrl,
+      });
       if (!dialog.open) return;
       state.suggestion = result;
       if (result?.displayName && reverseBox && reverseText) {
@@ -362,25 +485,88 @@ export function openMapLocationPicker({
     }, 650);
   }
 
-  function updateLocation(lat, lng, nextSource = 'map_pin', nextAccuracy = null) {
+  function updateLocation(lat, lng, nextSource = 'map_pin', nextAccuracy = null, { syncMap = true, nextZoom = null } = {}) {
     if (!isValidCoordinates(lat, lng)) return;
     state.lat = Number(Number(lat).toFixed(8));
     state.lng = Number(Number(lng).toFixed(8));
+    if (nextZoom !== null) state.zoom = nextZoom;
     state.source = nextSource;
     state.accuracyMeters = nextAccuracy;
     syncInputs();
-    renderTiles();
+    if (syncMap && adapter) {
+      adapter.setView(state.lat, state.lng, state.zoom);
+    }
     scheduleReverseGeocode();
+  }
+
+  async function mountVisibleMap() {
+    if (!canvas || !dialog.open) return;
+    try {
+      adapter = await ensureLeafletMapAdapter(canvas, {
+        config: mapConfig,
+        lat: state.lat,
+        lng: state.lng,
+        zoom: state.zoom,
+        onLocationChange({ lat, lng, reason }) {
+          updateLocation(lat, lng, 'map_pin', null, { syncMap: false });
+          const note = reason === 'click'
+            ? 'Pin dipindahkan ke titik yang dipilih. Klik Konfirmasi Lokasi untuk menyimpan.'
+            : 'Pin digeser. Klik Konfirmasi Lokasi untuk menyimpan koordinat.';
+          setStatus(note, 'info');
+        },
+        onZoomChange(nextZoom) {
+          state.zoom = nextZoom;
+          if (zoomLabel) zoomLabel.textContent = `${state.zoom}x`;
+        },
+        onTileStatusChange(tileState) {
+          setTileFallback(tileState);
+        },
+      });
+
+      // Ensure Leaflet computes exact viewport dimensions ONLY after the dialog
+      // is visibly laid out and any open transition has finished.
+      requestAnimationFrame(() => {
+        if (dialog.open) adapter?.invalidateSize();
+      });
+      if (settleTimer) clearTimeout(settleTimer);
+      settleTimer = setTimeout(() => {
+        if (dialog.open) adapter?.invalidateSize();
+      }, 220);
+    } catch {
+      setTileFallback({
+        ok: false,
+        ...classifyTileError({}),
+      });
+    }
   }
 
   function closeModal() {
     if (reverseTimer) clearTimeout(reverseTimer);
     if (reverseAbort) reverseAbort.abort();
+    if (settleTimer) clearTimeout(settleTimer);
     dialog.__activeMapController = null;
     if (dialog.open) dialog.close();
     if (triggerEl && triggerEl.isConnected && typeof triggerEl.focus === 'function') {
       triggerEl.focus({ preventScroll: true });
     }
+  }
+
+  async function runGpsFlow({ skipConsent = false } = {}) {
+    if (gpsBtn) gpsBtn.disabled = true;
+    const result = skipConsent
+      ? await (setStatus('Mencari posisi GPS dengan akurasi tinggi…', 'info'), requestCurrentGpsPosition())
+      : await requestGpsWithConsent({
+        triggerEl: gpsBtn,
+        onBeforeLocate: () => setStatus('Meminta izin browser dan mencari posisi GPS…', 'info'),
+      });
+    if (gpsBtn) gpsBtn.disabled = false;
+    if (!dialog.open) return;
+    if (!result.ok) {
+      setStatus(result.message, result.tone || 'error');
+      return;
+    }
+    updateLocation(result.latitude, result.longitude, 'gps', result.accuracyMeters, { syncMap: true, nextZoom: 17 });
+    setStatus(result.message, result.tone || 'success');
   }
 
   const controller = {
@@ -405,31 +591,36 @@ export function openMapLocationPicker({
       onConfirm?.(confirmed);
     },
     onZoom(delta) {
-      const next = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, state.zoom + delta));
+      const minZoom = mapConfig.minZoom;
+      const maxZoom = mapConfig.maxZoom;
+      const next = Math.max(minZoom, Math.min(maxZoom, state.zoom + delta));
       if (next === state.zoom) return;
       state.zoom = next;
       syncInputs();
-      renderTiles();
+      adapter?.setZoom(next);
     },
     async onGps() {
-      if (gpsBtn) gpsBtn.disabled = true;
-      setStatus('Meminta izin dan mencari posisi GPS…', 'info');
-      const result = await requestCurrentGpsPosition();
-      if (gpsBtn) gpsBtn.disabled = false;
-      if (!dialog.open) return;
-      if (!result.ok) {
-        setStatus(result.message, result.tone || 'error');
-        return;
-      }
-      state.zoom = 17;
-      updateLocation(result.latitude, result.longitude, 'gps', result.accuracyMeters);
-      setStatus(result.message, result.tone || 'success');
+      await runGpsFlow({ skipConsent: false });
+    },
+    async onRetryGps() {
+      await runGpsFlow({ skipConsent: true });
+    },
+    onManualFocus() {
+      state.source = 'map_pin';
+      state.accuracyMeters = null;
+      syncAccuracyWarning();
+      setStatus('Mode manual aktif. Geser pin pada peta, klik titik lokasi, atau isi lintang/bujur di bawah.', 'info');
+      stage?.focus({ preventScroll: true });
+    },
+    onRetryTiles() {
+      setTileFallback({ ok: true });
+      adapter?.reloadTiles();
     },
     onManualInput() {
       const lat = Number(latInput?.value);
       const lng = Number(lngInput?.value);
       if (!isValidCoordinates(lat, lng)) return;
-      updateLocation(lat, lng, 'manual', null);
+      updateLocation(lat, lng, 'manual', null, { syncMap: true });
       setStatus('Pin peta diperbarui dari koordinat manual.', 'info');
     },
     onUseSuggestion() {
@@ -437,48 +628,6 @@ export function openMapLocationPicker({
         onApplyAddressSuggestion(state.suggestion);
         setStatus('Saran alamat disalin ke kolom alamat lengkap. Periksa kembali kelengkapannya.', 'success');
       }
-    },
-    onPointerDown(event) {
-      if (event.button !== undefined && event.button !== 0) return;
-      dragging = true;
-      dragMoved = false;
-      dragStart = {
-        clientX: event.clientX,
-        clientY: event.clientY,
-        world: latLngToWorld(state.lat, state.lng, state.zoom),
-      };
-      stage.setPointerCapture?.(event.pointerId);
-    },
-    onPointerMove(event) {
-      if (!dragging || !dragStart) return;
-      const dx = event.clientX - dragStart.clientX;
-      const dy = event.clientY - dragStart.clientY;
-      if (Math.abs(dx) > 3 || Math.abs(dy) > 3) dragMoved = true;
-      const next = worldToLatLng(dragStart.world.x - dx, dragStart.world.y - dy, state.zoom);
-      state.lat = next.lat;
-      state.lng = next.lng;
-      state.source = 'map_pin';
-      state.accuracyMeters = null;
-      syncInputs();
-      renderTiles();
-    },
-    onPointerUp(event) {
-      if (!dragging || !dragStart) return;
-      const wasMoved = dragMoved;
-      dragging = false;
-      if (!wasMoved) {
-        // Click/tap to move pin directly to tapped point on map
-        const rect = stage.getBoundingClientRect();
-        const offsetX = event.clientX - rect.left - rect.width / 2;
-        const offsetY = event.clientY - rect.top - rect.height / 2;
-        const next = worldToLatLng(dragStart.world.x + offsetX, dragStart.world.y + offsetY, state.zoom);
-        updateLocation(next.lat, next.lng, 'map_pin', null);
-        setStatus('Pin dipindahkan ke titik yang dipilih. Klik Konfirmasi Lokasi untuk menyimpan.', 'info');
-      } else {
-        scheduleReverseGeocode();
-        setStatus('Pin digeser. Klik Konfirmasi Lokasi untuk menyimpan koordinat.', 'info');
-      }
-      dragStart = null;
     },
     onStageKeydown(event) {
       const stepPx = event.shiftKey ? 80 : 25;
@@ -492,13 +641,10 @@ export function openMapLocationPicker({
       else if (event.key === '-') { event.preventDefault(); this.onZoom(-1); return; }
       else return;
       event.preventDefault();
-      const center = latLngToWorld(state.lat, state.lng, state.zoom);
-      const next = worldToLatLng(center.x + dx, center.y + dy, state.zoom);
-      updateLocation(next.lat, next.lng, 'map_pin', null);
+      adapter?.panByPixels(dx, dy);
     },
-    onWheel(event) {
-      event.preventDefault();
-      this.onZoom(event.deltaY < 0 ? 1 : -1);
+    onResize() {
+      if (dialog.open) adapter?.invalidateSize();
     },
   };
 
@@ -513,6 +659,9 @@ export function openMapLocationPicker({
       if (event.target.closest('[data-map-zoom-in]')) { active.onZoom(1); return; }
       if (event.target.closest('[data-map-zoom-out]')) { active.onZoom(-1); return; }
       if (event.target.closest('[data-map-gps]')) { active.onGps(); return; }
+      if (event.target.closest('[data-map-retry-gps]')) { active.onRetryGps(); return; }
+      if (event.target.closest('[data-map-manual-focus]')) { active.onManualFocus(); return; }
+      if (event.target.closest('[data-map-retry-tiles]')) { active.onRetryTiles(); return; }
       if (event.target.closest('[data-map-use-suggestion]')) { active.onUseSuggestion(); }
     });
     dialog.addEventListener('cancel', event => {
@@ -521,19 +670,15 @@ export function openMapLocationPicker({
     });
     latInput?.addEventListener('change', () => dialog.__activeMapController?.onManualInput());
     lngInput?.addEventListener('change', () => dialog.__activeMapController?.onManualInput());
-    stage?.addEventListener('pointerdown', e => dialog.__activeMapController?.onPointerDown(e));
-    stage?.addEventListener('pointermove', e => dialog.__activeMapController?.onPointerMove(e));
-    stage?.addEventListener('pointerup', e => dialog.__activeMapController?.onPointerUp(e));
-    stage?.addEventListener('pointercancel', e => dialog.__activeMapController?.onPointerUp(e));
     stage?.addEventListener('keydown', e => dialog.__activeMapController?.onStageKeydown(e));
-    stage?.addEventListener('wheel', e => dialog.__activeMapController?.onWheel(e), { passive: false });
     window.addEventListener('resize', () => {
-      if (dialog.open) dialog.__activeMapController && renderTiles();
+      if (dialog.open) dialog.__activeMapController?.onResize();
     });
   }
 
   dialog.__activeMapController = controller;
   setStatus(initialStatus || '', initialTone);
+  setTileFallback({ ok: true });
   if (reverseBox) reverseBox.hidden = true;
   syncInputs();
 
@@ -544,7 +689,7 @@ export function openMapLocationPicker({
   }
 
   requestAnimationFrame(() => {
-    renderTiles();
+    mountVisibleMap();
     scheduleReverseGeocode();
     stage?.focus({ preventScroll: true });
   });

@@ -1,6 +1,6 @@
 import { initLanguage, translate } from './language.js';
 import { initDatePicker } from './date-picker.js';
-import { isValidCoordinates, openMapLocationPicker, requestCurrentGpsPosition } from './map-picker.js';
+import { isValidCoordinates, openMapLocationPicker, requestGpsWithConsent } from './map-picker.js';
 
 const SECTION_BREADCRUMBS = {
   profil: 'Profil saya',
@@ -592,11 +592,14 @@ export function initAccountHub() {
       }
     };
 
-    // GPS button: explicitly requested by customer interaction, never automatic.
+    // GPS button: explicitly consented by customer interaction, never automatic.
+    // Coordinates are NOT written to the form until the customer clicks "Konfirmasi Lokasi".
     gpsButton?.addEventListener('click', async () => {
       if (gpsButton) gpsButton.disabled = true;
-      setAddressLocationStatus('Meminta izin dan mencari posisi GPS…', 'info');
-      const result = await requestCurrentGpsPosition();
+      const result = await requestGpsWithConsent({
+        triggerEl: gpsButton,
+        onBeforeLocate: () => setAddressLocationStatus('Meminta izin browser dan mencari posisi GPS…', 'info'),
+      });
       if (gpsButton) gpsButton.disabled = false;
 
       if (!result.ok) {
@@ -604,13 +607,7 @@ export function initAccountHub() {
         return;
       }
 
-      if (latitudeInput) latitudeInput.value = String(result.latitude);
-      if (longitudeInput) longitudeInput.value = String(result.longitude);
-      if (locationSourceInput) locationSourceInput.value = 'gps';
-      if (locationAccuracyInput) locationAccuracyInput.value = result.accuracyMeters != null ? String(result.accuracyMeters) : '';
-      if (locationConfirmedInput) locationConfirmedInput.value = '0';
-      setAddressLocationStatus(result.message, result.tone || 'success');
-      syncLocationBadge();
+      setAddressLocationStatus(result.message, result.tone || 'info');
 
       openMapLocationPicker({
         latitude: result.latitude,
