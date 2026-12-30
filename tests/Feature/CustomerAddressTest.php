@@ -9,6 +9,7 @@ use App\Models\Category;
 use App\Models\Customer;
 use App\Models\CustomerAddress;
 use App\Models\District;
+use App\Models\Order;
 use App\Models\Product;
 use App\Models\Province;
 use App\Models\Regency;
@@ -276,5 +277,66 @@ class CustomerAddressTest extends TestCase
             ->assertSee('Gunakan alamat tersimpan')
             ->assertSee('Alamat Checkout')
             ->assertSee('Jawa Tengah');
+    }
+
+    public function test_deleting_address_handles_double_request_not_found_and_preserves_order_snapshot(): void
+    {
+        $regions = $this->seedRegions();
+        $customer = $this->customer('delete-order@example.test');
+        $this->actingAs($customer, 'customer');
+
+        $first = $this->postJson(route('customer.addresses.store'), $this->payload($regions, [
+            'label' => 'Rumah Utama',
+            'address' => 'Jl. Historis No. 10',
+        ]))->assertCreated()->json('address');
+
+        $second = $this->postJson(route('customer.addresses.store'), $this->payload($regions, [
+            'label' => 'Kantor Cadangan',
+            'address' => 'Jl. Cadangan No. 20',
+            'is_primary' => false,
+        ]))->assertCreated()->json('address');
+
+        $order = Order::create([
+            'order_number' => 'PS-PUR-20261230-DEL001',
+            'access_token' => bin2hex(random_bytes(24)),
+            'customer_id' => $customer->id,
+            'recipient_name' => $first['recipient_name'],
+            'recipient_phone' => $first['recipient_phone'],
+            'recipient_email' => $customer->email,
+            'address' => $first['address'],
+            'province' => $first['province'],
+            'city' => $first['regency'],
+            'district' => $first['district'],
+            'village' => $first['village'],
+            'postal_code' => $first['postal_code'],
+            'subtotal' => 500000,
+            'shipping_cost' => 0,
+            'discount_total' => 0,
+            'grand_total' => 500000,
+            'order_status' => 'completed',
+            'payment_status' => 'paid',
+            'placed_at' => now(),
+        ]);
+
+        // First delete succeeds and promotes second address to primary
+        $this->deleteJson(route('customer.addresses.destroy', $first['id']))
+            ->assertOk()
+            ->assertJsonPath('message', 'Alamat berhasil dihapus.');
+
+        // Double delete returns 404 cleanly
+        $this->deleteJson(route('customer.addresses.destroy', $first['id']))
+            ->assertNotFound();
+
+        // Unknown address returns 404
+        $this->deleteJson(route('customer.addresses.destroy', 999999))
+            ->assertNotFound();
+
+        // Secondary address promoted to primary
+        $this->assertTrue(CustomerAddress::findOrFail($second['id'])->is_primary);
+
+        // Historical order snapshot untouched
+        $order->refresh();
+        $this->assertSame('Jl. Historis No. 10', $order->address);
+        $this->assertSame('53115', $order->postal_code);
     }
 }

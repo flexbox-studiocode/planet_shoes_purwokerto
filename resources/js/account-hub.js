@@ -708,16 +708,122 @@ export function initAccountHub() {
       const deleteBtn = event.target.closest('[data-address-delete]');
       if (deleteBtn) {
         const targetId = deleteBtn.dataset.addressDelete;
-        if (!window.confirm(translate('Hapus alamat ini?', document.documentElement.lang))) return;
-        try {
-          const payload = await apiRequest(`${endpoints.destroy}`.replace('__ID__', encodeURIComponent(targetId)), { method: 'DELETE' });
-          addresses = Array.isArray(payload?.data) ? payload.data : addresses;
-          renderAddresses();
-          if (String(editingId) === String(targetId)) resetAddressForm();
-          showFeedback(payload?.message || 'Alamat berhasil dihapus.');
-        } catch (error) {
-          showFeedback(error.message, true);
+        const found = addresses.find(item => String(item.id) === String(targetId));
+        openAddressDeleteDialog(found || { id: targetId, label: 'Alamat tersimpan' }, deleteBtn);
+      }
+    });
+
+    // Custom accessible delete confirmation modal (replaces native window.confirm)
+    const deleteDialog = root.querySelector('[data-address-delete-dialog]');
+    const deleteLabelEl = deleteDialog?.querySelector('[data-address-delete-label]');
+    const deleteSummaryEl = deleteDialog?.querySelector('[data-address-delete-summary]');
+    const deleteErrorEl = deleteDialog?.querySelector('[data-address-delete-error]');
+    const deleteCancelBtn = deleteDialog?.querySelector('[data-address-delete-cancel]');
+    const deleteConfirmBtn = deleteDialog?.querySelector('[data-address-delete-confirm]');
+    let pendingDeleteAddress = null;
+    let deleteTriggerEl = null;
+    let deleteInFlight = false;
+
+    function setDeleteModalBusy(busy) {
+      deleteInFlight = busy;
+      if (deleteCancelBtn) deleteCancelBtn.disabled = busy;
+      if (deleteConfirmBtn) {
+        deleteConfirmBtn.disabled = busy;
+        deleteConfirmBtn.setAttribute('aria-busy', busy ? 'true' : 'false');
+        deleteConfirmBtn.textContent = busy ? 'Menghapus…' : 'Ya, Hapus';
+      }
+    }
+
+    function closeAddressDeleteDialog({ deleted = false } = {}) {
+      if (deleteInFlight) return;
+      if (deleteDialog?.open) deleteDialog.close();
+      const restoreTarget = (!deleted && deleteTriggerEl && deleteTriggerEl.isConnected)
+        ? deleteTriggerEl
+        : (addressListEl.querySelector('[data-address-delete]') || addressAddButton || root.querySelector('#heading-alamat'));
+      pendingDeleteAddress = null;
+      deleteTriggerEl = null;
+      if (deleteErrorEl) {
+        deleteErrorEl.hidden = true;
+        deleteErrorEl.textContent = '';
+      }
+      if (restoreTarget && typeof restoreTarget.focus === 'function') {
+        restoreTarget.focus({ preventScroll: true });
+      }
+    }
+
+    function openAddressDeleteDialog(address, triggerEl) {
+      if (!deleteDialog) return;
+      pendingDeleteAddress = address;
+      deleteTriggerEl = triggerEl || document.activeElement;
+      if (deleteLabelEl) deleteLabelEl.textContent = address.label || 'Alamat tersimpan';
+      if (deleteSummaryEl) {
+        deleteSummaryEl.textContent = [address.recipient_name, address.address].filter(Boolean).join(' · ');
+      }
+      if (deleteErrorEl) {
+        deleteErrorEl.hidden = true;
+        deleteErrorEl.textContent = '';
+      }
+      setDeleteModalBusy(false);
+      if (typeof deleteDialog.showModal === 'function') {
+        if (!deleteDialog.open) deleteDialog.showModal();
+      } else {
+        deleteDialog.setAttribute('open', '');
+      }
+      deleteCancelBtn?.focus({ preventScroll: true });
+    }
+
+    deleteCancelBtn?.addEventListener('click', () => closeAddressDeleteDialog({ deleted: false }));
+
+    deleteDialog?.addEventListener('cancel', event => {
+      event.preventDefault();
+      if (!deleteInFlight) closeAddressDeleteDialog({ deleted: false });
+    });
+
+    deleteDialog?.addEventListener('click', event => {
+      if (event.target === deleteDialog && !deleteInFlight) {
+        closeAddressDeleteDialog({ deleted: false });
+      }
+    });
+
+    deleteDialog?.addEventListener('keydown', event => {
+      if (event.key !== 'Tab') return;
+      const focusable = [...deleteDialog.querySelectorAll('button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])')];
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    });
+
+    deleteConfirmBtn?.addEventListener('click', async () => {
+      if (deleteInFlight || !pendingDeleteAddress) return;
+      const targetId = pendingDeleteAddress.id;
+      if (deleteErrorEl) {
+        deleteErrorEl.hidden = true;
+        deleteErrorEl.textContent = '';
+      }
+      setDeleteModalBusy(true);
+      try {
+        const payload = await apiRequest(`${endpoints.destroy}`.replace('__ID__', encodeURIComponent(targetId)), { method: 'DELETE' });
+        addresses = Array.isArray(payload?.data) ? payload.data : addresses.filter(item => String(item.id) !== String(targetId));
+        renderAddresses();
+        if (String(editingId) === String(targetId)) resetAddressForm();
+        setDeleteModalBusy(false);
+        closeAddressDeleteDialog({ deleted: true });
+        showFeedback(payload?.message || 'Alamat berhasil dihapus.');
+      } catch (error) {
+        setDeleteModalBusy(false);
+        const msg = error?.message || 'Gagal menghapus alamat. Silakan coba lagi.';
+        if (deleteErrorEl) {
+          deleteErrorEl.textContent = msg;
+          deleteErrorEl.hidden = false;
         }
+        deleteCancelBtn?.focus({ preventScroll: true });
       }
     });
 

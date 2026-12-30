@@ -146,4 +146,31 @@
   </form>
 
   <p class="account-footnote">Alamat tersimpan di akun Planet Shoes-mu dan dapat digunakan saat checkout.</p>
+
+  <dialog
+    id="account-address-delete-dialog"
+    class="ps-confirm-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="address-delete-dialog-title"
+    aria-describedby="address-delete-dialog-desc"
+    data-address-delete-dialog
+  >
+    <div class="ps-confirm-dialog-shell">
+      <div class="ps-confirm-dialog-badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+      </div>
+      <h2 id="address-delete-dialog-title" class="ps-confirm-dialog-title">Hapus alamat ini?</h2>
+      <p id="address-delete-dialog-desc" class="ps-confirm-dialog-desc">Alamat yang dihapus tidak dapat digunakan lagi untuk checkout berikutnya.</p>
+      <div class="ps-confirm-dialog-target" data-address-delete-target>
+        <strong data-address-delete-label></strong>
+        <span data-address-delete-summary></span>
+      </div>
+      <p class="ps-confirm-dialog-error" role="alert" data-address-delete-error hidden></p>
+      <div class="ps-confirm-dialog-actions">
+        <button type="button" class="account-btn account-btn-outline" data-address-delete-cancel>Tidak</button>
+        <button type="button" class="account-btn ps-btn-danger" data-address-delete-confirm>Ya, Hapus</button>
+      </div>
+    </div>
+  </dialog>
 </section>

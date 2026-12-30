@@ -627,6 +627,115 @@ html.is-webkit .account-date-wrap[data-empty="true"]:not(:focus-within) .account
   gap: 6px;
 }
 
+.ps-confirm-dialog {
+  width: min(420px, calc(100vw - 24px));
+  max-width: 100%;
+  padding: 0;
+  border: 1px solid #e3e3e3;
+  border-radius: 16px;
+  background: #fff;
+  color: #171717;
+  box-shadow: 0 24px 60px rgba(17, 17, 17, 0.22);
+  margin: auto;
+}
+
+.ps-confirm-dialog::backdrop {
+  background: rgba(17, 17, 17, 0.56);
+  backdrop-filter: blur(2px);
+}
+
+.ps-confirm-dialog-shell {
+  padding: 24px 22px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: center;
+}
+
+.ps-confirm-dialog-badge {
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  background: #fef2f2;
+  color: #b91c1c;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto;
+}
+
+.ps-confirm-dialog-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: #171717;
+}
+
+.ps-confirm-dialog-desc {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #525252;
+}
+
+.ps-confirm-dialog-target {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fafaf7;
+  border: 1px solid #e8e8e2;
+  text-align: left;
+  font-size: 13px;
+}
+
+.ps-confirm-dialog-target strong {
+  color: #171717;
+  font-weight: 700;
+}
+
+.ps-confirm-dialog-target span {
+  color: #525252;
+  overflow-wrap: anywhere;
+}
+
+.ps-confirm-dialog-error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  font-size: 13px;
+  text-align: left;
+}
+
+.ps-confirm-dialog-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.ps-btn-danger {
+  background: #b91c1c;
+  border: 1px solid #b91c1c;
+  color: #fff;
+  font-weight: 700;
+  transition: background-color 140ms ease, opacity 140ms ease;
+}
+
+.ps-btn-danger:hover:not(:disabled) {
+  background: #991b1b;
+  border-color: #991b1b;
+}
+
+.ps-btn-danger:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
 @media (max-width: 520px) {
   .ps-date-dialog {
     width: calc(100vw - 16px);
