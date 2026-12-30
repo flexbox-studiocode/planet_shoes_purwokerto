@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ChatbotConversation;
 use App\Models\ChatbotMessage;
 use App\Models\ChatbotSetting;
+use App\Services\Branch\BranchContext;
 use App\Services\Chatbot\ChatbotService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -32,7 +33,7 @@ class ChatbotController extends Controller
         ]);
     }
 
-    public function message(Request $request, ChatbotService $chatbot): JsonResponse
+    public function message(Request $request, ChatbotService $chatbot, BranchContext $branches): JsonResponse
     {
         $data = $request->validate([
             'message' => ['required', 'string', 'max:2000'],
@@ -51,6 +52,9 @@ class ChatbotController extends Controller
 
         $customer = $request->user('customer');
         $sessionId = self::resolveSessionId($request);
+        // Active branch always comes from server-validated BranchContext, never
+        // from unvalidated request payload fields or user message text.
+        $activeBranch = $branches->current();
 
         $conversation = ChatbotConversation::firstOrCreate(
             ['customer_id' => $customer?->id, 'session_id' => $sessionId],
@@ -60,7 +64,9 @@ class ChatbotController extends Controller
         $conversation->messages()->create([
             'role' => ChatbotMessage::ROLE_USER,
             'content' => $data['message'],
-            'metadata' => [],
+            'metadata' => array_filter([
+                'branch' => $activeBranch?->slug,
+            ]),
         ]);
         $conversation->increment('message_count');
 
@@ -70,7 +76,7 @@ class ChatbotController extends Controller
         }
         $conversation->update($conversationUpdates);
 
-        $reply = $chatbot->reply($conversation, $customer, $data['message']);
+        $reply = $chatbot->reply($conversation, $customer, $data['message'], $activeBranch);
 
         $conversation->messages()->create([
             'role' => ChatbotMessage::ROLE_ASSISTANT,
@@ -78,6 +84,7 @@ class ChatbotController extends Controller
             'metadata' => array_filter([
                 'provider' => $reply['provider'],
                 'products' => $reply['products'] ?? [],
+                'branch' => $activeBranch?->slug,
             ], fn ($value) => $value !== null && $value !== []),
         ]);
         $conversation->increment('message_count');
@@ -88,6 +95,10 @@ class ChatbotController extends Controller
             'products' => $reply['products'] ?? [],
             'conversation_id' => $conversation->id,
             'source' => $reply['source'] ?? 'ai',
+            'branch' => $activeBranch ? [
+                'slug' => $activeBranch->slug,
+                'name' => $activeBranch->name,
+            ] : null,
         ]);
     }
 

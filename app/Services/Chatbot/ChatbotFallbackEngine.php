@@ -7,7 +7,10 @@ use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Services\Branch\BranchContext;
+use App\Services\SeoManager;
 use App\Support\Money;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -41,7 +44,49 @@ class ChatbotFallbackEngine
 
     public const MAX_RECOMMENDATION = 5;
 
-    public function __construct(private readonly ChatbotToolService $tools) {}
+    public function __construct(
+        private readonly ChatbotToolService $tools,
+        private readonly BranchContext $branches,
+    ) {}
+
+    private function resolveBranch(?Branch $branch = null): ?Branch
+    {
+        return $branch ?? $this->branches->current();
+    }
+
+    private function scopedProducts(?Branch $branch = null): Builder
+    {
+        return Product::query()
+            ->public()
+            ->when($branch !== null, fn (Builder $q) => $q->forBranch($branch));
+    }
+
+    private function variantMatchesBranch(ProductVariant $variant, ?Branch $branch): bool
+    {
+        if ($variant->is_active === false) {
+            return false;
+        }
+
+        if ($branch === null || $variant->branch_id === null) {
+            return true;
+        }
+
+        return (int) $variant->branch_id === (int) $branch->id;
+    }
+
+    private function notFoundMessage(?Branch $branch): string
+    {
+        if ($branch !== null) {
+            return 'Saya belum menemukan informasi tersebut pada katalog Planet Shoes cabang '.$branch->name.'.';
+        }
+
+        return 'Saya belum menemukan produk tersebut di katalog Planet Shoes.';
+    }
+
+    private function branchSuffix(?Branch $branch): string
+    {
+        return $branch !== null ? ' cabang '.$branch->name : '';
+    }
 
     /**
      * Try to answer the user message deterministically.
@@ -51,8 +96,10 @@ class ChatbotFallbackEngine
      *
      * @return array{handled: bool, intent: ?string, text: ?string, products: list<array<string, mixed>>, facts: array<string, mixed>, ok: bool}
      */
-    public function answer(string $message, ?string $page = null, ?array $context = null): array
+    public function answer(string $message, ?string $page = null, ?array $context = null, ?Branch $branch = null): array
     {
+        $activeBranch = $this->resolveBranch($branch);
+
         try {
             $intent = $this->detectIntent($message, $context);
         } catch (\Throwable) {
@@ -66,18 +113,18 @@ class ChatbotFallbackEngine
 
         try {
             return match ($intent) {
-                'product_discovery' => $this->productDiscovery($message),
-                'product_recommendation' => $this->productRecommendation($message),
-                'product_search' => $this->productSearch($message),
-                'product_detail' => $this->productDetail($message),
-                'product_price' => $this->productPrice($message, $context),
-                'product_stock' => $this->productStock($message, $context),
-                'product_variant' => $this->productVariant($message, $context),
+                'product_discovery' => $this->productDiscovery($message, $activeBranch),
+                'product_recommendation' => $this->productRecommendation($message, $activeBranch),
+                'product_search' => $this->productSearch($message, $activeBranch),
+                'product_detail' => $this->productDetail($message, $activeBranch),
+                'product_price' => $this->productPrice($message, $context, $activeBranch),
+                'product_stock' => $this->productStock($message, $context, $activeBranch),
+                'product_variant' => $this->productVariant($message, $context, $activeBranch),
                 'category_search' => $this->categorySearch($message),
-                'brand_search' => $this->brandSearch($message),
-                'promotion_search' => $this->promotionSearch(),
-                'branch_information' => $this->branchInformation(),
-                'shipping_information' => $this->shippingInformation(),
+                'brand_search' => $this->brandSearch($message, $activeBranch),
+                'promotion_search' => $this->promotionSearch($activeBranch),
+                'branch_information' => $this->branchInformation($activeBranch),
+                'shipping_information' => $this->shippingInformation($activeBranch),
                 'payment_information' => $this->paymentInformation(),
                 'membership_information' => $this->membershipInformation(),
                 default => ['handled' => false, 'intent' => $intent, 'text' => null, 'products' => [], 'facts' => [], 'ok' => true],
@@ -238,6 +285,7 @@ class ChatbotFallbackEngine
             if ($wantsBrand) {
                 return 'brand_search';
             }
+
             return 'product_stock';
         }
 
@@ -279,6 +327,7 @@ class ChatbotFallbackEngine
                 $ids[] = $item;
             }
         }
+
         return array_values(array_unique($ids));
     }
 
@@ -287,13 +336,13 @@ class ChatbotFallbackEngine
     // ---------------------------------------------------------------------
 
     /** @return array<string, mixed> */
-    private function productDiscovery(string $message): array
+    private function productDiscovery(string $message, ?Branch $branch = null): array
     {
         $page = $this->extractPageNumber($message);
         $perPage = self::MAX_DISCOVERY;
         $offset = ($page - 1) * $perPage;
 
-        $baseQuery = Product::query()->public()
+        $baseQuery = $this->scopedProducts($branch)
             ->with(['variants.inventory', 'category', 'brand', 'images']);
 
         $total = (clone $baseQuery)->count();
@@ -303,14 +352,16 @@ class ChatbotFallbackEngine
             return [
                 'handled' => true,
                 'intent' => 'product_discovery',
-                'text' => 'Belum ada produk yang tersedia di katalog Planet Shoes saat ini.',
+                'text' => $branch !== null
+                    ? 'Belum ada produk yang tersedia pada katalog Planet Shoes cabang '.$branch->name.' saat ini.'
+                    : 'Belum ada produk yang tersedia di katalog Planet Shoes saat ini.',
                 'products' => [],
-                'facts' => ['total' => 0, 'page' => $page],
+                'facts' => ['total' => 0, 'page' => $page, 'branch' => $branch?->slug],
                 'ok' => true,
             ];
         }
 
-        $cards = $this->cards($products);
+        $cards = $this->cards($products, $branch);
         $lines = $this->formatProductList($cards);
 
         $totalPages = max(1, (int) ceil($total / $perPage));
@@ -319,15 +370,15 @@ class ChatbotFallbackEngine
             return [
                 'handled' => true,
                 'intent' => 'product_discovery',
-                'text' => 'Halaman '.$page.' tidak tersedia. Katalog Planet Shoes memiliki '
+                'text' => 'Halaman '.$page.' tidak tersedia. Katalog Planet Shoes'.$this->branchSuffix($branch).' memiliki '
                     .$total.' produk ('.$totalPages.' halaman). Ketik "halaman 1" untuk mulai dari awal.',
                 'products' => [],
-                'facts' => ['total' => $total, 'page' => $page, 'total_pages' => $totalPages],
+                'facts' => ['total' => $total, 'page' => $page, 'total_pages' => $totalPages, 'branch' => $branch?->slug],
                 'ok' => true,
             ];
         }
 
-        $header = 'Halo! Berikut beberapa produk yang tersedia di Planet Shoes:';
+        $header = 'Halo! Berikut beberapa produk yang tersedia di Planet Shoes'.$this->branchSuffix($branch).':';
         $text = $header."\n\n".$lines;
 
         if ($totalPages > 1) {
@@ -343,31 +394,31 @@ class ChatbotFallbackEngine
             'intent' => 'product_discovery',
             'text' => $text,
             'products' => $cards,
-            'facts' => ['total' => $total, 'page' => $page, 'total_pages' => $totalPages],
+            'facts' => ['total' => $total, 'page' => $page, 'total_pages' => $totalPages, 'branch' => $branch?->slug],
             'ok' => true,
         ];
     }
 
     /** @return array<string, mixed> */
-    private function productRecommendation(string $message): array
+    private function productRecommendation(string $message, ?Branch $branch = null): array
     {
         $text = Str::lower($message);
 
         // Detect an activity / sport keyword and map it to category candidates.
         $activity = $this->detectActivity($text);
 
-        $products = $this->productsForActivity($activity);
+        $products = $this->productsForActivity($activity, $branch);
 
         if ($products->isEmpty() && $activity !== null) {
-            // Fallback: try the alternative category (e.g. sepakbola → futsal).
+            // Fallback: try the alternative category (e.g. sepakbola → futsal) within the SAME branch.
             $alternative = $this->alternativeActivity($activity);
             if ($alternative !== null) {
-                $altProducts = $this->productsForActivity($alternative);
+                $altProducts = $this->productsForActivity($alternative, $branch);
                 if ($altProducts->isNotEmpty()) {
-                    $cards = $this->cards($altProducts->take(self::MAX_RECOMMENDATION));
-                    $text = "Untuk ".$this->activityLabel($activity)." belum ada produk yang cocok di katalog Planet Shoes.\n\n"
-                        ."Sebagai alternatif, berikut produk ".$this->activityLabel($alternative)
-                        ." yang tersedia (bukan ".$this->activityLabel($activity).", tetapi serupa):\n\n"
+                    $cards = $this->cards($altProducts->take(self::MAX_RECOMMENDATION), $branch);
+                    $text = 'Untuk '.$this->activityLabel($activity).' belum ada produk yang cocok di katalog Planet Shoes'.$this->branchSuffix($branch).".\n\n"
+                        .'Sebagai alternatif, berikut produk '.$this->activityLabel($alternative)
+                        .' yang tersedia (bukan '.$this->activityLabel($activity).", tetapi serupa):\n\n"
                         .$this->formatProductList($cards)
                         ."\n\nSaya memilih berdasarkan kategori dan ketersediaan stok.";
 
@@ -376,7 +427,7 @@ class ChatbotFallbackEngine
                         'intent' => 'product_recommendation',
                         'text' => $text,
                         'products' => $cards,
-                        'facts' => ['activity' => $activity, 'alternative' => $alternative],
+                        'facts' => ['activity' => $activity, 'alternative' => $alternative, 'branch' => $branch?->slug],
                         'ok' => true,
                     ];
                 }
@@ -385,22 +436,24 @@ class ChatbotFallbackEngine
             return [
                 'handled' => true,
                 'intent' => 'product_recommendation',
-                'text' => 'Saat ini belum ada produk untuk '.$this->activityLabel($activity)
-                    .' di katalog Planet Shoes. Coba cek katalog lengkap di /katalog atau tanyakan kategori lain.',
+                'text' => $branch !== null
+                    ? 'Saya belum menemukan informasi tersebut pada katalog Planet Shoes cabang '.$branch->name.' untuk '.$this->activityLabel($activity).'.'
+                    : 'Saat ini belum ada produk untuk '.$this->activityLabel($activity)
+                        .' di katalog Planet Shoes. Coba cek katalog lengkap di /katalog atau tanyakan kategori lain.',
                 'products' => [],
-                'facts' => ['activity' => $activity],
+                'facts' => ['activity' => $activity, 'branch' => $branch?->slug],
                 'ok' => true,
             ];
         }
 
         if ($products->isEmpty()) {
-            // No activity detected — fall back to general catalog discovery.
-            return $this->productDiscovery($message);
+            // No activity detected — fall back to general catalog discovery for the active branch.
+            return $this->productDiscovery($message, $branch);
         }
 
-        $cards = $this->cards($products->take(self::MAX_RECOMMENDATION));
+        $cards = $this->cards($products->take(self::MAX_RECOMMENDATION), $branch);
 
-        $text = "Untuk ".$this->activityLabel($activity).", berikut pilihan yang ditemukan di katalog Planet Shoes:\n\n"
+        $text = 'Untuk '.$this->activityLabel($activity).', berikut pilihan yang ditemukan di katalog Planet Shoes'.$this->branchSuffix($branch).":\n\n"
             .$this->formatProductList($cards)
             ."\n\nSaya memilih berdasarkan kategori dan ketersediaan stok.";
 
@@ -409,18 +462,18 @@ class ChatbotFallbackEngine
             'intent' => 'product_recommendation',
             'text' => $text,
             'products' => $cards,
-            'facts' => ['activity' => $activity],
+            'facts' => ['activity' => $activity, 'branch' => $branch?->slug],
             'ok' => true,
         ];
     }
 
     /** @return array<string, mixed> */
-    private function productSearch(string $message): array
+    private function productSearch(string $message, ?Branch $branch = null): array
     {
         // Strip filler words to obtain a search keyword.
         $keyword = $this->extractKeyword($message);
 
-        $products = Product::query()->public()
+        $products = $this->scopedProducts($branch)
             ->with(['variants.inventory', 'category', 'brand', 'images'])
             ->when($keyword !== null, function ($query) use ($keyword) {
                 $like = '%'.addcslashes($keyword, '%_\\').'%';
@@ -438,47 +491,49 @@ class ChatbotFallbackEngine
             return [
                 'handled' => true,
                 'intent' => 'product_search',
-                'text' => 'Saya belum menemukan produk yang cocok dengan pencarian tersebut di katalog Planet Shoes.'
-                    .($keyword ? ' Coba kata kunci lain, misalnya nama brand, kategori, atau nama produk.' : ''),
+                'text' => $branch !== null
+                    ? $this->notFoundMessage($branch)
+                    : 'Saya belum menemukan produk yang cocok dengan pencarian tersebut di katalog Planet Shoes.'
+                        .($keyword ? ' Coba kata kunci lain, misalnya nama brand, kategori, atau nama produk.' : ''),
                 'products' => [],
-                'facts' => ['keyword' => $keyword],
+                'facts' => ['keyword' => $keyword, 'branch' => $branch?->slug],
                 'ok' => true,
             ];
         }
 
-        $cards = $this->cards($products);
+        $cards = $this->cards($products, $branch);
 
         return [
             'handled' => true,
             'intent' => 'product_search',
-            'text' => 'Berikut produk yang cocok di katalog Planet Shoes:'
+            'text' => 'Berikut produk yang cocok di katalog Planet Shoes'.$this->branchSuffix($branch).':'
                 .($keyword ? ' (kata kunci: '.$keyword.')' : '')."\n\n".$this->formatProductList($cards),
             'products' => $cards,
-            'facts' => ['keyword' => $keyword],
+            'facts' => ['keyword' => $keyword, 'branch' => $branch?->slug],
             'ok' => true,
         ];
     }
 
     /** @return array<string, mixed> */
-    private function productDetail(string $message): array
+    private function productDetail(string $message, ?Branch $branch = null): array
     {
         $keyword = $this->extractKeyword($message);
-        $product = $keyword ? $this->findProduct($keyword) : null;
+        $product = $keyword ? $this->findProduct($keyword, $branch) : null;
 
         if (! $product) {
             return [
                 'handled' => true,
                 'intent' => 'product_detail',
-                'text' => 'Saya belum menemukan produk tersebut di katalog Planet Shoes.',
+                'text' => $this->notFoundMessage($branch),
                 'products' => [],
-                'facts' => ['keyword' => $keyword],
+                'facts' => ['keyword' => $keyword, 'branch' => $branch?->slug],
                 'ok' => true,
             ];
         }
 
-        $card = $this->card($product);
+        $card = $this->card($product, $branch);
         $variants = $product->variants
-            ->filter(fn (ProductVariant $v) => $v->is_active !== false)
+            ->filter(fn (ProductVariant $v) => $this->variantMatchesBranch($v, $branch))
             ->map(fn (ProductVariant $v) => $this->variantLine($v))
             ->filter()
             ->values()
@@ -488,7 +543,7 @@ class ChatbotFallbackEngine
             $product->name.($product->brand ? ' — '.$product->brand->name : ''),
             'Kategori: '.($product->category?->name ?? '-'),
             'Harga mulai: '.($card['price'] ?? 'Belum tersedia'),
-            'Stok: '.($card['stock_label'] ?? 'Belum tersedia'),
+            'Stok: '.($card['in_stock'] ? 'Tersedia' : 'Produk tersedia dalam katalog, tetapi stok cabang tersebut sedang habis.'),
         ];
         if ($variants !== []) {
             $lines[] = "Varian tersedia:\n- ".implode("\n- ", $variants);
@@ -500,13 +555,13 @@ class ChatbotFallbackEngine
             'intent' => 'product_detail',
             'text' => implode("\n", $lines),
             'products' => [$card],
-            'facts' => ['product_id' => $product->id],
+            'facts' => ['product_id' => $product->id, 'branch' => $branch?->slug],
             'ok' => true,
         ];
     }
 
     /** @return array<string, mixed> */
-    private function productPrice(string $message, ?array $context = null): array
+    private function productPrice(string $message, ?array $context = null, ?Branch $branch = null): array
     {
         $text = Str::lower($message);
 
@@ -516,7 +571,6 @@ class ChatbotFallbackEngine
         // Extract brand/keyword so "Berapa harga sepatu Nike?" shows Nike products,
         // not the entire catalog sorted by cheapest price.
         $keyword = $this->extractKeyword($message);
-        $brandId = $this->resolveBrandId($keyword);
 
         // A specific size may be mentioned — filter variants by that size in price output.
         $size = null;
@@ -524,10 +578,10 @@ class ChatbotFallbackEngine
             $size = $match[1];
         }
 
-        // Context: if no keyword/brand/size, use last conversation product IDs.
+        // Context: if no keyword/brand/size, use last conversation product IDs (scoped to active branch).
         $lastProductIds = $this->extractLastProductIds($context);
 
-        $query = Product::query()->public()->with(['variants.inventory', 'category', 'brand', 'images']);
+        $query = $this->scopedProducts($branch)->with(['variants.inventory', 'category', 'brand', 'images']);
 
         if ($keyword !== null) {
             $like = '%'.addcslashes($keyword, '%_\\').'%';
@@ -537,55 +591,55 @@ class ChatbotFallbackEngine
                     ->orWhereHas('category', fn ($c) => $c->where('name', 'like', $like)->orWhere('slug', 'like', $like));
             });
         } elseif ($lastProductIds !== []) {
-            // Follow-up question ("Berapa harganya?") with no keyword → scope to
-            // the products discussed in the previous assistant reply.
             $query->whereIn('id', $lastProductIds);
         }
 
-        $products = $query->get()->filter(function (Product $p) use ($maxCents, $size) {
-            $price = $this->minPriceCents($p);
+        $products = $query->get()->filter(function (Product $p) use ($maxCents, $size, $branch) {
+            $price = $this->minPriceCents($p, $branch);
             if ($price === null) {
                 return false;
             }
             if ($maxCents !== null && $price > $maxCents) {
                 return false;
             }
-            // If a size was requested, only include products that have an active variant in that size.
             if ($size !== null) {
                 $hasSize = $p->variants
-                    ->filter(fn (ProductVariant $v) => $v->is_active !== false && (string) $v->size === $size)
+                    ->filter(fn (ProductVariant $v) => $this->variantMatchesBranch($v, $branch) && (string) $v->size === $size)
                     ->isNotEmpty();
                 if (! $hasSize) {
                     return false;
                 }
             }
-            return true;
-        })->sortBy(fn (Product $p) => $this->minPriceCents($p) ?? PHP_INT_MAX)->take(self::MAX_DISCOVERY)->values();
 
-        // If keyword didn't match anything but context products exist, answer about those.
+            return true;
+        })->sortBy(fn (Product $p) => $this->minPriceCents($p, $branch) ?? PHP_INT_MAX)->take(self::MAX_DISCOVERY)->values();
+
         if ($products->isEmpty() && $keyword === null && $lastProductIds !== []) {
-            $products = Product::query()->public()->with(['variants.inventory', 'category', 'brand', 'images'])
+            $products = $this->scopedProducts($branch)->with(['variants.inventory', 'category', 'brand', 'images'])
                 ->whereIn('id', $lastProductIds)->get();
         }
 
         if ($products->isEmpty()) {
             $filterNote = $keyword ? ' untuk "'.$keyword.'"' : '';
+
             return [
                 'handled' => true,
                 'intent' => 'product_price',
-                'text' => 'Belum ada produk'.$filterNote.' dengan harga yang sesuai pencarian tersebut di katalog Planet Shoes.',
+                'text' => $branch !== null
+                    ? $this->notFoundMessage($branch)
+                    : 'Belum ada produk'.$filterNote.' dengan harga yang sesuai pencarian tersebut di katalog Planet Shoes.',
                 'products' => [],
-                'facts' => ['max_cents' => $maxCents, 'keyword' => $keyword],
+                'facts' => ['max_cents' => $maxCents, 'keyword' => $keyword, 'branch' => $branch?->slug],
                 'ok' => true,
             ];
         }
 
         // Build per-product price detail lines + cards.
-        $cards = $this->cards($products);
+        $cards = $this->cards($products, $branch);
         $lines = [];
 
         foreach ($products as $index => $product) {
-            $activeVariants = $product->variants->filter(fn (ProductVariant $v) => $v->is_active !== false);
+            $activeVariants = $product->variants->filter(fn (ProductVariant $v) => $this->variantMatchesBranch($v, $branch));
             if ($size !== null) {
                 $activeVariants = $activeVariants->filter(fn (ProductVariant $v) => (string) $v->size === $size);
             }
@@ -599,6 +653,7 @@ class ChatbotFallbackEngine
                     $product->brand?->name ?? '-',
                     $cards[$index]['url'] ?? ''
                 );
+
                 continue;
             }
 
@@ -608,7 +663,6 @@ class ChatbotFallbackEngine
                 ? Money::rupiahFromAmount($min)
                 : Money::rupiahFromAmount($min).' – '.Money::rupiahFromAmount($max);
 
-            // Per-variant breakdown when multiple distinct prices or size filter.
             $variantLines = [];
             if ($activeVariants->count() > 1 && $min !== $max) {
                 $byPrice = $activeVariants->groupBy(fn (ProductVariant $v) => (string) $v->price);
@@ -635,40 +689,37 @@ class ChatbotFallbackEngine
         }
 
         $prefix = $maxCents !== null
-            ? 'Berikut produk dengan harga di bawah '.Money::rupiah($maxCents).':'
+            ? 'Berikut produk dengan harga di bawah '.Money::rupiah($maxCents).$this->branchSuffix($branch).':'
             : ($keyword !== null
-                ? 'Berikut harga produk' . ($size !== null ? ' ukuran '.$size : '') . ' yang cocok di katalog Planet Shoes:'
-                : 'Berikut produk beserta harganya di Planet Shoes:');
+                ? 'Berikut harga produk'.($size !== null ? ' ukuran '.$size : '').' yang cocok di katalog Planet Shoes'.$this->branchSuffix($branch).':'
+                : 'Berikut produk beserta harganya di Planet Shoes'.$this->branchSuffix($branch).':');
 
         return [
             'handled' => true,
             'intent' => 'product_price',
             'text' => $prefix."\n\n".implode("\n\n", $lines),
             'products' => $cards,
-            'facts' => ['max_cents' => $maxCents, 'keyword' => $keyword, 'size' => $size],
+            'facts' => ['max_cents' => $maxCents, 'keyword' => $keyword, 'size' => $size, 'branch' => $branch?->slug],
             'ok' => true,
         ];
     }
 
     /** @return array<string, mixed> */
-    private function productStock(string $message, ?array $context = null): array
+    private function productStock(string $message, ?array $context = null, ?Branch $branch = null): array
     {
         $text = Str::lower($message);
 
-        // Extract a size (e.g. "ukuran 42"). Same guard as detectIntent: avoid
-        // matching the digits inside a price or phone number.
         $size = null;
         if (preg_match('/(?<![0-9])(3[5-9]|4[0-9]|5[0-9])(?![0-9])/', $text, $match)) {
             $size = $match[1];
         }
 
-        // Extract a color keyword ("warna hitam", "hitam").
         $color = $this->extractColor($text);
 
         $keyword = $this->extractKeyword($message);
         $lastProductIds = $this->extractLastProductIds($context);
 
-        $query = Product::query()->public()
+        $query = $this->scopedProducts($branch)
             ->with(['variants.inventory', 'category', 'brand', 'images'])
             ->when($keyword !== null, function ($query) use ($keyword) {
                 $like = '%'.addcslashes($keyword, '%_\\').'%';
@@ -679,8 +730,6 @@ class ChatbotFallbackEngine
                 });
             });
 
-        // Follow-up question ("Kalau ukuran 42?" after "Ada sepatu Nike?") — use
-        // the products from the previous assistant message as the scope.
         if ($keyword === null && $lastProductIds !== []) {
             $query->whereIn('id', $lastProductIds);
         }
@@ -688,7 +737,7 @@ class ChatbotFallbackEngine
         $products = $query->take(self::MAX_DISCOVERY)->get();
 
         if ($products->isEmpty() && $keyword === null && $lastProductIds !== []) {
-            $products = Product::query()->public()
+            $products = $this->scopedProducts($branch)
                 ->with(['variants.inventory', 'category', 'brand', 'images'])
                 ->whereIn('id', $lastProductIds)
                 ->take(self::MAX_DISCOVERY)
@@ -699,9 +748,9 @@ class ChatbotFallbackEngine
             return [
                 'handled' => true,
                 'intent' => 'product_stock',
-                'text' => 'Saya belum menemukan produk tersebut di katalog Planet Shoes.',
+                'text' => $this->notFoundMessage($branch),
                 'products' => [],
-                'facts' => ['size' => $size, 'keyword' => $keyword],
+                'facts' => ['size' => $size, 'keyword' => $keyword, 'branch' => $branch?->slug],
                 'ok' => true,
             ];
         }
@@ -709,9 +758,10 @@ class ChatbotFallbackEngine
         $lines = [];
         $cards = [];
         $anyMatch = false;
+        $allOutOfStock = true;
 
         foreach ($products as $product) {
-            $activeVariants = $product->variants->filter(fn (ProductVariant $v) => $v->is_active !== false);
+            $activeVariants = $product->variants->filter(fn (ProductVariant $v) => $this->variantMatchesBranch($v, $branch));
             $variants = $activeVariants;
 
             if ($size !== null) {
@@ -721,17 +771,17 @@ class ChatbotFallbackEngine
                 $variants = $variants->filter(fn (ProductVariant $v) => strcasecmp((string) $v->color, $color) === 0);
             }
 
-            // When a size/color was requested, a product that has no matching
-            // active variant must NOT be reported as "in stock" (which the old
-            // code did by summing all variants).
             if (($size !== null || $color !== null) && $variants->isEmpty()) {
                 continue;
             }
 
             $available = $variants->sum(fn (ProductVariant $v) => max(0, (int) ($v->inventory?->quantity_on_hand ?? 0)));
             $anyMatch = true;
+            if ($available > 0) {
+                $allOutOfStock = false;
+            }
 
-            $card = $this->card($product);
+            $card = $this->card($product, $branch);
             $card['stock_label'] = $available > 0 ? 'Tersedia' : 'Stok habis';
             $card['in_stock'] = $available > 0;
             $cards[] = $card;
@@ -774,23 +824,25 @@ class ChatbotFallbackEngine
                 'handled' => true,
                 'intent' => 'product_stock',
                 'text' => 'Maaf, saat ini belum ditemukan produk'.$name.$sizeNote.$colorNote
-                    .' yang tersedia di katalog kami. Kamu bisa mencoba ukuran atau warna lain.',
+                    .' yang tersedia di katalog kami'.$this->branchSuffix($branch).'. Kamu bisa mencoba ukuran atau warna lain.',
                 'products' => [],
-                'facts' => ['size' => $size, 'keyword' => $keyword, 'color' => $color],
+                'facts' => ['size' => $size, 'keyword' => $keyword, 'color' => $color, 'branch' => $branch?->slug],
                 'ok' => true,
             ];
         }
 
-        $header = ($size !== null ? 'Berikut hasil pengecekan ukuran '.$size : 'Berikut status stok')
-            .($color !== null ? ' warna '.$color : '')
-            .' untuk produk yang tersedia di katalog Planet Shoes:';
+        $header = $allOutOfStock
+            ? 'Produk tersedia dalam katalog'.$this->branchSuffix($branch).', tetapi stok cabang tersebut sedang habis:'
+            : (($size !== null ? 'Berikut hasil pengecekan ukuran '.$size : 'Berikut status stok')
+                .($color !== null ? ' warna '.$color : '')
+                .' untuk produk yang tersedia di katalog Planet Shoes'.$this->branchSuffix($branch).':');
 
         return [
             'handled' => true,
             'intent' => 'product_stock',
             'text' => $header."\n\n".implode("\n\n", $lines),
             'products' => $cards,
-            'facts' => ['size' => $size, 'keyword' => $keyword, 'color' => $color],
+            'facts' => ['size' => $size, 'keyword' => $keyword, 'color' => $color, 'branch' => $branch?->slug],
             'ok' => true,
         ];
     }
@@ -810,16 +862,16 @@ class ChatbotFallbackEngine
     }
 
     /** @return array<string, mixed> */
-    private function productVariant(string $message, ?array $context = null): array
+    private function productVariant(string $message, ?array $context = null, ?Branch $branch = null): array
     {
         $keyword = $this->extractKeyword($message);
-        $product = $keyword ? $this->findProduct($keyword) : null;
+        $product = $keyword ? $this->findProduct($keyword, $branch) : null;
 
-        // Follow-up ("ukuran apa saja?" after a product answer) → use last product.
+        // Follow-up ("ukuran apa saja?" after a product answer) → use last product in active branch.
         if (! $product) {
             $lastProductIds = $this->extractLastProductIds($context);
             if ($lastProductIds !== []) {
-                $product = Product::query()->public()
+                $product = $this->scopedProducts($branch)
                     ->with(['variants.inventory', 'category', 'brand', 'images'])
                     ->whereIn('id', $lastProductIds)
                     ->first();
@@ -827,10 +879,11 @@ class ChatbotFallbackEngine
         }
 
         if (! $product) {
-            // No specific product → list all available sizes across the catalog.
+            // No specific product → list all available sizes across the active branch's catalog.
             $sizes = ProductVariant::query()
                 ->where('is_active', true)
-                ->whereHas('product', fn ($q) => $q->public())
+                ->when($branch !== null, fn (Builder $q) => $q->where(fn (Builder $sub) => $sub->whereNull('branch_id')->orWhere('branch_id', $branch->id)))
+                ->whereHas('product', fn (Builder $q) => $q->public()->when($branch !== null, fn (Builder $b) => $b->forBranch($branch)))
                 ->pluck('size')
                 ->filter()
                 ->unique()
@@ -842,15 +895,15 @@ class ChatbotFallbackEngine
                 'handled' => true,
                 'intent' => 'product_variant',
                 'text' => $sizes !== []
-                    ? 'Ukuran yang tersedia di katalog Planet Shoes: '.implode(', ', $sizes).'. Sebutkan nama produk untuk melihat varian lengkapnya.'
-                    : 'Data ukuran belum tersedia.',
+                    ? 'Ukuran yang tersedia di katalog Planet Shoes'.$this->branchSuffix($branch).': '.implode(', ', $sizes).'. Sebutkan nama produk untuk melihat varian lengkapnya.'
+                    : 'Data ukuran belum tersedia'.$this->branchSuffix($branch).'.',
                 'products' => [],
-                'facts' => ['sizes' => $sizes],
+                'facts' => ['sizes' => $sizes, 'branch' => $branch?->slug],
                 'ok' => true,
             ];
         }
 
-        $variants = $product->variants->filter(fn (ProductVariant $v) => $v->is_active !== false)
+        $variants = $product->variants->filter(fn (ProductVariant $v) => $this->variantMatchesBranch($v, $branch))
             ->map(fn (ProductVariant $v) => $this->variantLine($v))
             ->filter()
             ->values()
@@ -862,8 +915,8 @@ class ChatbotFallbackEngine
             'text' => $variants !== []
                 ? "Varian {$product->name}:\n- ".implode("\n- ", $variants)
                 : 'Data varian untuk '.$product->name.' belum tersedia.',
-            'products' => [$this->card($product)],
-            'facts' => ['product_id' => $product->id],
+            'products' => [$this->card($product, $branch)],
+            'facts' => ['product_id' => $product->id, 'branch' => $branch?->slug],
             'ok' => true,
         ];
     }
@@ -902,7 +955,7 @@ class ChatbotFallbackEngine
     }
 
     /** @return array<string, mixed> */
-    private function brandSearch(string $message): array
+    private function brandSearch(string $message, ?Branch $branch = null): array
     {
         $brands = Brand::query()
             ->where('is_active', true)
@@ -922,28 +975,30 @@ class ChatbotFallbackEngine
             ];
         }
 
-        // If a specific brand was mentioned, list its products too.
+        // If a specific brand was mentioned, list its products in the ACTIVE branch only.
         $text = Str::lower($message);
         $mentioned = collect($brands)->first(fn ($b) => str_contains($text, Str::lower($b['name'])));
 
         if ($mentioned) {
-            $products = Product::query()->public()
+            $products = $this->scopedProducts($branch)
                 ->with(['variants.inventory', 'category', 'brand', 'images'])
                 ->whereHas('brand', fn ($q) => $q->where('slug', $mentioned['slug']))
                 ->orderBy('id')
                 ->take(self::MAX_DISCOVERY)
                 ->get();
 
-            $cards = $this->cards($products);
+            $cards = $this->cards($products, $branch);
 
             return [
                 'handled' => true,
                 'intent' => 'brand_search',
                 'text' => $cards !== []
-                    ? 'Produk brand '.$mentioned['name'].":\n\n".$this->formatProductList($cards)
-                    : 'Belum ada produk dari brand '.$mentioned['name'].' di katalog.',
+                    ? 'Produk brand '.$mentioned['name'].$this->branchSuffix($branch).":\n\n".$this->formatProductList($cards)
+                    : ($branch !== null
+                        ? $this->notFoundMessage($branch)
+                        : 'Belum ada produk dari brand '.$mentioned['name'].' di katalog.'),
                 'products' => $cards,
-                'facts' => ['brand' => $mentioned],
+                'facts' => ['brand' => $mentioned, 'branch' => $branch?->slug],
                 'ok' => true,
             ];
         }
@@ -959,17 +1014,17 @@ class ChatbotFallbackEngine
     }
 
     /** @return array<string, mixed> */
-    private function promotionSearch(): array
+    private function promotionSearch(?Branch $branch = null): array
     {
-        $result = $this->tools->getActivePromotions();
+        $result = $this->tools->getActivePromotions($branch);
 
         if (($result['status'] ?? '') !== 'ok' || empty($result['promotions'])) {
             return [
                 'handled' => true,
                 'intent' => 'promotion_search',
-                'text' => 'Saat ini belum ada promo aktif di Planet Shoes.',
+                'text' => 'Saat ini belum ada promo aktif di Planet Shoes'.$this->branchSuffix($branch).'.',
                 'products' => [],
-                'facts' => ['promotions' => []],
+                'facts' => ['promotions' => [], 'branch' => $branch?->slug],
                 'ok' => true,
             ];
         }
@@ -986,17 +1041,17 @@ class ChatbotFallbackEngine
         return [
             'handled' => true,
             'intent' => 'promotion_search',
-            'text' => "Promo yang sedang aktif di Planet Shoes:\n".$lines,
+            'text' => 'Promo yang sedang aktif di Planet Shoes'.$this->branchSuffix($branch).":\n".$lines,
             'products' => [],
-            'facts' => ['promotions' => $result['promotions']],
+            'facts' => ['promotions' => $result['promotions'], 'branch' => $branch?->slug],
             'ok' => true,
         ];
     }
 
     /** @return array<string, mixed> */
-    private function branchInformation(): array
+    private function branchInformation(?Branch $branch = null): array
     {
-        $result = $this->tools->getBranchInformation();
+        $result = $this->tools->getBranchInformation($branch);
         $branches = $result['branches'] ?? [];
 
         if ($branches === []) {
@@ -1032,9 +1087,9 @@ class ChatbotFallbackEngine
     }
 
     /** @return array<string, mixed> */
-    private function shippingInformation(): array
+    private function shippingInformation(?Branch $branch = null): array
     {
-        $result = $this->tools->getShippingInformation();
+        $result = $this->tools->getShippingInformation($branch);
 
         return [
             'handled' => true,
@@ -1177,11 +1232,11 @@ class ChatbotFallbackEngine
     }
 
     /**
-     * Find products whose category (or name) relates to the activity.
+     * Find products whose category (or name) relates to the activity within the active branch.
      *
      * @return Collection<int, Product>
      */
-    private function productsForActivity(?string $activity): Collection
+    private function productsForActivity(?string $activity, ?Branch $branch = null): Collection
     {
         if ($activity === null) {
             return collect();
@@ -1199,37 +1254,30 @@ class ChatbotFallbackEngine
             default => [$activity],
         };
 
-        $products = Product::query()->public()
+        $products = $this->scopedProducts($branch)
             ->with(['variants.inventory', 'category', 'brand', 'images'])
-            ->get()
-            ->filter(function (Product $product) use ($keywords) {
-                $haystack = Str::lower(implode(' ', array_filter([
-                    $product->category?->name,
-                    $product->category?->slug,
-                    $product->name,
-                ])));
-
+            ->where(function (Builder $query) use ($keywords) {
                 foreach ($keywords as $keyword) {
-                    if (str_contains($haystack, $keyword)) {
-                        return true;
-                    }
+                    $like = '%'.addcslashes($keyword, '%_\\').'%';
+                    $query->orWhere('name', 'like', $like)
+                        ->orWhereHas('category', fn (Builder $c) => $c->where('name', 'like', $like)->orWhere('slug', 'like', $like));
                 }
-
-                return false;
             })
-            ->sortByDesc(fn (Product $product) => $this->relevanceScore($product))
+            ->take(25)
+            ->get()
+            ->sortByDesc(fn (Product $product) => $this->relevanceScore($product, $branch))
             ->values();
 
         return $products;
     }
 
     /** Relevance: category match + in-stock + complete data. */
-    private function relevanceScore(Product $product): int
+    private function relevanceScore(Product $product, ?Branch $branch = null): int
     {
         $score = 0;
 
         $stock = $product->variants
-            ->filter(fn (ProductVariant $v) => $v->is_active !== false)
+            ->filter(fn (ProductVariant $v) => $this->variantMatchesBranch($v, $branch))
             ->sum(fn (ProductVariant $v) => max(0, (int) ($v->inventory?->quantity_on_hand ?? 0)));
 
         if ($stock > 0) {
@@ -1238,7 +1286,7 @@ class ChatbotFallbackEngine
         if ($product->brand !== null) {
             $score += 2;
         }
-        if ($this->minPriceCents($product) !== null) {
+        if ($this->minPriceCents($product, $branch) !== null) {
             $score += 2;
         }
         if ($product->category !== null) {
@@ -1248,10 +1296,10 @@ class ChatbotFallbackEngine
         return $score;
     }
 
-    private function minPriceCents(Product $product): ?int
+    private function minPriceCents(Product $product, ?Branch $branch = null): ?int
     {
         $prices = $product->variants
-            ->filter(fn (ProductVariant $v) => $v->is_active !== false)
+            ->filter(fn (ProductVariant $v) => $this->variantMatchesBranch($v, $branch))
             ->pluck('price')
             ->filter(fn ($p) => $p !== null);
 
@@ -1263,18 +1311,22 @@ class ChatbotFallbackEngine
     }
 
     /** @return array<string, mixed> */
-    private function card(Product $product): array
+    private function card(Product $product, ?Branch $branch = null): array
     {
-        $activeVariants = $product->variants->filter(fn (ProductVariant $v) => $v->is_active !== false);
+        $activeVariants = $product->variants->filter(fn (ProductVariant $v) => $this->variantMatchesBranch($v, $branch));
         $prices = $activeVariants->pluck('price')->filter(fn ($p) => $p !== null);
         $stock = $activeVariants->sum(fn (ProductVariant $v) => max(0, (int) ($v->inventory?->quantity_on_hand ?? 0)));
+        $seo = app(SeoManager::class);
+        $branchSlug = $seo->canonicalBranchSlug($branch);
 
         return [
             'id' => $product->id,
+            'branch_id' => $product->branch_id,
+            'branch' => $branch?->name,
             'name' => $product->name,
             'brand' => $product->brand?->name,
             'category' => $product->category?->name,
-            'url' => route('product', $product->slug),
+            'url' => $seo->productPath($product->slug, $branchSlug),
             'price' => $prices->isNotEmpty() ? Money::rupiahFromAmount($prices->min()) : null,
             'image' => $product->storefront_thumbnail,
             'in_stock' => $stock > 0,
@@ -1286,9 +1338,9 @@ class ChatbotFallbackEngine
      * @param  Collection<int, Product>  $products
      * @return list<array<string, mixed>>
      */
-    private function cards(Collection $products): array
+    private function cards(Collection $products, ?Branch $branch = null): array
     {
-        return $products->map(fn (Product $p) => $this->card($p))->values()->all();
+        return $products->map(fn (Product $p) => $this->card($p, $branch))->values()->all();
     }
 
     /** @param list<array<string, mixed>> $cards */
@@ -1343,11 +1395,11 @@ class ChatbotFallbackEngine
             ->value('id');
     }
 
-    private function findProduct(string $keyword): ?Product
+    private function findProduct(string $keyword, ?Branch $branch = null): ?Product
     {
         $like = '%'.addcslashes($keyword, '%_\\').'%';
 
-        return Product::query()->public()
+        return $this->scopedProducts($branch)
             ->with(['variants.inventory', 'category', 'brand', 'images'])
             ->where(function ($q) use ($like) {
                 $q->where('name', 'like', $like)

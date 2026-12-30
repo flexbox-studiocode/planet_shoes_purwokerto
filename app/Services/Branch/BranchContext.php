@@ -70,33 +70,22 @@ class BranchContext
      */
     public function resolve(Request $request): ?Branch
     {
-        // A branch cookie left by the storefront JS (e.g. after adding a
-        // variant from another branch tab) is honoured only after validation.
-        $cookie = $request->cookie(self::COOKIE_NAME);
+        // 1. Explicit query parameter (?cabang= / ?branch=) validated against active branches.
         $query = $request->query('cabang') ?? $request->query('branch');
-
-        $candidate = $query ?? (is_string($cookie) && $cookie !== '' ? $cookie : null);
-
-        if (is_string($candidate) && $candidate !== '') {
-            $branch = $this->findActive($candidate);
+        if (is_string($query) && $query !== '') {
+            $branch = $this->findActive($query);
 
             if ($branch) {
                 if ($request->session()->get(self::SESSION_KEY) !== $branch->slug) {
                     $request->session()->put(self::SESSION_KEY, $branch->slug);
                 }
 
-                $this->resolved = $branch;
-
-                return $branch;
+                return $this->resolved = $branch;
             }
         }
 
-        if ($this->resolved) {
-            return $this->resolved;
-        }
-
+        // 2. Authoritative server session (never overridden by a stale browser cookie).
         $slug = $request->session()->get(self::SESSION_KEY);
-
         if (is_string($slug) && $slug !== '') {
             $branch = $this->findActive($slug);
 
@@ -108,6 +97,19 @@ class BranchContext
             $request->session()->forget(self::SESSION_KEY);
         }
 
+        // 3. Cookie hint ONLY when the session has no active branch yet (still re-validated).
+        $cookie = $request->cookie(self::COOKIE_NAME);
+        if (is_string($cookie) && $cookie !== '') {
+            $branch = $this->findActive($cookie);
+
+            if ($branch) {
+                $request->session()->put(self::SESSION_KEY, $branch->slug);
+
+                return $this->resolved = $branch;
+            }
+        }
+
+        // 4. Default active branch.
         return $this->resolved = $this->defaultBranch();
     }
 
