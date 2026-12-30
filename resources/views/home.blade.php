@@ -10,10 +10,10 @@
     <nav class="mobile-shopping-start wrap" aria-label="Mulai belanja">
       <div class="mobile-shopping-heading"><div><p>PILIH SESUAI AKTIVITASMU</p><h2>Mau cari apa?</h2></div><a href="/katalog">Semua produk <span aria-hidden="true">↗</span></a></div>
       <div class="mobile-shopping-categories">
-        <a href="/katalog?category=Running"><span class="mobile-shopping-media"><img class="is-loaded" src="/assets/d29a61c785f8acb7.webp" data-asset="d29a61c785f8acb7.png" alt="" width="160" height="141" loading="lazy" decoding="async"></span><span class="mobile-shopping-label">Running</span></a>
-        <a href="/katalog?category=Futsal"><span class="mobile-shopping-media"><img class="is-loaded" src="/assets/c5e751cc96e980dd.webp" data-asset="c5e751cc96e980dd.png" alt="" width="160" height="141" loading="lazy" decoding="async"></span><span class="mobile-shopping-label">Futsal</span></a>
-        <a href="/katalog?category=Sepak%20Bola"><span class="mobile-shopping-media"><img class="is-loaded" src="/assets/533897aa1596aabd.webp" data-asset="533897aa1596aabd.png" alt="" width="160" height="141" loading="lazy" decoding="async"></span><span class="mobile-shopping-label">Sepak bola</span></a>
-        <a href="/katalog?category=Lifestyle"><span class="mobile-shopping-media"><img class="is-loaded" src="/assets/75d8fe35848a11ce.webp" data-asset="75d8fe35848a11ce.png" alt="" width="160" height="141" loading="lazy" decoding="async"></span><span class="mobile-shopping-label">Lifestyle</span></a>
+        <a href="/katalog?category=Sepatu%20Running"><span class="mobile-shopping-media"><img class="is-loaded" src="/assets/d29a61c785f8acb7.webp" data-asset="d29a61c785f8acb7.png" alt="" width="160" height="141" loading="lazy" decoding="async"></span><span class="mobile-shopping-label">Running</span></a>
+        <a href="/katalog?category=Sepatu%20Futsal"><span class="mobile-shopping-media"><img class="is-loaded" src="/assets/c5e751cc96e980dd.webp" data-asset="c5e751cc96e980dd.png" alt="" width="160" height="141" loading="lazy" decoding="async"></span><span class="mobile-shopping-label">Futsal</span></a>
+        <a href="/katalog?category=Sepatu%20Bola"><span class="mobile-shopping-media"><img class="is-loaded" src="/assets/533897aa1596aabd.webp" data-asset="533897aa1596aabd.png" alt="" width="160" height="141" loading="lazy" decoding="async"></span><span class="mobile-shopping-label">Sepak bola</span></a>
+        <a href="/katalog?category=Sepatu%20Lifestyle"><span class="mobile-shopping-media"><img class="is-loaded" src="/assets/75d8fe35848a11ce.webp" data-asset="75d8fe35848a11ce.png" alt="" width="160" height="141" loading="lazy" decoding="async"></span><span class="mobile-shopping-label">Lifestyle</span></a>
       </div>
     </nav>
     <section class="hero-carousel" data-hero-carousel aria-label="Sorotan Planet Shoes" aria-roledescription="carousel">
@@ -51,7 +51,7 @@
       <a href="/kontak"><img src="/assets/5edd7e17a96fd73d.svg" data-asset="5edd7e17a96fd73d.svg" alt="" width="22" height="22" loading="lazy" decoding="async">WhatsApp: 0898 1103 354</a>
     </div></div>
     <section class="wrap section-one-category-links home-revised"><h2>Belanja berdasarkan kategori</h2>
-      <div><a href="/katalog?category=Lifestyle">Lifestyle</a><a href="/katalog?category=Running">Running</a><a href="/katalog?category=Aksesoris">Aksesoris</a><a href="/katalog">Semua produk</a></div>
+      <div><a href="/katalog?category=Lifestyle">Lifestyle</a><a href="/katalog?category=Sepatu%20Running">Running</a><a href="/katalog?category=Aksesoris">Aksesoris</a><a href="/katalog">Semua produk</a></div>
     </section>
     <section id="produk" class="wrap products" aria-label="Koleksi produk">
       <div class="section-title home-original"><p class="eyebrow">PILIHAN PLANET SHOES</p><h2 id="product-title">Temukan langkahmu.</h2></div>

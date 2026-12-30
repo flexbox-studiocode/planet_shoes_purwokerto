@@ -14,7 +14,7 @@ class PreventUnintendedIndexing
         $response = $next($request);
 
         if (! app(SeoManager::class)->isSiteIndexable($request)
-            || $request->is('admin', 'admin/*', 'akun', 'akun/*', 'checkout', 'checkout/*', 'pesanan/*', 'wilayah/*', 'up')
+            || $request->is('admin', 'admin/*', 'akun', 'akun/*', 'checkout', 'checkout/*', 'pesanan/*', 'wilayah/*', 'up', 'chatbot/*', 'produk/*/ulasan', 'pilih-cabang')
             || $response->getStatusCode() >= 400) {
             $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
         }

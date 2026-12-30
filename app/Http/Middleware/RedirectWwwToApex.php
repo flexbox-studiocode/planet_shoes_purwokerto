@@ -2,22 +2,24 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\SeoManager;
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\URL;
+use Symfony\Component\HttpFoundation\Response;
 
 class RedirectWwwToApex
 {
-    /**
-     * Handle an incoming request.
-     *
-     * @param  \Closure(\Illuminate\Http\Request): (\Illuminate\Http\Response|\Illuminate\Http\RedirectResponse)  $next
-     * @return \Illuminate\Http\Response|\Illuminate\Http\RedirectResponse
-     */
-    public function handle(Request $request, Closure $next)
+    public function __construct(private readonly SeoManager $seo) {}
+
+    public function handle(Request $request, Closure $next): Response
     {
-        if (URL::is('www.planetshoes.id')) {
-            return URL::to('planetshoes.id')->redirect(301);
+        $origin = $this->seo->resolveSiteUrl();
+
+        if ($origin !== null
+            && $this->seo->isSiteIndexable()
+            && $request->getHost() === 'www.'.parse_url($origin, PHP_URL_HOST)
+            && ($request->isMethod('GET') || $request->isMethod('HEAD'))) {
+            return redirect()->away($origin.$request->getRequestUri(), 301);
         }
 
         return $next($request);

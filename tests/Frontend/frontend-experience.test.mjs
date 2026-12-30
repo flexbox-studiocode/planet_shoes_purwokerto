@@ -160,10 +160,10 @@ test('mobile quick category strip renders 4 visual sneaker tiles without 01-04 n
   assert.equal((section.match(/class="mobile-shopping-media"/g) || []).length, 4);
   assert.equal((section.match(/class="mobile-shopping-label"/g) || []).length, 4);
   for (const href of [
-    '/katalog?category=Running',
-    '/katalog?category=Futsal',
-    '/katalog?category=Sepak%20Bola',
-    '/katalog?category=Lifestyle',
+    '/katalog?category=Sepatu%20Running',
+    '/katalog?category=Sepatu%20Futsal',
+    '/katalog?category=Sepatu%20Bola',
+    '/katalog?category=Sepatu%20Lifestyle',
   ]) {
     assert.ok(section.includes(`href="${href}"`), `Missing category link ${href}`);
   }

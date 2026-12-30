@@ -4,6 +4,7 @@ use App\Http\Middleware\EnsureActiveCustomer;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureVerifiedCustomer;
 use App\Http\Middleware\PreventUnintendedIndexing;
+use App\Http\Middleware\RedirectWwwToApex;
 use App\Http\Middleware\ResolveAdminBranch;
 use App\Http\Middleware\ResolveStorefrontBranch;
 use App\Http\Middleware\SecurityHeaders;
@@ -34,6 +35,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
         }
 
         $middleware->append(SecurityHeaders::class);
+        $middleware->append(RedirectWwwToApex::class);
         $middleware->append(PreventUnintendedIndexing::class);
 
         // Resolve the server-validated storefront branch for every web request

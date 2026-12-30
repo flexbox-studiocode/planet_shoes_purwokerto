@@ -33,7 +33,7 @@ class HomeController extends Controller
     public function __invoke(Request $request, SeoManager $seo): Response
     {
         $seo->overrideMetadata(['brands' => $this->activeBrandNames()]);
-        $catalogProducts = $this->catalogQuery()->orderByDesc('is_featured')->get()->append('storefront_image');
+        $catalogProducts = $this->catalogForBrowser($this->catalogQuery()->orderByDesc('is_featured'), $seo);
 
         return $this->renderStorefront('home', 'home', $request, [
             'catalogProducts' => $catalogProducts,
@@ -100,7 +100,7 @@ class HomeController extends Controller
         return $this->renderStorefront('catalog', 'catalog', $request, [
             // The catalog controls filter the public catalog in the browser, including
             // clearing filters originally applied through a direct URL.
-            'catalogProducts' => $this->catalogQuery()->orderByDesc('is_featured')->latest()->get()->append('storefront_image'),
+            'catalogProducts' => $this->catalogForBrowser($this->catalogQuery()->orderByDesc('is_featured')->latest(), $seo),
             'products' => $paginatedProducts,
             'categories' => Category::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get(),
             'brands' => Brand::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get(),
@@ -122,7 +122,7 @@ class HomeController extends Controller
     public function brands(Request $request, SeoManager $seo): Response
     {
         $seo->overrideMetadata(['brands' => $this->activeBrandNames()]);
-        $catalogProducts = $this->catalogQuery()->orderByDesc('is_featured')->latest()->get()->append('storefront_image');
+        $catalogProducts = $this->catalogForBrowser($this->catalogQuery()->orderByDesc('is_featured')->latest(), $seo);
         $requestedBrand = (string) $request->query('brand', '');
         $requestedCategory = (string) $request->query('category', '');
         $brandNames = $catalogProducts->pluck('brand.name')->filter()->unique()->values()->all();
@@ -248,7 +248,7 @@ class HomeController extends Controller
         ]);
     }
 
-    public function product(string $product, Request $request, ReviewService $reviews): Response
+    public function product(string $product, Request $request, ReviewService $reviews, SeoManager $seo): Response
     {
         $product = $this->catalogQuery()->where('slug', $product)->firstOrFail()->append(['storefront_image', 'storefront_images']);
 
@@ -274,6 +274,8 @@ class HomeController extends Controller
         ], [
             'name' => $product->name,
             'slug' => $product->slug,
+            'branchSlug' => $seo->canonicalBranchSlug($branch),
+            'branchName' => $branch?->name,
             'sku' => $activeVariants->first()?->sku ?? '',
             'brand' => $product->brand?->name,
             'category' => $product->category?->name,
@@ -333,6 +335,15 @@ class HomeController extends Controller
     public function redirectToRegister(): RedirectResponse
     {
         return to_route('customer.register', [], 301);
+    }
+
+    private function catalogForBrowser(Builder $query, SeoManager $seo): Collection
+    {
+        $branchSlug = $seo->canonicalBranchSlug($this->branches->current());
+
+        return $query->get()->append('storefront_image')->each(function (Product $product) use ($seo, $branchSlug) {
+            $product->setAttribute('storefront_url', $seo->productPath($product->slug, $branchSlug));
+        });
     }
 
     private function catalogQuery(): Builder
