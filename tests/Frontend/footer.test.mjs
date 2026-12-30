@@ -31,7 +31,9 @@ test('all storefront routes render the shared footer outside header and after ma
     assert.match(body, /<div class="footer-accent footer-accent-left"/);
     assert.match(body, /<a class="store-map" data-branch-map href="\/cabang"/);
     assert.match(body, /data-map-name[\s\S]*data-map-address[\s\S]*Buka Google Maps/);
-    assert.match(body, /<p class="footer-wordmark" aria-hidden="true">PlanetShoes<\/p>/);
+    assert.match(body, /class="store-map-preview" data-map-branch="purwokerto"/);
+    assert.match(body, /<div class="copyright">© 2026 Planet Shoes<\/div>/);
+    assert.doesNotMatch(body.slice(footerStart), /class="footer-wordmark"/);
   }
 });
 

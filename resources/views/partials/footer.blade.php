@@ -6,14 +6,15 @@
       <div>
         <a class="logo" href="/" aria-label="Planet Shoes, beranda"><span>planet<span>shoes</span></span><img data-asset="551d40425f15fd56.png" src="/assets/551d40425f15fd56.webp" alt="" width="310" height="90" loading="lazy" decoding="async"></a>
         <a class="store-map" data-branch-map href="{{ $activeBranch?->google_maps_url ?? '/cabang' }}" target="_blank" rel="noopener noreferrer">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-          <span><strong data-map-name>{{ $activeBranch?->name ?? 'Planet Shoes' }}</strong>
+          <span class="store-map-preview" data-map-branch="{{ $activeBranch?->slug ?? 'purwokerto' }}" aria-hidden="true"></span>
+          <strong data-map-name>{{ $activeBranch?->name ?? 'Planet Shoes' }}</strong>
           <span data-map-address>{{ $activeBranch?->address ?? 'Purwokerto & Purbalingga' }}</span>
-          <span class="store-map-action">Buka Google Maps ↗</span></span>
+          <span class="store-map-action">Buka Google Maps ↗</span>
         </a>
-        <p class="footer-description">Pilihan sepatu, apparel, dan perlengkapan olahraga dari beragam brand untuk olahraga dan aktivitas sehari-hari.</p>
-        <p class="footer-contact">Planet Shoes Purwokerto &amp; Purbalingga<br>WhatsApp 0898 1103 354<br><a href="https://www.instagram.com/planetshoespwt.id/" target="_blank" rel="noopener noreferrer" data-branch-ig-link>Instagram @planetshoespwt.id</a></p>
-        <p class="footer-summary">49 brand · 23 kategori</p>
+        <p class="footer-contact">
+          <a href="https://wa.me/628981103354" target="_blank" rel="noopener noreferrer">WhatsApp 0898 1103 354</a><br>
+          <a href="https://www.instagram.com/planetshoespwt.id/" target="_blank" rel="noopener noreferrer" data-branch-ig-link>Instagram @planetshoespwt.id</a>
+        </p>
       </div>
       <div><h2>Planet Shoes</h2><a href="/tentang">Tentang Kami</a><a href="/katalog">Semua Produk</a><a href="/brand">Daftar Brand</a><a href="/kegiatan">Event &amp; Komunitas</a></div>
       <div><h2>Kategori</h2><a href="/katalog?category=Sepak%20Bola">Sepatu Bola</a><a href="/katalog?category=Running">Sepatu Running</a><a href="/katalog?category=Lifestyle">Sepatu Lifestyle</a><a href="/katalog?category=Futsal">Sepatu Futsal</a><a href="/katalog?category=Jersey">Jersey</a><a href="/katalog?category=T-Shirt">T-shirt</a><a href="/katalog?category=Aksesoris">Aksesoris</a><a href="/kategori">Semua Kategori</a></div>
@@ -28,9 +29,8 @@
     <a href="/kebijakan-garansi">Kebijakan Garansi</a>
     <button type="button" data-cookie-settings>Pengaturan Cookie</button>
     </nav>
-    <div class="copyright"><span>© 2026 Planet Shoes.</span><span>Planet Shoes Purwokerto &amp; Purbalingga.</span></div>
+    <div class="copyright">© 2026 Planet Shoes</div>
     <a class="phase-four-layout-return" href="/" hidden>Tampilan lengkap</a>
-    <p class="footer-wordmark" aria-hidden="true">PlanetShoes</p>
   </div>
 </footer>
 @include('partials.cookieconsent')

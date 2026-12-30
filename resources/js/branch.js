@@ -50,6 +50,7 @@ export function syncBranchContent(branchId, root = typeof document !== 'undefine
   for (const map of root.querySelectorAll('[data-branch-map]')) {
     if (root.documentElement?.dataset.serverBranch === branch.id && map.getAttribute('href') !== '/cabang') continue;
     map.setAttribute('href', branch.mapsUrl);
+    map.querySelector('[data-map-branch]').dataset.mapBranch = branch.id;
     map.querySelector('[data-map-name]').textContent = branch.name;
     map.querySelector('[data-map-address]').textContent = branch.address;
   }

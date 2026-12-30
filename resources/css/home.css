@@ -50,9 +50,7 @@
 .footer-grid .logo img{top:-130%;height:360%}
 .store-map{width:min(326px,100%);margin-top:14px}
 .footer-grid>div:first-child>p{max-width:320px;margin-top:20px;font-size:14px;line-height:24px}
-.footer-summary{display:none}
 .copyright{padding-top:11px;padding-bottom:18px;font-size:12px;line-height:20px;color:#e0e0e0}
-.footer-wordmark{font-weight:700;letter-spacing:-.065em;line-height:.78}
 .detail-media-col{min-width:0}
 .detail-gallery{position:relative;background:#eaeeef;overflow:hidden;touch-action:pan-y;user-select:none}
 .detail-gallery.is-carousel{cursor:grab}
@@ -189,12 +187,11 @@
  .footer-grid>div:first-child{grid-column:1/-1;padding-right:0}
  .footer-grid>div:not(:first-child){padding-top:0;padding-right:0}
  .footer-grid .logo{width:166px;aspect-ratio:166/48.194;margin-left:0}
- .store-map{width:min(322px,100%);margin-top:16px}
+ .store-map{width:100%;margin-top:16px}
  .footer-grid>div:first-child>p{max-width:none;font-size:14px;line-height:24px;margin-top:14px}
  .footer-grid h2{font-size:14px;line-height:22px;margin-bottom:10px}
  .footer-grid a:not(.logo),.footer-grid button{font-size:13px;margin-bottom:8px;line-height:21px}
  .copyright{font-size:12px;line-height:20px;gap:8px;padding-top:17px;padding-bottom:24px;color:#e0e0e0}
- .footer-wordmark{display:none}
  .detail-gallery::before,.detail-gallery::after{height:20px}
  .detail-description>.detail-tabs{gap:18px}
  .detail-tabs button{font-size:12px}
