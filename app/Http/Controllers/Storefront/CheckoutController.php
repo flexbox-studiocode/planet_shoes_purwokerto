@@ -284,7 +284,14 @@ class CheckoutController extends Controller
             'instant' => $instantInfo === null ? null : [
                 'available' => $instantInfo['available'],
                 'distance_km' => $instantInfo['distance_km'],
+                'max_radius_km' => $instantInfo['max_radius_km'] ?? 15,
                 'reason' => $instantInfo['reason'],
+                'description' => $instantInfo['description'] ?? 'Layanan pengantaran internal gratis khusus wilayah Purwokerto.',
+                'eta' => $instantInfo['eta'] ?? null,
+                'eta_source' => $instantInfo['eta_source'] ?? 'internal_operational',
+                'operational_hours' => $instantInfo['operational_hours'] ?? null,
+                'cutoff_time' => $instantInfo['cutoff_time'] ?? null,
+                'origin' => $instantInfo['origin'] ?? null,
             ],
         ]);
     }

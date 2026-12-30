@@ -3,25 +3,18 @@
 namespace App\Services\Shipping;
 
 use App\Models\Branch;
+use Illuminate\Support\Carbon;
 
 /**
- * Internal Planet Shoes instant delivery.
+ * Internal Planet Shoes instant delivery (Purwokerto-only).
  *
- * Origin is the designated Purwokerto branch (slug from config), whose
- * coordinates must be verified and stored in the database. There is NO
- * config-coordinate fallback: if the branch row has no usable coordinates
- * the service stays disabled rather than guessing an origin.
- *
- * Branch gate: a cart origin is honoured only when it belongs to the
- * designated branch AND that branch has instant delivery enabled. Any other
- * branch (e.g. Purbalingga) — or a branch with the flag off — means Instant
- * is unavailable for that cart, even when coordinates exist. The same gate
- * protects order placement indirectly: an instant rate can only enter the
- * cached rate set after passing it, so CheckoutService::rateByService()
- * returns null (and the order is rejected) for a non-Purwokerto cart.
- *
- * Delivery is free inside the configured radius (default 15 km) measured
- * with Haversine.
+ * Origin policy:
+ *  - Always originates strictly from the active Purwokerto master branch row
+ *    (`branches` table). Never uses Purbalingga origin, legacy env coordinates,
+ *    browser coordinates, or fallback guesses.
+ *  - Free shipping (Rp0) when Haversine distance <= configured radius (15 km
+ *    inclusive), branch is active with instant enabled, and current Jakarta
+ *    time falls within configured operational hours / cutoff (when configured).
  */
 class InstantDeliveryProvider
 {
@@ -29,8 +22,12 @@ class InstantDeliveryProvider
 
     public const BRANCH_SLUG = 'purwokerto';
 
+    public const DESCRIPTION = 'Layanan pengantaran internal gratis khusus wilayah Purwokerto.';
+
+    public const DEFAULT_ETA = 'Estimasi 1–3 jam pada jam operasional toko';
+
     /**
-     * @return list<array{provider: string, service: string, label: string, cost_cents: int, etd: ?string, is_mock: bool}>
+     * @return list<array<string, mixed>>
      */
     public function rates(ShippingAddress $address, ?array $origin = null): array
     {
@@ -40,176 +37,167 @@ class InstantDeliveryProvider
     }
 
     /**
-     * Evaluate availability for a destination and return a human-readable reason
-     * plus the distance so the checkout can explain the outcome instead of
-     * silently hiding the service.
+     * Evaluate Instant Planet Shoes availability and return full diagnostic
+     * metadata (radius, distance, operational ETA, hours, cutoff, reason).
      *
-     * @param  array{name?: string, slug?: ?string, latitude?: ?float, longitude?: ?float, instant_delivery_enabled?: bool, instant_delivery_radius_km?: ?int, radius_km?: ?int}|null  $origin
-     *                                                                                                                                                                                      The branch origin for this cart (ShippingService::originFor). When null the designated
-     *                                                                                                                                                                                      Purwokerto branch row is used (direct/legacy evaluation without a cart).
-     * @return array{available: bool, distance_km: ?float, reason: string, origin: ?string, rate: ?array}
+     * @param  array<string, mixed>|null  $origin
+     * @return array{
+     *   available: bool,
+     *   distance_km: ?float,
+     *   max_radius_km: int,
+     *   reason: string,
+     *   description: string,
+     *   eta: string,
+     *   eta_source: string,
+     *   operational_hours: ?string,
+     *   cutoff_time: ?string,
+     *   origin: ?string,
+     *   rate: ?array<string, mixed>
+     * }
      */
     public function evaluate(ShippingAddress $address, ?array $origin = null): array
     {
-        // Branch gate: a supplied origin must be the designated branch with
-        // the per-branch instant flag on. Purbalingga carts (or a branch with
-        // instant disabled) never get an instant rate.
-        if ($origin !== null && ! $this->originAllowsInstant($origin)) {
-            return [
-                'available' => false,
-                'distance_km' => null,
-                'reason' => 'Instant Planet Shoes hanya tersedia untuk pesanan dari cabang '
-                    .$this->designatedBranchName().'.',
-                'origin' => isset($origin['name']) ? (string) $origin['name'] : null,
-                'rate' => null,
-            ];
+        $designated = $this->designatedBranch();
+        $defaultRadius = (int) ($designated?->instant_delivery_radius_km ?: config('shipping.instant.radius_km', 15));
+        $etaText = $this->etaText($designated);
+        $hoursText = $this->operationalHoursLabel($designated);
+        $cutoffText = $designated?->instant_cutoff_time ? $designated->instant_cutoff_time.' WIB' : null;
+
+        $unavailable = fn (string $reason, ?float $distance = null, ?string $originName = null, ?int $radius = null): array => [
+            'available' => false,
+            'distance_km' => $distance !== null ? round($distance, 2) : null,
+            'max_radius_km' => $radius ?? $defaultRadius,
+            'reason' => $reason,
+            'description' => self::DESCRIPTION,
+            'eta' => $etaText,
+            'eta_source' => 'internal_operational',
+            'operational_hours' => $hoursText,
+            'cutoff_time' => $cutoffText,
+            'origin' => $originName,
+            'rate' => null,
+        ];
+
+        // 1. Branch gate: if a cart/request origin was supplied, it MUST be the
+        //    designated Purwokerto branch (never Purbalingga or anonymous origin).
+        if ($origin !== null) {
+            $slug = (string) ($origin['slug'] ?? '');
+            if ($slug === '' || $slug !== $this->designatedSlug()) {
+                return $unavailable(
+                    'Instant Planet Shoes hanya tersedia untuk pesanan dari cabang '.($designated?->name ?? 'Planet Shoes Purwokerto').'.',
+                    null,
+                    isset($origin['name']) ? (string) $origin['name'] : null,
+                );
+            }
         }
 
-        $resolved = $this->resolveOrigin($origin);
-
-        if ($resolved === null) {
-            return [
-                'available' => false,
-                'distance_km' => null,
-                'reason' => 'Instant Planet Shoes belum aktif: koordinat cabang belum terisi.',
-                'origin' => null,
-                'rate' => null,
-            ];
+        // 2. Master Purwokerto branch must exist, be active, and have instant enabled.
+        if (! $designated || ! $designated->is_active) {
+            return $unavailable('Instant Planet Shoes belum aktif: cabang Purwokerto tidak aktif.');
         }
 
-        if ($address->latitude === null || $address->longitude === null) {
-            return [
-                'available' => false,
-                'distance_km' => null,
-                'reason' => 'Instant Planet Shoes membutuhkan titik koordinat alamat tujuan.',
-                'origin' => $resolved['name'],
-                'rate' => null,
-            ];
+        if (! $designated->instant_delivery_enabled) {
+            return $unavailable(
+                'Instant Planet Shoes sedang dinonaktifkan sementara oleh '.$designated->name.'.',
+                null,
+                $designated->name,
+            );
         }
 
+        // 3. Authoritative origin coordinates come ONLY from the master Purwokerto row.
+        $originLat = $designated->latitude;
+        $originLng = $designated->longitude;
+        if (! $this->validCoordinates($originLat, $originLng)) {
+            return $unavailable('Instant Planet Shoes belum aktif: koordinat cabang belum terisi.');
+        }
+
+        $radiusKm = max(1, (int) ($designated->instant_delivery_radius_km ?: config('shipping.instant.radius_km', 15)));
+
+        // 4. Operational hours / cutoff check (Asia/Jakarta), enforced whenever configured.
+        $hoursError = $this->checkOperationalWindow($designated);
+        if ($hoursError !== null) {
+            return $unavailable($hoursError, null, $designated->name, $radiusKm);
+        }
+
+        // 5. Destination coordinates must be valid.
+        if (! $this->validCoordinates($address->latitude, $address->longitude)) {
+            return $unavailable(
+                'Instant Planet Shoes membutuhkan titik koordinat alamat tujuan. Gunakan GPS atau pilih lokasi di peta.',
+                null,
+                $designated->name,
+                $radiusKm,
+            );
+        }
+
+        // 6. Haversine distance calculated strictly server-side (<= radius is inclusive).
         $distance = $this->distanceKm(
-            $resolved['latitude'],
-            $resolved['longitude'],
+            (float) $originLat,
+            (float) $originLng,
             (float) $address->latitude,
             (float) $address->longitude,
         );
 
-        if ($distance > $resolved['radius_km']) {
-            return [
-                'available' => false,
-                'distance_km' => $distance,
-                'reason' => sprintf(
+        if ($distance > $radiusKm) {
+            return $unavailable(
+                sprintf(
                     'Di luar radius %d km dari %s (jarak %.1f km). Instant Planet Shoes tidak tersedia.',
-                    $resolved['radius_km'],
-                    $resolved['name'],
+                    $radiusKm,
+                    $designated->name,
                     $distance,
                 ),
-                'origin' => $resolved['name'],
-                'rate' => null,
-            ];
+                $distance,
+                $designated->name,
+                $radiusKm,
+            );
         }
+
+        $roundedDistance = round($distance, 2);
 
         return [
             'available' => true,
-            'distance_km' => $distance,
+            'distance_km' => $roundedDistance,
+            'max_radius_km' => $radiusKm,
             'reason' => sprintf(
-                'Gratis ongkir, jarak %.1f km dari %s.',
+                'Gratis ongkir · jarak %.1f km dari %s (maks. %d km).',
                 $distance,
-                $resolved['name'],
+                $designated->name,
+                $radiusKm,
             ),
-            'origin' => $resolved['name'],
+            'description' => self::DESCRIPTION,
+            'eta' => $etaText,
+            'eta_source' => 'internal_operational',
+            'operational_hours' => $hoursText,
+            'cutoff_time' => $cutoffText,
+            'origin' => $designated->name,
             'rate' => [
                 'provider' => 'planet-shoes-instant',
                 'service' => self::SERVICE,
                 'courier' => 'instant',
                 'courier_code' => 'instant',
-                'courier_name' => 'Planet Shoes',
+                'courier_name' => 'Instant Planet Shoes',
                 'courier_service_code' => 'instant',
                 'courier_service_name' => 'Instant Planet Shoes',
                 'label' => 'Instant Planet Shoes (gratis, '.number_format($distance, 1, ',', '.').' km)',
+                'service_description' => self::DESCRIPTION,
                 'cost_cents' => 0,
-                'etd' => 'Kurir internal Planet Shoes',
+                'etd' => $etaText,
+                'eta_source' => 'internal_operational',
                 'is_mock' => false,
-                'distance_km' => round($distance, 2),
+                'distance_km' => $roundedDistance,
+                'max_radius_km' => $radiusKm,
+                'operational_hours' => $hoursText,
+                'cutoff_time' => $cutoffText,
+                'origin_branch_slug' => $designated->slug,
+                'origin_latitude' => (float) $originLat,
+                'origin_longitude' => (float) $originLng,
             ],
         ];
     }
 
-    /**
-     * True when the supplied cart origin belongs to the designated branch and
-     * that branch has instant delivery enabled.
-     *
-     * @param  array{name?: string, slug?: ?string, instant_delivery_enabled?: bool}  $origin
-     */
-    private function originAllowsInstant(array $origin): bool
+    public function designatedBranch(): ?Branch
     {
-        $slug = (string) ($origin['slug'] ?? '');
-
-        // An origin without branch identity (legacy config fallback) is
-        // rejected: instant never ships from an unverified origin.
-        if ($slug === '' || $slug !== $this->designatedSlug()) {
-            return false;
-        }
-
-        return (bool) ($origin['instant_delivery_enabled'] ?? false);
-    }
-
-    /**
-     * Resolve the origin used for the Haversine check.
-     *
-     * A supplied origin has already passed the branch gate; it is used only
-     * when it carries usable coordinates. When none is supplied we fall back
-     * to the designated Purwokerto branch row (never config coordinates).
-     *
-     * @param  array{name?: string, slug?: ?string, latitude?: ?float, longitude?: ?float, instant_delivery_radius_km?: ?int, radius_km?: ?int}|null  $origin
-     * @return array{name: string, latitude: float, longitude: float, radius_km: int}|null
-     */
-    private function resolveOrigin(?array $origin): ?array
-    {
-        if ($origin !== null) {
-            $lat = $origin['latitude'] ?? null;
-            $lng = $origin['longitude'] ?? null;
-
-            if ($lat !== null && $lng !== null) {
-                return [
-                    'name' => (string) ($origin['name'] ?? 'Planet Shoes'),
-                    'latitude' => (float) $lat,
-                    'longitude' => (float) $lng,
-                    'radius_km' => (int) ($origin['instant_delivery_radius_km'] ?? $origin['radius_km'] ?? config('shipping.instant.radius_km', 15)),
-                ];
-            }
-
-            return null;
-        }
-
-        return $this->origin();
-    }
-
-    /**
-     * Resolve the designated branch origin and its radius from the branch row
-     * (verified admin data). Returns null when the branch is missing,
-     * inactive, has instant disabled or has no coordinates, so instant
-     * delivery stays disabled rather than guessed.
-     *
-     * @return array{name: string, latitude: float, longitude: float, radius_km: int}|null
-     */
-    private function origin(): ?array
-    {
-        $branch = Branch::query()
+        return Branch::query()
             ->where('slug', $this->designatedSlug())
-            ->where('is_active', true)
             ->first();
-
-        if (! $branch || ! $branch->instant_delivery_enabled || $branch->latitude === null || $branch->longitude === null) {
-            return null;
-        }
-
-        return [
-            'name' => $branch->name,
-            'latitude' => (float) $branch->latitude,
-            'longitude' => (float) $branch->longitude,
-            'radius_km' => (int) ($branch->instant_delivery_radius_km ?: config('shipping.instant.radius_km', 15)),
-        ];
     }
 
     private function designatedSlug(): string
@@ -217,11 +205,58 @@ class InstantDeliveryProvider
         return (string) config('shipping.instant.branch_slug', self::BRANCH_SLUG);
     }
 
-    private function designatedBranchName(): string
+    private function validCoordinates(mixed $lat, mixed $lng): bool
     {
-        $branch = Branch::query()->where('slug', $this->designatedSlug())->first();
+        if ($lat === null || $lng === null || ! is_numeric($lat) || ! is_numeric($lng)) {
+            return false;
+        }
 
-        return $branch?->name ?? 'Planet Shoes Purwokerto';
+        $fLat = (float) $lat;
+        $fLng = (float) $lng;
+
+        return $fLat >= -90.0 && $fLat <= 90.0 && $fLng >= -180.0 && $fLng <= 180.0;
+    }
+
+    private function etaText(?Branch $branch): string
+    {
+        $configured = trim((string) ($branch?->instant_eta_text ?? ''));
+
+        return $configured !== '' ? $configured : self::DEFAULT_ETA;
+    }
+
+    private function operationalHoursLabel(?Branch $branch): ?string
+    {
+        if (! $branch?->instant_open_time || ! $branch?->instant_close_time) {
+            return null;
+        }
+
+        return $branch->instant_open_time.' – '.$branch->instant_close_time.' WIB';
+    }
+
+    private function checkOperationalWindow(Branch $branch): ?string
+    {
+        $open = trim((string) ($branch->instant_open_time ?? ''));
+        $close = trim((string) ($branch->instant_close_time ?? ''));
+        $cutoff = trim((string) ($branch->instant_cutoff_time ?? ''));
+
+        if ($open === '' && $close === '' && $cutoff === '') {
+            return null;
+        }
+
+        $nowWib = Carbon::now('Asia/Jakarta')->format('H:i');
+
+        if ($open !== '' && $nowWib < $open) {
+            return sprintf('Instant Planet Shoes belum buka (jam operasional mulai %s WIB).', $open);
+        }
+
+        $endBound = $cutoff !== '' ? $cutoff : $close;
+        if ($endBound !== '' && $nowWib > $endBound) {
+            return $cutoff !== ''
+                ? sprintf('Melewati batas pemesanan Instant hari ini (cutoff %s WIB).', $cutoff)
+                : sprintf('Instant Planet Shoes sudah tutup untuk hari ini (jam operasional sampai %s WIB).', $close);
+        }
+
+        return null;
     }
 
     public function distanceKm(float $lat1, float $lng1, float $lat2, float $lng2): float

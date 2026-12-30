@@ -30,6 +30,11 @@ class Branch extends Model
         'longitude',
         'instant_delivery_enabled',
         'instant_delivery_radius_km',
+        'instant_open_time',
+        'instant_close_time',
+        'instant_cutoff_time',
+        'instant_eta_text',
+        'instant_config_version',
         'is_active',
         'sort_order',
     ];
@@ -42,6 +47,7 @@ class Branch extends Model
             'latitude' => 'float',
             'longitude' => 'float',
             'instant_delivery_radius_km' => 'integer',
+            'instant_config_version' => 'integer',
         ];
     }
 
@@ -135,8 +141,10 @@ class Branch extends Model
             'phone' => (string) ($this->phone ?: ($fallback['phone'] ?? '')),
             'address' => (string) ($this->address ?: ($fallback['address'] ?? '')),
             'postal_code' => $this->postalCode() ?: (string) ($fallback['postal_code'] ?? ''),
-            'latitude' => $this->latitude !== null ? (float) $this->latitude : (($fallback['latitude'] ?? null) !== null ? (float) $fallback['latitude'] : null),
-            'longitude' => $this->longitude !== null ? (float) $this->longitude : (($fallback['longitude'] ?? null) !== null ? (float) $fallback['longitude'] : null),
+            // Never silently fall back to legacy global coordinates: a branch's
+            // own DB coordinates are the sole authoritative origin.
+            'latitude' => $this->latitude !== null ? (float) $this->latitude : null,
+            'longitude' => $this->longitude !== null ? (float) $this->longitude : null,
         ];
     }
 
