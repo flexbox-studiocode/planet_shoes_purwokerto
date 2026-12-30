@@ -61,7 +61,7 @@ test('checkout login uses split brand panel, chatbot compacts offline with red c
 
   assert.match(cartEmpty, /cart-empty-badge/);
   assert.match(cartEmpty, /cart-empty-shortcuts/);
-  assert.match(cartEmpty, /\/katalog\?kategori=Running/);
+  assert.match(cartEmpty, /\/katalog\?category=Sepatu%20Running/);
 });
 
 test('non-member card uses dark VIP styling and account hub clears floating FAB', () => {

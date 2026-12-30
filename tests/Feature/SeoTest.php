@@ -432,7 +432,7 @@ class SeoTest extends TestCase
         $this->assertSame('https://schema.org/InStock', $group['hasVariant'][1]['offers']['availability']);
         $this->assertSame('ID', $group['hasVariant'][1]['offers']['hasMerchantReturnPolicy']['applicableCountry']);
         $this->assertSame(2, $group['hasVariant'][1]['offers']['hasMerchantReturnPolicy']['merchantReturnDays']);
-        $this->assertSame('ID', $group['hasVariant'][1]['offers']['shippingDetails']['shippingDestination']['addressCountry']);
+        $this->assertArrayNotHasKey('shippingDetails', $group['hasVariant'][1]['offers']);
         $this->assertEquals(5.0, $group['aggregateRating']['ratingValue']);
         $this->assertSame(1, $group['aggregateRating']['reviewCount']);
         $this->assertCount(1, $group['review']);
@@ -458,11 +458,26 @@ class SeoTest extends TestCase
             'sort_order' => 1,
         ]);
 
+        Branch::create([
+            'slug' => 'purbalingga',
+            'name' => 'Planet Shoes Purbalingga',
+            'address' => 'Alamat fixture Purbalingga',
+            'opening_hours' => "Setiap hari 09.00 \u{2013} 20.00 WIB",
+            'is_active' => true,
+            'sort_order' => 2,
+        ]);
         $branchesHtml = $this->get('https://planetshoes.id/cabang')->assertOk()->getContent();
         preg_match('~<script type="application/ld\+json">(.*?)</script>~s', $branchesHtml, $m);
         $pwt = collect(json_decode($m[1], true)['@graph'])->firstWhere('name', 'Planet Shoes Purwokerto');
         $this->assertSame('Jl. Dr. Angka, Purwokerto Timur', $pwt['address']['streetAddress']);
         $this->assertSame('Mo-Su 09:00-21:00', $pwt['openingHours']);
+        $this->assertSame('09:00', $pwt['openingHoursSpecification'][0]['opens']);
+        $this->assertSame('21:00', $pwt['openingHoursSpecification'][0]['closes']);
+        $this->assertCount(7, $pwt['openingHoursSpecification'][0]['dayOfWeek']);
+        $this->assertStringEndsWith('/assets/04d1f2180453be51.webp', $pwt['image']);
+        $pbg = collect(json_decode($m[1], true)['@graph'])->firstWhere('@id', 'https://planetshoes.id/cabang#purbalingga');
+        $this->assertArrayNotHasKey('image', $pbg);
+        $this->assertSame('20:00', $pbg['openingHoursSpecification'][0]['closes']);
         $this->assertEquals(-7.419, $pwt['geo']['latitude']);
 
         // About FAQPage must match visible HTML questions verbatim.

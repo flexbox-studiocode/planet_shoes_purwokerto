@@ -496,15 +496,7 @@ class SeoManager
         ));
 
         $returnPolicy = $this->buildMerchantReturnPolicy($siteUrl);
-        $shippingDetails = [
-            '@type' => 'OfferShippingDetails',
-            'shippingDestination' => [
-                '@type' => 'DefinedRegion',
-                'addressCountry' => 'ID',
-            ],
-        ];
-
-        $buildOffer = static function (float $price, bool $inStock) use ($url, $siteUrl, $returnPolicy, $shippingDetails): array {
+        $buildOffer = static function (float $price, bool $inStock) use ($url, $siteUrl, $returnPolicy): array {
             $offer = [
                 '@type' => 'Offer',
                 'priceCurrency' => 'IDR',
@@ -513,7 +505,6 @@ class SeoManager
                 'itemCondition' => 'https://schema.org/NewCondition',
                 'url' => $url,
                 'hasMerchantReturnPolicy' => $returnPolicy,
-                'shippingDetails' => $shippingDetails,
             ];
             if ($siteUrl !== null) {
                 $offer['seller'] = ['@id' => $siteUrl.'/#organization'];
@@ -1173,7 +1164,9 @@ class SeoManager
         if ($siteUrl !== null) {
             $schema['@id'] = $siteUrl.'/cabang#'.$branchId;
             $schema['url'] = $siteUrl.'/cabang#'.$branchId;
-            $schema['image'] = $siteUrl.'/assets/04d1f2180453be51.png';
+            if ($branchId === Branch::PURWOKERTO) {
+                $schema['image'] = $siteUrl.'/assets/04d1f2180453be51.webp';
+            }
             $schema['parentOrganization'] = ['@id' => $orgId];
         }
         if ($telephone !== '') {
@@ -1186,7 +1179,19 @@ class SeoManager
                 'longitude' => (float) $lng,
             ];
         }
-        if ($openingHours !== '') {
+        // Convert an explicit daily schedule. Keep other saved hours in their existing field.
+        $time = '((?:[01][0-9]|2[0-3])[.:][0-5][0-9])';
+        if (preg_match('/^(?:Mo-Su|Setiap hari) '.$time.'\s*[-\x{2013}]\s*'.$time.'(?: WIB)?$/iu', $openingHours, $hours)) {
+            $opens = str_replace('.', ':', $hours[1]);
+            $closes = str_replace('.', ':', $hours[2]);
+            $schema['openingHours'] = 'Mo-Su '.$opens.'-'.$closes;
+            $schema['openingHoursSpecification'] = [[
+                '@type' => 'OpeningHoursSpecification',
+                'dayOfWeek' => ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+                'opens' => $opens,
+                'closes' => $closes,
+            ]];
+        } elseif ($openingHours !== '') {
             $schema['openingHours'] = $openingHours;
         }
 
