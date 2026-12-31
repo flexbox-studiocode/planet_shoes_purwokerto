@@ -2,6 +2,15 @@ function defaultFormatPrice(value) {
   return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(value);
 }
 
+function discountLabel(totals) {
+  const retail = Number(totals?.retail) || 0;
+  const discount = Number(totals?.discount) || 0;
+  const percent = Number.isFinite(totals?.discountPercent)
+    ? Math.max(0, Math.floor(totals.discountPercent))
+    : (retail > 0 && discount > 0 ? Math.floor((discount * 100) / retail) : 0);
+  return percent > 0 ? `Diskon produk (${percent}%)` : 'Diskon produk';
+}
+
 /**
  * Reusable Checkout Order Summary sidebar aligned with Figma 07/08 Checkout.
  */
@@ -111,7 +120,7 @@ export function createOrderSummary(options = {}) {
 
   const summaryRows = [
     { label: `Harga retail (${totals.quantity} item)`, value: formatPrice(totals.retail), cls: '' },
-    { label: 'Diskon produk', value: `−${formatPrice(totals.discount)}`, cls: 'cart-discount' },
+    { label: discountLabel(totals), value: `−${formatPrice(totals.discount)}`, cls: 'cart-discount' },
     { label: 'Subtotal', value: formatPrice(totals.subtotal), cls: '' },
     { label: 'Pengiriman', value: shippingDisplay, cls: '' },
   ];
