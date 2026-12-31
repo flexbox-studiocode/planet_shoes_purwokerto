@@ -106,3 +106,28 @@ test('address form and checkout expose explicit GPS consent + Leaflet Map Picker
   assert.match(hubJs, /openMapLocationPicker/);
   assert.match(hubJs, /requestGpsWithConsent/);
 });
+
+test('map picker modal uses Concept 3 floating card, center pin, and flat non-green storefront styling', async () => {
+  const [mapJs, adapterJs, pagesCss, accountCss] = await Promise.all([
+    readFile(path.join(root, 'resources/js/map-picker.js'), 'utf8'),
+    readFile(path.join(root, 'resources/js/map-adapter.js'), 'utf8'),
+    readFile(path.join(root, 'resources/css/pages.css'), 'utf8'),
+    readFile(path.join(root, 'resources/css/account-hub.css'), 'utf8'),
+  ]);
+
+  assert.match(mapJs, /class="ps-map-center-pin"/);
+  assert.match(mapJs, /class="ps-map-float-card"/);
+  assert.match(mapJs, /data-map-toggle-coords/);
+  assert.match(mapJs, /centerPin:\s*true/);
+  assert.doesNotMatch(mapJs, /\baccount-btn\b/, 'map-picker.js must use self-contained ps-map-btn classes so /checkout never falls back to browser buttons');
+
+  assert.match(adapterJs, /centerPin\s*=\s*false/);
+  assert.match(adapterJs, /onDragStateChange/);
+
+  const mapCssBlock = pagesCss.slice(pagesCss.indexOf('.ps-map-dialog'), pagesCss.indexOf('.ps-confirm-dialog'));
+  assert.match(mapCssBlock, /\.ps-map-float-card\{/);
+  assert.match(mapCssBlock, /\.ps-map-btn-primary\{[^}]*background:#ffea00/);
+  assert.doesNotMatch(mapCssBlock, /gradient\(/i, 'map picker CSS must stay flat with no gradients');
+  assert.doesNotMatch(mapCssBlock, /#f0fdf4|#166534|#16a34a|#bbf7d0/i, 'map picker CSS must not render green status badges or dots');
+  assert.doesNotMatch(accountCss, /^\.ps-map-dialog\s*\{/m, 'account-hub.css must defer .ps-map-dialog styles to pages.css');
+});
