@@ -775,8 +775,10 @@ dialog.buy-now-dialog[open]{animation:success-modal-in .22s cubic-bezier(.2,.8,.
 @media (max-width:520px){.ps-map-stage{height:240px}.ps-map-coords-row{grid-template-columns:1fr}.ps-map-footer>button{flex:1 1 0}}
 
 /* ---- Storefront Branch Switch Transition Overlay (<= 7s, skippable) ---- */
-.branch-transition-overlay{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:20px;background:#111111;color:#ffffff}
-.branch-transition-overlay[hidden]{display:none}
+.branch-transition-overlay{position:fixed;inset:0;margin:0;border:0;border-radius:0;width:100%;height:100%;max-width:none;max-height:none;padding:clamp(12px,4vw,20px);background:#111;color:#fff;overflow:auto;overscroll-behavior:contain;box-shadow:none}
+dialog.branch-transition-overlay[open]{display:grid;place-items:safe center;animation:none}
+dialog.branch-transition-overlay[open]::backdrop{background:#111;animation:none}
+html:has(.branch-transition-overlay[open]){overflow:hidden;background:#111}
 .branch-transition-card{width:min(440px,100%);padding:30px 24px 26px;border-radius:20px;background:#171717;border:1px solid rgba(255,234,0,.28);box-shadow:0 28px 70px rgba(0,0,0,.55);text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px}
 .branch-transition-logo{width:128px;height:auto;object-fit:contain;filter:drop-shadow(0 6px 14px rgba(0,0,0,.35))}
 .branch-transition-stage{position:relative;width:180px;height:132px;display:grid;place-items:center;margin:4px 0}
@@ -786,10 +788,19 @@ dialog.buy-now-dialog[open]{animation:success-modal-in .22s cubic-bezier(.2,.8,.
 .branch-transition-eyebrow{margin:0;font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#ffea00}
 .branch-transition-target{margin:0;font-size:22px;font-weight:800;color:#ffffff;line-height:1.25}
 .branch-transition-sub{margin:0;font-size:13px;color:#d4d4d8;line-height:1.5;max-width:34ch}
-.branch-transition-progress{width:100%;height:7px;border-radius:999px;background:rgba(255,255,255,.15);overflow:hidden;margin-top:4px}
-.branch-transition-progress-fill{width:0;height:100%;border-radius:999px;background:#ffea00;transition:width 80ms linear}
-.branch-transition-actions{margin-top:6px;display:flex;justify-content:center}
+.branch-transition-actions{display:grid;place-items:center;min-block-size:44px}
 .branch-transition-skip{min-height:40px;padding:0 22px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#ffffff;font-size:13px;font-weight:700;cursor:pointer;transition:background-color .15s ease,border-color .15s ease,color .15s ease}
 .branch-transition-skip:hover:not(:disabled){background:#ffea00;border-color:#ffea00;color:#111111}
-.branch-transition-skip:disabled{opacity:.6;cursor:wait}
-@media (prefers-reduced-motion:reduce){.branch-sport-slide,.branch-transition-progress-fill{transition:none}}
+.branch-transition-overlay[data-motion="off"] .branch-transition-stage{visibility:hidden}
+.branch-picker-feedback{font-weight:700}
+@media (max-height:540px){
+  .branch-transition-card{padding:16px;gap:8px}
+  .branch-transition-logo{width:96px}
+  .branch-transition-stage{height:82px;margin:0}
+  .branch-sport-slide svg{height:52px}
+}
+@media (prefers-reduced-motion:reduce){.branch-sport-slide,.branch-transition-skip{transition:none}}
+
+.branch-notice{position:fixed;z-index:20;padding:1rem max(1rem,env(safe-area-inset-right)) max(1rem,env(safe-area-inset-bottom)) max(1rem,env(safe-area-inset-left));pointer-events:none}
+.branch-notice-text{position:absolute;inset:auto;visibility:hidden;margin:0;width:max-content;max-width:min(27rem,100% - 2rem - env(safe-area-inset-left) - env(safe-area-inset-right));padding:.75rem 1rem;border-inline-start:4px solid var(--yellow);border-radius:8px;background:var(--ink);color:#fff;font-size:.875rem;line-height:1.4;overflow-wrap:anywhere}
+.branch-notice[data-placed] .branch-notice-text{visibility:visible}

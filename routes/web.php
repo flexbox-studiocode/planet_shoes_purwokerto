@@ -52,7 +52,8 @@ Route::post('/produk/{product}/ulasan', [ProductReviewController::class, 'store'
     ->middleware(['auth:customer', 'customer.active', 'customer.verified', 'throttle:10,1,product-reviews-write'])
     ->name('product.reviews.store');
 Route::get('/cabang', [HomeController::class, 'branches'])->name('branches');
-Route::match(['get', 'post'], '/pilih-cabang', BranchSwitchController::class)->middleware('throttle:60,1,branch-switch')->name('branch.switch');
+Route::match(['get', 'post'], '/pilih-cabang', BranchSwitchController::class)->middleware('throttle:60,1,branch-switch')->block(120, 12)->name('branch.switch');
+Route::get('/pilih-cabang/status', [BranchSwitchController::class, 'status'])->middleware('throttle:60,1,branch-status')->block(120, 12)->name('branch.status');
 
 // Canonical customer auth URLs (Bahasa Indonesia). Named routes point here so
 // every link and form in the storefront targets a single, working endpoint.

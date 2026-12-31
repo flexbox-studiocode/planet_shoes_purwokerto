@@ -1,8 +1,9 @@
+import { showBranchNotice } from './branch-notice.js';
+
 export const BRANCH_STORAGE_KEY = 'planet_shoes_preferred_branch';
 export const BRANCH_SWITCH_NOTICE_KEY = 'planet_shoes_branch_switched_notice';
 export const DEFAULT_BRANCH_ID = 'purwokerto';
-export const BRANCH_TRANSITION_MAX_MS = 7000;
-export const BRANCH_TRANSITION_DEFAULT_MS = 4800;
+export const BRANCH_REQUEST_TIMEOUT_MS = 15000;
 
 export const BRANCH_SPORT_SCENES = Object.freeze([
   Object.freeze({
@@ -199,7 +200,7 @@ export function shouldShowFirstVisitModal({ local = getDefaultLocalStorage() } =
   return !readPreferredBranch(local);
 }
 
-export function initBranchSelection({ toast, closeOverlays } = {}) {
+export function initBranchSelection({ closeOverlays } = {}) {
   const dialog = document.getElementById('branch-dialog');
   if (!dialog) return;
 
@@ -208,6 +209,7 @@ export function initBranchSelection({ toast, closeOverlays } = {}) {
   let currentBranch = preferred && isValidBranchId(serverBranch) ? serverBranch : preferred;
   if (currentBranch && currentBranch !== preferred) savePreferredBranch(currentBranch);
   let lastFocused = null;
+  let switching = false;
 
   function replayAnimClass(el, className) {
     if (!el) return;
@@ -300,13 +302,12 @@ export function initBranchSelection({ toast, closeOverlays } = {}) {
   function ensureTransitionOverlay() {
     let overlay = document.getElementById('branch-transition-overlay');
     if (overlay) return overlay;
-    overlay = document.createElement('div');
+    overlay = document.createElement('dialog');
     overlay.id = 'branch-transition-overlay';
     overlay.className = 'branch-transition-overlay';
-    overlay.setAttribute('role', 'dialog');
-    overlay.setAttribute('aria-modal', 'true');
     overlay.setAttribute('aria-labelledby', 'branch-transition-heading');
-    overlay.hidden = true;
+    overlay.setAttribute('aria-describedby', 'branch-transition-subtitle');
+    overlay.tabIndex = -1;
     overlay.innerHTML = `
       <div class="branch-transition-card">
         <img class="branch-transition-logo" src="/assets/551d40425f15fd56.webp" alt="Planet Shoes" width="136" height="102" decoding="async">
@@ -320,10 +321,7 @@ export function initBranchSelection({ toast, closeOverlays } = {}) {
         </div>
         <p class="branch-transition-eyebrow">Berpindah cabang</p>
         <h2 id="branch-transition-heading" class="branch-transition-target" data-branch-transition-target>Planet Shoes</h2>
-        <p class="branch-transition-sub" data-branch-transition-sub>Menyesuaikan katalog, stok, ongkir, dan keranjang cabang tujuan…</p>
-        <div class="branch-transition-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-branch-progress>
-          <div class="branch-transition-progress-fill" data-branch-progress-fill></div>
-        </div>
+        <p id="branch-transition-subtitle" class="branch-transition-sub" role="status" data-branch-transition-sub></p>
         <div class="branch-transition-actions">
           <button type="button" class="branch-transition-skip" data-branch-transition-skip>Lewati</button>
         </div>
@@ -333,197 +331,177 @@ export function initBranchSelection({ toast, closeOverlays } = {}) {
     return overlay;
   }
 
-  function applyBranch(branchId, { notify = true, closeModal = false } = {}) {
-    if (!isValidBranchId(branchId)) return false;
+  function applyBranch(branchId, { notify = true, closeModal = false, trigger } = {}) {
+    if (!isValidBranchId(branchId) || switching) return;
+    const form = document.getElementById('branch-switch-form');
+    const serverSwitch = Boolean(form && serverBranch && branchId !== currentBranch);
+    switching = serverSwitch;
     const previousBranch = currentBranch;
+    const restoreFocus = lastFocused || trigger?.closest('.nav-dropdown')?.querySelector('[data-nav-toggle]')
+      || trigger;
     if (closeModal && dialog.open) {
       dialog.close('selected');
     }
 
-    // When backed by Laravel (serverBranch is present), always validate with
-    // backend first via POST /pilih-cabang while displaying the <=7s sport
-    // transition overlay with an always-available "Lewati" skip button.
-    const form = document.getElementById('branch-switch-form');
-    if (form && serverBranch) {
-      runServerBranchTransition(branchId, form, { previousBranch });
-      return true;
+    if (serverSwitch) {
+      closeOverlays?.();
+      document.getElementById('mobile-nav-dialog')?.close();
+      runServerBranchTransition(branchId, form, restoreFocus);
+      return;
     }
+    if (form && serverBranch) return;
 
     // Static preview mode (no Laravel backend)
     const saved = savePreferredBranch(branchId);
-    if (!saved.ok) return false;
+    if (!saved.ok) return;
     currentBranch = saved.branch;
     syncBranchUi(currentBranch, { animate: true, previousBranch });
-    if (notify && toast) {
-      toast('Cabang pilihan: ' + BRANCHES[currentBranch].name + '.');
-    }
-    return true;
+    if (notify) showBranchNotice('Cabang pilihan: ' + BRANCHES[currentBranch].name + '.');
   }
 
-  function runServerBranchTransition(branchId, form, { previousBranch = null } = {}) {
+  async function runServerBranchTransition(branchId, form, restoreFocus) {
     const targetBranch = getBranch(branchId);
     const overlay = ensureTransitionOverlay();
-    const targetEl = overlay.querySelector('[data-branch-transition-target]');
-    const subEl = overlay.querySelector('[data-branch-transition-sub]');
-    const progressEl = overlay.querySelector('[data-branch-progress]');
-    const progressFill = overlay.querySelector('[data-branch-progress-fill]');
-    const skipBtn = overlay.querySelector('[data-branch-transition-skip]');
-    const slides = [...overlay.querySelectorAll('[data-sport-slide]')];
+    const subtitle = overlay.querySelector('[data-branch-transition-sub]');
+    const skip = overlay.querySelector('[data-branch-transition-skip]');
+    const controller = new AbortController();
+    let timedOut = false;
+    let sceneTimer;
+    let nextScene = 0;
+    const scenes = [...overlay.querySelectorAll('[data-sport-slide]')];
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
 
-    if (targetEl) targetEl.textContent = targetBranch.name;
-    if (subEl) subEl.textContent = 'Menyesuaikan katalog, stok, ongkir, dan keranjang cabang tujuan…';
-
-    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const durationMs = reducedMotion ? 350 : Math.min(BRANCH_TRANSITION_MAX_MS, BRANCH_TRANSITION_DEFAULT_MS);
-    const startedAt = performance.now();
-
-    overlay.hidden = false;
-    document.documentElement.classList.add('has-modal-open');
-    skipBtn?.focus({ preventScroll: true });
-
-    let serverDone = false;
-    let serverResult = null;
-    let serverError = null;
-    let wantsFinish = false;
-    let finished = false;
-    let rafId = 0;
-    let slideTimer = 0;
-    let slideIdx = 0;
-
-    function cleanup() {
-      if (rafId) cancelAnimationFrame(rafId);
-      if (slideTimer) clearInterval(slideTimer);
-      overlay.hidden = true;
-      document.documentElement.classList.remove('has-modal-open');
-      skipBtn?.removeEventListener('click', onSkip);
-      window.removeEventListener('keydown', onKeydown);
+    function skipAnimation() {
+      clearInterval(sceneTimer);
+      overlay.dataset.motion = 'off';
+      if (document.activeElement === skip) overlay.focus({ preventScroll: true });
+      skip.hidden = true;
     }
 
-    function completeNavigation() {
-      if (finished) return;
-      finished = true;
-      cleanup();
+    overlay.querySelector('[data-branch-transition-target]').textContent = targetBranch.name;
+    subtitle.textContent = 'Menyiapkan katalog dan keranjang cabang tujuan…';
+    scenes.forEach((scene, index) => scene.classList.toggle('is-active', index === 0));
+    delete overlay.dataset.motion;
+    skip.hidden = false;
+    if (motion.matches) skipAnimation();
+    else {
+      sceneTimer = setInterval(() => {
+        scenes[nextScene].classList.remove('is-active');
+        nextScene = (nextScene + 1) % scenes.length;
+        scenes[nextScene].classList.add('is-active');
+      }, 1150);
+    }
+    const events = new AbortController();
+    const { signal } = events;
+    skip.addEventListener('click', skipAnimation, { signal });
+    motion.addEventListener('change', skipAnimation, { signal, once: true });
+    overlay.addEventListener('cancel', event => {
+      event.preventDefault();
+      skipAnimation();
+    }, { signal });
+    window.addEventListener('pagehide', () => {
+      controller.abort();
+      clearInterval(sceneTimer);
+    }, { signal, once: true });
+    overlay.showModal();
+    (skip.hidden ? overlay : skip).focus({ preventScroll: true });
 
-      if (serverError) {
-        if (toast) toast(serverError);
-        return;
-      }
+    const deadline = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, BRANCH_REQUEST_TIMEOUT_MS);
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content
+      || form.querySelector('input[name="_token"]')?.value || '';
 
+    function navigate(destination, message) {
+      destination.hash = location.hash;
       savePreferredBranch(branchId);
       try {
         sessionStorage.setItem(BRANCH_SWITCH_NOTICE_KEY, JSON.stringify({
           slug: branchId,
-          name: targetBranch.name,
-          message: serverResult?.message || `Berhasil berpindah ke ${targetBranch.name}.`,
+          message: message || `Berhasil berpindah ke ${targetBranch.name}.`,
         }));
-      } catch { /* ignore storage errors */ }
-
-      const destination = serverResult?.redirect_url || (() => {
-        const nextUrl = new URL(window.location.href);
-        nextUrl.searchParams.set('cabang', branchId);
-        return nextUrl.pathname + nextUrl.search;
-      })();
-
-      window.location.assign(destination);
+      } catch { /* Storage is optional. */ }
+      document.dispatchEvent(new CustomEvent('storefront:branch-navigation', { detail: { destination: destination.href } }));
+      subtitle.textContent = 'Membuka cabang tujuan…';
+      location.assign(destination);
     }
 
-    function tryFinish() {
-      if (serverDone && wantsFinish) {
-        completeNavigation();
-      }
-    }
-
-    function onSkip() {
-      wantsFinish = true;
-      if (skipBtn) {
-        skipBtn.disabled = true;
-        skipBtn.textContent = serverDone ? 'Membuka…' : 'Menyimpan…';
-      }
-      tryFinish();
-    }
-
-    function onKeydown(event) {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        onSkip();
-      }
-    }
-
-    skipBtn.disabled = false;
-    skipBtn.textContent = 'Lewati';
-    skipBtn?.addEventListener('click', onSkip);
-    window.addEventListener('keydown', onKeydown);
-
-    if (!reducedMotion && slides.length > 1) {
-      slides.forEach((s, i) => s.classList.toggle('is-active', i === 0));
-      slideTimer = setInterval(() => {
-        slideIdx = (slideIdx + 1) % slides.length;
-        slides.forEach((s, i) => s.classList.toggle('is-active', i === slideIdx));
-      }, 1150);
-    }
-
-    const tick = now => {
-      if (finished) return;
-      const elapsed = now - startedAt;
-      const pct = Math.min(100, Math.round((elapsed / durationMs) * 100));
-      if (progressFill) progressFill.style.width = `${pct}%`;
-      if (progressEl) progressEl.setAttribute('aria-valuenow', String(pct));
-      if (elapsed >= durationMs) {
-        wantsFinish = true;
-        tryFinish();
-        return;
-      }
-      rafId = requestAnimationFrame(tick);
-    };
-    rafId = requestAnimationFrame(tick);
-
-    // Hard safety cap so transition can never exceed 7 seconds even if rAF throttles.
-    setTimeout(() => {
-      wantsFinish = true;
-      tryFinish();
-    }, BRANCH_TRANSITION_MAX_MS);
-
-    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
-      || form.querySelector('input[name="_token"]')?.value
-      || '';
-
-    fetch(form.action, {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-        'X-CSRF-TOKEN': csrfToken,
-      },
-      body: JSON.stringify({
-        branch: branchId,
-        redirect_to: window.location.pathname + window.location.search,
-      }),
-    })
-      .then(async response => {
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) {
-          throw new Error(data?.message || 'Gagal berpindah cabang.');
-        }
-        serverResult = data;
-        currentBranch = branchId;
-        syncBranchUi(currentBranch, { animate: true, previousBranch });
-      })
-      .catch(error => {
-        serverError = error?.message || 'Gagal berpindah cabang. Silakan coba lagi.';
-        wantsFinish = true;
-      })
-      .finally(() => {
-        serverDone = true;
-        tryFinish();
+    async function recoverBranch() {
+      subtitle.textContent = 'Memeriksa cabang aktif…';
+      const response = await fetch(form.dataset.statusUrl, {
+        headers: { Accept: 'application/json' },
+        signal: AbortSignal.timeout(4000),
       });
+      if (!response.ok || (await response.json()).branch !== branchId) return false;
+      const destination = new URL(location.href);
+      destination.searchParams.set('cabang', branchId);
+      navigate(destination);
+      return true;
+    }
+
+    try {
+      const response = await fetch(form.action, {
+        method: 'POST',
+        credentials: 'same-origin',
+        signal: controller.signal,
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          'X-CSRF-TOKEN': csrfToken,
+        },
+        body: JSON.stringify({
+          branch: branchId,
+          redirect_to: location.pathname + location.search,
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message || 'Gagal berpindah cabang.');
+
+      const destination = new URL(result.redirect_url || location.href, location.origin);
+      if (result.branch?.slug !== branchId || destination.origin !== location.origin
+        || destination.searchParams.get('cabang') !== branchId) {
+        throw new Error('Cabang tujuan belum terkonfirmasi. Silakan coba lagi.');
+      }
+      navigate(destination, result.message);
+    } catch (error) {
+      if (controller.signal.aborted && !timedOut) return;
+      if (timedOut || error instanceof TypeError || error instanceof SyntaxError) {
+        if (await recoverBranch().catch(() => false)) return;
+      }
+      overlay.close();
+      switching = false;
+      document.documentElement.classList.toggle('has-modal-open', Boolean(document.querySelector('dialog[open]')));
+      const message = timedOut
+        ? 'Perpindahan cabang belum terkonfirmasi. Silakan coba lagi.'
+        : (error instanceof SyntaxError || error instanceof TypeError)
+          ? 'Koneksi bermasalah. Gagal mengonfirmasi perpindahan cabang.'
+          : error.message;
+      if (currentBranch) {
+        showBranchNotice(message);
+        if (restoreFocus?.getClientRects().length) restoreFocus.focus({ preventScroll: true });
+      } else {
+        openModal(restoreFocus);
+        const feedback = dialog.querySelector('[data-branch-feedback]');
+        if (feedback) {
+          feedback.textContent = message;
+          feedback.hidden = false;
+        }
+      }
+    } finally {
+      clearTimeout(deadline);
+      clearInterval(sceneTimer);
+      events.abort();
+    }
   }
 
   function openModal(triggerEl = null) {
-    if (dialog.open || typeof dialog.showModal !== 'function') return;
+    if (switching || dialog.open || typeof dialog.showModal !== 'function') return;
     lastFocused = triggerEl || (document.activeElement !== document.body ? document.activeElement : null);
     closeOverlays?.();
     dialog.returnValue = '';
+    const feedback = dialog.querySelector('[data-branch-feedback]');
+    if (feedback) feedback.hidden = true;
     document.documentElement.classList.add('has-modal-open');
     dialog.showModal();
     const target = (currentBranch && dialog.querySelector(`[data-branch-select="${currentBranch}"]`))
@@ -542,6 +520,7 @@ export function initBranchSelection({ toast, closeOverlays } = {}) {
   dialog.addEventListener('cancel', event => event.preventDefault());
 
   dialog.addEventListener('close', () => {
+    if (switching) return;
     if (!currentBranch) {
       openModal();
       return;
@@ -565,12 +544,12 @@ export function initBranchSelection({ toast, closeOverlays } = {}) {
     const navLink = event.target.closest('[data-branch-link]');
     if (navLink) {
       if (serverBranch) event.preventDefault();
-      applyBranch(navLink.dataset.branchLink, { notify: false, closeModal: false });
+      applyBranch(navLink.dataset.branchLink, { notify: false, trigger: navLink });
       return;
     }
     const cardButton = event.target.closest('[data-branch-card-select]');
     if (cardButton) {
-      applyBranch(cardButton.dataset.branchCardSelect, { notify: true, closeModal: false });
+      applyBranch(cardButton.dataset.branchCardSelect, { notify: true, trigger: cardButton });
       return;
     }
     const openTrigger = event.target.closest('[data-branch-open]');
@@ -580,15 +559,15 @@ export function initBranchSelection({ toast, closeOverlays } = {}) {
   });
 
   function requireBranch() {
-    if (!currentBranch && !dialog.open) {
+    if (!switching && !currentBranch && !dialog.open) {
       requestAnimationFrame(() => {
-        if (!currentBranch && !dialog.open) openModal();
+        if (!switching && !currentBranch && !dialog.open) openModal();
       });
     }
   }
 
   window.addEventListener('storage', event => {
-    if (event.key !== null && event.key !== BRANCH_STORAGE_KEY) return;
+    if (switching || (event.key !== null && event.key !== BRANCH_STORAGE_KEY)) return;
     const previousBranch = currentBranch;
     currentBranch = readPreferredBranch();
     if (currentBranch && serverBranch && currentBranch !== serverBranch) {
@@ -601,11 +580,14 @@ export function initBranchSelection({ toast, closeOverlays } = {}) {
 
   window.addEventListener('pageshow', event => {
     if (!event.persisted) return;
+    const wasSwitching = switching;
+    switching = false;
+    document.getElementById('branch-transition-overlay')?.close();
     if (!document.querySelector('dialog[open]')) {
       document.documentElement.classList.remove('has-modal-open');
     }
     currentBranch = readPreferredBranch();
-    if (currentBranch && serverBranch && currentBranch !== serverBranch) {
+    if (serverBranch && (wasSwitching || (currentBranch && currentBranch !== serverBranch))) {
       location.reload();
       return;
     }
@@ -623,8 +605,8 @@ export function initBranchSelection({ toast, closeOverlays } = {}) {
     if (rawNotice) {
       sessionStorage.removeItem(BRANCH_SWITCH_NOTICE_KEY);
       const parsed = JSON.parse(rawNotice);
-      if (parsed?.message && toast) {
-        toast(`${parsed.message} Keranjang per cabang tersimpan terpisah.`);
+      if (parsed?.message && parsed.slug === currentBranch) {
+        showBranchNotice(`${parsed.message} Keranjang tiap cabang tetap tersimpan.`);
       }
     }
   } catch { /* ignore storage errors */ }
