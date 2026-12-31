@@ -27,3 +27,4 @@ Artisan::command('account:purge-deleted', function (CustomerAccountDeletionServi
 })->purpose('Hapus permanen akun pelanggan anonim yang sudah melewati masa retensi');
 
 Schedule::command('account:purge-deleted')->dailyAt('02:30');
+Schedule::command('payments:process-lifecycle')->everyFifteenMinutes()->withoutOverlapping();

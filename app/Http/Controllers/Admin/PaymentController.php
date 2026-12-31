@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Payment;
+use App\Models\PaymentProof;
 use App\Services\Branch\BranchScope;
 use App\Services\Payment\PaymentService;
 use Illuminate\Http\RedirectResponse;
@@ -23,7 +24,13 @@ class PaymentController extends Controller
         $branchId = $this->scope->activeBranchId($request, $request->user());
 
         $payments = Payment::query()
-            ->with(['order', 'branch', 'notifications' => fn ($query) => $query->where('signature_valid', true)->whereNotNull('processed_at')])
+            ->with([
+                'order',
+                'branch',
+                'proofs.reviewer',
+                'reconciler',
+                'notifications' => fn ($query) => $query->where('signature_valid', true)->whereNotNull('processed_at'),
+            ])
             ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
             ->when($request->filled('q'), function ($query) use ($request) {
                 $term = '%'.$request->string('q')->trim().'%';
@@ -31,6 +38,7 @@ class PaymentController extends Controller
             })
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')))
             ->when($request->filled('provider'), fn ($q) => $q->where('provider', $request->string('provider')))
+            ->when($request->filled('method'), fn ($q) => $q->where('method', $request->string('method')))
             ->latest()
             ->paginate(30)
             ->withQueryString();
@@ -52,7 +60,25 @@ class PaymentController extends Controller
 
         abort_unless($payment->proof_path && Storage::disk('local')->exists($payment->proof_path), 404);
 
-        return Storage::disk('local')->download($payment->proof_path, 'bukti-'.$payment->order->order_number.'.'.pathinfo($payment->proof_path, PATHINFO_EXTENSION));
+        return Storage::disk('local')->download(
+            $payment->proof_path,
+            'bukti-'.$payment->order->order_number.'.'.pathinfo($payment->proof_path, PATHINFO_EXTENSION),
+            ['X-Content-Type-Options' => 'nosniff']
+        );
+    }
+
+    public function proofItem(Request $request, Payment $payment, PaymentProof $proof): StreamedResponse
+    {
+        $this->scope->authorize($request->user(), $payment->branch_id ?? $payment->order?->branch_id);
+        abort_unless((int) $proof->payment_id === (int) $payment->id, 404);
+
+        $disk = Storage::disk($proof->storage_disk ?: 'local');
+        abort_unless($disk->exists($proof->storage_path), 404);
+
+        return $disk->download($proof->storage_path, $proof->original_filename, [
+            'Content-Type' => $proof->mime_type,
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function approve(Request $request, Payment $payment, PaymentService $payments): RedirectResponse
@@ -62,7 +88,10 @@ class PaymentController extends Controller
         try {
             DB::transaction(function () use ($payment, $payments, $request) {
                 $locked = Payment::query()->lockForUpdate()->findOrFail($payment->id);
-                if ($locked->provider !== 'manual' || $locked->status !== PaymentStatus::Pending || ! $locked->proof_path || ! Storage::disk('local')->exists($locked->proof_path)) {
+                if ($locked->provider !== 'manual'
+                    || ! in_array($locked->status, [PaymentStatus::Pending, PaymentStatus::UnderReview], true)
+                    || ! $locked->proof_path
+                    || ! Storage::disk('local')->exists($locked->proof_path)) {
                     throw new \DomainException('Pembayaran transfer manual harus menunggu verifikasi dan memiliki bukti yang dapat diperiksa.');
                 }
                 $payments->approveManual($locked, $request->user());
@@ -71,7 +100,7 @@ class PaymentController extends Controller
             return back()->withErrors(['payment' => $exception->getMessage()]);
         }
 
-        return back()->with('success', 'Pembayaran manual disetujui.');
+        return back()->with('success', 'Pembayaran manual disetujui dan stok telah dikomit.');
     }
 
     public function reject(Request $request, Payment $payment, PaymentService $payments): RedirectResponse
@@ -83,7 +112,7 @@ class PaymentController extends Controller
         try {
             DB::transaction(function () use ($payment, $payments, $request, $data) {
                 $locked = Payment::query()->lockForUpdate()->findOrFail($payment->id);
-                if ($locked->provider !== 'manual' || $locked->status !== PaymentStatus::Pending) {
+                if ($locked->provider !== 'manual' || ! in_array($locked->status, [PaymentStatus::Pending, PaymentStatus::UnderReview], true)) {
                     throw new \DomainException('Hanya pembayaran transfer manual yang menunggu verifikasi dapat ditolak.');
                 }
                 $payments->rejectManual($locked, $request->user(), $data['reason']);
@@ -92,13 +121,30 @@ class PaymentController extends Controller
             return back()->withErrors(['payment' => $exception->getMessage()]);
         }
 
-        return back()->with('success', 'Pembayaran manual ditolak.');
+        return back()->with('success', 'Pembayaran manual ditolak. Pelanggan diberi waktu 12 jam untuk mengunggah ulang bukti atau mengganti metode.');
     }
 
     /**
-     * Reconcile a DOIT payment against the provider API (GET /v1/payments/{id})
-     * when a webhook was lost or delayed. Safe to run repeatedly — it is
-     * idempotent and only changes state when the provider's state differs.
+     * Manual reconciliation record for a late manual payment received after an
+     * order expired/cancelled. Never auto-reactivates the order.
+     */
+    public function reconcileManual(Request $request, Payment $payment, PaymentService $payments): RedirectResponse
+    {
+        $this->scope->authorize($request->user(), $payment->branch_id ?? $payment->order?->branch_id);
+
+        $data = $request->validate(['reconciliation_note' => ['required', 'string', 'max:500']]);
+
+        try {
+            $payments->reconcileLateManual($payment, $request->user(), $data['reconciliation_note']);
+        } catch (\DomainException $exception) {
+            return back()->withErrors(['payment' => $exception->getMessage()]);
+        }
+
+        return back()->with('success', 'Catatan rekonsiliasi pembayaran terlambat disimpan.');
+    }
+
+    /**
+     * Reconcile a historical DOIT payment against the provider API.
      */
     public function reconcile(Request $request, Payment $payment, PaymentService $payments): RedirectResponse
     {
