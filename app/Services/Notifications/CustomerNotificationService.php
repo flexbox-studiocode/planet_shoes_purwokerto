@@ -12,12 +12,18 @@ use Illuminate\Support\Facades\Schema;
 
 class CustomerNotificationService
 {
+    private ?bool $tableReadyCache = null;
+
     public function tableReady(): bool
     {
+        if ($this->tableReadyCache !== null) {
+            return $this->tableReadyCache;
+        }
+
         try {
-            return Schema::hasTable('customer_notifications');
+            return $this->tableReadyCache = Schema::hasTable('customer_notifications');
         } catch (\Throwable) {
-            return false;
+            return $this->tableReadyCache = false;
         }
     }
 
