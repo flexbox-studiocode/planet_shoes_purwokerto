@@ -101,7 +101,17 @@ class InstantDeliveryTest extends TestCase
             'is_active' => true,
             'instant_delivery_enabled' => true,
             'instant_delivery_radius_km' => 15,
+            'instant_open_time' => '09:00',
+            'instant_close_time' => '21:00',
+            'instant_cutoff_time' => '20:00',
         ]);
+        \Illuminate\Support\Carbon::setTestNow(\Illuminate\Support\Carbon::create(2026, 12, 31, 14, 0, 0, 'Asia/Jakarta'));
+    }
+
+    protected function tearDown(): void
+    {
+        \Illuminate\Support\Carbon::setTestNow();
+        parent::tearDown();
     }
 
     private function makeCart(string $token = 'cart-instant'): Cart

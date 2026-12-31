@@ -209,6 +209,7 @@ class PaymentWebhookReconciliationTest extends TestCase
             ], 200),
         ]);
 
+        config(['payment.doit.allow_new_payments' => true]);
         $newPayment = app(PaymentService::class)->start($order, 'doit_qris');
 
         $this->assertNotSame($stale->id, $newPayment->id);

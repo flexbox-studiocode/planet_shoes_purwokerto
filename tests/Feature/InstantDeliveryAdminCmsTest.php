@@ -104,6 +104,13 @@ class InstantDeliveryAdminCmsTest extends TestCase
         $provider = app(InstantDeliveryProvider::class);
         $origin = ['slug' => 'purwokerto', 'name' => $this->purwokerto->name];
 
+        $this->purwokerto->update([
+            'instant_open_time' => '09:00',
+            'instant_close_time' => '20:00',
+            'instant_cutoff_time' => '19:30',
+        ]);
+        Carbon::setTestNow(Carbon::create(2026, 12, 30, 14, 0, 0, 'Asia/Jakarta'));
+
         // ~14.95 km north of Purwokerto origin (inside 15 km inclusive boundary)
         $insideAddress = new ShippingAddress('Jawa Tengah', 'Kabupaten Banyumas', 'Purwokerto Timur', '53114', 'Jl. Uji', -7.2823, 109.24327861);
         $inside = $provider->evaluate($insideAddress, $origin);
@@ -117,6 +124,16 @@ class InstantDeliveryAdminCmsTest extends TestCase
         $outside = $provider->evaluate($outsideAddress, $origin);
         $this->assertFalse($outside['available']);
         $this->assertGreaterThan(15.0, $outside['distance_km']);
+
+        // Unconfigured hours must NOT silently allow 24/7 delivery
+        $this->purwokerto->update([
+            'instant_open_time' => null,
+            'instant_close_time' => null,
+            'instant_cutoff_time' => null,
+        ]);
+        $unconfigured = $provider->evaluate($insideAddress, $origin);
+        $this->assertFalse($unconfigured['available']);
+        $this->assertSame('hours_unconfigured', $unconfigured['reason_code']);
 
         // Operational cutoff enforcement (Asia/Jakarta)
         $this->purwokerto->update([
