@@ -1143,6 +1143,7 @@ export function translate(text, language = 'id') {
     else if ((match = source.match(/^Tidak ada hasil untuk “(.+)”\. Coba kata kunci atau kategori lain\.$/))) result = `No results for “${match[1]}”. Try another search term or category.`;
     else if ((match = source.match(/^Hapus filter (.+)$/))) result = `Remove filter ${translate(match[1], 'en')}`;
     else if ((match = source.match(/^Harga retail \((\d+) item\)$/))) result = `Retail price (${match[1]} ${match[1] === '1' ? 'item' : 'items'})`;
+    else if ((match = source.match(/^Diskon produk \((\d+)%\)$/))) result = `Product discount (${match[1]}%)`;
     else if ((match = source.match(/^Ubah alamat: (.+)$/))) result = `Edit address: ${match[1]}`;
     else if ((match = source.match(/^(\d+) alamat lama berhasil dipindahkan ke akunmu\.$/))) result = `${match[1]} previous ${match[1] === '1' ? 'address has' : 'addresses have'} been moved to your account.`;
     else if ((match = source.match(/^Disimpan oleh (.+?) · (.+?)(?: · Lampiran: (.+))?$/))) result = `Saved by ${match[1]} · ${match[2]}${match[3] ? ` · Attachment: ${match[3]}` : ''}`;

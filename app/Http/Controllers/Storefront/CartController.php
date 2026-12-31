@@ -187,7 +187,7 @@ class CartController extends Controller
     /**
      * Snapshot of the server-side cart used by the storefront AJAX layer.
      *
-     * @return array{items: array<int, array<string, mixed>>, quantity: int, subtotal_cents: int, retail_cents: int, discount_cents: int}
+     * @return array{items: array<int, array<string, mixed>>, quantity: int, subtotal_cents: int, retail_cents: int, discount_cents: int, discount_percent: int}
      */
     private function cartPayload(): array
     {
@@ -209,6 +209,7 @@ class CartController extends Controller
             'subtotal_cents' => $totals['subtotal_cents'],
             'retail_cents' => $totals['retail_cents'],
             'discount_cents' => $totals['discount_cents'],
+            'discount_percent' => $totals['discount_percent'],
         ];
     }
 }

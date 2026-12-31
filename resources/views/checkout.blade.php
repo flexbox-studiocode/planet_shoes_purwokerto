@@ -259,9 +259,14 @@
         @endauth
       </div>
       @endif
+      @php
+        $discountRetailCents = (int) ($cartTotals['retail_cents'] ?? 0);
+        $discountCents = (int) ($cartTotals['discount_cents'] ?? 0);
+        $discountPercent = (int) ($cartTotals['discount_percent'] ?? ($discountRetailCents > 0 && $discountCents > 0 ? intdiv($discountCents * 100, $discountRetailCents) : 0));
+      @endphp
       <dl>
         <div><dt>Harga retail ({{ $cartTotals['quantity'] }} item)</dt><dd>{{ \App\Support\Money::rupiah($cartTotals['retail_cents']) }}</dd></div>
-        <div class="cart-discount"><dt>Diskon produk</dt><dd>−{{ \App\Support\Money::rupiah($cartTotals['discount_cents']) }}</dd></div>
+        <div class="cart-discount"><dt>Diskon produk{{ $discountPercent > 0 ? ' ('.$discountPercent.'%)' : '' }}</dt><dd>−{{ \App\Support\Money::rupiah($cartTotals['discount_cents']) }}</dd></div>
         <div><dt>Subtotal</dt><dd>{{ \App\Support\Money::rupiah($cartTotals['subtotal_cents']) }}</dd></div>
         <div><dt>Pengiriman</dt><dd id="checkout-shipping-total">Belum dihitung</dd></div>
         <div class="cart-discount"><dt>Diskon voucher</dt><dd id="checkout-voucher-total">−Rp 0</dd></div>

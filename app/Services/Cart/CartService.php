@@ -385,7 +385,7 @@ class CartService
     }
 
     /**
-     * @return array{lines: Collection, quantity: int, subtotal_cents: int, retail_cents: int, discount_cents: int}
+     * @return array{lines: Collection, quantity: int, subtotal_cents: int, retail_cents: int, discount_cents: int, discount_percent: int}
      */
     public function totals(?Cart $cart = null, ?array $itemIds = null): array
     {
@@ -401,12 +401,15 @@ class CartService
             $retail += $retailPrice * $line['item']->quantity;
         }
 
+        $discount = max(0, $retail - $subtotal);
+
         return [
             'lines' => $lines,
             'quantity' => $quantity,
             'subtotal_cents' => $subtotal,
             'retail_cents' => $retail,
-            'discount_cents' => max(0, $retail - $subtotal),
+            'discount_cents' => $discount,
+            'discount_percent' => $retail > 0 && $discount > 0 ? intdiv($discount * 100, $retail) : 0,
         ];
     }
 

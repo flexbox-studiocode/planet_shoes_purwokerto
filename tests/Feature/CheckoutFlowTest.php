@@ -461,6 +461,67 @@ class CheckoutFlowTest extends TestCase
         $this->get(route('order.status', $order))->assertOk();
     }
 
+    public function test_cart_and_checkout_summaries_show_product_discount_percentage(): void
+    {
+        $discounted = $this->variant->product->variants()->create([
+            'sku' => 'UJI-DISC-42',
+            'size' => '42',
+            'color' => 'Putih',
+            'price' => '250000.00',
+            'compare_at_price' => '400000.00',
+            'is_active' => true,
+        ]);
+        app(InventoryService::class)->adjust($discounted, 5, InventoryMovementType::InitialStock);
+
+        $customer = Customer::create([
+            'name' => 'Pembeli Diskon',
+            'email' => 'pembeli-diskon@example.test',
+            'password' => 'Password123!',
+            'is_active' => true,
+            'email_verified_at' => now(),
+        ]);
+
+        $cart = Cart::create(['token' => 'discount-percent-cart', 'expires_at' => now()->addDay()]);
+        CartItem::create(['cart_id' => $cart->id, 'product_variant_id' => $discounted->id, 'quantity' => 1]);
+
+        $this->actingAs($customer, 'customer')
+            ->withSession(['guest_cart_token' => $cart->token])
+            ->get(route('cart'))
+            ->assertOk()
+            ->assertViewHas('cartTotals', fn (array $totals): bool => $totals['discount_percent'] === 37)
+            ->assertSee('Diskon produk (37%)')
+            ->assertSee('Rp 150.000');
+
+        $this->actingAs($customer, 'customer')
+            ->withSession(['guest_cart_token' => $cart->token])
+            ->get(route('checkout.show'))
+            ->assertOk()
+            ->assertViewHas('cartTotals', fn (array $totals): bool => $totals['discount_percent'] === 37)
+            ->assertSee('Diskon produk (37%)')
+            ->assertSee('Rp 150.000');
+    }
+
+    public function test_cart_and_checkout_summaries_omit_discount_percentage_when_zero(): void
+    {
+        $customer = Customer::create([
+            'name' => 'Pembeli Normal',
+            'email' => 'pembeli-normal@example.test',
+            'password' => 'Password123!',
+            'is_active' => true,
+            'email_verified_at' => now(),
+        ]);
+
+        $cart = Cart::create(['token' => 'no-discount-cart', 'expires_at' => now()->addDay()]);
+        CartItem::create(['cart_id' => $cart->id, 'product_variant_id' => $this->variant->id, 'quantity' => 1]);
+
+        $this->actingAs($customer, 'customer')
+            ->withSession(['guest_cart_token' => $cart->token])
+            ->get(route('checkout.show'))
+            ->assertOk()
+            ->assertViewHas('cartTotals', fn (array $totals): bool => $totals['discount_percent'] === 0)
+            ->assertSee('<dt>Diskon produk</dt>', false);
+    }
+
     private function paidReadyOrder(): Order
     {
         $order = Order::create([
