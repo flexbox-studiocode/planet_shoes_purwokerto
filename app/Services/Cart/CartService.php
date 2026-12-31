@@ -425,7 +425,13 @@ class CartService
 
     public function available(ProductVariant $variant): int
     {
-        return (int) ($variant->inventory?->quantity_on_hand ?? 0);
+        $inventory = $variant->inventory;
+
+        if (! $inventory) {
+            return 0;
+        }
+
+        return max(0, (int) $inventory->quantity_on_hand - (int) ($inventory->quantity_reserved ?? 0));
     }
 
     private function assertPurchasable(ProductVariant $variant, int $quantity): void

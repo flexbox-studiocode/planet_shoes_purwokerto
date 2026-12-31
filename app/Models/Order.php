@@ -39,6 +39,9 @@ class Order extends Model
         'shipping_service',
         'shipping_rate_snapshot',
         'placed_at',
+        'payment_deadline_at',
+        'expired_at',
+        'stock_committed_at',
         'policy_version',
         'policy_accepted_at',
     ];
@@ -54,8 +57,21 @@ class Order extends Model
             'order_status' => OrderStatus::class,
             'payment_status' => PaymentStatus::class,
             'placed_at' => 'datetime',
+            'payment_deadline_at' => 'datetime',
+            'expired_at' => 'datetime',
+            'stock_committed_at' => 'datetime',
             'policy_accepted_at' => 'datetime',
         ];
+    }
+
+    public function stockReservations(): HasMany
+    {
+        return $this->hasMany(StockReservation::class);
+    }
+
+    public function isPaymentDeadlinePassed(): bool
+    {
+        return $this->payment_deadline_at !== null && $this->payment_deadline_at->isPast();
     }
 
     public function customer(): BelongsTo

@@ -9,8 +9,10 @@ use App\Models\Cart;
 use App\Models\Order;
 use App\Models\ProductVariant;
 use App\Models\Promotion;
+use App\Services\Audit\AuditLogService;
 use App\Services\Branch\BranchContext;
 use App\Services\Cart\CartService;
+use App\Services\Inventory\InventoryService;
 use App\Services\Mail\OrderEmailNotifier;
 use App\Services\Member\LoyaltyPointService;
 use App\Services\Member\MemberBenefitService;
@@ -192,6 +194,7 @@ class CheckoutService
             'shipping_service' => $rate['label'].($rate['is_mock'] ? ' [MOCK]' : ''),
             'shipping_rate_snapshot' => $rateSnapshot,
             'placed_at' => now(),
+            'payment_deadline_at' => now()->addHours(12),
             'policy_version' => ! empty($data['terms']) ? config('policies.version') : null,
             'policy_accepted_at' => ! empty($data['terms']) ? now() : null,
         ]);
@@ -208,6 +211,9 @@ class CheckoutService
                 'line_total' => Money::fromCents($line['line_total_cents']),
             ]);
         }
+
+        // Atomically reserve stock for every ordered variant before committing checkout.
+        app(InventoryService::class)->reserveForOrder($order, $order->payment_deadline_at);
 
         if ($promotion) {
             $order->usages()->create([
@@ -229,9 +235,23 @@ class CheckoutService
         $order->histories()->create([
             'from_status' => null,
             'to_status' => OrderStatus::PendingPayment->value,
-            'note' => 'Pesanan dibuat.',
+            'note' => 'Pesanan dibuat. Batas waktu pembayaran 12 jam.',
             'changed_by' => null,
         ]);
+
+        app(AuditLogService::class)->record(
+            action: 'order.created',
+            auditable: $order,
+            actor: $customer,
+            branchId: $order->branch_id ? (int) $order->branch_id : null,
+            source: 'web',
+            newValues: [
+                'order_number' => $order->order_number,
+                'grand_total' => (string) $order->grand_total,
+                'order_status' => $order->order_status->value,
+                'payment_deadline_at' => $order->payment_deadline_at?->toIso8601String(),
+            ],
+        );
 
         // Remove only the purchased (selected) items; unselected cart rows stay.
         $cart->items()->whereIn('id', collect($totals['lines'])->pluck('item.id'))->delete();
