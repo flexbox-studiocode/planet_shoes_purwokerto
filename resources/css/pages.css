@@ -774,32 +774,71 @@ dialog.buy-now-dialog[open]{animation:success-modal-in .22s cubic-bezier(.2,.8,.
 .ps-date-icon-btn{width:34px;height:34px;border-radius:999px;border:1px solid #e3e3e3;background:#fff;color:#171717;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 @media (max-width:520px){.ps-map-stage{height:240px}.ps-map-coords-row{grid-template-columns:1fr}.ps-map-footer>button{flex:1 1 0}}
 
-/* ---- Storefront Branch Switch Transition Overlay (<= 7s, skippable) ---- */
-.branch-transition-overlay{position:fixed;inset:0;margin:0;border:0;border-radius:0;width:100%;height:100%;max-width:none;max-height:none;padding:clamp(12px,4vw,20px);background:#111;color:#fff;overflow:auto;overscroll-behavior:contain;box-shadow:none}
-dialog.branch-transition-overlay[open]{display:grid;place-items:safe center;animation:none}
-dialog.branch-transition-overlay[open]::backdrop{background:#111;animation:none}
-html:has(.branch-transition-overlay[open]){overflow:hidden;background:#111}
-.branch-transition-card{width:min(440px,100%);padding:30px 24px 26px;border-radius:20px;background:#171717;border:1px solid rgba(255,234,0,.28);box-shadow:0 28px 70px rgba(0,0,0,.55);text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px}
-.branch-transition-logo{width:128px;height:auto;object-fit:contain;filter:drop-shadow(0 6px 14px rgba(0,0,0,.35))}
-.branch-transition-stage{position:relative;width:180px;height:132px;display:grid;place-items:center;margin:4px 0}
-.branch-sport-slide{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;opacity:0;transform:translateY(8px) scale(.94);transition:opacity .32s ease,transform .32s ease;pointer-events:none}
-.branch-sport-slide.is-active{opacity:1;transform:translateY(0) scale(1)}
-.branch-sport-pill{display:inline-flex;padding:3px 10px;border-radius:999px;background:rgba(255,234,0,.16);color:#ffea00;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
-.branch-transition-eyebrow{margin:0;font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#ffea00}
-.branch-transition-target{margin:0;font-size:22px;font-weight:800;color:#ffffff;line-height:1.25}
-.branch-transition-sub{margin:0;font-size:13px;color:#d4d4d8;line-height:1.5;max-width:34ch}
-.branch-transition-actions{display:grid;place-items:center;min-block-size:44px}
-.branch-transition-skip{min-height:40px;padding:0 22px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#ffffff;font-size:13px;font-weight:700;cursor:pointer;transition:background-color .15s ease,border-color .15s ease,color .15s ease}
-.branch-transition-skip:hover:not(:disabled){background:#ffea00;border-color:#ffea00;color:#111111}
-.branch-transition-overlay[data-motion="off"] .branch-transition-stage{visibility:hidden}
-.branch-picker-feedback{font-weight:700}
-@media (max-height:540px){
-  .branch-transition-card{padding:16px;gap:8px}
-  .branch-transition-logo{width:96px}
-  .branch-transition-stage{height:82px;margin:0}
-  .branch-sport-slide svg{height:52px}
+/* Athletic Route. The native dialog owns focus while the server switches branches. */
+.branch-transition-overlay {
+  position:fixed;inset:0;margin:0;border:0;border-radius:0;width:100%;height:100%;
+  max-width:none;max-height:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background:#101010;color:#fff;overflow:auto;overscroll-behavior:contain;box-shadow:none;
 }
-@media (prefers-reduced-motion:reduce){.branch-sport-slide,.branch-transition-skip{transition:none}}
+dialog.branch-transition-overlay[open]{display:grid;grid-template-columns:minmax(0,1fr);place-items:safe center;animation:none}
+dialog.branch-transition-overlay[open]::backdrop{background:#101010;animation:none}
+html:has(.branch-transition-overlay[open]){overflow:hidden;background:#101010}
+.branch-picker-feedback{font-weight:700}
+.branch-journey {
+  --yellow:#ffea00;--route-ease:cubic-bezier(.42,0,.22,1);
+  container-type:inline-size;width:min(100%,1020px,128dvh);text-align:left;font-weight:800;
+}
+.branch-journey-head,.branch-journey-foot {
+  margin-inline:6%;display:flex;align-items:center;justify-content:space-between;gap:12px;
+}
+.branch-journey-head,.branch-destination>span,.branch-track {
+  text-transform:uppercase;font-size:clamp(10px,1.6cqw,16px);letter-spacing:.1em;
+}
+.branch-transition-logo{width:clamp(82px,15cqw,136px);height:auto;aspect-ratio:2.85;object-fit:cover}
+.branch-track{position:relative;color:var(--yellow);margin-block:clamp(58px,7cqw,76px) clamp(55px,5cqw,66px);letter-spacing:.04em}
+.branch-track svg{width:100%;height:auto;display:block;overflow:visible}
+.branch-track span{position:absolute}
+.branch-west{left:9%;top:calc(87.5% + 8px)}
+.branch-east{right:9%;bottom:calc(87.5% + 8px)}
+[data-destination="purwokerto"] .branch-track svg{transform:rotate(180deg)}
+[data-destination="purwokerto"] .branch-east,[data-destination="purbalingga"] .branch-west{color:#bcbcbc}
+.branch-destination{margin:0 6% 4%;color:var(--yellow)}
+.branch-destination>span{letter-spacing:.18em}
+.branch-destination h2 {
+  font:inherit;font-size:10.35cqw;line-height:1.14;letter-spacing:-.036em;margin:.07em 0 0;
+  transform:skew(-10deg);text-transform:uppercase;white-space:nowrap;color:white;
+}
+.branch-destination h2 span{display:inline-block}
+.branch-destination h2 span:last-child::after{content:".";margin-left:.035em;color:var(--yellow)}
+.branch-journey-foot{border-top:1px solid #444;padding-top:1%;min-height:52px;font-size:clamp(11px,1.7cqw,16px)}
+.branch-journey-foot p{font-weight:500;color:#ddd;margin:0;line-height:1.45}
+.branch-transition-skip{min-height:44px;padding:0 4px;border:none;background:transparent;color:white;white-space:nowrap;font:inherit;cursor:pointer}
+.branch-transition-skip::after{content:" \00bb"}
+.branch-transition-skip:hover,.branch-transition-skip:focus-visible{color:var(--yellow)}
+.branch-marker{offset-path:url(#branch-route);offset-anchor:0 0;offset-distance:94%}
+.branch-trail{stroke-dasharray:1;stroke-dashoffset:.06}
+[data-motion="arrived"] .branch-marker{offset-distance:100%}
+[data-motion="arrived"] .branch-trail{stroke-dashoffset:0}
+@media (prefers-reduced-motion:no-preference) {
+  .branch-transition-overlay:not([data-motion]) .branch-marker {
+    animation:branch-run 1.1s var(--route-ease) .14s backwards,branch-wait 1.6s ease-in-out 1.24s infinite;
+  }
+  .branch-transition-overlay:not([data-motion]) .branch-trail{animation:branch-trace 1.1s var(--route-ease) .14s backwards}
+  .branch-transition-overlay:not([data-motion]) :is(.branch-track,.branch-transition-logo){animation:branch-enter .32s ease-out backwards}
+  .branch-transition-overlay:not([data-motion]) h2 span{animation:branch-enter .42s cubic-bezier(.19,.78,.23,1) calc(.12s + var(--order) * 22ms) backwards}
+}
+@keyframes branch-run{from{offset-distance:0%}}
+@keyframes branch-trace{from{stroke-dashoffset:1}}
+@keyframes branch-enter{from{opacity:0;transform:translateY(.45em)}}
+@keyframes branch-wait{50%{opacity:.5}}
+@media (max-height:620px) {
+  .branch-journey{width:min(100%,125dvh)}
+  .branch-track{margin-block:24px 30px}
+  .branch-transition-logo{width:76px}
+  .branch-destination{margin-bottom:1%}
+  .branch-destination h2{font-size:9cqw}
+}
+
 
 .branch-notice{position:fixed;z-index:20;padding:1rem max(1rem,env(safe-area-inset-right)) max(1rem,env(safe-area-inset-bottom)) max(1rem,env(safe-area-inset-left));pointer-events:none}
 .branch-notice-text{position:absolute;inset:auto;visibility:hidden;margin:0;width:max-content;max-width:min(27rem,100% - 2rem - env(safe-area-inset-left) - env(safe-area-inset-right));padding:.75rem 1rem;border-inline-start:4px solid var(--yellow);border-radius:8px;background:var(--ink);color:#fff;font-size:.875rem;line-height:1.4;overflow-wrap:anywhere}
