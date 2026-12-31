@@ -25,6 +25,29 @@ class AdminSellerProductTest extends TestCase
         ]];
     }
 
+    public function test_product_validation_returns_to_editor_even_after_notification_polling(): void
+    {
+        $data = $this->payload();
+        $data['status'] = 'active';
+        $data['sort_order'] = 0;
+        $this->post(route('admin.products.store'), $data)->assertSessionHasNoErrors();
+        $product = Product::firstOrFail();
+        $this->get(route('admin.products.create'))->assertSee('value="" step="1" placeholder="Otomatis"', false);
+        $this->getJson(route('admin.notifications'))->assertOk();
+        $data['name'] = 'Sepatu baru';
+        $data['variants'] = [];
+        $this->post(route('admin.products.store'), $data)
+            ->assertRedirect(route('admin.products.create'))->assertSessionHasErrors('sort_order')
+            ->assertSessionHasInput('name', 'Sepatu baru');
+        $data['sort_order'] = null;
+        $this->post(route('admin.products.store'), $data)->assertSessionHasNoErrors();
+        $this->assertNotSame($product->sort_order, Product::where('name', $data['name'])->firstOrFail()->sort_order);
+
+        $this->getJson(route('admin.notifications'))->assertOk();
+        $this->put(route('admin.products.update', $product), ['name' => ''])
+            ->assertRedirect(route('admin.products.edit', $product))->assertSessionHasErrors('name');
+    }
+
     public function test_admin_product_lifecycle_updates_public_seo(): void
     {
         config(['app.env' => 'production', 'seo.canonical_url' => 'https://planetshoes.id', 'seo.indexable' => true]);

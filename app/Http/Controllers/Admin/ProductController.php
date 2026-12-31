@@ -193,6 +193,15 @@ class ProductController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        try {
+            return $this->createProduct($request);
+        } catch (ValidationException $exception) {
+            throw $exception->redirectTo(route('admin.products.create'));
+        }
+    }
+
+    private function createProduct(Request $request): RedirectResponse
+    {
         $data = $this->validated($request);
         $data['slug'] = ($data['slug'] ?? null) ?: Str::slug($data['name']);
         $data['branch_id'] = $this->branchId();
@@ -302,6 +311,15 @@ class ProductController extends Controller
     {
         $this->scope->authorize($request->user(), $product->branch_id);
 
+        try {
+            return $this->updateProduct($request, $product);
+        } catch (ValidationException $exception) {
+            throw $exception->redirectTo(route('admin.products.edit', $product));
+        }
+    }
+
+    private function updateProduct(Request $request, Product $product): RedirectResponse
+    {
         $data = $this->validated($request, $product);
         $data['slug'] = ($data['slug'] ?? null) ?: Str::slug($data['name']);
         $updates = $request->validate([

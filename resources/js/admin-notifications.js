@@ -126,7 +126,8 @@ export function initNotifications() {
     loading = true;
     try {
       const response = await fetch(menu.dataset.feed, {
-        headers: { Accept: 'application/json' }, cache: 'no-store',
+        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+        cache: 'no-store',
       });
       if (!response.ok) throw new Error('Feed unavailable');
       const next = await response.json();

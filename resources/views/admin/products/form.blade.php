@@ -21,7 +21,7 @@
 
   <details class="seller-advanced"><summary>Pengaturan tambahan</summary><p class="admin-note">Tautan produk, hasil pencarian Google, dan urutan di katalog.</p><label>Alamat produk (otomatis jika kosong)<input form="product-form" name="slug" value="{{ old('slug',$record->slug) }}" maxlength="255"></label>  <div class="admin-grid"><label>Judul pencarian<input form="product-form" name="meta_title" value="{{ old('meta_title',$record->meta_title) }}"></label><label>Deskripsi pencarian<input form="product-form" name="meta_description" value="{{ old('meta_description',$record->meta_description) }}"></label></div>
   <label for="sort_order" class="admin-field"><span class="admin-label">Urutan</span>
-    <input id="sort_order" form="product-form" name="sort_order" type="number" min="0" max="9999" value="{{ old('sort_order', $record->sort_order ?? 0) }}" step="1">
+    <input id="sort_order" form="product-form" name="sort_order" type="number" min="0" max="9999" value="{{ old('sort_order', $record->sort_order) }}" step="1" placeholder="Otomatis">
   </label>
 </details>
 </section>
