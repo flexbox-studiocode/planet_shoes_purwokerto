@@ -120,6 +120,12 @@
       </label>
       <label>Kategori<input readonly value="{{ $complaint->categoryLabel() }}"></label>
       <label>Pesanan terkait<input readonly value="{{ $complaint->order?->order_number ?? 'Tanpa pesanan' }}"></label>
+      <label>Catatan konsultasi WhatsApp (manual, tidak otomatis tersinkronisasi)
+        <textarea name="whatsapp_consultation_notes" rows="3" placeholder="Catat ringkasan tindak lanjut lewat WhatsApp CS.">{{ old('whatsapp_consultation_notes', $complaint->whatsapp_consultation_notes) }}</textarea>
+      </label>
+      @if($complaint->last_whatsapp_contact_at)
+        <p class="admin-note">Kontak WA terakhir dicatat: {{ $complaint->last_whatsapp_contact_at->format('d M Y H:i') }} WIB</p>
+      @endif
       @if($complaint->closed_at)
         <label>Ditutup<input readonly value="{{ $complaint->closed_at->format('d M Y H:i') }}"></label>
       @endif

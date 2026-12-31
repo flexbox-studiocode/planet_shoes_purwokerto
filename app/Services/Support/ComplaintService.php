@@ -7,7 +7,10 @@ use App\Models\ComplaintAttachment;
 use App\Models\ComplaintMessage;
 use App\Models\Customer;
 use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\User;
+use App\Services\Audit\AuditLogService;
+use App\Services\Branch\BranchContext;
 use App\Services\Mail\BrevoMailService;
 use DomainException;
 use Illuminate\Http\UploadedFile;
@@ -55,16 +58,28 @@ class ComplaintService
     public function create(Customer $customer, array $data, array $files = []): Complaint
     {
         $order = $this->resolveOwnedOrder($customer, $data['order_number'] ?? null);
+        $orderItem = null;
+        if ($order && ! empty($data['order_item_id'])) {
+            $orderItem = OrderItem::query()
+                ->where('order_id', $order->id)
+                ->find((int) $data['order_item_id']);
+            if (! $orderItem) {
+                throw new DomainException('Produk yang dipilih tidak ditemukan pada pesanan tersebut.');
+            }
+        }
+        $branchId = $order?->branch_id ?? app(BranchContext::class)->current()?->id;
         $this->assertFilesAllowed($files);
 
         $storedPaths = [];
 
         try {
-            $complaint = DB::transaction(function () use ($customer, $data, $order, $files, &$storedPaths) {
+            $complaint = DB::transaction(function () use ($customer, $data, $order, $orderItem, $branchId, $files, &$storedPaths) {
                 $complaint = Complaint::create([
+                    'branch_id' => $branchId,
                     'ticket_number' => Complaint::generateTicketNumber(),
                     'customer_id' => $customer->id,
                     'order_id' => $order?->id,
+                    'order_item_id' => $orderItem?->id,
                     'category' => $data['category'],
                     'subject' => $data['subject'],
                     'message' => $data['message'],
@@ -83,7 +98,16 @@ class ComplaintService
                     $storedPaths[] = $this->storeAttachment($file, $complaint, $message, ComplaintAttachment::UPLOADER_CUSTOMER, $customer->id);
                 }
 
-                return $complaint->load(['messages.attachments', 'order', 'customer']);
+                app(AuditLogService::class)->record(
+                    action: 'complaint.created',
+                    auditable: $complaint,
+                    actor: $customer,
+                    branchId: $branchId ? (int) $branchId : null,
+                    source: 'web',
+                    newValues: ['ticket_number' => $complaint->ticket_number, 'category' => $complaint->category],
+                );
+
+                return $complaint->load(['messages.attachments', 'order', 'orderItem', 'customer']);
             });
         } catch (Throwable $exception) {
             // Clean up any files written before the transaction rolled back.
@@ -234,9 +258,17 @@ class ComplaintService
 
     public function updateComplaint(Complaint $complaint, array $attributes): Complaint
     {
-        $allowed = ['status', 'priority', 'assigned_to'];
+        $allowed = ['status', 'priority', 'assigned_to', 'whatsapp_consultation_notes'];
 
         $changes = array_intersect_key($attributes, array_flip($allowed));
+
+        if (array_key_exists('whatsapp_consultation_notes', $changes)) {
+            $note = trim((string) ($changes['whatsapp_consultation_notes'] ?? ''));
+            $changes['whatsapp_consultation_notes'] = $note !== '' ? $note : null;
+            if ($note !== '') {
+                $changes['last_whatsapp_contact_at'] = now();
+            }
+        }
 
         if (isset($changes['status'])) {
             if (! array_key_exists($changes['status'], Complaint::STATUSES)) {

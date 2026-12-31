@@ -39,9 +39,12 @@ class Complaint extends Model
         'ticket_number',
         'customer_id',
         'order_id',
+        'order_item_id',
         'category',
         'subject',
         'message',
+        'whatsapp_consultation_notes',
+        'last_whatsapp_contact_at',
         'status',
         'priority',
         'assigned_to',
@@ -52,7 +55,18 @@ class Complaint extends Model
     {
         return [
             'closed_at' => 'datetime',
+            'last_whatsapp_contact_at' => 'datetime',
         ];
+    }
+
+    public function orderItem(): BelongsTo
+    {
+        return $this->belongsTo(OrderItem::class);
+    }
+
+    public function returnRequests(): HasMany
+    {
+        return $this->hasMany(ReturnRequest::class);
     }
 
     public function branch(): BelongsTo
