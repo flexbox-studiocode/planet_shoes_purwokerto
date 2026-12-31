@@ -13,11 +13,25 @@ class Inventory extends Model
         'branch_id',
         'product_variant_id',
         'quantity_on_hand',
+        'quantity_reserved',
     ];
 
     protected function casts(): array
     {
-        return ['quantity_on_hand' => 'integer'];
+        return [
+            'quantity_on_hand' => 'integer',
+            'quantity_reserved' => 'integer',
+        ];
+    }
+
+    public function availableQuantity(): int
+    {
+        return max(0, (int) $this->quantity_on_hand - (int) $this->quantity_reserved);
+    }
+
+    public function reservations(): HasMany
+    {
+        return $this->hasMany(StockReservation::class, 'product_variant_id', 'product_variant_id');
     }
 
     public function variant(): BelongsTo

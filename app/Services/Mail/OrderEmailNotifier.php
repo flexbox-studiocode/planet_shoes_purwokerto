@@ -156,6 +156,41 @@ class OrderEmailNotifier
         });
     }
 
+    public function paymentReminder(Order $order, int $hoursRemaining): void
+    {
+        $this->safe(function () use ($order, $hoursRemaining) {
+            $customer = $order->customer;
+            if (! $customer || ! $customer->email) {
+                return;
+            }
+
+            $this->mail->queue('order-status', [
+                'name' => $customer->name,
+                'orderNumber' => $order->order_number,
+                'newStatus' => 'Pengingat pembayaran',
+                'note' => "Sisa waktu pembayaran pesanan Anda sekitar {$hoursRemaining} jam lagi. Segera selesaikan pembayaran sebesar ".Money::rupiahFromAmount($order->grand_total).' dan unggah bukti pembayaran agar reservasi stok tetap aman.',
+                'statusUrl' => EmailUrl::route('order.status', ['order' => $order->access_token]),
+            ], $customer->email, 'Pengingat Pembayaran Pesanan '.$order->order_number.' ('.$hoursRemaining.' Jam Tersisa)', $customer->name);
+        });
+    }
+
+    public function paymentExpired(Order $order): void
+    {
+        $this->safe(function () use ($order) {
+            $customer = $order->customer;
+            if (! $customer || ! $customer->email) {
+                return;
+            }
+
+            $this->mail->queue('order-cancelled', [
+                'name' => $customer->name,
+                'orderNumber' => $order->order_number,
+                'reason' => 'Batas waktu pembayaran 12 jam telah berakhir sehingga pesanan otomatis kedaluwarsa dan stok dilepas kembali.',
+                'statusUrl' => EmailUrl::route('order.status', ['order' => $order->access_token]),
+            ], $customer->email, 'Pesanan '.$order->order_number.' Kedaluwarsa', $customer->name);
+        });
+    }
+
     private function safe(callable $callback): void
     {
         try {

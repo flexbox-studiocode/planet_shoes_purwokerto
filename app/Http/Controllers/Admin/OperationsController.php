@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Admin\Concerns\HandlesBulkArchive;
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Models\Banner;
 use App\Models\Branch;
 use App\Models\Customer;
@@ -19,6 +20,7 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\User;
 use App\Services\Admin\BulkArchiveService;
+use App\Services\Audit\AuditLogService;
 use App\Services\Branch\BranchScope;
 use App\Services\Inventory\InventoryService;
 use App\Services\Member\LoyaltyPointService;
@@ -495,7 +497,80 @@ class OperationsController extends Controller
 
     public function roles(): View
     {
-        return view('admin.operations.roles', ['admins' => User::whereIn('role', [User::ROLE_ADMIN, User::ROLE_PRODUCT, User::ROLE_ORDER, User::ROLE_SERVICE])->orderBy('name')->paginate(20)]);
+        return view('admin.operations.roles', [
+            'admins' => User::with('branch')->whereIn('role', [User::ROLE_ADMIN, User::ROLE_PRODUCT, User::ROLE_ORDER, User::ROLE_SERVICE])->orderBy('name')->paginate(20),
+            'branches' => Branch::query()->ordered()->get(['id', 'name', 'slug']),
+        ]);
+    }
+
+    public function storeRole(Request $request, AuditLogService $audit): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'email' => ['required', 'email', 'max:254', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:10', 'max:255'],
+            'role' => ['required', 'in:'.implode(',', [User::ROLE_ADMIN, User::ROLE_PRODUCT, User::ROLE_ORDER, User::ROLE_SERVICE])],
+            'branch_id' => ['nullable', 'integer', 'exists:branches,id'],
+        ]);
+
+        // Non-admin operational roles must be pinned to a branch.
+        if ($data['role'] !== User::ROLE_ADMIN && empty($data['branch_id'])) {
+            return back()->withErrors(['branch_id' => 'Peran operasional cabang wajib ditugaskan ke salah satu cabang.'])->withInput();
+        }
+
+        $user = User::create([
+            'name' => $data['name'],
+            'email' => strtolower($data['email']),
+            'password' => $data['password'],
+            'role' => $data['role'],
+            'branch_id' => $data['branch_id'] ?? null,
+            'is_active' => true,
+        ]);
+
+        $audit->record(
+            action: 'admin.role_created',
+            auditable: $user,
+            actor: $request->user(),
+            branchId: $user->branch_id,
+            source: 'admin',
+            newValues: $user->only(['name', 'email', 'role', 'branch_id', 'is_active']),
+        );
+
+        return back()->with('success', 'Akun admin '.$user->email.' berhasil dibuat.');
+    }
+
+    public function updateRole(Request $request, User $user, AuditLogService $audit): RedirectResponse
+    {
+        $data = $request->validate([
+            'role' => ['required', 'in:'.implode(',', [User::ROLE_ADMIN, User::ROLE_PRODUCT, User::ROLE_ORDER, User::ROLE_SERVICE])],
+            'branch_id' => ['nullable', 'integer', 'exists:branches,id'],
+            'is_active' => ['nullable', 'boolean'],
+        ]);
+
+        $old = $user->only(['role', 'branch_id', 'is_active']);
+
+        // Prevent Super Admin from accidentally locking themselves out.
+        if ((int) $user->id === (int) $request->user()->id && ! $request->boolean('is_active')) {
+            return back()->withErrors(['is_active' => 'Anda tidak dapat menonaktifkan akun sendiri.']);
+        }
+
+        $user->update([
+            'role' => $data['role'],
+            'branch_id' => $data['branch_id'] ?? null,
+            'is_active' => $request->boolean('is_active'),
+        ]);
+
+        $audit->record(
+            action: 'admin.role_updated',
+            auditable: $user,
+            actor: $request->user(),
+            branchId: $user->branch_id,
+            source: 'admin',
+            oldValues: $old,
+            newValues: $user->fresh()->only(['role', 'branch_id', 'is_active']),
+        );
+
+        return back()->with('success', 'Hak akses '.$user->email.' diperbarui.');
     }
 
     public function activity(Request $request, BranchScope $scope): View
@@ -508,13 +583,18 @@ class OperationsController extends Controller
                 'time' => $row->created_at, 'actor' => $row->actor?->name ?? 'Sistem', 'module' => 'Pesanan', 'action' => $row->to_status, 'object' => $row->order?->order_number,
             ]);
         if ($request->user()->canManage('view-logs')) {
-            $rows = $rows->concat(InventoryMovement::with(['actor', 'variant'])->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))->latest()->limit(100)->get()->map(fn ($row) => [
-                'time' => $row->created_at, 'actor' => $row->actor?->name ?? 'Sistem', 'module' => 'Stok', 'action' => $row->movement_type.' ('.$row->quantity_delta.')', 'object' => $row->variant?->sku,
-            ]))->concat(PaymentNotification::with('payment')->when($branchId !== null, fn ($q) => $q->whereHas('payment', fn ($p) => $p->where('branch_id', $branchId)))->latest()->limit(100)->get()->map(fn ($row) => [
-                'time' => $row->created_at, 'actor' => 'Sistem pembayaran', 'module' => 'Pembayaran', 'action' => $row->processing_status, 'object' => $row->payment?->provider_reference,
-            ]));
+            $rows = $rows
+                ->concat(AuditLog::query()->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))->latest('created_at')->limit(100)->get()->map(fn ($row) => [
+                    'time' => $row->created_at, 'actor' => $row->actor_name ?? 'Sistem', 'module' => 'Audit', 'action' => $row->action, 'object' => $row->auditable_type ? class_basename($row->auditable_type).' #'.$row->auditable_id : '—',
+                ]))
+                ->concat(InventoryMovement::with(['actor', 'variant'])->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))->latest()->limit(100)->get()->map(fn ($row) => [
+                    'time' => $row->created_at, 'actor' => $row->actor?->name ?? 'Sistem', 'module' => 'Stok', 'action' => $row->movement_type.' ('.$row->quantity_delta.')', 'object' => $row->variant?->sku,
+                ]))
+                ->concat(PaymentNotification::with('payment')->when($branchId !== null, fn ($q) => $q->whereHas('payment', fn ($p) => $p->where('branch_id', $branchId)))->latest()->limit(100)->get()->map(fn ($row) => [
+                    'time' => $row->created_at, 'actor' => 'Sistem pembayaran', 'module' => 'Pembayaran', 'action' => $row->processing_status, 'object' => $row->payment?->provider_reference,
+                ]));
         }
 
-        return view('admin.operations.activity', ['rows' => $rows->sortByDesc('time')->take(100), 'module' => $request->user()->canManage('view-logs') ? 'Pesanan, stok, notifikasi pembayaran' : 'Pesanan']);
+        return view('admin.operations.activity', ['rows' => $rows->sortByDesc('time')->take(150), 'module' => $request->user()->canManage('view-logs') ? 'Audit terpusat, pesanan, stok, notifikasi pembayaran' : 'Pesanan']);
     }
 }

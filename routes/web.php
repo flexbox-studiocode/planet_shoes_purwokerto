@@ -6,6 +6,7 @@ use App\Http\Controllers\CustomerAuthController;
 use App\Http\Controllers\CustomerComplaintController;
 use App\Http\Controllers\CustomerNotificationController;
 use App\Http\Controllers\CustomerProfileController;
+use App\Http\Controllers\CustomerReturnController;
 use App\Http\Controllers\Storefront\AiChatController;
 use App\Http\Controllers\Storefront\BranchSwitchController;
 use App\Http\Controllers\Storefront\CartController;
@@ -116,6 +117,11 @@ Route::prefix('akun')->name('customer.')->group(function () {
         Route::get('/pengaduan/{complaint}', [CustomerComplaintController::class, 'show'])->name('complaints.show');
         Route::post('/pengaduan/{complaint}/balas', [CustomerComplaintController::class, 'reply'])->middleware('throttle:20,1,customer-complaints-reply')->name('complaints.reply');
         Route::get('/pengaduan/{complaint}/lampiran/{attachment}', [CustomerComplaintController::class, 'attachment'])->name('complaints.attachment');
+
+        // Return & exchange requests (server-backed, manual admin refund recording only).
+        Route::get('/retur', [CustomerReturnController::class, 'index'])->name('returns.index');
+        Route::post('/retur', [CustomerReturnController::class, 'store'])->middleware('throttle:10,1,customer-returns-store')->name('returns.store');
+        Route::get('/retur/{returnRequest}', [CustomerReturnController::class, 'show'])->name('returns.show');
     });
 });
 
@@ -155,7 +161,9 @@ Route::middleware(['auth:customer', 'customer.active', 'customer.verified'])->gr
 Route::get('/pesanan/{order:access_token}', [OrderStatusController::class, 'show'])->name('order.status');
 Route::post('/pesanan/{order:access_token}/pembayaran', [OrderStatusController::class, 'choosePayment'])->middleware('throttle:20,1,order-payment')->name('order.payment');
 Route::post('/pesanan/{order:access_token}/bukti-transfer', [OrderStatusController::class, 'uploadProof'])->middleware('throttle:15,1,order-proof')->name('order.proof');
+Route::get('/pesanan/{order:access_token}/bukti-transfer/{proof}', [OrderStatusController::class, 'viewProof'])->name('order.proof.view');
 Route::post('/pesanan/{order:access_token}/batal', [OrderStatusController::class, 'cancel'])->middleware('throttle:10,1,order-cancel')->name('order.cancel');
+Route::get('/pembayaran/qris/{code}', [OrderStatusController::class, 'qrisImage'])->where('code', '[a-z0-9_-]+')->name('payment-methods.qris-image');
 
 Route::post('/webhooks/payment/{provider}', PaymentWebhookController::class)->name('webhooks.payment');
 Route::post('/webhooks/shipping/biteship', ShippingWebhookController::class)->name('webhooks.shipping.biteship');

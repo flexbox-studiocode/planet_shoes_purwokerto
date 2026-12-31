@@ -148,7 +148,10 @@ class CheckoutFlowTest extends TestCase
         $this->assertSame(PaymentStatus::Pending, $order->payment_status);
         $this->assertSame(2, (int) DB::table('order_items')->where('order_id', $order->id)->value('quantity'));
         $this->assertSame(0, CartItem::query()->count());
-        $this->assertSame(5, app(InventoryService::class)->availableFor($this->variant));
+        // Checkout atomically reserves 2 of 5 units: physical on-hand stays 5, available drops to 3.
+        $this->assertSame(5, (int) $this->variant->inventory()->value('quantity_on_hand'));
+        $this->assertSame(2, (int) $this->variant->inventory()->value('quantity_reserved'));
+        $this->assertSame(3, app(InventoryService::class)->availableFor($this->variant));
     }
 
     public function test_voucher_preview_uses_cart_total_without_consuming_usage(): void

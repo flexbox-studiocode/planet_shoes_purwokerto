@@ -7,6 +7,7 @@ use App\Enums\PaymentStatus;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\User;
+use App\Services\Audit\AuditLogService;
 use App\Services\Inventory\InventoryService;
 use App\Services\Mail\OrderEmailNotifier;
 use App\Services\Member\LoyaltyPointService;
@@ -57,6 +58,10 @@ class OrderCancellationService
             return 'Pesanan sudah dibatalkan.';
         }
 
+        if ($order->order_status === OrderStatus::Expired) {
+            return 'Pesanan sudah kedaluwarsa.';
+        }
+
         return null;
     }
 
@@ -88,7 +93,7 @@ class OrderCancellationService
             // `cancelled`, except a payment that already expired (leave as
             // expired — it's already terminal and carries real provider truth).
             $pending = $locked->payments()
-                ->whereIn('status', [PaymentStatus::Pending])
+                ->whereIn('status', [PaymentStatus::Pending, PaymentStatus::UnderReview])
                 ->lockForUpdate()
                 ->get();
 
@@ -126,9 +131,19 @@ class OrderCancellationService
                 'changed_by' => $actor?->id,
             ]);
 
-            // Release any stock reservation (currently a no-op — no reservation
-            // table exists yet; kept as a seam for the future).
-            $this->releaseReservations($locked);
+            // Release any active stock reservations inside the same transaction.
+            $this->releaseReservations($locked, $reason, $actor);
+
+            app(AuditLogService::class)->record(
+                action: 'order.cancelled',
+                auditable: $locked,
+                actor: $actor,
+                branchId: $locked->branch_id ? (int) $locked->branch_id : null,
+                source: $actor ? 'admin' : 'web',
+                oldValues: ['order_status' => $fromStatus->value],
+                newValues: ['order_status' => OrderStatus::Cancelled->value],
+                metadata: ['reason' => $reason],
+            );
 
             // Return redeemed points and reverse any earned points if present.
             $loyalty = app(LoyaltyPointService::class);
@@ -185,11 +200,8 @@ class OrderCancellationService
      * this is intentionally a no-op — kept so paid-order stock deduction and
      * future reservations have a single place to live.
      */
-    private function releaseReservations(Order $order): void
+    private function releaseReservations(Order $order, string $reason, ?User $actor = null): void
     {
-        // Intentionally empty: inventory is only deducted for PAID orders
-        // (InventoryService::deductForPaidOrder), so a cancelled unpaid order
-        // never held stock. When reservations are introduced, release them
-        // here inside the same transaction.
+        $this->inventory->releaseReservationsForOrder($order, $reason, false, $actor);
     }
 }
