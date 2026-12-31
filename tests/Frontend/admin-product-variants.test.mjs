@@ -2,6 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseVariantPrice } from '../../resources/js/admin-products.js';
 import { cropBounds } from '../../resources/js/admin-photo-crop.js';
+import { normalizeHex } from '../../resources/js/admin-product-colors.js';
+
+test('custom colors accept shorthand and standard HEX codes only', () => {
+  assert.equal(normalizeHex(' #3af '), '#33AAFF');
+  assert.equal(normalizeHex('a0b1c2'), '#A0B1C2');
+  for (const value of ['', 'not a color', '#fff0', '#12345678', '###abc']) {
+    assert.equal(normalizeHex(value), '');
+  }
+});
 
 test('photo crop respects portrait, landscape, zoom and original proportions', () => {
   assert.deepEqual(cropBounds(1600, 800, 1, 1, 0.5, 0.5), { left: 400, top: 0, width: 800, height: 800 });

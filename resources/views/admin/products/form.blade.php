@@ -48,6 +48,7 @@
   <tr class="seller-existing-variant" @if($variant->is_active) data-active-variant @endif>
     <td data-label="Ukuran"><strong class="seller-size">{{ $variant->size }}</strong></td>
     <td data-label="Warna / SKU" data-variant-color="{{ $variant->color }}">
+      @if($variant->color_hex)<span class="seller-color-dot" style="--swatch:{{ $variant->color_hex }}"></span>@endif
       {{ $variant->color ?: 'Tanpa warna' }}
       <small>{{ $variant->sku }} @unless($variant->is_active) · Nonaktif @endunless</small>
     </td>
@@ -112,6 +113,24 @@
 
 </div>
 </div>
+<dialog class="seller-palette" aria-labelledby="palette-title" data-palette="{{ json_encode(\App\Models\ProductVariant::COLORS) }}">
+  <h2 id="palette-title">Pilih warna</h2>
+  <div class="seller-palette-options" role="group" aria-label="Palet warna"></div>
+  <p data-color-caption aria-live="polite"></p>
+  <p data-color-hint hidden>Tambahkan warna di bagian Harga &amp; stok dulu. Foto ini bisa digunakan untuk semua warna.</p>
+  <label>Warna kustom
+    <span class="seller-custom-color">
+      <input type="color" aria-label="Pilih warna kustom" value="#1769c2">
+      <input type="text" aria-label="Kode warna HEX" placeholder="#1769C2" maxlength="7" autocomplete="off" spellcheck="false">
+    </span>
+  </label>
+  <p role="alert" hidden></p>
+  <div class="seller-palette-actions">
+    <button class="button" type="button" data-color-clear>Tanpa warna</button>
+    <button class="button" type="button" data-color-cancel>Batal</button>
+    <button class="button primary" type="button" data-color-apply>Terapkan</button>
+  </div>
+</dialog>
 <div class="admin-form-actions seller-editor-actions">
   <p data-save-error role="alert" hidden></p>
   <p data-save-summary role="status"></p>

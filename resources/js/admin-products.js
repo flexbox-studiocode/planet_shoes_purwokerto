@@ -1,4 +1,5 @@
 import { initProductGallery } from './admin-product-gallery.js';
+import { initProductColors } from './admin-product-colors.js';
 import { formatDigits } from './rupiah-input.js';
 
 const fields = ['size', 'color', 'compare_at_price', 'price', 'quantity', 'sku'];
@@ -310,6 +311,8 @@ export function initProductEditor(root = document) {
     input.addEventListener('input', sync); sync();
   });
   const body = editor.querySelector('[data-initial-variants]');
+  const attachColor = initProductColors(editor);
+  editor.querySelectorAll('input[name="color"]').forEach(attachColor);
   const feedback = editor.querySelector('[data-variant-feedback]');
   const resetBulk = initBulkValues(editor, () => {
     syncPreview();
@@ -348,6 +351,7 @@ export function initProductEditor(root = document) {
           if (key === 'sku') input.placeholder = 'Otomatis';
           if (key === 'size') input.placeholder = '40 / One Size';
           td.append(input);
+          if (key === 'color') attachColor(input);
           if (key === 'compare_at_price') input.placeholder = 'Opsional';
           if (key === 'price' || key === 'compare_at_price') displayRupiah(input);
           if (key === 'price') {
@@ -381,7 +385,7 @@ export function initProductEditor(root = document) {
     });
     render(read());
   }
-  initProductGallery(editor, showPreviewImage, syncChanges);
+  initProductGallery(editor, showPreviewImage, syncChanges, attachColor);
   syncPreview();
   initial = snapshot();
   syncChanges();

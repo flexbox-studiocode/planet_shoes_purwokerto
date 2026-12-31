@@ -12,6 +12,13 @@ class ProductVariant extends Model
 {
     protected $appends = ['color_hex'];
 
+    public const COLORS = [
+        'Hitam' => '#171717', 'Putih' => '#ffffff', 'Abu-abu' => '#9c9c9c',
+        'Merah' => '#d52027', 'Biru' => '#1769c2', 'Navy' => '#172753',
+        'Hijau' => '#378c43', 'Kuning' => '#ffea00', 'Oranye' => '#f47e23',
+        'Ungu' => '#8357a5', 'Pink' => '#e9a0be', 'Cokelat' => '#805438', 'Krem' => '#e5d8bf',
+    ];
+
     protected $fillable = [
         'branch_id',
         'product_id',
@@ -37,22 +44,15 @@ class ProductVariant extends Model
             return $color;
         }
 
-        return match (strtolower($color)) {
-            'hitam', 'black' => '#171717',
-            'putih', 'white' => '#ffffff',
-            'abu-abu', 'grey', 'gray' => '#9c9c9c',
-            'merah', 'red' => '#d52027',
-            'biru', 'blue' => '#1769c2',
-            'navy', 'biru tua' => '#172753',
-            'hijau', 'green' => '#378c43',
-            'kuning', 'yellow' => '#ffea00',
-            'oranye', 'orange' => '#f47e23',
-            'ungu', 'purple' => '#8357a5',
-            'pink', 'merah muda' => '#e9a0be',
-            'cokelat', 'coklat', 'brown' => '#805438',
-            'krem', 'cream', 'beige' => '#e5d8bf',
-            default => null,
+        $name = match (strtolower($color)) {
+            'black' => 'Hitam', 'white' => 'Putih', 'grey', 'gray' => 'Abu-abu',
+            'red' => 'Merah', 'blue' => 'Biru', 'biru tua' => 'Navy',
+            'green' => 'Hijau', 'yellow' => 'Kuning', 'orange' => 'Oranye',
+            'purple' => 'Ungu', 'merah muda' => 'Pink', 'coklat', 'brown' => 'Cokelat',
+            'cream', 'beige' => 'Krem',
+            default => ucfirst(strtolower($color)),
         };
+        return self::COLORS[$name] ?? null;
     }
 
     public function product(): BelongsTo

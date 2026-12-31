@@ -32,7 +32,7 @@ async function fingerprint(file) {
   return Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
-export function initProductGallery(editor, showPreview, syncChanges) {
+export function initProductGallery(editor, showPreview, syncChanges, attachColor) {
   const gallery = editor.querySelector('[data-gallery]');
   if (!gallery) return;
   const upload = gallery.querySelector('[data-product-images]');
@@ -81,15 +81,6 @@ export function initProductGallery(editor, showPreview, syncChanges) {
   });
   const variantColors = () => [...new Set([...editor.querySelectorAll('[data-variant-color], [data-initial-variants] input[name$="[color]"]')]
     .map(el => (el.dataset.variantColor ?? el.value).trim()).filter(Boolean))];
-  function updateColorOptions() {
-    const colors = variantColors();
-    for (const photo of photos) {
-      const select = photo.figure.querySelector('select');
-      const choices = [...new Set([photo.color, ...colors].filter(Boolean))];
-      select.replaceChildren(new Option('Umum', ''), ...choices.map(color => new Option(color, color)));
-      select.value = photo.color || '';
-    }
-  }
   const addField = (name, value) => {
     const field = document.createElement('input');
     field.type = 'hidden';
@@ -159,28 +150,23 @@ export function initProductGallery(editor, showPreview, syncChanges) {
         render();
         message.textContent = photo.id ? 'Foto dihapus saat produk disimpan.' : '';
       });
-      const select = document.createElement('select');
-      select.name = 'photo_colors[' + key + ']';
-      select.setAttribute('form', 'product-form');
-      select.setAttribute('aria-label', 'Warna foto ' + (index + 1));
-      select.addEventListener('change', () => { photo.color = select.value; });
-      caption.append(choose, crop, select);
+      const color = document.createElement('input');
+      color.name = 'photo_colors[' + key + ']';
+      color.value = photo.color || '';
+      color.setAttribute('form', 'product-form');
+      color.setAttribute('aria-label', 'Warna foto ' + (index + 1));
+      color.addEventListener('input', () => { photo.color = color.value; });
+      caption.append(choose, crop, color);
+      attachColor(color, variantColors);
       figure.replaceChildren(image, caption, remove);
       slot.before(figure);
     });
-    updateColorOptions();
     upload.files = transfer.files;
     slot.hidden = photos.length >= 9;
     count.textContent = photos.length + ' / 9';
     showPreview(main?.url);
     syncChanges();
   };
-  editor.addEventListener('input', event => {
-    if (event.target.matches('[data-initial-variants] input[name$="[color]"]')) updateColorOptions();
-  });
-  editor.addEventListener('click', event => {
-    if (event.target.closest('[data-remove-variant]')) updateColorOptions();
-  });
   upload.addEventListener('change', async () => {
     const files = [...upload.files];
     busy = true;
