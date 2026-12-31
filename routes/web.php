@@ -164,7 +164,8 @@ Route::post('/webhooks/shipping/biteship', ShippingWebhookController::class)->na
 Route::get('/asisten-ai', [AiChatController::class, 'show'])->name('ai.chat');
 Route::prefix('chatbot')->name('chatbot.')->group(function () {
     Route::get('/status', [ChatbotController::class, 'status'])->middleware('throttle:120,1,chatbot-status')->name('status');
-    Route::post('/message', [ChatbotController::class, 'message'])->middleware('throttle:20,1,chatbot-message')->name('message');
+    Route::get('/history', [ChatbotController::class, 'history'])->middleware('throttle:60,1,chatbot-history')->name('history');
+    Route::post('/message', [ChatbotController::class, 'message'])->middleware('throttle:20,1,chatbot-message')->block(120, 12)->name('message');
     Route::post('/reset', [ChatbotController::class, 'reset'])->middleware('throttle:15,1,chatbot-reset')->name('reset');
 });
 

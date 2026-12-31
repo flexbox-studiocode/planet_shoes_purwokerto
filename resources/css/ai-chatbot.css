@@ -29,6 +29,7 @@
 }
 .chatbot-panel[hidden] { display: none !important; }
 .chatbot-panel.is-leaving { pointer-events: none; }
+.chatbot-message-origin{display:block;margin-bottom:4px;color:#595959;font-size:.75em;font-weight:700}
 .chatbot-panel-head {
   display: flex;
   align-items: center;
