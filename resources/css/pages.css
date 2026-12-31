@@ -393,7 +393,6 @@ a.button.cart-empty-cta:hover:not(:disabled){background:#2a2a27;border-color:#2a
 .checkout-form input:focus-visible,.checkout-form textarea:focus-visible,.order-payment select:focus-visible,.price-range input:focus-visible{border-color:var(--ink)}
 
 .hero-mobile-cta{display:none}
-@media(max-width:650px){.hero-mobile-cta{display:inline-flex;position:absolute;z-index:2;left:12px;top:46.5%;min-height:38px;min-width:0;padding:7px 11px;border:0;border-radius:7px;background:#f8d41d;box-shadow:0 0 5px #0004;font-size:12px;font-weight:600;line-height:1.2}}
 
 /* Figma typography, assets and responsive header */
 .locale{display:flex;align-items:center;gap:4px;padding:5px 9px}

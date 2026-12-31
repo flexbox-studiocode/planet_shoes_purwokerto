@@ -52,13 +52,14 @@ test('admin filter button, tablet tables, and sidebar logo stay bounded (P2-01..
   assert.match(orderTable, /class="admin-col-nowrap"/);
 });
 
-test('mobile hero CTA stays clear of map label and PDP SSR matches hydrated landmarks (P2-04, P2-05)', async () => {
-  const [pagesCss, productInitial] = await Promise.all([
-    read('resources/css/pages.css'),
+test('mobile hero CTA uses a separate row and PDP SSR matches hydrated landmarks (P2-04, P2-05)', async () => {
+  const [mobileCss, productInitial] = await Promise.all([
+    read('resources/css/mobile-refinement.css'),
     read('resources/views/partials/product-initial.blade.php'),
   ]);
 
-  assert.match(pagesCss, /\.hero-mobile-cta\{[^}]*left:12px;[^}]*min-width:0;[^}]*font-size:12px/);
+  assert.match(mobileCss, /\.hero-art \{ grid-area: 1 \/ 1; \}/);
+  assert.match(mobileCss, /\.hero-mobile-cta \{[^}]*grid-area: 2 \/ 1;[^}]*min-height: 44px/);
   assert.match(productInitial, /class="detail-buy"/);
   assert.match(productInitial, /class="button detail-buy-now"/);
   assert.match(productInitial, /class="detail-description"/);
