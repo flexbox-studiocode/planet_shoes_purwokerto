@@ -6,7 +6,9 @@ use App\Enums\OrderStatus;
 use App\Models\Branch;
 use App\Models\Order;
 use App\Models\Shipment;
+use App\Models\ShipmentApiLog;
 use App\Models\ShipmentTrackingHistory;
+use App\Services\Audit\AuditLogService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -82,9 +84,37 @@ class BiteshipShipmentService
             'last_attempt_at' => now(),
         ]);
 
+        $startedAt = microtime(true);
+
         try {
             $result = $this->biteship->createOrder($order, $payload);
+            $this->logApiCall(
+                shipment: $shipment,
+                order: $order,
+                action: 'create_order',
+                method: 'POST',
+                endpoint: '/v1/orders',
+                httpStatus: 200,
+                success: true,
+                durationMs: (int) round((microtime(true) - $startedAt) * 1000),
+                requestPayload: $payload,
+                responsePayload: $result['raw'] ?? [],
+            );
         } catch (ShippingUnavailableException $exception) {
+            $this->logApiCall(
+                shipment: $shipment,
+                order: $order,
+                action: 'create_order',
+                method: 'POST',
+                endpoint: '/v1/orders',
+                httpStatus: null,
+                success: false,
+                durationMs: (int) round((microtime(true) - $startedAt) * 1000),
+                requestPayload: $payload,
+                responsePayload: null,
+                errorMessage: $exception->getMessage(),
+            );
+
             // Biteship may reject a retry with reference-id duplicate. Try to
             // reconcile by looking up the existing order id from the error.
             $resolved = $this->recoverExistingOrder($order, $exception);
@@ -105,6 +135,20 @@ class BiteshipShipmentService
 
             return ['created' => false, 'shipment' => $shipment->fresh(), 'error' => $exception->getMessage()];
         } catch (Throwable $exception) {
+            $this->logApiCall(
+                shipment: $shipment,
+                order: $order,
+                action: 'create_order',
+                method: 'POST',
+                endpoint: '/v1/orders',
+                httpStatus: null,
+                success: false,
+                durationMs: (int) round((microtime(true) - $startedAt) * 1000),
+                requestPayload: $payload,
+                responsePayload: null,
+                errorMessage: $exception->getMessage(),
+            );
+
             $shipment->update([
                 'creation_status' => Shipment::CREATION_FAILED,
                 'creation_error' => mb_substr($exception->getMessage(), 0, 500),
@@ -115,6 +159,20 @@ class BiteshipShipmentService
         }
 
         $this->applyCreateResult($shipment, $order, $result);
+
+        app(AuditLogService::class)->record(
+            action: 'shipment.created',
+            auditable: $shipment->fresh(),
+            actor: null,
+            branchId: $order->branch_id ? (int) $order->branch_id : null,
+            source: 'system',
+            newValues: [
+                'order_number' => $order->order_number,
+                'biteship_order_id' => $result['order_id'] ?? null,
+                'waybill_id' => $result['waybill_id'] ?? null,
+                'actual_shipping_cost' => $result['price'] ?? null,
+            ],
+        );
 
         return ['created' => true, 'shipment' => $shipment->fresh(), 'error' => null];
     }
@@ -331,6 +389,7 @@ class BiteshipShipmentService
             $price = isset($payload['price']) ? (int) $payload['price'] : null;
             if ($price !== null) {
                 $shipment->shipping_fee = $price; // in rupiah units → stored as decimal rupiah
+                $shipment->actual_shipping_cost = $price;
                 $shipment->metadata = array_merge($shipment->metadata ?? [], [
                     'biteship_price_event' => [
                         'price' => $price,
@@ -548,10 +607,27 @@ class BiteshipShipmentService
     private function buildOrderPayload(Order $order, Shipment $shipment): array
     {
         $origin = $this->resolveOrigin($order);
+        $snapshot = $order->shipping_rate_snapshot ?? [];
 
-        // Snapshot the origin on the shipment so later branch edits can never
-        // rewrite history.
-        $shipment->update(['origin_snapshot' => $origin]);
+        // Snapshot both origin and destination so later edits to branches or
+        // customer saved addresses never rewrite historical shipment records.
+        $destinationSnapshot = array_filter([
+            'recipient_name' => $order->recipient_name,
+            'recipient_phone' => $order->recipient_phone,
+            'address' => $order->address,
+            'village' => $order->village,
+            'district' => $order->district,
+            'city' => $order->city,
+            'province' => $order->province,
+            'postal_code' => $order->postal_code,
+            'latitude' => $snapshot['destination_latitude'] ?? null,
+            'longitude' => $snapshot['destination_longitude'] ?? null,
+        ], fn ($value) => $value !== null && $value !== '');
+
+        $shipment->update([
+            'origin_snapshot' => $origin,
+            'destination_snapshot' => $destinationSnapshot,
+        ]);
 
         $items = $order->items()->with('variant')->get()->map(function ($item) {
             $variant = $item->variant;
@@ -698,6 +774,7 @@ class BiteshipShipmentService
             'courier_name' => $result['courier_company'] ?: $shipment->courier_name,
             'shipping_status' => $result['status'] ?: 'confirmed',
             'shipping_fee' => $result['price'] ?? null,
+            'actual_shipping_cost' => $result['price'] ?? null,
             'api_environment' => $this->biteship->apiEnvironment(),
             'raw_response' => $result['raw'],
             'tracking_link' => $result['link'] ?? null,
@@ -725,6 +802,45 @@ class BiteshipShipmentService
                 'to_status' => OrderStatus::ReadyToShip->value,
                 'note' => 'Pengiriman Biteship dibuat untuk pesanan ini.',
             ]);
+        }
+    }
+
+    /**
+     * Persist a sanitized Biteship API request/response record.
+     * Sensitive headers/keys are never stored.
+     */
+    private function logApiCall(
+        ?Shipment $shipment,
+        Order $order,
+        string $action,
+        string $method,
+        string $endpoint,
+        ?int $httpStatus,
+        bool $success,
+        int $durationMs,
+        ?array $requestPayload,
+        ?array $responsePayload,
+        ?string $errorMessage = null,
+    ): void {
+        try {
+            ShipmentApiLog::create([
+                'shipment_id' => $shipment?->id,
+                'order_id' => $order->id,
+                'branch_id' => $order->branch_id,
+                'provider' => 'biteship',
+                'action' => $action,
+                'method' => $method,
+                'endpoint' => $endpoint,
+                'http_status' => $httpStatus,
+                'is_success' => $success,
+                'duration_ms' => max(0, $durationMs),
+                'request_payload' => $requestPayload ? app(AuditLogService::class)->redact($requestPayload) : null,
+                'response_payload' => $responsePayload ? app(AuditLogService::class)->redact($responsePayload) : null,
+                'error_message' => $errorMessage ? mb_substr($errorMessage, 0, 500) : null,
+                'created_at' => now(),
+            ]);
+        } catch (Throwable) {
+            // API log failures must never disrupt shipment processing.
         }
     }
 }
