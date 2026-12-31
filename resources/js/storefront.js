@@ -1676,7 +1676,6 @@ function closeHeaderOverlays() {
 if (byId('branch-dialog')) {
   setTimeout(() => {
     import('./branch.js').then(({ initBranchSelection }) => initBranchSelection({
-      toast,
       closeOverlays: closeHeaderOverlays,
     }));
   }, 0);

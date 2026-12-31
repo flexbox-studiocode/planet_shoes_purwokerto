@@ -131,6 +131,23 @@ class ChatbotBranchGroundingTest extends TestCase
         return $product;
     }
 
+    public function test_popup_history_preserves_branch_context_and_is_private_to_the_session(): void
+    {
+        $this->postJson(route('chatbot.message'), ['message' => 'Apa cabang aktif?'])->assertOk();
+        $oldSession = session('chatbot_session_id');
+
+        $this->postJson(route('branch.switch'), ['branch' => 'purbalingga'])->assertOk();
+        $this->assertSame($oldSession, session('chatbot_session_id'));
+        $history = $this->getJson(route('chatbot.history'))->assertOk()->assertJsonCount(2, 'messages');
+        $history->assertJsonPath('messages.0.text', 'Apa cabang aktif?')
+            ->assertJsonPath('messages.1.role', 'assistant')
+            ->assertJsonPath('messages.1.branch', 'purwokerto');
+        $this->assertStringContainsString('no-store', $history->headers->get('cache-control'));
+
+        $this->postJson(route('chatbot.reset'))->assertOk();
+        $this->getJson(route('chatbot.history', ['session_id' => $oldSession]))->assertExactJson(['messages' => []]);
+    }
+
     public function test_01_02_03_branch_isolation_pur_vs_pbg_products(): void
     {
         $this->makeProduct($this->pur, 'Nike Pegasus Purwokerto', '750000.00', 4);

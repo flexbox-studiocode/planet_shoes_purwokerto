@@ -146,6 +146,7 @@ class BranchIsolationTest extends TestCase
         $this->assertSame('/katalog?cabang=purbalingga', $response['redirect_url']);
         $this->assertSame(2, $response['cart_item_count']);
         $this->assertSame('purbalingga', session('active_branch_slug'));
+        $this->getJson(route('branch.status'))->assertOk()->assertExactJson(['branch' => 'purbalingga']);
     }
 
     // ---------------------------------------------------------------- catalog

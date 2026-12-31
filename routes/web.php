@@ -52,7 +52,8 @@ Route::post('/produk/{product}/ulasan', [ProductReviewController::class, 'store'
     ->middleware(['auth:customer', 'customer.active', 'customer.verified', 'throttle:10,1,product-reviews-write'])
     ->name('product.reviews.store');
 Route::get('/cabang', [HomeController::class, 'branches'])->name('branches');
-Route::match(['get', 'post'], '/pilih-cabang', BranchSwitchController::class)->middleware('throttle:60,1,branch-switch')->name('branch.switch');
+Route::match(['get', 'post'], '/pilih-cabang', BranchSwitchController::class)->middleware('throttle:60,1,branch-switch')->block(120, 12)->name('branch.switch');
+Route::get('/pilih-cabang/status', [BranchSwitchController::class, 'status'])->middleware('throttle:60,1,branch-status')->block(120, 12)->name('branch.status');
 
 // Canonical customer auth URLs (Bahasa Indonesia). Named routes point here so
 // every link and form in the storefront targets a single, working endpoint.
@@ -163,7 +164,8 @@ Route::post('/webhooks/shipping/biteship', ShippingWebhookController::class)->na
 Route::get('/asisten-ai', [AiChatController::class, 'show'])->name('ai.chat');
 Route::prefix('chatbot')->name('chatbot.')->group(function () {
     Route::get('/status', [ChatbotController::class, 'status'])->middleware('throttle:120,1,chatbot-status')->name('status');
-    Route::post('/message', [ChatbotController::class, 'message'])->middleware('throttle:20,1,chatbot-message')->name('message');
+    Route::get('/history', [ChatbotController::class, 'history'])->middleware('throttle:60,1,chatbot-history')->name('history');
+    Route::post('/message', [ChatbotController::class, 'message'])->middleware('throttle:20,1,chatbot-message')->block(120, 12)->name('message');
     Route::post('/reset', [ChatbotController::class, 'reset'])->middleware('throttle:15,1,chatbot-reset')->name('reset');
 });
 

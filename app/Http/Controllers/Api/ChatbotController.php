@@ -33,6 +33,31 @@ class ChatbotController extends Controller
         ]);
     }
 
+    public function history(Request $request): JsonResponse
+    {
+        $sessionId = $request->session()->get(self::SESSION_KEY);
+        $conversation = $sessionId ? ChatbotConversation::query()
+            ->where('customer_id', $request->user('customer')?->id)
+            ->where('session_id', $sessionId)
+            ->first() : null;
+
+        $messages = $conversation?->messages()
+            ->whereIn('role', [ChatbotMessage::ROLE_USER, ChatbotMessage::ROLE_ASSISTANT])
+            ->reorder('id', 'desc')
+            ->limit(40)
+            ->get(['id', 'role', 'content', 'metadata'])
+            ->reverse()
+            ->values()
+            ->map(fn (ChatbotMessage $message) => [
+                'role' => $message->role,
+                'text' => $message->content,
+                'branch' => data_get($message->metadata, 'branch'),
+            ]);
+
+        return response()->json(['messages' => $messages ?? []])
+            ->header('Cache-Control', 'private, no-store');
+    }
+
     public function message(Request $request, ChatbotService $chatbot, BranchContext $branches): JsonResponse
     {
         $data = $request->validate([

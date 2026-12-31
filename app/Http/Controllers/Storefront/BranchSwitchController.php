@@ -22,6 +22,12 @@ class BranchSwitchController extends Controller
         private readonly CartService $cart,
     ) {}
 
+    public function status(): JsonResponse
+    {
+        return response()->json(['branch' => $this->branches->current()?->slug])
+            ->header('Cache-Control', 'private, no-store');
+    }
+
     public function __invoke(Request $request): RedirectResponse|JsonResponse
     {
         $slug = $request->input('branch', $request->query('cabang'));

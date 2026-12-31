@@ -2,6 +2,7 @@
 // Renders all messages safely via DOM APIs (no untrusted innerHTML).
 
 const INTERNAL_PATH_RE = /(\/(?:produk|katalog|cabang|panduan-ukuran|kebijakan-[a-z-]+|pengaduan|kontak|asisten-ai)(?:[/?#][^\s.,;:!?)]*)?)/g;
+const BRANCH_HANDOFF_KEY = 'planet_ai_branch_handoff';
 
 function appendFormattedText(container, text) {
   const safeText = String(text || '');
@@ -63,6 +64,7 @@ export function initChatbot() {
   const quickBtns = widget.querySelectorAll('[data-chatbot-quick]');
   const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
   const endpoint = widget.dataset.messageUrl || '/chatbot/message';
+  const historyUrl = widget.dataset.historyUrl;
   const statusUrl = widget.dataset.statusUrl || '/chatbot/status';
   const storageKey = 'planet_ai_greeting_dismissed';
   const openLabel = toggleBtn?.dataset.labelOpen || toggleBtn?.getAttribute('aria-label') || 'Butuh bantuan?';
@@ -79,6 +81,8 @@ export function initChatbot() {
   let closeTimer = null;
   let enterCleanupTimer = null;
   let pendingCloseHandler = null;
+  let historyLoad = null;
+  let hasLocalMessages = false;
 
   const prefersReducedMotion = () => Boolean(reducedMotionQuery?.matches);
 
@@ -140,24 +144,23 @@ export function initChatbot() {
     if (statusText) statusText.textContent = aiEnabled ? 'Tersedia · Data resmi toko' : 'Sedang offline';
     if (offlineNotice) offlineNotice.hidden = aiEnabled;
     if (input) {
-      input.disabled = !aiEnabled;
       input.placeholder = aiEnabled ? 'Tanya produk, stok, promo…' : 'Layanan AI sedang nonaktif';
     }
-    if (sendBtn) sendBtn.disabled = !aiEnabled;
-    quickBtns.forEach(btn => { btn.disabled = !aiEnabled; });
+    setBusy(busy);
   };
 
-  const setOpen = (open, { restoreFocus = false } = {}) => {
+  const setOpen = (open, { restoreFocus = false, restoring = false } = {}) => {
     if (!panel) return;
     const nextOpen = Boolean(open);
     clearPanelTransition();
     isOpen = nextOpen;
     syncToggleState(nextOpen);
+    if (!restoring) history.replaceState({ ...history.state, planetAiOpen: nextOpen }, '');
 
     if (nextOpen) {
       panel.classList.remove('is-leaving', 'is-entering');
       panel.hidden = false;
-      if (!prefersReducedMotion()) {
+      if (!restoring && !prefersReducedMotion()) {
         void panel.offsetWidth;
         panel.classList.add('is-entering');
         enterCleanupTimer = window.setTimeout(() => {
@@ -166,7 +169,8 @@ export function initChatbot() {
         }, ENTER_CLEANUP_MS);
       }
       dismissBubble();
-      if (aiEnabled) input?.focus({ preventScroll: true });
+      loadHistory();
+      if (aiEnabled && !restoring) input?.focus({ preventScroll: true });
       if (messagesEl) messagesEl.scrollTop = messagesEl.scrollHeight;
       return;
     }
@@ -211,7 +215,7 @@ export function initChatbot() {
   closeBtn?.addEventListener('click', () => setOpen(false, { restoreFocus: true }));
 
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && isOpen) {
+    if (event.key === 'Escape' && isOpen && !document.querySelector('dialog[open]')) {
       setOpen(false, { restoreFocus: true });
     }
   });
@@ -230,14 +234,32 @@ export function initChatbot() {
     dismissBubble();
   });
 
-  const appendMessage = (text, who, { isError = false, products = [] } = {}) => {
+  document.addEventListener('storefront:branch-navigation', event => {
+    try {
+      sessionStorage.setItem(BRANCH_HANDOFF_KEY, JSON.stringify({
+        destination: event.detail.destination,
+        open: isOpen,
+        draft: input?.value || '',
+        expires: Date.now() + 30000,
+      }));
+    } catch { /* The server still owns the conversation. */ }
+  });
+
+  const appendMessage = (text, who, { isError = false, products = [], historicalBranch, animate = true } = {}) => {
     if (!messagesEl) return null;
     const el = document.createElement('div');
-    el.className = `chatbot-bubble chatbot-bubble-${who} is-new${isError ? ' is-error' : ''}`;
+    el.className = `chatbot-bubble chatbot-bubble-${who}${animate ? ' is-new' : ''}${isError ? ' is-error' : ''}`;
     if (who === 'bot' && !isError) {
       appendFormattedText(el, text);
     } else {
       el.textContent = text;
+    }
+    if (who === 'bot' && ['purwokerto', 'purbalingga'].includes(historicalBranch)
+      && historicalBranch !== document.documentElement.dataset.serverBranch) {
+      const label = document.createElement('span');
+      label.className = 'chatbot-message-origin';
+      label.textContent = historicalBranch === 'purwokerto' ? 'Purwokerto' : 'Purbalingga';
+      el.prepend(label);
     }
     messagesEl.append(el);
 
@@ -304,13 +326,34 @@ export function initChatbot() {
     quickBtns.forEach(btn => { btn.disabled = state || !aiEnabled; });
   };
 
+  function loadHistory() {
+    if (!historyUrl || hasLocalMessages) return;
+    historyLoad ??= fetch(historyUrl, {
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(5000),
+    }).then(async response => {
+      if (!response.ok) throw new Error('Chat history unavailable');
+      const { messages } = await response.json();
+      for (const message of messages || []) {
+        appendMessage(message.text, message.role === 'user' ? 'user' : 'bot', {
+          historicalBranch: message.branch,
+          animate: false,
+        });
+      }
+    }).catch(() => { historyLoad = null; });
+    return historyLoad;
+  }
+
   const sendMessage = async (rawMessage) => {
     const message = (rawMessage || '').trim();
     if (!message || !aiEnabled || busy) return;
 
+    setBusy(true);
+    await loadHistory();
+    hasLocalMessages = true;
     appendMessage(message, 'user');
     if (input) input.value = '';
-    setBusy(true);
 
     const typing = document.createElement('div');
     typing.className = 'chatbot-bubble chatbot-bubble-bot chatbot-typing is-new';
@@ -323,6 +366,7 @@ export function initChatbot() {
       const response = await fetch(endpoint, {
         method: 'POST',
         credentials: 'same-origin',
+        keepalive: true,
         headers: {
           'Content-Type': 'application/json',
           Accept: 'application/json',
@@ -344,7 +388,8 @@ export function initChatbot() {
       appendMessage('Maaf, koneksi terputus. Coba lagi.', 'bot', { isError: true });
     } finally {
       setBusy(false);
-      if (aiEnabled) input?.focus({ preventScroll: true });
+      if (aiEnabled && isOpen && widget.contains(document.activeElement)
+        && !document.querySelector('dialog[open]')) input?.focus({ preventScroll: true });
     }
   };
 
@@ -366,6 +411,21 @@ export function initChatbot() {
       sendMessage(btn.dataset.chatbotQuick || btn.textContent || '');
     });
   });
+
+  let restoreOpen = Boolean(history.state?.planetAiOpen);
+  try {
+    const handoff = JSON.parse(sessionStorage.getItem(BRANCH_HANDOFF_KEY));
+    if (handoff && handoff.expires < Date.now()) sessionStorage.removeItem(BRANCH_HANDOFF_KEY);
+    else if (handoff?.destination === location.href) {
+      sessionStorage.removeItem(BRANCH_HANDOFF_KEY);
+      restoreOpen = handoff.open;
+      if (input) input.value = handoff.draft || '';
+    }
+  } catch { /* The page can still open the chatbot normally. */ }
+  if (restoreOpen) {
+    setOpen(true, { restoring: true });
+    history.replaceState({ ...history.state, planetAiOpen: true }, '');
+  }
 
   // Sync live online status & popup visibility with admin settings.
   fetch(statusUrl, {
