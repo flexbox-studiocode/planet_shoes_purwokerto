@@ -4,6 +4,14 @@ export function normalizeHex(value) {
   return '#' + (code.length === 3 ? [...code].map(char => char + char).join('') : code).toUpperCase();
 }
 
+function isLightHex(hex) {
+  if (!hex || hex.length !== 7) return false;
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return (0.299 * r + 0.587 * g + 0.114 * b) > 186;
+}
+
 export function initProductColors(editor) {
   const dialog = editor.querySelector('.seller-palette');
   const palette = JSON.parse(dialog.dataset.palette);
@@ -17,9 +25,28 @@ export function initProductColors(editor) {
     .find(([label]) => label.toLowerCase() === name.toLowerCase())?.[1] || '';
   let target, selected;
 
+  function renderCaption(value, fallback = 'Belum ada warna dipilih') {
+    caption.replaceChildren();
+    if (!value) {
+      caption.textContent = fallback;
+      caption.classList.remove('has-color');
+      return;
+    }
+    const hex = getHex(value);
+    const chipDot = document.createElement('span');
+    chipDot.className = 'seller-color-dot';
+    chipDot.style.setProperty('--swatch', hex || 'transparent');
+    const chipText = document.createElement('span');
+    chipText.textContent = hex && value.toLowerCase() !== hex.toLowerCase()
+      ? `${value} · ${hex}`
+      : value;
+    caption.append(chipDot, chipText);
+    caption.classList.add('has-color');
+  }
+
   function choose(value) {
     selected = value;
-    caption.textContent = value || 'Pilih warna dari palet';
+    renderCaption(value, 'Belum ada warna dipilih');
     const hex = getHex(value);
     code.value = hex.toUpperCase();
     picker.value = hex || '#1769c2';
@@ -43,8 +70,12 @@ export function initProductColors(editor) {
       button.setAttribute('aria-label', name);
       const hex = getHex(name);
       button.className = hex ? 'seller-color-dot' : 'seller-color-name';
-      if (hex) button.style.setProperty('--swatch', hex);
-      else button.textContent = name;
+      if (hex) {
+        button.style.setProperty('--swatch', hex);
+        if (isLightHex(hex)) button.dataset.light = 'true';
+      } else {
+        button.textContent = name;
+      }
       button.addEventListener('click', () => choose(name));
       options.append(button);
     }
@@ -52,7 +83,7 @@ export function initProductColors(editor) {
   picker.addEventListener('input', () => choose(picker.value.toUpperCase()));
   code.addEventListener('input', () => {
     selected = normalizeHex(code.value);
-    caption.textContent = selected || 'Masukkan 3 atau 6 digit HEX';
+    renderCaption(selected, 'Masukkan 3 atau 6 digit kode HEX');
     if (selected) picker.value = selected;
     for (const button of options.children) button.setAttribute('aria-pressed', 'false');
     error.hidden = true;
@@ -70,7 +101,12 @@ export function initProductColors(editor) {
     }
   });
   dialog.querySelector('[data-color-clear]').addEventListener('click', () => commit(''));
-  dialog.querySelector('[data-color-cancel]').addEventListener('click', () => dialog.close());
+  dialog.querySelectorAll('[data-color-cancel]').forEach(btn => {
+    btn.addEventListener('click', () => dialog.close());
+  });
+  dialog.addEventListener('click', event => {
+    if (event.target === dialog) dialog.close();
+  });
 
   return (input, photoColors = null) => {
     const trigger = document.createElement('button');
@@ -79,14 +115,18 @@ export function initProductColors(editor) {
     trigger.setAttribute('aria-haspopup', 'dialog');
     const dot = document.createElement('span');
     dot.className = 'seller-color-dot';
+    const text = document.createElement('span');
+    text.className = 'seller-color-trigger-label';
     const label = input.getAttribute('aria-label') || 'Warna';
     const refresh = () => {
       const value = input.value.trim();
       const hex = getHex(value);
       dot.style.setProperty('--swatch', hex || 'transparent');
+      dot.classList.toggle('is-empty', !hex);
       trigger.setAttribute('aria-label', label + (value ? ' ' + value : ''));
-      trigger.title = value || 'Pilih warna';
-      trigger.replaceChildren(dot, value || (photoColors ? 'Umum' : 'Pilih'));
+      trigger.title = value || (photoColors ? 'Umum' : 'Pilih warna');
+      text.textContent = value || (photoColors ? 'Umum' : 'Pilih warna');
+      trigger.replaceChildren(dot, text);
     };
     trigger.addEventListener('click', () => {
       target = input;

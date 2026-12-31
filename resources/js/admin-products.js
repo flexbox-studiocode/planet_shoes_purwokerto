@@ -29,8 +29,27 @@ function formatPriceInput(input) {
   });
 }
 
+function getDisplayField(raw) {
+  if (raw?.type !== 'hidden') return raw;
+  if (raw.previousElementSibling?.classList.contains('seller-amount')) {
+    return raw.previousElementSibling.querySelector('[data-price-display]') || raw;
+  }
+  return raw.previousElementSibling || raw;
+}
+
+function getRawField(field) {
+  if (!field?.hasAttribute('data-price-display')) return field;
+  const container = field.closest('.seller-amount');
+  return container ? container.nextElementSibling : field.nextElementSibling;
+}
+
 function displayRupiah(raw) {
   if (raw.value && !Number.isInteger(Number(raw.value))) return;
+  const wrap = document.createElement('span');
+  wrap.className = 'seller-amount';
+  const prefix = document.createElement('span');
+  prefix.setAttribute('aria-hidden', 'true');
+  prefix.textContent = 'Rp';
   const input = document.createElement('input');
   input.type = 'text';
   input.inputMode = 'numeric';
@@ -40,9 +59,10 @@ function displayRupiah(raw) {
   input.className = raw.className;
   input.placeholder = raw.placeholder;
   input.dataset.priceDisplay = '';
+  wrap.append(prefix, input);
   raw.type = 'hidden';
   raw.removeAttribute('aria-label');
-  raw.before(input);
+  raw.before(wrap);
   input.value = raw.value === '' ? '' : formatDigits(Number(raw.value));
   formatPriceInput(input);
   input.addEventListener('input', () => {
@@ -85,22 +105,23 @@ function initBulkValues(editor, syncPreview) {
   const markChanges = () => {
     editor.querySelectorAll('.seller-bulk-change').forEach(field => field.classList.remove('seller-bulk-change'));
     for (const { input } of changes) {
-      const field = input.type === 'hidden' ? input.previousElementSibling : input;
+      const field = getDisplayField(input);
       field.classList.add('seller-bulk-change');
     }
   };
   const apply = (input, value) => {
     input.value = value;
     input.dispatchEvent(new Event('input'));
-    if (input.type === 'hidden') {
-      input.previousElementSibling.value = value === '' ? '' : formatDigits(Number(value));
-      input.previousElementSibling.setCustomValidity('');
+    const display = getDisplayField(input);
+    if (display && display !== input) {
+      display.value = value === '' ? '' : formatDigits(Number(value));
+      display.setCustomValidity('');
     }
   };
   editor.addEventListener('input', event => {
     const field = event.target;
     if (!changes.length || !field.closest('#product-variants') || panel.contains(field)) return;
-    const raw = field.hasAttribute('data-price-display') ? field.nextElementSibling : field;
+    const raw = getRawField(field);
     if (!changes.some(change => change.input === raw)) return;
     changes = changes.filter(change => change.input !== raw);
     markChanges();
@@ -325,7 +346,7 @@ export function initProductEditor(root = document) {
           const empty = ['color','size','price','compare_at_price','sku'].every(key => !value[key].trim()) && ['', '0'].includes(value.quantity);
           for (const key of ['size','price','quantity']) {
             const field = row.querySelector(`input[name$="[${key}]"]`);
-            (field.type === 'hidden' ? field.previousElementSibling : field).required = !(draft && empty);
+            getDisplayField(field).required = !(draft && empty);
           }
         });
       });
@@ -431,7 +452,7 @@ export function initProductEditor(root = document) {
       } else if (input.dataset.variantUpdate) {
         const key = `variant_updates[${input.dataset.variantId}][${input.dataset.variantUpdate}]`;
         if (!Object.hasOwn(values, key)) continue;
-        const field = input.type === 'hidden' ? input.previousElementSibling : input;
+        const field = getDisplayField(input);
         field.value = values[key];
         field.dispatchEvent(new Event('input'));
         if (input.dataset.variantUpdate === 'quantity') {
@@ -504,7 +525,7 @@ export function initProductEditor(root = document) {
     for (const [key, reasons] of Object.entries(messages)) {
       const name = key.replace(/\.([^.]+)/g, '[$1]');
       let input = form.elements.namedItem(name);
-      if (input?.type === 'hidden') input = input.previousElementSibling;
+      if (input?.type === 'hidden') input = getDisplayField(input);
       if (!input && key === 'slug') input = form.elements.namedItem('name');
       if (!input && /^(images|photo_colors|primary_photo|remove_images)/.test(key)) {
         input = editor.querySelector('[data-product-images]');
@@ -521,6 +542,8 @@ export function initProductEditor(root = document) {
         const feedback = editor.querySelector('[data-image-feedback]');
         feedback.id = note.id;
         feedback.textContent = reasons[0];
+      } else if (input.parentElement?.classList.contains('seller-amount')) {
+        input.parentElement.after(note);
       } else {
         input.after(note);
       }
