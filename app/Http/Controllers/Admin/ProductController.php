@@ -186,6 +186,7 @@ class ProductController extends Controller
     {
         return view('admin.products.form', [
             'record' => new Product(['status' => ProductStatus::Draft]),
+            'draftBranchId' => $this->branchId(),
             'categories' => Category::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get(),
             'brands' => Brand::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get(),
         ]);
@@ -308,6 +309,7 @@ class ProductController extends Controller
 
         return view('admin.products.form', [
             'record' => $product,
+            'draftBranchId' => $product->branch_id,
             'categories' => Category::query()->orderBy('name')->get(),
             'brands' => Brand::query()->orderBy('name')->get(),
         ]);

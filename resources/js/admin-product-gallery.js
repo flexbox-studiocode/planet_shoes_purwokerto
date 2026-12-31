@@ -50,6 +50,7 @@ export function initProductGallery(editor, showPreview, syncChanges, attachColor
     figure,
   }));
   const removed = new Set();
+  const savedPhotos = new Map(photos.map(photo => [photo.id, { ...photo, figure: null }]));
   let main = photos.find(photo => photo.figure.dataset.main === 'yes') || photos[0];
   let busy = false;
   const openCrop = initPhotoCropper(gallery.querySelector('.seller-crop'), async (photo, file) => {
@@ -165,7 +166,7 @@ export function initProductGallery(editor, showPreview, syncChanges, attachColor
     slot.hidden = photos.length >= 9;
     count.textContent = photos.length + ' / 9';
     showPreview(main?.url);
-    syncChanges();
+    syncChanges(true);
   };
   upload.addEventListener('change', async () => {
     const files = [...upload.files];
@@ -224,4 +225,35 @@ export function initProductGallery(editor, showPreview, syncChanges, attachColor
     });
   });
   render();
+  return {
+    snapshot() {
+      const serialize = ({ id, file, hash, savedHash }) => ({ id, file, hash, savedHash });
+      return {
+        main: photos.indexOf(main),
+        photos: photos.map(photo => ({
+          ...serialize(photo),
+          color: photo.color,
+          original: photo.original && serialize(photo.original),
+        })),
+      };
+    },
+    restore(draft) {
+      const hydrate = photo => {
+        if (photo.file) return { ...photo, url: URL.createObjectURL(photo.file) };
+        return { ...savedPhotos.get(photo.id), ...photo };
+      };
+      photos.forEach(photo => photo.figure.remove());
+      photos.length = 0;
+      removed.clear();
+      for (const id of savedPhotos.keys()) removed.add(id);
+      for (const entry of draft.photos) {
+        const photo = hydrate(entry);
+        if (entry.original) photo.original = hydrate(entry.original);
+        if (photo.id) removed.delete(photo.id);
+        photos.push(photo);
+      }
+      main = photos[draft.main];
+      render();
+    },
+  };
 }

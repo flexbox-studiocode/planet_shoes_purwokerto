@@ -2,7 +2,9 @@
 @section('title', $record->exists ? 'Edit produk' : 'Tambah produk')
 @section('content')
 <div class="seller-editor" data-product-editor data-status="{{ old('status',$record->status?->value) }}"><header class="seller-page-head"><div><a class="seller-back" href="{{ route('admin.products.index') }}">← Produk</a><h1>{{ $record->exists ? 'Ubah produk' : 'Tambah produk' }}</h1><p class="admin-description">Kolom bertanda * wajib diisi.</p></div><span class="seller-editor-status">{{ $record->exists ? $record->name : 'Belum disimpan' }}</span></header>
-<form id="product-form" method="post" enctype="multipart/form-data" action="{{ $record->exists ? route('admin.products.update',$record) : route('admin.products.store') }}">@csrf @if($record->exists) @method('put') @endif</form>
+<form id="product-form" method="post" enctype="multipart/form-data"
+  data-draft-key="{{ auth()->id() }}:{{ $draftBranchId ?? 'all' }}:{{ $record->id ?? 'new' }}"
+  action="{{ $record->exists ? route('admin.products.update',$record) : route('admin.products.store') }}">@csrf @if($record->exists) @method('put') @endif</form>
 @if($errors->any())
   <div hidden data-product-errors="{{ json_encode($errors->getMessages()) }}"></div>
 @endif
@@ -133,7 +135,10 @@
 </dialog>
 <div class="admin-form-actions seller-editor-actions">
   <p data-save-error role="alert" hidden></p>
-  <p data-save-summary role="status"></p>
+  <div class="seller-draft-info" hidden>
+    <p data-save-summary role="status"></p>
+    <button type="button" class="text-button" data-discard-draft hidden>Buang draf</button>
+  </div>
   <a class="button" href="{{ route('admin.products.index') }}">Batal</a>
   <button class="button primary" data-save-product type="submit" form="product-form">Simpan produk</button>
 </div>

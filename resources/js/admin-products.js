@@ -1,5 +1,6 @@
 import { initProductGallery } from './admin-product-gallery.js';
 import { initProductColors } from './admin-product-colors.js';
+import { draftFields, productDraftStore } from './admin-product-drafts.js';
 import { formatDigits } from './rupiah-input.js';
 
 const fields = ['size', 'color', 'compare_at_price', 'price', 'quantity', 'sku'];
@@ -262,14 +263,8 @@ export function initProductEditor(root = document) {
     if (hint) hint.textContent = description;
   };
   const form = editor.querySelector('#product-form');
-  let initial;
-  const snapshot = () => new URLSearchParams(new FormData(form)).toString();
-  const syncChanges = () => {
-    if (initial === undefined) return;
-    const dirty = snapshot() !== initial;
-    saveSummary.textContent = dirty ? 'Perubahan belum disimpan' : '';
-    saveSummary.hidden = !dirty;
-  };
+  let trackChanges;
+  const syncChanges = event => trackChanges?.(event === true);
   editor.addEventListener('input', syncChanges);
   editor.addEventListener('change', syncChanges);
   status?.addEventListener('change', syncPublication);
@@ -311,6 +306,7 @@ export function initProductEditor(root = document) {
     input.addEventListener('input', sync); sync();
   });
   const body = editor.querySelector('[data-initial-variants]');
+  let renderRows;
   const attachColor = initProductColors(editor);
   editor.querySelectorAll('input[name="color"]').forEach(attachColor);
   const feedback = editor.querySelector('[data-variant-feedback]');
@@ -370,6 +366,7 @@ export function initProductEditor(root = document) {
       syncPreview();
       syncChanges();
     };
+    renderRows = render;
     editor.querySelector('[data-add-variant]').addEventListener('click', () => {
       const rows = read();
       if (rows.length >= 100) { feedback.textContent = 'Maksimal 100 variasi.'; return; }
@@ -385,10 +382,115 @@ export function initProductEditor(root = document) {
     });
     render(read());
   }
-  initProductGallery(editor, showPreviewImage, syncChanges, attachColor);
+  const gallery = initProductGallery(editor, showPreviewImage, syncChanges, attachColor);
   syncPreview();
-  initial = snapshot();
-  syncChanges();
+  const draft = productDraftStore(form.dataset.draftKey);
+  const discard = editor.querySelector('[data-discard-draft]');
+  const feedbackBar = saveSummary.parentElement;
+  const snapshot = () => ({ fields: draftFields(new FormData(form)), gallery: gallery.snapshot() });
+  const initial = JSON.stringify(snapshot());
+  let timer, revision = 0;
+  let hasDraft = false;
+  let saving = false;
+  const report = (message, canDiscard = hasDraft) => {
+    feedbackBar.hidden = !message;
+    saveSummary.textContent = message;
+    discard.hidden = !canDiscard;
+  };
+  const write = async () => {
+    clearTimeout(timer);
+    timer = null;
+    const version = ++revision;
+    const data = snapshot();
+    const changed = JSON.stringify(data) !== initial;
+    try {
+      if (changed) await draft.save({ ...data, initial });
+      else await draft.clear();
+      if (version !== revision) return;
+      hasDraft = changed;
+      if (!saving) report(changed ? 'Draf tersimpan di browser ini' : '');
+    } catch {
+      if (version === revision) report('Draf lokal gagal disimpan. Simpan produk sebelum menutup halaman.');
+    }
+  };
+  function restore(data) {
+    const values = data.fields;
+    if (body) {
+      const rows = [];
+      for (const [key, value] of Object.entries(values)) {
+        const match = /^variants\[(\d+)\]\[(\w+)\]$/.exec(key);
+        if (!match || !fields.includes(match[2])) continue;
+        rows[match[1]] ??= {};
+        rows[match[1]][match[2]] = value;
+      }
+      if (rows.length) renderRows(rows);
+    }
+    for (const input of form.elements) {
+      if (input.type === 'checkbox') {
+        input.checked = values[input.name] === input.value;
+      } else if (input.dataset.variantUpdate) {
+        const key = `variant_updates[${input.dataset.variantId}][${input.dataset.variantUpdate}]`;
+        if (!Object.hasOwn(values, key)) continue;
+        const field = input.type === 'hidden' ? input.previousElementSibling : input;
+        field.value = values[key];
+        field.dispatchEvent(new Event('input'));
+        if (input.dataset.variantUpdate === 'quantity') {
+          input.parentElement.querySelector('[data-original-stock]').value =
+            values[`variant_updates[${input.dataset.variantId}][original_quantity]`];
+        }
+      } else if (input.type !== 'hidden' && input.type !== 'file' && Object.hasOwn(values, input.name)) {
+        input.value = values[input.name];
+      }
+    }
+    gallery.restore(data.gallery);
+    name.dispatchEvent(new Event('input'));
+    syncPublication();
+    syncPreview();
+  }
+  editor.inert = true;
+  const ready = draft.load().then(data => {
+    if (!data) return;
+    hasDraft = true;
+    if (data.initial !== initial) {
+      report('Data produk berubah. Draf lama masih tersedia di browser ini.');
+      return;
+    }
+    restore(data);
+    report('Draf dipulihkan dari browser ini');
+  }).catch(() => report('Draf lokal tidak dapat dibuka.')).finally(() => {
+    editor.inert = false;
+    trackChanges = immediate => {
+      if (saving) return;
+      clearTimeout(timer);
+      revision++;
+      report('Menyimpan draf…');
+      if (immediate) write();
+      else timer = setTimeout(write, 200);
+    };
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && timer) write();
+  });
+  window.addEventListener('pagehide', () => { if (timer) write(); });
+  discard.addEventListener('click', async () => {
+    try {
+      await window.openAdminConfirm({
+        title: 'Buang draf lokal?',
+        message: 'Isian dan foto yang belum disimpan akan dihapus dari browser ini.',
+        confirmLabel: 'Buang draf',
+        triggerEl: discard,
+      });
+    } catch {
+      return;
+    }
+    clearTimeout(timer);
+    try {
+      await draft.clear();
+      window.location.reload();
+    } catch {
+      report('Draf gagal dihapus. Coba lagi.');
+    }
+  });
   const errors = editor.querySelector('[data-product-errors]');
   const saveError = editor.querySelector('[data-save-error]');
   editor.addEventListener('input', () => { saveError.hidden = true; });
@@ -438,17 +540,18 @@ export function initProductEditor(root = document) {
   if (errors) showErrors(JSON.parse(errors.dataset.productErrors));
 
   // Keep the original File objects and crop previews in the editor on failed saves.
-  let saving = false;
   form.addEventListener('submit', async event => {
     if (event.defaultPrevented) return;
     event.preventDefault();
     if (saving) return;
     saving = true;
+    await ready;
+    if (timer) write();
     const data = new FormData(form);
     save.disabled = true;
     save.textContent = 'Menyimpan…';
     saveError.hidden = true;
-    saveSummary.hidden = true;
+    feedbackBar.hidden = true;
     editor.querySelector('.admin-columns').inert = true;
     try {
       const response = await fetch(form.action, {
@@ -471,6 +574,8 @@ export function initProductEditor(root = document) {
       } else if (response.ok) {
         const { redirect } = await response.json();
         if (!redirect?.startsWith('/admin/products/')) throw new Error();
+        clearTimeout(timer);
+        await draft.clear().catch(() => {});
         window.location.assign(redirect);
         return;
       } else {
@@ -482,6 +587,7 @@ export function initProductEditor(root = document) {
       saveError.hidden = false;
     } finally {
       saving = false;
+      if (!saveError.hidden && hasDraft) report('Draf tetap ada di browser ini');
       save.disabled = false;
       editor.querySelector('.admin-columns').inert = false;
       syncPublication();

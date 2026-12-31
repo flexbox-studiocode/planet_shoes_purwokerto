@@ -3,6 +3,28 @@ import assert from 'node:assert/strict';
 import { parseVariantPrice } from '../../resources/js/admin-products.js';
 import { cropBounds } from '../../resources/js/admin-photo-crop.js';
 import { normalizeHex } from '../../resources/js/admin-product-colors.js';
+import { draftFields } from '../../resources/js/admin-product-drafts.js';
+
+test('product drafts keep editable fields and exclude tokens and gallery transport fields', () => {
+  const data = new FormData();
+  data.set('_token', 'csrf');
+  data.set('_method', 'put');
+  data.set('name', 'Sepatu Baru');
+  data.set('variants[1][color]', '#3457AF');
+  data.set('variant_updates[12][original_quantity]', '3');
+  data.set('is_featured', '0');
+  data.append('is_featured', '1');
+  data.set('primary_photo', 'new:0');
+  data.set('photo_colors[new:0]', '#3457AF');
+  data.set('remove_images[]', '2');
+  data.set('images[]', new Blob(['photo']), 'photo.webp');
+  assert.deepEqual(draftFields(data), {
+    name: 'Sepatu Baru',
+    'variants[1][color]': '#3457AF',
+    'variant_updates[12][original_quantity]': '3',
+    is_featured: '1',
+  });
+});
 
 test('custom colors accept shorthand and standard HEX codes only', () => {
   assert.equal(normalizeHex(' #3af '), '#33AAFF');

@@ -268,6 +268,9 @@
 .seller-editor .seller-bulk-values { border: 1px solid #e4e4df; }
 .seller-editor .seller-variant-feedback:empty { display: none; }
 .seller-editor .seller-editor-actions p { font-size: 12px; color: #4d4d4d; font-weight: 600; }
+.seller-draft-info { margin-right: auto; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; }
+.seller-draft-info .text-button { font-size: 12px; min-height: 32px; }
+.seller-editor .seller-draft-info p { margin: 0; }
 .seller-editor .seller-editor-actions { background: #fff; box-shadow: 0 -5px 18px #1111; }
 .seller-editor .seller-editor-actions .button { white-space: nowrap; }
 .seller-editor .seller-edit-variants td { padding-block: 14px; font-size: 13px; }
@@ -563,6 +566,8 @@
     border-radius: 12px 12px 0 0;
   }
   .seller-editor .seller-editor-actions p { grid-column: 1/-1; width: 100%; max-width: none; font-size: 11px; }
+  .seller-editor .seller-draft-info { grid-column: 1/-1; width: 100%; justify-content: space-between; flex-wrap: nowrap; }
+  .seller-editor .seller-draft-info .text-button { flex: none; font-size: 11px; }
   .seller-editor .seller-editor-actions .button.primary { min-width: 0; padding-inline: 6px; font-size: 12px; }
   .seller-editor .seller-variant-table td:first-child { padding-left: 0; }
   .seller-editor .seller-variant-table td:last-child { padding-right: 0; }
