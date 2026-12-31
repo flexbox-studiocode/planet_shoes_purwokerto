@@ -25,6 +25,29 @@ class AdminSellerProductTest extends TestCase
         ]];
     }
 
+    public function test_product_editor_can_retry_a_failed_photo_submission_without_redirecting(): void
+    {
+        Storage::fake('public');
+        $data = $this->payload();
+        $data['images'] = [UploadedFile::fake()->image('crop.jpg', 200, 250)];
+        $data['primary_photo'] = 'new:0';
+        $data['photo_colors'] = ['new:0' => 'Hitam'];
+        $data['name'] = '';
+        $headers = ['Accept' => 'application/json', 'X-Requested-With' => 'XMLHttpRequest'];
+        $this->post(route('admin.products.store'), $data, $headers)
+            ->assertUnprocessable()->assertJsonValidationErrors('name');
+        $this->assertDatabaseCount('products', 0);
+        $data['name'] = 'Sepatu baru';
+        $response = $this->post(route('admin.products.store'), $data, $headers);
+        $product = Product::firstOrFail();
+        $response->assertOk()->assertJsonPath('redirect', route('admin.products.edit', $product, false));
+        $this->assertSame('Hitam', $product->images->first()->color);
+        $this->assertTrue($product->images->first()->is_primary);
+        unset($data['images'], $data['primary_photo'], $data['photo_colors'], $data['variants']);
+        $this->put(route('admin.products.update', $product), $data, $headers)
+            ->assertOk()->assertJsonPath('redirect', route('admin.products.edit', $product, false));
+    }
+
     public function test_product_validation_returns_to_editor_even_after_notification_polling(): void
     {
         $data = $this->payload();

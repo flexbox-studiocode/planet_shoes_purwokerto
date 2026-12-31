@@ -191,7 +191,7 @@ class ProductController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request): RedirectResponse|JsonResponse
     {
         try {
             return $this->createProduct($request);
@@ -200,7 +200,7 @@ class ProductController extends Controller
         }
     }
 
-    private function createProduct(Request $request): RedirectResponse
+    private function createProduct(Request $request): RedirectResponse|JsonResponse
     {
         $data = $this->validated($request);
         $data['slug'] = ($data['slug'] ?? null) ?: Str::slug($data['name']);
@@ -286,7 +286,7 @@ class ProductController extends Controller
             throw $exception;
         }
 
-        return redirect()->route('admin.products.edit', $product)->with('success', 'Produk berhasil disimpan.');
+        return $this->savedProduct($request, $product, 'Produk berhasil disimpan.');
     }
 
     public function show(Product $product): View
@@ -313,7 +313,7 @@ class ProductController extends Controller
         ]);
     }
 
-    public function update(Request $request, Product $product): RedirectResponse
+    public function update(Request $request, Product $product): RedirectResponse|JsonResponse
     {
         $this->scope->authorize($request->user(), $product->branch_id);
 
@@ -324,7 +324,7 @@ class ProductController extends Controller
         }
     }
 
-    private function updateProduct(Request $request, Product $product): RedirectResponse
+    private function updateProduct(Request $request, Product $product): RedirectResponse|JsonResponse
     {
         $data = $this->validated($request, $product);
         $data['slug'] = ($data['slug'] ?? null) ?: Str::slug($data['name']);
@@ -371,7 +371,14 @@ class ProductController extends Controller
             throw $exception;
         }
 
-        return redirect()->route('admin.products.edit', $product)->with('success', 'Produk berhasil diperbarui.');
+        return $this->savedProduct($request, $product, 'Produk berhasil diperbarui.');
+    }
+
+    private function savedProduct(Request $request, Product $product, string $message): RedirectResponse|JsonResponse
+    {
+        $request->session()->flash('success', $message);
+        $url = route('admin.products.edit', $product, false);
+        return $request->expectsJson() ? response()->json(['redirect' => $url]) : redirect()->to($url);
     }
 
     /**

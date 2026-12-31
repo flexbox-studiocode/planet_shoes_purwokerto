@@ -386,8 +386,14 @@ export function initProductEditor(root = document) {
   initial = snapshot();
   syncChanges();
   const errors = editor.querySelector('[data-product-errors]');
-  if (errors) {
-    const messages = JSON.parse(errors.dataset.productErrors);
+  const saveError = editor.querySelector('[data-save-error]');
+  editor.addEventListener('input', () => { saveError.hidden = true; });
+  function showErrors(messages) {
+    editor.querySelectorAll('.seller-field-error').forEach(note => note.remove());
+    editor.querySelectorAll('[aria-invalid="true"]').forEach(input => {
+      input.removeAttribute('aria-invalid');
+      input.removeAttribute('aria-describedby');
+    });
     let first;
     for (const [key, reasons] of Object.entries(messages)) {
       const name = key.replace(/\.([^.]+)/g, '[$1]');
@@ -425,4 +431,56 @@ export function initProductEditor(root = document) {
       first.scrollIntoView({ block: 'center' });
     }
   }
+  if (errors) showErrors(JSON.parse(errors.dataset.productErrors));
+
+  // Keep the original File objects and crop previews in the editor on failed saves.
+  let saving = false;
+  form.addEventListener('submit', async event => {
+    if (event.defaultPrevented) return;
+    event.preventDefault();
+    if (saving) return;
+    saving = true;
+    const data = new FormData(form);
+    save.disabled = true;
+    save.textContent = 'Menyimpan…';
+    saveError.hidden = true;
+    saveSummary.hidden = true;
+    editor.querySelector('.admin-columns').inert = true;
+    try {
+      const response = await fetch(form.action, {
+        method: 'POST',
+        body: data,
+        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+      });
+      if (response.status === 422) {
+        const { errors: messages } = await response.json();
+        saveError.textContent = Object.values(messages).flat()[0] || 'Periksa kembali data produk.';
+        saveError.hidden = false;
+        editor.querySelector('.admin-columns').inert = false;
+        showErrors(messages);
+        return;
+      }
+      if (response.status === 419) {
+        saveError.textContent = 'Sesi berakhir. Masuk lagi di tab lain, lalu coba simpan kembali.';
+      } else if (response.status === 413) {
+        saveError.textContent = 'Ukuran total foto terlalu besar. Kurangi ukuran foto lalu coba lagi.';
+      } else if (response.ok) {
+        const { redirect } = await response.json();
+        if (!redirect?.startsWith('/admin/products/')) throw new Error();
+        window.location.assign(redirect);
+        return;
+      } else {
+        throw new Error();
+      }
+      saveError.hidden = false;
+    } catch {
+      saveError.textContent = 'Penyimpanan belum terkonfirmasi. Periksa koneksi dan coba lagi. Foto tetap ada di formulir.';
+      saveError.hidden = false;
+    } finally {
+      saving = false;
+      save.disabled = false;
+      editor.querySelector('.admin-columns').inert = false;
+      syncPublication();
+    }
+  });
 }

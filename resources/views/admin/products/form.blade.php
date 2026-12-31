@@ -5,7 +5,6 @@
 <form id="product-form" method="post" enctype="multipart/form-data" action="{{ $record->exists ? route('admin.products.update',$record) : route('admin.products.store') }}">@csrf @if($record->exists) @method('put') @endif</form>
 @if($errors->any())
   <div hidden data-product-errors="{{ json_encode($errors->getMessages()) }}"></div>
-  <p class="seller-retry-note">Periksa bagian yang ditandai. Jika tadi menambahkan atau memotong foto, pilih ulang fotonya sebelum menyimpan.</p>
 @endif
 <nav class="seller-section-nav" aria-label="Bagian formulir produk">
   <a href="#product-information">Informasi</a>
@@ -114,6 +113,7 @@
 </div>
 </div>
 <div class="admin-form-actions seller-editor-actions">
+  <p data-save-error role="alert" hidden></p>
   <p data-save-summary role="status"></p>
   <a class="button" href="{{ route('admin.products.index') }}">Batal</a>
   <button class="button primary" data-save-product type="submit" form="product-form">Simpan produk</button>

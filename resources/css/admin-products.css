@@ -420,7 +420,9 @@
 .seller-editor .seller-section :is(input, select, textarea) { scroll-margin-block: 80px 116px; }
 .seller-editor .seller-section :is(input, select, textarea)[aria-invalid="true"] { border-color: #a52323; }
 .seller-editor .seller-section .seller-field-error { display: block; color: #8f2523; font-size: 12px; margin-top: 6px; line-height: 1.5; }
-.seller-retry-note { font-size: 13px; line-height: 1.6; margin-bottom: 16px; }
+.seller-editor .seller-editor-actions [data-save-error] { color: #8f2523; max-width: 100%; }
+.seller-editor .seller-editor-actions:has([data-save-error]:not([hidden])) { flex-wrap: wrap; }
+.seller-editor .seller-editor-actions [data-save-error]:not([hidden]) { flex-basis: 100%; }
 .seller-editor .seller-section [data-image-feedback]:not(:empty) { font-size: 13px; }
 .seller-editor .seller-publication { border-top: 1px solid #e6e6e6; }
 .seller-editor .seller-publication-hint { padding: 0; background: transparent; color: #555; }
