@@ -40,17 +40,31 @@ class InstantDeliveryController extends Controller
     {
         $purwokerto = $this->guardPurwokertoAccess($request);
 
-        $orders = Order::query()
-            ->with(['shipment', 'branch'])
+        $baseQuery = Order::query()
             ->where('branch_id', $purwokerto->id)
             ->where(function ($q) {
                 $q->where('shipping_service', InstantDeliveryProvider::SERVICE)
                     ->orWhere('shipping_provider', 'planet-shoes-instant');
-            })
+            });
+
+        $totalOrders = (clone $baseQuery)->count();
+        $waitingOrders = (clone $baseQuery)->where(fn ($q) => $q->whereDoesntHave('shipment')
+            ->orWhereHas('shipment', fn ($s) => $s->whereNull('shipping_status')
+                ->orWhereIn('shipping_status', [Shipment::INSTANT_PENDING, Shipment::INSTANT_PREPARING])))->count();
+        $inTransitOrders = (clone $baseQuery)->whereHas('shipment', fn ($s) => $s->whereIn('shipping_status', [
+            Shipment::INSTANT_COURIER_ASSIGNED,
+            Shipment::INSTANT_PICKED_UP,
+            Shipment::INSTANT_IN_TRANSIT,
+        ]))->count();
+        $deliveredOrders = (clone $baseQuery)->whereHas('shipment', fn ($s) => $s->where('shipping_status', Shipment::INSTANT_DELIVERED))->count();
+
+        $orders = (clone $baseQuery)
+            ->with(['shipment', 'branch'])
             ->when($request->filled('q'), function ($query) use ($request) {
                 $term = '%'.$request->string('q')->trim().'%';
                 $query->where(fn ($q) => $q->where('order_number', 'like', $term)
                     ->orWhere('recipient_name', 'like', $term)
+                    ->orWhere('recipient_phone', 'like', $term)
                     ->orWhereHas('shipment', fn ($s) => $s->where('assigned_courier_name', 'like', $term)));
             })
             ->when($request->filled('instant_status'), function ($query) use ($request) {
@@ -62,6 +76,8 @@ class InstantDeliveryController extends Controller
                     $query->whereHas('shipment', fn ($s) => $s->where('shipping_status', $st));
                 }
             })
+            ->when($request->filled('date_from'), fn ($query) => $query->whereDate('placed_at', '>=', (string) $request->string('date_from')))
+            ->when($request->filled('date_to'), fn ($query) => $query->whereDate('placed_at', '<=', (string) $request->string('date_to')))
             ->latest('placed_at')
             ->paginate(20)
             ->withQueryString();
@@ -70,6 +86,12 @@ class InstantDeliveryController extends Controller
             'branch' => $purwokerto,
             'orders' => $orders,
             'statusLabels' => Shipment::INSTANT_STATUS_LABELS,
+            'stats' => [
+                'total' => $totalOrders,
+                'waiting' => $waitingOrders,
+                'in_transit' => $inTransitOrders,
+                'delivered' => $deliveredOrders,
+            ],
         ]);
     }
 
@@ -81,17 +103,29 @@ class InstantDeliveryController extends Controller
         $data = $request->validate([
             'instant_delivery_enabled' => ['nullable', 'boolean'],
             'instant_delivery_radius_km' => ['required', 'integer', 'min:1', 'max:50'],
-            'instant_open_time' => ['nullable', 'date_format:H:i'],
-            'instant_close_time' => ['nullable', 'date_format:H:i'],
+            'instant_open_time' => ['required', 'date_format:H:i'],
+            'instant_close_time' => ['required', 'date_format:H:i'],
             'instant_cutoff_time' => ['nullable', 'date_format:H:i'],
             'instant_eta_text' => ['nullable', 'string', 'max:120'],
         ], [
             'instant_delivery_radius_km.min' => 'Radius minimal 1 km.',
             'instant_delivery_radius_km.max' => 'Radius maksimal 50 km.',
-            'instant_open_time.date_format' => 'Jam buka harus berformat JJ:MM (contoh 09:00).',
-            'instant_close_time.date_format' => 'Jam tutup harus berformat JJ:MM (contoh 20:00).',
-            'instant_cutoff_time.date_format' => 'Batas pesan harus berformat JJ:MM (contoh 19:30).',
+            'instant_open_time.required' => 'Jam buka wajib diisi dalam format 24 jam (JJ:MM).',
+            'instant_open_time.date_format' => 'Jam buka harus berformat 24 jam JJ:MM (contoh 09:00).',
+            'instant_close_time.required' => 'Jam tutup wajib diisi dalam format 24 jam (JJ:MM).',
+            'instant_close_time.date_format' => 'Jam tutup harus berformat 24 jam JJ:MM (contoh 21:00).',
+            'instant_cutoff_time.date_format' => 'Batas pesan harus berformat 24 jam JJ:MM (contoh 20:00).',
         ]);
+
+        if ($data['instant_open_time'] >= $data['instant_close_time']) {
+            return back()->withInput()->withErrors(['instant_close_time' => 'Jam tutup harus lebih besar dari jam buka.']);
+        }
+        if (filled($data['instant_cutoff_time'] ?? null)) {
+            $cutoff = $data['instant_cutoff_time'];
+            if ($cutoff < $data['instant_open_time'] || $cutoff > $data['instant_close_time']) {
+                return back()->withInput()->withErrors(['instant_cutoff_time' => 'Batas pesan (cutoff) harus berada di antara jam buka dan jam tutup.']);
+            }
+        }
 
         // Never allow Purbalingga to be enabled; only Purwokerto settings are updated
         // and instant_config_version is incremented so all rate caches immediately invalidate.
@@ -113,7 +147,7 @@ class InstantDeliveryController extends Controller
         $purwokerto = $this->guardPurwokertoAccess($request);
         abort_unless((int) $order->branch_id === (int) $purwokerto->id && $this->instantService->isInstantOrder($order), 404);
 
-        $order->load(['items', 'shipment.trackingHistories.actor', 'branch']);
+        $order->load(['items', 'payments', 'shipment.trackingHistories.actor', 'branch']);
         $currentStatus = $order->shipment?->shipping_status ?: Shipment::INSTANT_PENDING;
         $allowedTransitions = $this->instantService->allowedTransitions($currentStatus);
 

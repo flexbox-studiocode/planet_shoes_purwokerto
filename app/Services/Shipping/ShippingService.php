@@ -367,6 +367,7 @@ class ShippingService
         $origin ??= $this->originFor($cart);
 
         return 'shipping-rates:'.$cart->id.':'.($cart->branch_id ?? 'global').':'.hash('sha256', json_encode([
+            'branch_slug' => $origin['slug'] ?? null,
             'lat' => $origin['latitude'] ?? null,
             'lng' => $origin['longitude'] ?? null,
             'radius' => $origin['instant_delivery_radius_km'] ?? config('shipping.instant.radius_km', 15),
@@ -377,6 +378,7 @@ class ShippingService
             'cutoff' => $origin['instant_cutoff_time'] ?? null,
             'eta' => $origin['instant_eta_text'] ?? null,
             'cart' => $this->cartFingerprint($cart),
+            'address' => $address ? $this->addressFingerprint($address) : null,
             'dest_lat' => $address?->latitude !== null ? round((float) $address->latitude, 5) : null,
             'dest_lng' => $address?->longitude !== null ? round((float) $address->longitude, 5) : null,
             'couriers' => config('shipping.biteship.couriers', []),

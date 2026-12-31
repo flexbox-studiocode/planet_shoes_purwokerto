@@ -68,6 +68,9 @@ class BranchSeeder extends Seeder
                     ? ($existing !== null ? (bool) $existing->instant_delivery_enabled : $instantEnabled)
                     : false,
                 'instant_delivery_radius_km' => $existing?->instant_delivery_radius_km ?: $radiusKm,
+                'instant_open_time' => $isPurwokerto ? ($existing?->instant_open_time ?: '09:00') : null,
+                'instant_close_time' => $isPurwokerto ? ($existing?->instant_close_time ?: '21:00') : null,
+                'instant_cutoff_time' => $isPurwokerto ? ($existing?->instant_cutoff_time ?: '20:00') : null,
                 'instant_eta_text' => $isPurwokerto ? ($existing?->instant_eta_text ?: 'Estimasi 1–3 jam pada jam operasional toko') : null,
                 'sort_order' => $data['sort_order'],
                 'is_active' => $existing !== null ? (bool) $existing->is_active : true,
