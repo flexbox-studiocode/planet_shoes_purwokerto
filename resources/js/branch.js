@@ -5,29 +5,6 @@ export const BRANCH_SWITCH_NOTICE_KEY = 'planet_shoes_branch_switched_notice';
 export const DEFAULT_BRANCH_ID = 'purwokerto';
 export const BRANCH_REQUEST_TIMEOUT_MS = 15000;
 
-export const BRANCH_SPORT_SCENES = Object.freeze([
-  Object.freeze({
-    id: 'jogging',
-    label: 'Jogging',
-    svg: '<svg viewBox="0 0 120 96" width="120" height="96" fill="none" aria-hidden="true"><circle cx="72" cy="20" r="9" fill="#ffea00"/><path d="M52 38l16-6 12 12 14-4M64 36l-8 22 18 14-6 16M56 58l-18 12-12-4" stroke="#ffffff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 82h92" stroke="#ffea00" stroke-width="3" stroke-linecap="round" stroke-dasharray="10 8"/></svg>',
-  }),
-  Object.freeze({
-    id: 'sepak-bola',
-    label: 'Sepak Bola',
-    svg: '<svg viewBox="0 0 120 96" width="120" height="96" fill="none" aria-hidden="true"><circle cx="62" cy="48" r="24" fill="#ffffff" stroke="#ffea00" stroke-width="4"/><polygon points="62,36 72,43 68,55 56,55 52,43" fill="#111111"/><path d="M16 64c12-14 20-20 30-22M16 48c10-6 18-8 26-8" stroke="#ffea00" stroke-width="3.5" stroke-linecap="round"/></svg>',
-  }),
-  Object.freeze({
-    id: 'basket',
-    label: 'Basket',
-    svg: '<svg viewBox="0 0 120 96" width="120" height="96" fill="none" aria-hidden="true"><circle cx="60" cy="44" r="23" fill="#ffea00" stroke="#ffffff" stroke-width="3.5"/><path d="M37 44h46M60 21v46M44 27c10 10 10 24 0 34M76 27c-10 10-10 24 0 34" stroke="#111111" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="60" cy="80" rx="22" ry="5" fill="#ffffff" opacity="0.28"/></svg>',
-  }),
-  Object.freeze({
-    id: 'badminton',
-    label: 'Badminton',
-    svg: '<svg viewBox="0 0 120 96" width="120" height="96" fill="none" aria-hidden="true"><path d="M38 22l34 26-14 14-34-26Z" fill="#ffffff" stroke="#ffea00" stroke-width="3" stroke-linejoin="round"/><path d="M30 28l34 26M42 20l26 36" stroke="#111111" stroke-width="2"/><circle cx="72" cy="62" r="9" fill="#ffea00"/><path d="M22 76c22-4 44-4 76 0" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-dasharray="8 8"/></svg>',
-  }),
-]);
-
 export const BRANCHES = Object.freeze({
   purwokerto: Object.freeze({
     id: 'purwokerto',
@@ -309,23 +286,46 @@ export function initBranchSelection({ closeOverlays } = {}) {
     overlay.setAttribute('aria-describedby', 'branch-transition-subtitle');
     overlay.tabIndex = -1;
     overlay.innerHTML = `
-      <div class="branch-transition-card">
-        <img class="branch-transition-logo" src="/assets/551d40425f15fd56.webp" alt="Planet Shoes" width="136" height="102" decoding="async">
-        <div class="branch-transition-stage" data-branch-sport-stage aria-live="off">
-          ${BRANCH_SPORT_SCENES.map((scene, idx) => `
-            <div class="branch-sport-slide${idx === 0 ? ' is-active' : ''}" data-sport-slide="${idx}">
-              ${scene.svg}
-              <span class="branch-sport-pill">${scene.label}</span>
-            </div>
-          `).join('')}
+      <div class="branch-journey">
+        <div class="branch-journey-head">
+          <img class="branch-transition-logo" src="/assets/551d40425f15fd56.webp" alt="Planet Shoes" width="136" height="102" decoding="async">
+          <span>Berpindah cabang</span>
         </div>
-        <p class="branch-transition-eyebrow">Berpindah cabang</p>
-        <h2 id="branch-transition-heading" class="branch-transition-target" data-branch-transition-target>Planet Shoes</h2>
-        <p id="branch-transition-subtitle" class="branch-transition-sub" role="status" data-branch-transition-sub></p>
-        <div class="branch-transition-actions">
+        <div class="branch-track" aria-hidden="true">
+          <svg viewBox="0 0 1000 300" fill="none">
+            <defs>
+              <path id="branch-lane" d="M0 208H324C478 208 471 92 629 92H1000"/>
+              <path id="branch-route" d="M90 208H324C478 208 471 92 629 92H910" pathLength="1"/>
+            </defs>
+            <g stroke="#484847" stroke-width="2">
+              <use href="#branch-lane" y="-54"/><use href="#branch-lane" y="-27"/>
+              <use href="#branch-lane"/><use href="#branch-lane" y="27"/><use href="#branch-lane" y="54"/>
+            </g>
+            <g stroke="currentColor" stroke-width="6">
+              <use href="#branch-route" opacity=".32"/>
+              <use href="#branch-route" class="branch-trail"/>
+              <circle cx="90" cy="208" r="9" fill="#101010"/>
+              <circle cx="910" cy="92" r="9" fill="#101010"/>
+              <path d="M942 38v108M951 51.5v94.5" stroke-width="9" stroke-dasharray="13.5"/>
+            </g>
+            <g class="branch-marker">
+              <circle r="21" fill="currentColor" stroke="#101010" stroke-width="5"/>
+              <path d="M-3 -7L4 0 -3 7" stroke="#101010" stroke-width="4"/>
+            </g>
+          </svg>
+          <span class="branch-west">${BRANCHES.purwokerto.city}</span>
+          <span class="branch-east">${BRANCHES.purbalingga.city}</span>
+        </div>
+        <div class="branch-destination">
+          <span>Menuju</span>
+          <h2 id="branch-transition-heading" data-branch-transition-target></h2>
+        </div>
+        <div class="branch-journey-foot">
+          <p id="branch-transition-subtitle" role="status" data-branch-transition-sub></p>
           <button type="button" class="branch-transition-skip" data-branch-transition-skip>Lewati</button>
         </div>
       </div>
+
     `;
     document.body.appendChild(overlay);
     return overlay;
@@ -366,31 +366,28 @@ export function initBranchSelection({ closeOverlays } = {}) {
     const skip = overlay.querySelector('[data-branch-transition-skip]');
     const controller = new AbortController();
     let timedOut = false;
-    let sceneTimer;
-    let nextScene = 0;
-    const scenes = [...overlay.querySelectorAll('[data-sport-slide]')];
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
 
     function skipAnimation() {
-      clearInterval(sceneTimer);
       overlay.dataset.motion = 'off';
       if (document.activeElement === skip) overlay.focus({ preventScroll: true });
       skip.hidden = true;
     }
 
-    overlay.querySelector('[data-branch-transition-target]').textContent = targetBranch.name;
-    subtitle.textContent = 'Menyiapkan katalog dan keranjang cabang tujuan…';
-    scenes.forEach((scene, index) => scene.classList.toggle('is-active', index === 0));
+    const heading = overlay.querySelector('[data-branch-transition-target]');
+    const reverse = branchId === 'purwokerto';
+    overlay.dataset.destination = branchId;
+    heading.setAttribute('aria-label', 'Menuju ' + targetBranch.name);
+    heading.replaceChildren(...Array.from(targetBranch.city, (letter, index) => {
+      const span = document.createElement('span');
+      span.textContent = letter;
+      span.style.setProperty('--order', reverse ? targetBranch.city.length - index - 1 : index);
+      return span;
+    }));
+    subtitle.textContent = 'Menyiapkan katalog dan keranjang…';
     delete overlay.dataset.motion;
     skip.hidden = false;
     if (motion.matches) skipAnimation();
-    else {
-      sceneTimer = setInterval(() => {
-        scenes[nextScene].classList.remove('is-active');
-        nextScene = (nextScene + 1) % scenes.length;
-        scenes[nextScene].classList.add('is-active');
-      }, 1150);
-    }
     const events = new AbortController();
     const { signal } = events;
     skip.addEventListener('click', skipAnimation, { signal });
@@ -401,7 +398,6 @@ export function initBranchSelection({ closeOverlays } = {}) {
     }, { signal });
     window.addEventListener('pagehide', () => {
       controller.abort();
-      clearInterval(sceneTimer);
     }, { signal, once: true });
     overlay.showModal();
     (skip.hidden ? overlay : skip).focus({ preventScroll: true });
@@ -424,6 +420,7 @@ export function initBranchSelection({ closeOverlays } = {}) {
       } catch { /* Storage is optional. */ }
       document.dispatchEvent(new CustomEvent('storefront:branch-navigation', { detail: { destination: destination.href } }));
       subtitle.textContent = 'Membuka cabang tujuan…';
+      if (!skip.hidden) overlay.dataset.motion = 'arrived';
       location.assign(destination);
     }
 
@@ -490,7 +487,6 @@ export function initBranchSelection({ closeOverlays } = {}) {
       }
     } finally {
       clearTimeout(deadline);
-      clearInterval(sceneTimer);
       events.abort();
     }
   }
