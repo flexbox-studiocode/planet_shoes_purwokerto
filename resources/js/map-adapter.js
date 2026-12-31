@@ -158,7 +158,9 @@ export async function ensureLeafletMapAdapter(container, {
   lat,
   lng,
   zoom = 15,
+  centerPin = false,
   onLocationChange,
+  onDragStateChange,
   onZoomChange,
   onTileStatusChange,
 } = {}) {
@@ -168,7 +170,7 @@ export async function ensureLeafletMapAdapter(container, {
   let adapter = adapterRegistry.get(container);
 
   if (adapter && adapter.container === container && adapter.map) {
-    adapter.callbacks = { onLocationChange, onZoomChange, onTileStatusChange };
+    adapter.callbacks = { onLocationChange, onDragStateChange, onZoomChange, onTileStatusChange };
     adapter.setView(lat, lng, zoom);
     return adapter;
   }
@@ -178,14 +180,14 @@ export async function ensureLeafletMapAdapter(container, {
     delete container._leaflet_id;
   }
 
-  const callbacks = { onLocationChange, onZoomChange, onTileStatusChange };
+  const callbacks = { onLocationChange, onDragStateChange, onZoomChange, onTileStatusChange };
 
   const map = L.map(container, {
     center: [lat, lng],
     zoom: Math.max(resolvedConfig.minZoom, Math.min(resolvedConfig.maxZoom, zoom)),
     minZoom: resolvedConfig.minZoom,
     maxZoom: resolvedConfig.maxZoom,
-    zoomControl: false, // Toolbar has accessible custom Planet Shoes +/- zoom buttons
+    zoomControl: false, // Floating HUD provides custom Planet Shoes +/- zoom buttons
     attributionControl: true,
     preferCanvas: false,
   });
@@ -200,12 +202,17 @@ export async function ensureLeafletMapAdapter(container, {
     </svg>`,
   });
 
-  const marker = L.marker([lat, lng], {
-    draggable: true,
-    icon: pinIcon,
-    keyboard: true,
-    title: 'Geser pin ke lokasi alamat',
-  }).addTo(map);
+  const marker = centerPin
+    ? null
+    : L.marker([lat, lng], {
+      draggable: true,
+      icon: pinIcon,
+      keyboard: true,
+      title: 'Geser pin ke lokasi alamat',
+    }).addTo(map);
+
+  let suppressMoveEnd = false;
+  let pendingMoveReason = 'drag';
 
   let tileLayer = null;
   let loadedCount = 0;
@@ -301,24 +308,53 @@ export async function ensureLeafletMapAdapter(container, {
     tileLayer.addTo(map);
   }
 
-  marker.on('dragend', () => {
-    const pos = marker.getLatLng();
-    adapter.callbacks.onLocationChange?.({
-      lat: Number(pos.lat.toFixed(8)),
-      lng: Number(pos.lng.toFixed(8)),
-      reason: 'drag',
+  if (marker) {
+    marker.on('dragend', () => {
+      const pos = marker.getLatLng();
+      adapter.callbacks.onLocationChange?.({
+        lat: Number(pos.lat.toFixed(8)),
+        lng: Number(pos.lng.toFixed(8)),
+        reason: 'drag',
+      });
     });
-  });
+  } else {
+    map.on('movestart', () => {
+      if (!suppressMoveEnd) {
+        adapter.callbacks.onDragStateChange?.(true);
+      }
+    });
+    map.on('moveend', () => {
+      adapter.callbacks.onDragStateChange?.(false);
+      if (suppressMoveEnd) {
+        suppressMoveEnd = false;
+        pendingMoveReason = 'drag';
+        return;
+      }
+      const center = map.getCenter();
+      const reason = pendingMoveReason;
+      pendingMoveReason = 'drag';
+      adapter.callbacks.onLocationChange?.({
+        lat: Number(center.lat.toFixed(8)),
+        lng: Number(center.lng.toFixed(8)),
+        reason,
+      });
+    });
+  }
 
   map.on('click', (event) => {
     const { lat: nextLat, lng: nextLng } = event.latlng;
-    marker.setLatLng([nextLat, nextLng]);
-    map.panTo([nextLat, nextLng], { animate: true });
-    adapter.callbacks.onLocationChange?.({
-      lat: Number(nextLat.toFixed(8)),
-      lng: Number(nextLng.toFixed(8)),
-      reason: 'click',
-    });
+    if (marker) {
+      marker.setLatLng([nextLat, nextLng]);
+      map.panTo([nextLat, nextLng], { animate: true });
+      adapter.callbacks.onLocationChange?.({
+        lat: Number(nextLat.toFixed(8)),
+        lng: Number(nextLng.toFixed(8)),
+        reason: 'click',
+      });
+    } else {
+      pendingMoveReason = 'click';
+      map.panTo([nextLat, nextLng], { animate: true });
+    }
   });
 
   map.on('zoomend', () => {
@@ -358,12 +394,17 @@ export async function ensureLeafletMapAdapter(container, {
       const targetZoom = Number.isFinite(Number(nextZoom))
         ? Math.max(resolvedConfig.minZoom, Math.min(resolvedConfig.maxZoom, Number(nextZoom)))
         : map.getZoom();
-      marker.setLatLng([nextLat, nextLng]);
+      if (marker) {
+        marker.setLatLng([nextLat, nextLng]);
+      } else {
+        suppressMoveEnd = true;
+      }
       map.setView([nextLat, nextLng], targetZoom, { animate: false });
       adapter.callbacks.onZoomChange?.(map.getZoom());
     },
     setZoom(nextZoom) {
       const bounded = Math.max(resolvedConfig.minZoom, Math.min(resolvedConfig.maxZoom, Number(nextZoom)));
+      if (!marker) suppressMoveEnd = true;
       map.setZoom(bounded);
       return bounded;
     },
@@ -371,14 +412,19 @@ export async function ensureLeafletMapAdapter(container, {
       return map.getZoom();
     },
     panByPixels(dx, dy) {
-      map.panBy([dx, dy], { animate: false });
-      const center = map.getCenter();
-      marker.setLatLng(center);
-      adapter.callbacks.onLocationChange?.({
-        lat: Number(center.lat.toFixed(8)),
-        lng: Number(center.lng.toFixed(8)),
-        reason: 'keyboard',
-      });
+      if (marker) {
+        map.panBy([dx, dy], { animate: false });
+        const center = map.getCenter();
+        marker.setLatLng(center);
+        adapter.callbacks.onLocationChange?.({
+          lat: Number(center.lat.toFixed(8)),
+          lng: Number(center.lng.toFixed(8)),
+          reason: 'keyboard',
+        });
+      } else {
+        pendingMoveReason = 'keyboard';
+        map.panBy([dx, dy], { animate: false });
+      }
     },
     invalidateSize() {
       if (container.offsetWidth > 0 && container.offsetHeight > 0) {
