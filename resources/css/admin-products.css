@@ -414,9 +414,14 @@
 .seller-products .seller-card-price { font-size: 15px; }
 .seller-products .seller-card-stock { flex-wrap: wrap; font-size: 12px; }
 .seller-products .seller-products-table td { vertical-align: middle; padding-block: 14px; }
-.seller-editor .seller-section-nav > a[aria-current] { border-bottom: 3px solid var(--seller-accent); background: #fff; border-radius: 0; }
+.seller-editor .seller-section-nav > a[aria-current] { border-bottom: 3px solid var(--seller-accent); color: #111; background: #fff; border-radius: 0; }
 .seller-editor .seller-section-nav { justify-content: start; gap: 22px; padding: 0 18px; }
 .seller-editor .seller-section-nav > a { padding: 10px 4px; border-bottom: 3px solid transparent; }
+.seller-editor .seller-section :is(input, select, textarea) { scroll-margin-block: 80px 116px; }
+.seller-editor .seller-section :is(input, select, textarea)[aria-invalid="true"] { border-color: #a52323; }
+.seller-editor .seller-section .seller-field-error { display: block; color: #8f2523; font-size: 12px; margin-top: 6px; line-height: 1.5; }
+.seller-retry-note { font-size: 13px; line-height: 1.6; margin-bottom: 16px; }
+.seller-editor .seller-section [data-image-feedback]:not(:empty) { font-size: 13px; }
 .seller-editor .seller-publication { border-top: 1px solid #e6e6e6; }
 .seller-editor .seller-publication-hint { padding: 0; background: transparent; color: #555; }
 .seller-editor .seller-editor-status { background: transparent; border: 0; font-size: 12px; padding: 0; }
@@ -469,14 +474,6 @@
   .seller-editor .seller-edit-variants .seller-inline-number, .seller-editor .seller-variant-table input[data-price-display] { width: 100%; min-width: 0; }
 }
 @media (max-width: 760px) {
-  .admin-products-workspace .admin-sidebar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 18px; padding: 10px 16px; }
-  .admin-products-workspace .admin-logo { width: 100px; margin: 0; padding: 0; }
-  .admin-products-workspace .admin-mobile-nav { flex: 1; margin: 0; }
-  .admin-products-workspace .admin-mobile-nav > summary { padding: 12px 0; margin: 0; text-align: right; }
-  .admin-products-workspace .admin-mobile-nav[open] { flex-basis: 100%; order: 2; }
-  .admin-products-workspace .admin-topbar { padding: 10px 16px; min-height: 44px; gap: 12px; }
-  .admin-products-workspace .admin-topbar > div { display: flex; gap: 6px; flex-wrap: nowrap; }
-  .admin-products-workspace .admin-topbar strong { font-size: 11px; }
   .seller-products .seller-tabs { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 18px; padding: 0 14px; overflow: visible; }
   .seller-products .seller-tabs > a { justify-content: space-between; min-height: 42px; padding: 8px 0; font-size: 12px; }
   .seller-products .seller-product-filters { grid-template-columns: minmax(0,1fr) auto; padding: 12px 14px; gap: 10px; }
@@ -497,8 +494,8 @@
   .seller-products .seller-page-head { flex-wrap: nowrap; gap: 8px; }
   .seller-products .seller-page-head h1 { font-size: 22px; }
   .seller-products .seller-page-head > .button { width: auto; padding-inline: 13px; }
-  .seller-editor .seller-section-nav { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); position: static; overflow: visible; gap: 6px; }
-  .seller-editor .seller-section-nav > a { font-size: 12px; padding: 8px; }
+  .seller-editor .seller-section-nav { display: flex; position: sticky; overflow-x: auto; gap: 12px; padding: 0 10px; }
+  .seller-editor .seller-section-nav > a { font-size: 12px; padding: 8px 2px; }
   .seller-editor .seller-editor-status { display: none; }
   .seller-variant-totals { gap: 12px; }
   .seller-variant-totals > div + div { padding-left: 12px; }
@@ -519,7 +516,13 @@
   .seller-editor .seller-variant-table td:last-child { padding-right: 0; }
   .seller-editor .seller-variant-table td input { padding-inline: 8px; }
   .seller-editor input, .seller-editor select, .seller-editor textarea { scroll-margin-bottom: 120px; }
-  .seller-editor .seller-section { scroll-margin-top: 12px; }
+  .seller-editor .seller-section { scroll-margin-top: 62px; }
+  .seller-editor .admin-form, .seller-editor .admin-panel { padding: 16px; }
+  .seller-editor .seller-variant-table tr, .seller-editor .seller-existing-variant { padding: 12px; gap: 12px; }
+  .seller-editor .seller-variant-table td:nth-child(5), .seller-editor .seller-variant-table td:nth-child(6) { grid-column: auto; }
+  .seller-editor .seller-variant-table td:nth-child(6)::before { content: 'SKU (opsional)'; }
+  .seller-editor .seller-variant-table td:nth-child(4)::before { content: 'Harga jual *'; }
+  .seller-editor .seller-variant-table td:nth-child(5)::before { content: 'Stok *'; }
 }
 @media (max-width: 420px) {
   .seller-product-actions a, .seller-product-actions button { font-size: 11px; gap: 3px; }

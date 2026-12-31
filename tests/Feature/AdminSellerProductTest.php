@@ -34,6 +34,9 @@ class AdminSellerProductTest extends TestCase
         $product = Product::firstOrFail();
         $this->get(route('admin.products.create'))->assertSee('value="" step="1" placeholder="Otomatis"', false);
         $this->getJson(route('admin.notifications'))->assertOk();
+        $this->post(route('admin.products.store'), $data)
+            ->assertRedirect(route('admin.products.create'))
+            ->assertSessionHasErrors(['slug' => 'Alamat produk sudah dipakai. Ubah alamat di Pengaturan tambahan.']);
         $data['name'] = 'Sepatu baru';
         $data['variants'] = [];
         $this->post(route('admin.products.store'), $data)

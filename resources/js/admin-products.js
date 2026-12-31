@@ -385,4 +385,44 @@ export function initProductEditor(root = document) {
   syncPreview();
   initial = snapshot();
   syncChanges();
+  const errors = editor.querySelector('[data-product-errors]');
+  if (errors) {
+    const messages = JSON.parse(errors.dataset.productErrors);
+    let first;
+    for (const [key, reasons] of Object.entries(messages)) {
+      const name = key.replace(/\.([^.]+)/g, '[$1]');
+      let input = form.elements.namedItem(name);
+      if (input?.type === 'hidden') input = input.previousElementSibling;
+      if (!input && key === 'slug') input = form.elements.namedItem('name');
+      if (!input && /^(images|photo_colors|primary_photo|remove_images)/.test(key)) {
+        input = editor.querySelector('[data-product-images]');
+      }
+      if (!input?.closest || !input.closest('.seller-section')) continue;
+      const details = input.closest('details');
+      if (details) details.open = true;
+      const note = document.createElement('small');
+      note.className = 'seller-field-error';
+      note.id = 'product-error-' + key.replaceAll('.', '-');
+      note.textContent = reasons[0];
+      input.setAttribute('aria-invalid', 'true');
+      if (input.type === 'file') {
+        const feedback = editor.querySelector('[data-image-feedback]');
+        feedback.id = note.id;
+        feedback.textContent = reasons[0];
+      } else {
+        input.after(note);
+      }
+      input.setAttribute('aria-describedby', note.id);
+      input.addEventListener('input', () => {
+        input.removeAttribute('aria-invalid');
+        input.removeAttribute('aria-describedby');
+        note.remove();
+      }, { once: true });
+      first ??= input;
+    }
+    if (first) {
+      first.focus({ preventScroll: true });
+      first.scrollIntoView({ block: 'center' });
+    }
+  }
 }

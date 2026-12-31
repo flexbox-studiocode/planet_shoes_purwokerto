@@ -248,6 +248,12 @@ class ProductController extends Controller
             'variants.*.price' => ['required', 'numeric', 'min:0', 'max:999999999'],
             'variants.*.compare_at_price' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
             'variants.*.quantity' => ['required', 'integer', 'min:0', 'max:1000000'],
+        ], [
+            'variants.*.size.required' => 'Isi ukuran untuk setiap variasi.',
+            'variants.*.price.required' => 'Isi harga jual untuk setiap variasi.',
+            'variants.*.quantity.required' => 'Isi stok. Masukkan 0 jika stok habis.',
+            'variants.*.sku.unique' => 'SKU sudah digunakan. Gunakan kode lain atau kosongkan untuk membuatnya otomatis.',
+            'variants.*.sku.distinct' => 'Gunakan SKU yang berbeda pada setiap variasi.',
         ]);
         $gallery = app(ProductGallery::class)->validate($request);
         $combinations = [];
@@ -280,7 +286,7 @@ class ProductController extends Controller
             throw $exception;
         }
 
-        return redirect()->route('admin.products.edit', $product)->with('success', 'Produk berhasil disimpan. Periksa informasi, foto, dan variasinya sebelum ditampilkan.');
+        return redirect()->route('admin.products.edit', $product)->with('success', 'Produk berhasil disimpan.');
     }
 
     public function show(Product $product): View
@@ -623,6 +629,8 @@ class ProductController extends Controller
                     }
                 },
             ],
+        ], [
+            'slug.unique' => 'Alamat produk sudah dipakai. Ubah alamat di Pengaturan tambahan.',
         ]);
         $data['is_featured'] = $request->boolean('is_featured');
 

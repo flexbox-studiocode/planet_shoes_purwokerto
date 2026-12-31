@@ -3,6 +3,10 @@
 @section('content')
 <div class="seller-editor" data-product-editor data-status="{{ old('status',$record->status?->value) }}"><header class="seller-page-head"><div><a class="seller-back" href="{{ route('admin.products.index') }}">← Produk</a><h1>{{ $record->exists ? 'Ubah produk' : 'Tambah produk' }}</h1><p class="admin-description">Kolom bertanda * wajib diisi.</p></div><span class="seller-editor-status">{{ $record->exists ? $record->name : 'Belum disimpan' }}</span></header>
 <form id="product-form" method="post" enctype="multipart/form-data" action="{{ $record->exists ? route('admin.products.update',$record) : route('admin.products.store') }}">@csrf @if($record->exists) @method('put') @endif</form>
+@if($errors->any())
+  <div hidden data-product-errors="{{ json_encode($errors->getMessages()) }}"></div>
+  <p class="seller-retry-note">Periksa bagian yang ditandai. Jika tadi menambahkan atau memotong foto, pilih ulang fotonya sebelum menyimpan.</p>
+@endif
 <nav class="seller-section-nav" aria-label="Bagian formulir produk">
   <a href="#product-information">Informasi</a>
   <a href="#product-photos">Foto</a>

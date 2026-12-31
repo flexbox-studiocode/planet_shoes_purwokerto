@@ -92,7 +92,7 @@
 <div class="admin-workspace">
   <header class="admin-topbar">
     <div class="admin-topbar-identity" data-admin-identity>
-      <span class="admin-identity-badge is-{{ $adminIdentityTone ?? ($user?->identityBadgeTone() ?? 'default') }}" data-admin-identity-badge>{{ $adminIdentityBadge ?? ($user?->identityBadge() ?? 'ADMIN') }}</span>
+      <span class="admin-identity-badge is-{{ $adminIdentityTone ?? ($user?->identityBadgeTone() ?? 'default') }}" data-admin-identity-badge title="{{ $adminIdentityBranchSummary ?? ($user?->identityBranchSummary() ?? 'Planet Shoes') }}">{{ $adminIdentityBadge ?? ($user?->identityBadge() ?? 'ADMIN') }}</span>
       <span class="admin-identity-branch" data-admin-identity-branch>{{ $adminIdentityBranchSummary ?? ($user?->identityBranchSummary() ?? 'Planet Shoes') }}</span>
     </div>
     <div class="admin-topbar-actions">
