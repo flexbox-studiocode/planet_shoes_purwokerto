@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\Audit\AuditLogService;
 use App\Services\Branch\BranchContext;
 use App\Services\Branch\BranchScope;
 use Illuminate\Http\RedirectResponse;
@@ -94,11 +95,31 @@ class AuthController extends Controller
         RateLimiter::clear($key);
         $request->session()->regenerate();
 
+        app(AuditLogService::class)->record(
+            action: 'admin.login',
+            auditable: $request->user(),
+            actor: $request->user(),
+            branchId: $request->user()->branch_id ? (int) $request->user()->branch_id : null,
+            source: 'admin',
+            metadata: ['selected_branch' => $selectedBranch],
+        );
+
         return redirect()->intended(route('admin.dashboard'));
     }
 
     public function logout(Request $request): RedirectResponse
     {
+        $user = $request->user();
+        if ($user) {
+            app(AuditLogService::class)->record(
+                action: 'admin.logout',
+                auditable: $user,
+                actor: $user,
+                branchId: $user->branch_id ? (int) $user->branch_id : null,
+                source: 'admin',
+            );
+        }
+
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

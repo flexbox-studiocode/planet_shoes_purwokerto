@@ -50,12 +50,19 @@
 <div class="admin-columns">
   <section class="admin-panel"><h2>Perlu ditangani sekarang</h2>
     <ul class="admin-action-list">
+      @if($paymentsUnderReview !== null)
+        <li><strong class="admin-action-count">{{ $paymentsUnderReview }}</strong><div><span>Pembayaran menunggu verifikasi</span><small>{{ $paymentsRejected ?? 0 }} ditolak · {{ $paymentsExpired ?? 0 }} kedaluwarsa</small></div><a href="{{ route('admin.payments.index',['status'=>'under_review']) }}">Verifikasi</a></li>
+      @endif
       @if($ordersProcessing !== null)
         <li><strong class="admin-action-count">{{ $ordersProcessing }}</strong><div><span>Pesanan siap diproses</span></div><a href="{{ route('admin.orders.index',['status'=>'processing']) }}">Proses</a></li>
         <li><strong class="admin-action-count">{{ $ordersReadyToShip }}</strong><div><span>Pesanan siap dikirim</span></div><a href="{{ route('admin.orders.index',['status'=>'ready_to_ship']) }}">Periksa</a></li>
       @endif
-      @if($lowStock !== null)<li><strong class="admin-action-count">{{ $lowStock }}</strong><div><span>Varian stok menipis</span><small>Stok tersisa 1–4 unit</small></div><a href="{{ route('admin.inventory.index') }}">Periksa</a></li>@endif
-      @if(auth()->user()->canManage('manage-support'))<li><strong class="admin-action-count">—</strong><div><span>Pengaduan belum terintegrasi</span><small>Modul tiket pengaduan belum tersedia.</small></div><a href="{{ route('admin.complaints.index') }}">Lihat modul</a></li>@endif
+      @if($shipmentsFailed !== null && $shipmentsFailed > 0)
+        <li><strong class="admin-action-count">{{ $shipmentsFailed }}</strong><div><span>Pengiriman Biteship gagal</span><small>Perlu retry manual idempoten</small></div><a href="{{ route('admin.shipments.history',['type'=>'failed']) }}">Retry</a></li>
+      @endif
+      @if($lowStock !== null)<li><strong class="admin-action-count">{{ $lowStock }}</strong><div><span>Varian stok menipis</span><small>Stok tersisa 1–4 unit · {{ $reservedUnits ?? 0 }} unit direservasi</small></div><a href="{{ route('admin.inventory.index') }}">Periksa</a></li>@endif
+      @if($openComplaints !== null)<li><strong class="admin-action-count">{{ $openComplaints }}</strong><div><span>Tiket pengaduan terbuka</span></div><a href="{{ route('admin.complaints.index') }}">Tindak lanjuti</a></li>@endif
+      @if($openReturns !== null)<li><strong class="admin-action-count">{{ $openReturns }}</strong><div><span>Pengajuan retur / penukaran aktif</span></div><a href="{{ route('admin.returns.index') }}">Kelola</a></li>@endif
     </ul>
   </section>
   <section class="admin-panel">
