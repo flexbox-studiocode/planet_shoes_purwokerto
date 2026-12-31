@@ -302,6 +302,8 @@ export function initAccountHub() {
     const postalInput = addressForm.querySelector('#addr-postal');
     const postalStatus = addressForm.querySelector('[data-postal-status]');
     const streetInput = addressForm.querySelector('#addr-street');
+    const notesInput = addressForm.querySelector('#addr-notes');
+    const returnUrl = addressForm.dataset.returnUrl || '';
     const latitudeInput = addressForm.querySelector('#addr-latitude');
     const longitudeInput = addressForm.querySelector('#addr-longitude');
     const locationSourceInput = addressForm.querySelector('#addr-location-source');
@@ -655,6 +657,7 @@ export function initAccountHub() {
       if (recipientInput) recipientInput.value = defaultRecipient;
       if (phoneInput) phoneInput.value = defaultPhone;
       if (postalInput) postalInput.value = '';
+      if (notesInput) notesInput.value = '';
       if (latitudeInput) latitudeInput.value = '';
       if (longitudeInput) longitudeInput.value = '';
       if (locationSourceInput) locationSourceInput.value = '';
@@ -668,7 +671,7 @@ export function initAccountHub() {
       primaryCheckbox.checked = addresses.length === 0;
       if (formTitle) formTitle.textContent = 'Tambah alamat baru';
       if (formSubtitle) formSubtitle.textContent = 'Simpan alamat lain untuk pengiriman berikutnya.';
-      if (submitBtn) submitBtn.textContent = 'Simpan alamat';
+      if (submitBtn) submitBtn.textContent = 'Simpan Alamat';
     }
 
     function renderAddresses() {
@@ -702,6 +705,7 @@ export function initAccountHub() {
             </div>
             <p class="account-address-recipient">${escapeHtml(addr.recipient_name)} · ${escapeHtml(addr.recipient_phone)}</p>
             <p class="account-address-line">${escapeHtml(locationLine)}</p>
+            ${addr.notes ? `<p class="account-address-notes muted">Catatan: ${escapeHtml(addr.notes)}</p>` : ''}
             ${addr.latitude != null && addr.longitude != null
               ? `<p class="account-address-coords">Pin lokasi tersimpan (${Number(addr.latitude).toFixed(5)}, ${Number(addr.longitude).toFixed(5)})</p>`
               : ''}
@@ -744,6 +748,7 @@ export function initAccountHub() {
       recipientInput.value = address.recipient_name || '';
       phoneInput.value = address.recipient_phone || '';
       streetInput.value = address.address || '';
+      if (notesInput) notesInput.value = address.notes || '';
       postalInput.value = address.postal_code || '';
       if (latitudeInput) latitudeInput.value = address.latitude != null ? String(address.latitude) : '';
       if (longitudeInput) longitudeInput.value = address.longitude != null ? String(address.longitude) : '';
@@ -927,7 +932,7 @@ export function initAccountHub() {
     addressForm.querySelector('[data-address-cancel]')?.addEventListener('click', () => {
       resetAddressForm();
       clearFeedback();
-      if (document.body.classList.contains('phase-four-compact-addresses')) addressAddButton?.focus();
+      addressAddButton?.focus();
     });
 
     addressForm.addEventListener('submit', async event => {
@@ -968,6 +973,7 @@ export function initAccountHub() {
         village_id: Number(levels.village.select.value),
         postal_code: postalInput.value.trim(),
         address: streetInput.value.trim(),
+        notes: notesInput?.value.trim() || null,
         ...(rawLat !== '' ? {
           latitude: Number(rawLat),
           longitude: Number(rawLng),
@@ -983,7 +989,11 @@ export function initAccountHub() {
         is_primary: Boolean(primaryCheckbox.checked),
       };
 
-      if (submitBtn) submitBtn.disabled = true;
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.dataset.prevLabel = submitBtn.textContent || 'Simpan Alamat';
+        submitBtn.textContent = 'Menyimpan…';
+      }
       try {
         const isEdit = Boolean(editingId);
         const url = isEdit
@@ -997,10 +1007,16 @@ export function initAccountHub() {
         renderAddresses();
         showFeedback(result?.message || (isEdit ? 'Alamat berhasil diperbarui.' : 'Alamat berhasil disimpan.'));
         resetAddressForm();
+        if (!isEdit && returnUrl && /^\/checkout(?:[?#]|$)/.test(returnUrl.replace(location.origin, ''))) {
+          window.location.assign(returnUrl);
+        }
       } catch (error) {
         showFeedback(error.message, true);
       } finally {
-        if (submitBtn) submitBtn.disabled = false;
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          if (submitBtn.dataset.prevLabel) submitBtn.textContent = submitBtn.dataset.prevLabel;
+        }
       }
     });
 
