@@ -1,3 +1,5 @@
+import { initPhotoCropper } from './admin-photo-crop.js';
+
 const maxSize = 2 * 1024 * 1024;
 
 async function preparePhoto(file) {
@@ -38,6 +40,7 @@ export function initProductGallery(editor, showPreview, syncChanges) {
   const fields = gallery.querySelector('[data-gallery-fields]');
   const message = gallery.querySelector('[data-image-feedback]');
   const count = gallery.querySelector('[data-photo-count]');
+  const save = editor.querySelector('[data-save-product]');
   const photos = [...gallery.querySelectorAll('[data-saved-photo]')].map(figure => ({
     id: figure.dataset.savedPhoto,
     hash: figure.dataset.hash,
@@ -49,6 +52,19 @@ export function initProductGallery(editor, showPreview, syncChanges) {
   const removed = new Set();
   let main = photos.find(photo => photo.figure.dataset.main === 'yes') || photos[0];
   let busy = false;
+  const openCrop = initPhotoCropper(gallery.querySelector('.seller-crop'), async (photo, file) => {
+    const prepared = await preparePhoto(file);
+    const savedHash = await fingerprint(prepared);
+    if (photos.some(other => other !== photo && (other.savedHash || other.hash) === savedHash)) {
+      throw new Error('Foto ini sudah ada di galeri.');
+    }
+    const url = URL.createObjectURL(prepared);
+    if (photo.id) removed.add(photo.id);
+    else URL.revokeObjectURL(photo.url);
+    Object.assign(photo, { id: null, file: prepared, savedHash, url });
+    render();
+    message.textContent = 'Foto dipotong. Simpan produk untuk menerapkan perubahan.';
+  });
   const variantColors = () => [...new Set([...editor.querySelectorAll('[data-variant-color], [data-initial-variants] input[name$="[color]"]')]
     .map(el => (el.dataset.variantColor ?? el.value).trim()).filter(Boolean))];
   function updateColorOptions() {
@@ -84,6 +100,25 @@ export function initProductGallery(editor, showPreview, syncChanges) {
       image.src = photo.url;
       image.alt = photo.alt || 'Foto produk ' + (index + 1);
       const caption = document.createElement('figcaption');
+      const crop = document.createElement('button');
+      crop.type = 'button';
+      crop.className = 'seller-photo-crop';
+      crop.textContent = 'Potong foto';
+      crop.disabled = busy;
+      crop.setAttribute('aria-label', 'Potong foto ' + (index + 1));
+      crop.addEventListener('click', async () => {
+        if (busy) return;
+        busy = true;
+        save.disabled = upload.disabled = true;
+        try {
+          await openCrop(photo);
+        } catch {
+          message.textContent = 'Foto tidak dapat dibuka. Coba unggah ulang.';
+        } finally {
+          busy = false;
+          save.disabled = upload.disabled = false;
+        }
+      });
       const choose = document.createElement('button');
       choose.type = 'button';
       choose.textContent = active ? 'Foto utama' : 'Jadikan utama';
@@ -114,7 +149,7 @@ export function initProductGallery(editor, showPreview, syncChanges) {
       select.setAttribute('form', 'product-form');
       select.setAttribute('aria-label', 'Warna foto ' + (index + 1));
       select.addEventListener('change', () => { photo.color = select.value; });
-      caption.append(choose, select);
+      caption.append(choose, crop, select);
       figure.replaceChildren(image, caption, remove);
       slot.before(figure);
     });
@@ -135,7 +170,6 @@ export function initProductGallery(editor, showPreview, syncChanges) {
     const files = [...upload.files];
     busy = true;
     upload.disabled = true;
-    const save = editor.querySelector('[data-save-product]');
     save.disabled = true;
     message.textContent = 'Menyiapkan foto…';
     render();
@@ -178,6 +212,9 @@ export function initProductGallery(editor, showPreview, syncChanges) {
       render();
       message.textContent = [resized ? resized + ' foto diperkecil.' : '', ...skipped].filter(Boolean).join(' ');
     }
+  });
+  editor.querySelector('#product-form').addEventListener('submit', event => {
+    if (busy || gallery.querySelector('dialog[open]')) event.preventDefault();
   });
   window.addEventListener('pagehide', event => {
     if (!event.persisted) photos.filter(photo => photo.file).forEach(photo => URL.revokeObjectURL(photo.url));
