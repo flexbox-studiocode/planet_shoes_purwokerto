@@ -53,14 +53,28 @@ export function initProductGallery(editor, showPreview, syncChanges) {
   let main = photos.find(photo => photo.figure.dataset.main === 'yes') || photos[0];
   let busy = false;
   const openCrop = initPhotoCropper(gallery.querySelector('.seller-crop'), async (photo, file) => {
+    if (!file) {
+      if (!photo.original) return;
+      URL.revokeObjectURL(photo.url);
+      Object.assign(photo, photo.original);
+      removed.delete(photo.id);
+      delete photo.original;
+      render();
+      message.textContent = 'Foto utuh dipulihkan.';
+      return;
+    }
     const prepared = await preparePhoto(file);
     const savedHash = await fingerprint(prepared);
     if (photos.some(other => other !== photo && (other.savedHash || other.hash) === savedHash)) {
       throw new Error('Foto ini sudah ada di galeri.');
     }
     const url = URL.createObjectURL(prepared);
+    if (!photo.original) {
+      photo.original = { id: photo.id, file: photo.file, savedHash: photo.savedHash, url: photo.url };
+    } else {
+      URL.revokeObjectURL(photo.url);
+    }
     if (photo.id) removed.add(photo.id);
-    else URL.revokeObjectURL(photo.url);
     Object.assign(photo, { id: null, file: prepared, savedHash, url });
     render();
     message.textContent = 'Foto dipotong. Simpan produk untuk menerapkan perubahan.';
@@ -140,6 +154,7 @@ export function initProductGallery(editor, showPreview, syncChanges) {
         figure.remove();
         if (photo.id) removed.add(photo.id);
         else URL.revokeObjectURL(photo.url);
+        if (photo.original?.file) URL.revokeObjectURL(photo.original.url);
         if (main === photo) main = photos[0];
         render();
         message.textContent = photo.id ? 'Foto dihapus saat produk disimpan.' : '';
@@ -217,7 +232,10 @@ export function initProductGallery(editor, showPreview, syncChanges) {
     if (busy || gallery.querySelector('dialog[open]')) event.preventDefault();
   });
   window.addEventListener('pagehide', event => {
-    if (!event.persisted) photos.filter(photo => photo.file).forEach(photo => URL.revokeObjectURL(photo.url));
+    if (!event.persisted) photos.filter(photo => photo.file).forEach(photo => {
+      URL.revokeObjectURL(photo.url);
+      if (photo.original?.file) URL.revokeObjectURL(photo.original.url);
+    });
   });
   render();
 }

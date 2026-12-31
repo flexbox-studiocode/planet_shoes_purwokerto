@@ -8,6 +8,7 @@ export function cropBounds(width, height, ratio, zoom, x, y) {
 export function initPhotoCropper(dialog, apply) {
   const image = dialog.querySelector('img');
   const frame = dialog.querySelector('[data-crop-frame]');
+  const selection = frame.querySelector('[data-crop-selection]');
   const zoom = dialog.querySelector('[data-crop-zoom]');
   const save = dialog.querySelector('[data-crop-save]');
   const message = dialog.querySelector('[role="alert"]');
@@ -17,12 +18,14 @@ export function initPhotoCropper(dialog, apply) {
   function draw() {
     const { naturalWidth: width, naturalHeight: height } = image;
     bounds = cropBounds(width, height, ratio, Number(zoom.value), x, y);
-    frame.style.aspectRatio = String(ratio);
-    frame.style.width = `min(100%, ${ratio * 320}px, ${ratio * 40}dvh)`;
-    image.style.width = `${100 * width / bounds.width}%`;
-    image.style.height = `${100 * height / bounds.height}%`;
-    image.style.left = `-${100 * bounds.left / bounds.width}%`;
-    image.style.top = `-${100 * bounds.top / bounds.height}%`;
+    const aspect = width / height;
+    selection.classList.toggle('is-full', bounds.width === width && bounds.height === height);
+    frame.style.aspectRatio = String(aspect);
+    frame.style.width = `min(100%, ${aspect * 340}px, ${aspect * 42}dvh)`;
+    selection.style.width = `${100 * bounds.width / width}%`;
+    selection.style.height = `${100 * bounds.height / height}%`;
+    selection.style.left = `${100 * bounds.left / width}%`;
+    selection.style.top = `${100 * bounds.top / height}%`;
   }
 
   function selectRatio(button) {
@@ -41,12 +44,17 @@ export function initPhotoCropper(dialog, apply) {
     const clamp = value => Math.max(0, Math.min(1, value));
     const rangeX = image.naturalWidth - bounds.width;
     const rangeY = image.naturalHeight - bounds.height;
-    if (rangeX > 0) x = clamp(x - dx * bounds.width / (frame.clientWidth * rangeX));
-    if (rangeY > 0) y = clamp(y - dy * bounds.height / (frame.clientHeight * rangeY));
+    if (rangeX > 0) x = clamp(x + dx * image.naturalWidth / (frame.clientWidth * rangeX));
+    if (rangeY > 0) y = clamp(y + dy * image.naturalHeight / (frame.clientHeight * rangeY));
     draw();
   }
 
   frame.addEventListener('pointerdown', event => {
+    if (event.target !== selection) {
+      const rect = frame.getBoundingClientRect();
+      move(event.clientX - rect.left - selection.offsetLeft - selection.offsetWidth / 2,
+        event.clientY - rect.top - selection.offsetTop - selection.offsetHeight / 2);
+    }
     frame.setPointerCapture(event.pointerId);
     drag = event;
   });
@@ -77,6 +85,11 @@ export function initPhotoCropper(dialog, apply) {
     save.disabled = true;
     message.textContent = '';
     try {
+      if (zoom.value === '1' && ratios[0].getAttribute('aria-pressed') === 'true') {
+        await apply(current, null);
+        dialog.close();
+        return;
+      }
       const canvas = document.createElement('canvas');
       const scale = Math.min(1, 1800 / Math.max(bounds.width, bounds.height));
       canvas.width = Math.max(1, Math.round(bounds.width * scale));
@@ -98,7 +111,7 @@ export function initPhotoCropper(dialog, apply) {
   return async photo => {
     current = photo;
     message.textContent = '';
-    image.src = photo.url;
+    image.src = photo.original?.url || photo.url;
     await image.decode();
     if (!current) return;
     reset();

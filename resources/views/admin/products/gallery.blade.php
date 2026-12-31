@@ -25,16 +25,17 @@
   <p data-image-feedback role="status"></p>
   <dialog class="seller-crop" aria-labelledby="crop-title">
     <h2 id="crop-title">Potong foto</h2>
-    <p>Geser foto untuk mengatur posisi. Perbesar untuk melihat detail.</p>
+    <p>Geser bingkai untuk memilih bagian yang ingin disimpan.</p>
     <div class="seller-crop-ratios" role="group" aria-label="Bentuk foto">
+      <button type="button" data-crop-ratio="">Foto utuh</button>
       <button type="button" data-crop-ratio="1">Persegi</button>
       <button type="button" data-crop-ratio="0.8">Potret</button>
-      <button type="button" data-crop-ratio="">Rasio asli</button>
     </div>
-    <div data-crop-frame tabindex="0" role="group" aria-label="Geser foto atau gunakan tombol panah">
+    <div data-crop-frame tabindex="0" role="group" aria-label="Geser bingkai atau gunakan tombol panah">
       <img alt="" draggable="false">
+      <span data-crop-selection></span>
     </div>
-    <label>Perbesar <input type="range" data-crop-zoom min="1" max="4" step="0.01" value="1"></label>
+    <label>Zoom <input type="range" data-crop-zoom min="1" max="4" step="0.01" value="1"></label>
     <p role="alert"></p>
     <div class="seller-crop-actions">
       <button type="button" data-crop-reset>Atur ulang</button>
