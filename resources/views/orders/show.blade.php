@@ -257,14 +257,39 @@
           @endif
 
           @if($isBank && filled($snapshot['account_number'] ?? null))
-            <div style="border:1px solid #e2e8f0;border-radius:12px;padding:1rem;margin:1rem 0;background:#f8fafc;">
-              <div style="font-size:.85rem;color:#64748b;">{{ $snapshot['bank_name'] ?? $methodLabel }}</div>
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;margin:.25rem 0;">
-                <strong id="bank-account-number-{{ $record->id }}" style="font-size:1.25rem;letter-spacing:.04em;">{{ $snapshot['account_number'] }}</strong>
-                <button class="button section-one-outline" type="button" data-copy-target="bank-account-number-{{ $record->id }}">Salin no. rekening</button>
+            @php
+              $isBriPayment = strtoupper((string) ($snapshot['bank_name'] ?? '')) === 'BRI' || str_starts_with((string) $record->method, 'manual_bri_');
+              $briAccounts = $isBriPayment
+                ? $manualMethodMap->filter(fn ($m) => $m->isBankTransfer() && strtoupper((string) $m->bank_name) === 'BRI')->values()
+                : collect();
+            @endphp
+            @if($isBriPayment && $briAccounts->count() > 1)
+              <div style="display:grid;gap:.75rem;margin:1rem 0;">
+                <div style="font-size:.85rem;color:#475569;font-weight:600;">Pilih salah satu rekening BRI resmi Planet Shoes:</div>
+                @foreach($briAccounts as $bri)
+                  <div style="border:1.5px solid {{ $bri->code === $record->method ? '#141414' : '#e2e8f0' }};border-radius:12px;padding:1rem;background:{{ $bri->code === $record->method ? '#fffef0' : '#f8fafc' }};">
+                    <div style="font-size:.82rem;color:#64748b;display:flex;justify-content:space-between;gap:.5rem;">
+                      <span>{{ $bri->name }}</span>
+                      @if($bri->code === $record->method)<strong style="color:#141414;">Dipilih</strong>@endif
+                    </div>
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;margin:.25rem 0;">
+                      <strong id="bank-account-number-{{ $bri->code }}" style="font-size:1.2rem;letter-spacing:.04em;">{{ $bri->account_number }}</strong>
+                      <button class="button section-one-outline" type="button" data-copy-target="bank-account-number-{{ $bri->code }}">Salin no. rekening</button>
+                    </div>
+                    <div style="font-size:.9rem;">a.n. <strong>{{ $bri->account_holder ?? 'Reno Satriyo Pambudi' }}</strong></div>
+                  </div>
+                @endforeach
               </div>
-              <div style="font-size:.9rem;">a.n. <strong>{{ $snapshot['account_holder'] ?? 'Reno Satriyo Pambudi' }}</strong></div>
-            </div>
+            @else
+              <div style="border:1px solid #e2e8f0;border-radius:12px;padding:1rem;margin:1rem 0;background:#f8fafc;">
+                <div style="font-size:.85rem;color:#64748b;">{{ $snapshot['bank_name'] ?? $methodLabel }}</div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;margin:.25rem 0;">
+                  <strong id="bank-account-number-{{ $record->id }}" style="font-size:1.25rem;letter-spacing:.04em;">{{ $snapshot['account_number'] }}</strong>
+                  <button class="button section-one-outline" type="button" data-copy-target="bank-account-number-{{ $record->id }}">Salin no. rekening</button>
+                </div>
+                <div style="font-size:.9rem;">a.n. <strong>{{ $snapshot['account_holder'] ?? 'Reno Satriyo Pambudi' }}</strong></div>
+              </div>
+            @endif
           @endif
 
           @if($displayInstructions)
@@ -285,17 +310,69 @@
           <div class="status-total-row"><strong>Total pembayaran</strong><strong>{{ $money($record->amount) }}</strong></div>
 
           @if($record->provider === 'manual' && in_array($record->status, [\App\Enums\PaymentStatus::Pending, \App\Enums\PaymentStatus::UnderReview], true))
-            <form method="post" action="{{ route('order.proof', $order) }}" enctype="multipart/form-data" class="checkout-form" style="margin-top:1rem;">
+            <form method="post" action="{{ route('order.proof', $order) }}" enctype="multipart/form-data" class="checkout-form" style="margin-top:1rem;" data-order-proof-form>
               @csrf
               <input type="hidden" name="payment_id" value="{{ $record->id }}">
-              <label>Unggah bukti pembayaran (JPG, PNG, WEBP, atau PDF, maks 5 MB)
-                <input type="file" name="proof" accept="image/jpeg,image/png,image/webp,application/pdf" required>
+              <label>Unggah bukti pembayaran (JPG, JPEG, PNG, atau WebP, maks. 5 MB)
+                <input type="file" name="proof" accept="image/jpeg,image/png,image/webp" required data-order-proof-input>
               </label>
+              <div data-order-proof-preview hidden style="border:1px solid #e2e8f0;border-radius:10px;padding:.75rem;background:#fff;display:grid;gap:.5rem;">
+                <img data-order-proof-img alt="Pratinjau bukti pembayaran" style="max-height:240px;width:auto;max-width:100%;border-radius:8px;margin:0 auto;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;font-size:.82rem;">
+                  <span data-order-proof-meta></span>
+                  <button type="button" class="text-button" data-order-proof-clear>Hapus / Ganti gambar</button>
+                </div>
+              </div>
+              <p class="form-error" role="alert" data-order-proof-error hidden style="color:#b91c1c;font-size:.82rem;margin:0;"></p>
               <label>Catatan (opsional)
                 <input type="text" name="note" maxlength="500" placeholder="Contoh: transfer dari BCA a.n. Budi">
               </label>
               <button class="button" type="submit">{{ $underReview ? 'Unggah bukti tambahan' : 'Unggah bukti pembayaran' }}</button>
             </form>
+            <script>
+            (() => {
+              const form = document.querySelector('[data-order-proof-form]');
+              if (!form) return;
+              const input = form.querySelector('[data-order-proof-input]');
+              const box = form.querySelector('[data-order-proof-preview]');
+              const img = form.querySelector('[data-order-proof-img]');
+              const meta = form.querySelector('[data-order-proof-meta]');
+              const clearBtn = form.querySelector('[data-order-proof-clear]');
+              const errEl = form.querySelector('[data-order-proof-error]');
+              const MAX_BYTES = 5 * 1024 * 1024;
+              const ALLOWED = ['image/jpeg', 'image/png', 'image/webp'];
+              let objUrl = null;
+              const reset = () => {
+                if (objUrl) { URL.revokeObjectURL(objUrl); objUrl = null; }
+                input.value = '';
+                box.hidden = true;
+                img.removeAttribute('src');
+              };
+              input.addEventListener('change', () => {
+                errEl.hidden = true;
+                const file = input.files?.[0];
+                if (!file) { reset(); return; }
+                if (!ALLOWED.includes(file.type)) {
+                  reset();
+                  errEl.textContent = 'Format file harus JPG, JPEG, PNG, atau WebP.';
+                  errEl.hidden = false;
+                  return;
+                }
+                if (file.size > MAX_BYTES) {
+                  reset();
+                  errEl.textContent = 'Ukuran gambar maksimal 5 MB.';
+                  errEl.hidden = false;
+                  return;
+                }
+                if (objUrl) URL.revokeObjectURL(objUrl);
+                objUrl = URL.createObjectURL(file);
+                img.src = objUrl;
+                meta.textContent = `${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)`;
+                box.hidden = false;
+              });
+              clearBtn.addEventListener('click', () => { errEl.hidden = true; reset(); });
+            })();
+            </script>
           @endif
         </article>
       @endif
