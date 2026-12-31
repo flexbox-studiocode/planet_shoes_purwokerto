@@ -134,9 +134,47 @@
           </div>
 
           <div class="account-input-row">
+            @php
+              $memberBirthDate = old('birth_date', $customer->birth_date?->format('Y-m-d'));
+              $memberBirthDateLabel = is_string($memberBirthDate) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $memberBirthDate)
+                ? \Illuminate\Support\Carbon::createFromFormat('Y-m-d', $memberBirthDate)->locale('id')->translatedFormat('j F Y')
+                : '';
+            @endphp
             <div class="account-input-group">
-              <label for="{{ $prefix }}-birth-date">Tanggal Lahir <span class="member-req" aria-hidden="true">*</span></label>
-              <input id="{{ $prefix }}-birth-date" name="birth_date" type="date" value="{{ old('birth_date') }}" max="{{ now()->toDateString() }}" min="1900-01-01" autocomplete="bday" required>
+              <label for="{{ $prefix }}-birth-date-display">Tanggal Lahir <span class="member-req" aria-hidden="true">*</span></label>
+              <div class="account-date-wrap ps-date-field" data-date-picker data-empty="{{ $memberBirthDate ? 'false' : 'true' }}">
+                <input
+                  id="{{ $prefix }}-birth-date"
+                  name="birth_date"
+                  type="hidden"
+                  value="{{ $memberBirthDate ?? '' }}"
+                  data-date-picker-value
+                  data-min="1900-01-01"
+                  data-max="{{ now()->toDateString() }}"
+                  data-nullable="false"
+                >
+                <input
+                  id="{{ $prefix }}-birth-date-display"
+                  type="text"
+                  class="ps-date-display-input"
+                  value="{{ $memberBirthDateLabel }}"
+                  placeholder="Pilih tanggal lahir"
+                  readonly
+                  autocomplete="bday"
+                  aria-haspopup="dialog"
+                  aria-expanded="false"
+                  aria-required="true"
+                  data-date-picker-display
+                >
+                <button
+                  type="button"
+                  class="ps-date-trigger-btn"
+                  data-date-picker-open
+                  aria-label="Buka kalender tanggal lahir"
+                >
+                  <img src="{{ asset('assets/a68bbf7750d2b36c.svg') }}" alt="" width="18" height="18" aria-hidden="true">
+                </button>
+              </div>
               @if ($errors->has('birth_date'))<p class="account-field-status is-error" role="alert">{{ $errors->first('birth_date') }}</p>@endif
             </div>
 

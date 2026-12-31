@@ -1316,6 +1316,8 @@ export function initAccountHub() {
   const memberForm = root.querySelector('[data-member-form]');
   if (memberForm) {
     let memberReady = false;
+    const memberBirthPickerEl = memberForm.querySelector('[data-date-picker]');
+    const memberBirthPicker = memberBirthPickerEl ? initDatePicker(memberBirthPickerEl) : null;
     const wizardRoot = memberForm.closest('[data-member-wizard]');
     const regionEndpoints = (() => {
       try { return JSON.parse(memberForm.dataset.regionEndpoints || '{}'); }
@@ -1432,7 +1434,10 @@ export function initAccountHub() {
         if (el && el.type !== 'radio' && el.type !== 'checkbox') el.value = val;
       };
       setInput('full_name', draft.full_name);
-      setInput('birth_date', draft.birth_date);
+      if (draft.birth_date) {
+        if (memberBirthPicker) memberBirthPicker.setValue(draft.birth_date);
+        else setInput('birth_date', draft.birth_date);
+      }
       setInput('applicant_phone', draft.applicant_phone);
       setInput('applicant_email', draft.applicant_email);
       setInput('postal_code', draft.postal_code);
@@ -1489,15 +1494,18 @@ export function initAccountHub() {
         }
         const field = panel1.querySelector(`[name="${item.name}"]`);
         if (!field) continue;
+        const focusTarget = field.type === 'hidden'
+          ? (field.closest('[data-date-picker]')?.querySelector('[data-date-picker-display]') || field)
+          : field;
         const val = String(field.value || '').trim();
         if (!val) {
           setStep1Error(`Kolom ${item.label} wajib diisi sebelum melanjutkan ke pembayaran QRIS.`);
-          if (!field.disabled) field.focus();
+          if (!focusTarget.disabled) focusTarget.focus();
           return false;
         }
-        if (typeof field.checkValidity === 'function' && !field.disabled && !field.checkValidity()) {
+        if (field.type !== 'hidden' && typeof field.checkValidity === 'function' && !field.disabled && !field.checkValidity()) {
           setStep1Error(`Periksa kembali format kolom ${item.label}.`);
-          field.focus();
+          focusTarget.focus();
           field.reportValidity?.();
           return false;
         }
