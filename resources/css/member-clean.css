@@ -12,8 +12,6 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -86,15 +84,33 @@
   }
 }
 
-@media (max-width: 640px) {
-  .site-header .header-actions .account-auth-trigger.is-member-crown,
+@media (min-width: 941px) and (max-width: 1100px) {
+  .account-member-crown-avatar {
+    width: 34px;
+    height: 34px;
+    font-size: 11.5px;
+  }
+}
+
+@media (max-width: 760px) {
   .account-member-crown-avatar {
     width: 32px;
     height: 32px;
     font-size: 11px;
   }
+}
+
+@media (max-width: 640px) {
   .account-member-tooltip {
     display: none;
+  }
+}
+
+@media (max-width: 359px) {
+  .account-member-crown-avatar {
+    width: 30px;
+    height: 30px;
+    font-size: 10.5px;
   }
 }
 
@@ -218,27 +234,76 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
   padding: 0;
+  border: 0;
   border-radius: 999px;
-  border: 1px solid #e5e5e0;
-  background: #ffffff;
+  background: transparent;
   color: #171717;
   cursor: pointer;
-  transition: border-color 150ms ease, background-color 150ms ease;
 }
 
 .site-header .header-actions .notif-bell-trigger:hover,
 .site-header .header-actions .notif-bell-trigger[aria-expanded="true"] {
+  background: transparent;
+}
+
+.notif-bell-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid #e5e5e0;
+  background: #ffffff;
+  color: #171717;
+  flex: none;
+  transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+}
+
+.site-header .header-actions .notif-bell-trigger:hover .notif-bell-ring,
+.site-header .header-actions .notif-bell-trigger[aria-expanded="true"] .notif-bell-ring {
   border-color: #171717;
   background: #fafaf7;
 }
 
-.notif-bell-trigger svg {
+.site-header .header-actions .notif-bell-trigger[aria-expanded="true"] .notif-bell-ring {
+  box-shadow: 0 0 0 3px rgba(23, 23, 23, 0.14);
+}
+
+.notif-bell-ring svg {
   width: 18px;
   height: 18px;
   display: block;
+}
+
+@media (min-width: 941px) and (max-width: 1100px) {
+  .notif-bell-ring {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+@media (max-width: 760px) {
+  .notif-bell-ring {
+    width: 32px;
+    height: 32px;
+  }
+  .notif-bell-ring svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+@media (max-width: 359px) {
+  .notif-bell-ring {
+    width: 30px;
+    height: 30px;
+  }
+  .notif-bell-ring svg {
+    width: 15px;
+    height: 15px;
+  }
 }
 
 .notif-unread-badge {
