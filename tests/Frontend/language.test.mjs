@@ -59,6 +59,7 @@ test('storefront customer pages and dynamic order, catalog, product and profile 
     ['Alamat tersimpan', 'Saved addresses'], ['Pengaturan akun', 'Account settings'], ['Detail pesanan', 'Order details'],
     ['Konfirmasi kata sandi baru belum cocok.', 'The new passwords do not match.'], ['Halaman tidak ditemukan', 'Page not found'],
     ['Menampilkan 2 pesanan', 'Showing 2 orders'], ['1 hasil untuk “sepatu merah”', '1 result for “sepatu merah”'],
+    ['Diskon produk', 'Product discount'], ['Diskon produk (37%)', 'Product discount (37%)'],
     ['Ukuran dipilih: 42 · Stok tersedia: 1 pasang.', 'Selected size: 42 · 1 pair available.'],
     ['Hitam · EU 39', 'Black · EU 39'], ['Adidas / Sepatu Voli', 'Adidas / Volleyball Shoes'],
     ['ID akun #1 · Bergabung 22 Desember 2026', 'Account ID #1 · Joined 22 December 2026'],
