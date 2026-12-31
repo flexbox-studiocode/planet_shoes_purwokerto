@@ -96,21 +96,59 @@ async function capture(page, file) {
   if (output) await page.screenshot({ path: path.join(output, file) });
 }
 
+async function selectWithJourney(page, branch) {
+  // Hold only the test request so fast local responses cannot hide the route before inspection.
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  await page.route('**/pilih-cabang', async route => {
+    await gate;
+    await route.continue();
+  }, { times: 1 });
+  try {
+    await select(page, branch);
+    const overlay = page.locator(modal);
+    await overlay.waitFor();
+    assert.equal(await overlay.getAttribute('data-destination'), branch);
+    assert.equal((await overlay.locator('h2').textContent()).toLowerCase(), branch);
+    const geometry = await overlay.evaluate(dialog => {
+      const rect = selector => dialog.querySelector(selector).getBoundingClientRect();
+      const marker = dialog.querySelector('.branch-marker');
+      const run = marker.getAnimations().find(animation => animation.animationName === 'branch-run');
+      run.pause();
+      run.currentTime = 0;
+      const start = rect('.branch-marker').x;
+      run.currentTime = 740;
+      const delta = rect('.branch-marker').x - start;
+      return {
+        delta,
+        fits: dialog.scrollWidth <= dialog.clientWidth && dialog.scrollHeight <= dialog.clientHeight,
+        spaced: rect('.branch-east').top > rect('.branch-journey-head').bottom
+          && rect('.branch-west').bottom < rect('.branch-destination').top
+          && rect('h2').bottom < rect('.branch-journey-foot').top,
+      };
+    });
+    assert.ok(branch === pbg ? geometry.delta > 0 : geometry.delta < 0, JSON.stringify(geometry));
+    assert.ok(geometry.fits && geometry.spaced, JSON.stringify(geometry));
+  } finally {
+    release();
+  }
+}
+
 async function matrix(viewport) {
-  const context = await fixture(viewport);
+  const context = await fixture(viewport, { reducedMotion: 'no-preference' });
   try {
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await visit(page, '/?cabang=purwokerto');
     await page.locator(`${chat} [data-chatbot-toggle]`).waitFor();
-    await select(page, pbg);
+    await selectWithJourney(page, pbg);
     await expectBranch(page, pbg);
     await expectNotice(page, /Purbalingga/);
 
     await page.locator('[data-chatbot-toggle]').click();
     await page.locator('#chatbot-panel').waitFor();
-    await select(page, pur);
+    await selectWithJourney(page, pur);
     await expectBranch(page, pur);
     await page.locator('#chatbot-panel').waitFor();
     await expectNotice(page, /Purwokerto/);
@@ -173,6 +211,7 @@ async function network() {
     assert.equal(await page.evaluate(() => document.documentElement.dataset.serverBranch), pur);
     await page.locator('[data-branch-link="purwokerto"]').first().evaluate(link => link.click());
     await page.locator('.branch-transition-logo').evaluate(img => img.decode());
+    if (video) await page.waitForTimeout(750);
     await capture(page, 'after-loading.png');
     if (video) {
       await page.waitForTimeout(1200);
@@ -180,6 +219,7 @@ async function network() {
     } else await page.keyboard.press('Escape');
     assert.equal(await page.locator(modal).getAttribute('data-motion'), 'off');
     assert.equal(await page.locator(button).isVisible(), false);
+    assert.equal(await page.locator(modal).evaluate(el => el.getAnimations({ subtree: true }).length), 0);
     assert.equal(requests, 1);
     assert.equal(new URL(page.url()).searchParams.get('cabang'), pur);
     if (video) await page.waitForTimeout(900);
