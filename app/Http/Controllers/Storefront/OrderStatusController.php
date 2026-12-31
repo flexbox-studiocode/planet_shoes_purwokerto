@@ -96,8 +96,12 @@ class OrderStatusController extends Controller
 
         $data = $request->validate([
             'payment_id' => ['required', 'integer', 'exists:payments,id'],
-            'proof' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
+            'proof' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'note' => ['nullable', 'string', 'max:500'],
+        ], [
+            'proof.image' => 'Bukti pembayaran harus berupa gambar JPG, JPEG, PNG, atau WebP.',
+            'proof.mimes' => 'Format bukti pembayaran yang diterima hanya JPG, JPEG, PNG, atau WebP.',
+            'proof.max' => 'Ukuran bukti pembayaran maksimal 5 MB.',
         ]);
 
         $payment = $order->payments()->whereKey($data['payment_id'])->firstOrFail();

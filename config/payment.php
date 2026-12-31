@@ -2,7 +2,10 @@
 
 return [
     'doit' => [
+        // DOIT.id is permanently disabled for new checkout orders. Historical
+        // DOIT payments remain readable in admin for audit purposes.
         'enabled' => (bool) env('DOIT_ENABLED', false),
+        'allow_new_payments' => (bool) env('DOIT_ALLOW_NEW_PAYMENTS', false),
         'api_key' => env('DOIT_API_KEY', ''),
         'base_url' => env('DOIT_BASE_URL', 'https://pay.doit.id'),
         /*

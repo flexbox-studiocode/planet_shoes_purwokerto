@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Storefront\Concerns\RendersStorefrontPage;
 use App\Models\District;
 use App\Models\LoyaltySetting;
+use App\Models\PaymentMethod;
 use App\Models\Province;
 use App\Models\Regency;
 use App\Models\Village;
@@ -26,6 +27,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 
 class CheckoutController extends Controller
@@ -116,6 +118,7 @@ class CheckoutController extends Controller
                 'recipient_name' => $selectedAddress->recipient_name,
                 'recipient_phone' => $selectedAddress->recipient_phone,
                 'address' => $selectedAddress->address,
+                'notes' => $selectedAddress->notes ?? '',
                 'province' => $selectedAddress->province?->name ?? '',
                 'city' => $selectedAddress->regency?->name ?? '',
                 'district' => $selectedAddress->district?->name ?? '',
@@ -164,11 +167,15 @@ class CheckoutController extends Controller
             ? $loyalty->pointsForSpend(Money::fromCents($estimatedEarnBaseCents))
             : 0;
 
+        $paymentService = app(PaymentService::class);
+        $manualMethodGroups = $this->buildCheckoutPaymentCards($paymentService->activeManualMethods());
+
         $response = $this->renderStorefront('checkout', 'checkout', $request, [
             'cartTotals' => $totals,
             'checkoutToken' => $token,
             'shippingRates' => $shippingRates,
-            'availableMethods' => app(PaymentService::class)->availableMethods(),
+            'availableMethods' => $paymentService->availableMethods(),
+            'manualPaymentCards' => $manualMethodGroups,
             'savedAddresses' => $savedAddresses,
             'selectedSavedAddressId' => $selectedAddress?->id,
             'hasOldAddress' => $hasOldAddress,
@@ -343,6 +350,7 @@ class CheckoutController extends Controller
             'longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:latitude'],
             'notes' => ['nullable', 'string', 'max:500'],
             'shipping_service' => ['required', 'string', 'max:100'],
+            'payment_method' => ['nullable', 'string', 'max:48'],
             'promotion_code' => ['nullable', 'string', 'max:64'],
             'loyalty_points' => ['nullable', 'integer', 'min:0', 'max:10000000'],
             'saved_address_id' => ['nullable', 'integer', Rule::exists('customer_addresses', 'id')
@@ -369,6 +377,7 @@ class CheckoutController extends Controller
                     'recipient_name' => $savedAddress->recipient_name,
                     'recipient_phone' => $savedAddress->recipient_phone,
                     'address' => $savedAddress->address,
+                    'notes' => filled($data['notes'] ?? null) ? $data['notes'] : ($savedAddress->notes ?? null),
                     'province' => $savedAddress->province?->name ?? $data['province'],
                     'city' => $savedAddress->regency?->name ?? $data['city'],
                     'district' => $savedAddress->district?->name ?? $data['district'],
@@ -426,7 +435,59 @@ class CheckoutController extends Controller
 
         session()->forget(['checkout_token', 'checkout_rates', 'checkout_rates_address']);
 
+        $selectedMethod = trim((string) ($finalData['payment_method'] ?? ''));
+        if ($selectedMethod !== '') {
+            try {
+                app(PaymentService::class)->start($order, $selectedMethod);
+            } catch (\DomainException|\RuntimeException $exception) {
+                return redirect()->route('order.status', $order)->withErrors(['payment' => $exception->getMessage()]);
+            }
+
+            return redirect()->route('order.status', $order)->with('success', 'Pesanan '.$order->order_number.' dibuat. Selesaikan pembayaran sesuai instruksi di bawah.');
+        }
+
         return redirect()->route('order.status', $order)->with('success', 'Pesanan '.$order->order_number.' dibuat. Pilih metode pembayaran.');
+    }
+
+    /**
+     * Group active CMS manual payment methods into exactly 4 checkout cards:
+     * QRIS, BCA, BNI, and BRI (which displays both official accounts on the payment page).
+     *
+     * @param  Collection<int, PaymentMethod>  $methods
+     * @return list<array{code: string, key: string, title: string, description: string, badge: string}>
+     */
+    private function buildCheckoutPaymentCards(Collection $methods): array
+    {
+        $cards = [];
+        $qris = $methods->first(fn ($m) => $m->isQris());
+        if ($qris) {
+            $cards[] = [
+                'code' => $qris->code,
+                'key' => 'qris',
+                'title' => 'QRIS',
+                'description' => 'Scan QRIS resmi '.($qris->merchant_name ?: 'PLANET SHOES').($qris->nmid ? ' (NMID: '.$qris->nmid.')' : ''),
+                'badge' => 'QRIS',
+            ];
+        }
+
+        foreach (['BCA' => 'Transfer Bank BCA', 'BNI' => 'Transfer Bank BNI', 'BRI' => 'Transfer Bank BRI'] as $bank => $desc) {
+            $matching = $methods->filter(fn ($m) => $m->isBankTransfer() && strtoupper((string) $m->bank_name) === $bank)->values();
+            if ($matching->isEmpty()) {
+                continue;
+            }
+            $first = $matching->first();
+            $cards[] = [
+                'code' => $first->code,
+                'key' => strtolower($bank),
+                'title' => $bank,
+                'description' => $matching->count() > 1
+                    ? $desc.' ('.$matching->count().' pilihan rekening resmi)'
+                    : $desc.' a.n. '.($first->account_holder ?: 'Reno Satriyo Pambudi'),
+                'badge' => $bank,
+            ];
+        }
+
+        return $cards;
     }
 
     private function validateAvailability(): void

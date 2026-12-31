@@ -47,8 +47,17 @@
     </select>
     <select aria-label="Status pembayaran" name="status">
       <option value="">Semua status</option>
-      @foreach(\App\Enums\PaymentStatus::cases() as $status)
-        <option value="{{ $status->value }}" @selected(request('status')===$status->value)>{{ $status->label() }}</option>
+      @foreach([
+        'pending' => 'Menunggu pembayaran',
+        'under_review' => 'Menunggu verifikasi',
+        'paid' => 'Pembayaran disetujui',
+        'rejected' => 'Pembayaran ditolak',
+        'expired' => 'Kedaluwarsa',
+        'refunded' => 'Dikembalikan',
+        'cancelled' => 'Dibatalkan',
+        'failed' => 'Gagal',
+      ] as $statusVal => $statusLabel)
+        <option value="{{ $statusVal }}" @selected(request('status')===$statusVal)>{{ $statusLabel }}</option>
       @endforeach
     </select>
     <button class="button">Filter</button>
@@ -82,11 +91,17 @@
           </td>
           <td>
             <a href="{{ route('admin.orders.show', $payment->order) }}">{{ $payment->order?->order_number }}</a>
+            @if($payment->order?->recipient_name)<small style="display:block;"><strong>{{ $payment->order->recipient_name }}</strong></small>@endif
             @if($payment->branch)<small style="display:block;">{{ $payment->branch->name }}</small>@endif
           </td>
           <td>
             <strong>{{ $methodLabel }}</strong>
-            <small style="display:block;">{{ $payment->provider }}</small>
+            @if(!empty($snapshot['account_number']))
+              <small style="display:block;">{{ $snapshot['account_number'] }} · {{ $snapshot['account_holder'] ?? 'Reno Satriyo Pambudi' }}</small>
+            @elseif(!empty($snapshot['nmid']))
+              <small style="display:block;">NMID: {{ $snapshot['nmid'] }}</small>
+            @endif
+            <small style="display:block;">{{ $payment->provider === 'doit' ? 'legacy DOIT.id' : $payment->provider }}</small>
           </td>
           <td>Rp{{ number_format((float)$payment->amount, 0, ',', '.') }}</td>
           <td>
@@ -135,14 +150,14 @@
                 <summary>Periksa bukti</summary>
                 <form method="post" action="{{ route('admin.payments.approve', $payment) }}" data-confirm="Setujui bukti transfer yang telah diperiksa?" data-confirm-message="Pembayaran akan ditandai lunas dan reservasi stok akan dikomit satu kali." data-confirm-label="Ya, Setujui" style="margin:.5rem 0;">
                   @csrf
-                  <button class="button primary">Setujui</button>
+                  <button class="button primary">Setujui Pembayaran</button>
                 </form>
                 <form method="post" action="{{ route('admin.payments.reject', $payment) }}">
                   @csrf
                   <label>Alasan tolak
                     <input name="reason" required maxlength="500" placeholder="Contoh: nominal tidak sesuai">
                   </label>
-                  <button class="button">Tolak</button>
+                  <button class="button">Tolak Pembayaran</button>
                 </form>
               </details>
             @endif

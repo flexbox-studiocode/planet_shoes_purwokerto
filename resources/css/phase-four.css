@@ -3,8 +3,12 @@
 .phase-four-layout-return,
 .phase-four-collection-profile-copy,
 .phase-four-mobile-icon,
-.phase-four-account-avatar,
-.phase-four-address-add { display: none; }
+.phase-four-account-avatar { display: none; }
+
+/* Address form toggles cleanly on both desktop and mobile via + Tambah Alamat Baru. */
+.phase-four-address-add { display: inline-flex; margin-block: 14px; min-height: 46px; width: fit-content; }
+[data-address-form]:not(.phase-four-address-form-open) { display: none; }
+.phase-four-address-add[aria-expanded="true"] { display: none; }
 
 @media (max-width: 760px) {
   .site-header .header-actions > .header-logout { display: none; }
@@ -102,9 +106,6 @@
     display: grid; place-items: center; background: var(--yellow); color: #111; width: 44px; height: 44px; font-weight: 700; margin-bottom: 12px;
   }
   .phase-four-compact-addresses .account-nav-item[aria-current="page"] { background: #f5f5f5; border-color: transparent; border-left: 2px solid #171717; }
-  .phase-four-compact-addresses .phase-four-address-add { display: inline-flex; margin-block: 14px; min-height: 46px; }
-  .phase-four-compact-addresses [data-address-form]:not(.phase-four-address-form-open) { display: none; }
-  .phase-four-compact-addresses .phase-four-address-add[aria-expanded="true"] { display: none; }
   .phase-four-compact-addresses .account-address-card { border-radius: 10px; gap: 10px; }
   .phase-four-compact-addresses .account-address-card .account-soft-badge { background: var(--yellow); color: #111; }
   .phase-four-compact-addresses .account-address-footer { background: transparent; }

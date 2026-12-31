@@ -1,4 +1,5 @@
 @php
+  $returnToCheckout = request()->query('return') === 'checkout';
   $addressEndpoints = [
       'index' => route('customer.addresses.index'),
       'store' => route('customer.addresses.store'),
@@ -19,6 +20,16 @@
     <p>Kelola alamat agar pengiriman pesananmu lebih mudah.</p>
   </header>
 
+  @if ($returnToCheckout)
+    <div class="account-card account-card-inline" style="margin-bottom:16px;" data-checkout-return-banner>
+      <div class="account-card-inline-copy">
+        <strong>Menambah alamat untuk checkout</strong>
+        <p>Setelah menyimpan alamat baru, kamu dapat langsung kembali ke halaman checkout untuk memilihnya.</p>
+      </div>
+      <a href="{{ route('checkout.show') }}" class="account-btn account-btn-outline account-btn-sm">← Kembali ke Checkout</a>
+    </div>
+  @endif
+
   <div class="account-address-list" data-address-list data-address-list-state="loading">
     <div class="account-card account-empty-card">
       <h2>Memuat alamat…</h2>
@@ -26,12 +37,13 @@
     </div>
   </div>
 
-  <button class="account-btn account-btn-outline phase-four-address-add" type="button" data-address-add aria-controls="account-address-form" aria-expanded="false">Tambah alamat</button>
+  <button class="account-btn account-btn-primary phase-four-address-add" type="button" data-address-add aria-controls="account-address-form" aria-expanded="false">+ Tambah Alamat Baru</button>
   <form
     id="account-address-form"
     class="account-card"
     data-address-form
     data-backend-contract="customer-addresses"
+    data-return-url="{{ $returnToCheckout ? route('checkout.show') : '' }}"
     data-endpoints='@json($addressEndpoints)'
     novalidate
   >
@@ -109,6 +121,11 @@
         <textarea id="addr-street" name="address" rows="3" placeholder="Nama jalan, nomor rumah, RT/RW, dan patokan" required maxlength="500"></textarea>
       </div>
 
+      <div class="account-input-group">
+        <label for="addr-notes">Catatan alamat (opsional)</label>
+        <input id="addr-notes" name="notes" type="text" maxlength="500" placeholder="Contoh: Rumah pagar hitam, sebelah warung kopi">
+      </div>
+
       <!-- Picker koordinat: GPS + Map Picker interaktif + input manual -->
       <div class="account-location-panel" data-address-location-panel>
         <div class="account-location-head">
@@ -159,7 +176,7 @@
     <div class="account-action-bar account-action-bar-end">
       <div class="account-action-buttons">
         <button type="button" class="account-btn account-btn-outline account-btn-sm" data-address-cancel>Batal</button>
-        <button type="submit" class="account-btn account-btn-primary account-btn-sm" data-address-submit>Simpan alamat</button>
+        <button type="submit" class="account-btn account-btn-primary account-btn-sm" data-address-submit>Simpan Alamat</button>
       </div>
     </div>
   </form>

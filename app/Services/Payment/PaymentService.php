@@ -36,7 +36,6 @@ class PaymentService
         'image/jpeg' => 'jpg',
         'image/png' => 'png',
         'image/webp' => 'webp',
-        'application/pdf' => 'pdf',
     ];
 
     public const PROOF_MAX_BYTES = 5 * 1024 * 1024;
@@ -74,8 +73,9 @@ class PaymentService
             $methods[$manualMethod->code] = $manualMethod->name;
         }
 
-        // Preserve historical/optional DOIT.id only when explicitly enabled.
-        if (config('payment.doit.enabled') && filled(config('payment.doit.api_key'))) {
+        // DOIT.id is disabled for all new orders. Only expose when explicitly
+        // opted back in via payment.doit.allow_new_payments (default: false).
+        if (config('payment.doit.allow_new_payments', false) && config('payment.doit.enabled') && filled(config('payment.doit.api_key'))) {
             try {
                 foreach (app(DoitPaymentGateway::class)->methods() as $method) {
                     if (($method['within_limits'] ?? true) !== true) {
@@ -183,8 +183,10 @@ class PaymentService
             return match ($method) {
                 'manual' => $this->createManualLegacy($locked, $deadline),
                 'mock' => $this->createGateway($locked, 'mock', $method, app(MockPaymentGateway::class)),
-                'doit_qris' => $this->createGateway($locked, 'doit', $method, app(DoitPaymentGateway::class)),
-                default => str_starts_with($method, 'doit_va_')
+                'doit_qris' => config('payment.doit.allow_new_payments', false)
+                    ? $this->createGateway($locked, 'doit', $method, app(DoitPaymentGateway::class))
+                    : throw new DomainException('DOIT.id telah dinonaktifkan. Silakan pilih QRIS atau transfer bank manual.'),
+                default => str_starts_with($method, 'doit_va_') && config('payment.doit.allow_new_payments', false)
                     ? $this->createGateway($locked, 'doit', $method, app(DoitPaymentGateway::class))
                     : throw new DomainException('Metode pembayaran tidak tersedia.'),
             };
@@ -674,6 +676,7 @@ class PaymentService
 
         $payment = Payment::query()
             ->where('provider', $provider)
+            ->whereNull('payment_method_id')
             ->where('provider_reference', $reference)
             ->first();
 
@@ -681,6 +684,7 @@ class PaymentService
             foreach (array_filter([$event['provider_payment_id'] ?? null, $event['event_id'] ?? null]) as $candidate) {
                 $payment = Payment::query()
                     ->where('provider', $provider)
+                    ->whereNull('payment_method_id')
                     ->where('metadata->doit_payment_id', $candidate)
                     ->first();
                 if ($payment) {
