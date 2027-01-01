@@ -14,8 +14,10 @@ use App\Services\Audit\AuditLogService;
 use App\Services\Inventory\InventoryService;
 use App\Services\Mail\OrderEmailNotifier;
 use App\Services\Member\LoyaltyPointService;
+use App\Services\Notifications\CustomerNotificationService;
 use App\Services\Shipping\BiteshipShipmentService;
 use App\Support\Money;
+use App\Support\WhatsAppNumber;
 use DomainException;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -357,7 +359,7 @@ class PaymentService
                     'sender_name' => $senderName,
                     'sender_provider' => $senderProvider,
                     'payer_whatsapp' => $payerWhatsapp !== null
-                        ? \App\Support\WhatsAppNumber::normalizeIndonesian($payerWhatsapp)
+                        ? WhatsAppNumber::normalizeIndonesian($payerWhatsapp)
                         : null,
                 ]);
 
@@ -961,7 +963,7 @@ class PaymentService
             ]);
         }
 
-        app(\App\Services\Notifications\CustomerNotificationService::class)->notifyPaymentConfirmed($order);
+        app(CustomerNotificationService::class)->notifyPaymentConfirmed($order);
     }
 
     public function createShipmentAfterPayment(Order $order): void

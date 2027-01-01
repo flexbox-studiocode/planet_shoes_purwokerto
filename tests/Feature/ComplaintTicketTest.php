@@ -4,8 +4,8 @@ namespace Tests\Feature;
 
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
-use App\Models\Complaint;
 use App\Models\Branch;
+use App\Models\Complaint;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\User;

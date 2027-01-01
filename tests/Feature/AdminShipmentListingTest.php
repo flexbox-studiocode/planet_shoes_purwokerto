@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Models\Order;
 use App\Models\Branch;
+use App\Models\Order;
 use App\Models\Shipment;
 use App\Models\User;
 use Tests\TestCase;
@@ -96,12 +96,14 @@ class AdminShipmentListingTest extends TestCase
     {
         $branch ??= $this->branch;
         $suffix = $branch->id === $this->branch->id ? '' : '-'.$branch->slug;
+
         return User::create(['name' => 'QA '.$role.$suffix, 'email' => $role.$suffix.'@qa.test', 'password' => 'password', 'role' => $role, 'branch_id' => $branch->id, 'is_active' => true]);
     }
 
     private function order(string $number = 'QA-SHIP-001', ?Branch $branch = null): Order
     {
         $branch ??= $this->branch;
+
         return Order::create([
             'branch_id' => $branch->id,
             'order_number' => $number, 'access_token' => hash('sha256', $number), 'recipient_name' => 'QA Recipient',
@@ -251,5 +253,4 @@ class AdminShipmentListingTest extends TestCase
         $this->actingAs($pbgAdmin)->get(route('admin.shipments.history.show', $instant))->assertForbidden();
         $this->actingAs($purAdmin)->get(route('admin.shipments.history.show', $otherBranchOrder->shipment()->firstOrFail()))->assertForbidden();
     }
-
 }

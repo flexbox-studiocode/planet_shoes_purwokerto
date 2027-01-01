@@ -75,6 +75,7 @@ class PromotionController extends ResourceController
 
             if ($field === 'value' && $isPercent) {
                 $request->merge([$field => trim(str_replace('%', '', $raw))]);
+
                 continue;
             }
 
@@ -95,6 +96,7 @@ class PromotionController extends ResourceController
             $raw = $request->input($field);
             if ($raw === null || trim((string) $raw) === '') {
                 $request->merge([$field => null]);
+
                 continue;
             }
             $parsed = $this->parseDateOnly($raw);
@@ -128,6 +130,7 @@ class PromotionController extends ResourceController
         foreach (['starts_at', 'ends_at'] as $field) {
             if (empty($data[$field])) {
                 $data[$field] = null;
+
                 continue;
             }
             $date = Carbon::createFromFormat('Y-m-d', $data[$field], $timezone);
@@ -150,10 +153,12 @@ class PromotionController extends ResourceController
             $day = (int) $m[1];
             $month = (int) $m[2];
             $year = (int) $m[3];
+
             return checkdate($month, $day, $year)
                 ? sprintf('%04d-%02d-%02d', $year, $month, $day)
                 : null;
         }
+
         return null;
     }
 

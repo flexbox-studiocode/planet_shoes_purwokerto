@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\WhatsAppNumber;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -125,7 +126,7 @@ class PaymentProof extends Model
         $reference = $this->payment?->provider_reference ?: '-';
         $message = "Halo, ini admin Planet Shoes. Kami menghubungi terkait pesanan {$orderNumber} dengan referensi pembayaran {$reference}. Mohon konfirmasi pembayaran Anda.";
 
-        return \App\Support\WhatsAppNumber::link($this->payer_whatsapp, $message);
+        return WhatsAppNumber::link($this->payer_whatsapp, $message);
     }
 
     public function scopeForBranch(Builder $query, Branch|int|null $branch): void

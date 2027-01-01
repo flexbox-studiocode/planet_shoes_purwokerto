@@ -4,6 +4,7 @@ namespace App\Services\Promotion;
 
 use App\Models\Branch;
 use App\Models\Promotion;
+use App\Models\PromotionUsage;
 use App\Support\Money;
 
 class PromotionService
@@ -61,7 +62,7 @@ class PromotionService
         if ($userLimit > 0) {
             $customerId = auth('customer')->id();
             $used = $customerId
-                ? \App\Models\PromotionUsage::query()
+                ? PromotionUsage::query()
                     ->where('promotion_id', $promotion->id)
                     ->whereHas('order', fn ($query) => $query->where('customer_id', $customerId))
                     ->count()
