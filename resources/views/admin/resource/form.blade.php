@@ -90,18 +90,25 @@
           </select>
         @elseif($field['name'] === 'value' && $title === 'Voucher')
           {{-- Discount value input wrapped so prefix Rp / suffix % toggles with type --}}
-          <div class="value-wrap" data-voucher-value-wrap>
-            <span class="rupiah-prefix" data-voucher-prefix hidden aria-hidden="true">Rp</span>
-            <span class="rupiah-suffix" data-voucher-suffix hidden aria-hidden="true">%</span>
-            <input id="field-{{ $field['name'] }}" name="{{ $field['name'] }}" type="number" step="any"
-              value="{{ $value instanceof \DateTimeInterface ? $value->format('Y-m-d\TH:i') : $value }}" @required($field['required'] ?? false)>
+          @php
+            $voucherMode = old('type', $record->type ?? 'fixed') === 'percent' ? 'percent' : 'rupiah';
+            $voucherDisplay = $voucherMode === 'percent'
+              ? ($value === null || $value === '' ? '' : rtrim(rtrim(number_format((float) $value, 2, '.', ''), '0'), '.'))
+              : \App\Support\Money::rupiahInputValue($value);
+          @endphp
+          <div class="value-wrap rupiah-field {{ $voucherMode === 'percent' ? 'rupiah-field-suffix' : 'rupiah-field-prefix' }}" data-voucher-value-wrap>
+            <span class="rupiah-prefix" data-voucher-prefix @if($voucherMode === 'percent') hidden @endif aria-hidden="true">Rp</span>
+            <span class="rupiah-suffix" data-voucher-suffix @if($voucherMode !== 'percent') hidden @endif aria-hidden="true">%</span>
+            <input id="field-{{ $field['name'] }}" name="{{ $field['name'] }}" type="text" inputmode="{{ $voucherMode === 'percent' ? 'decimal' : 'numeric' }}" data-rupiah="1" data-rupiah-mode="{{ $voucherMode }}"
+              value="{{ $voucherDisplay }}" @required($field['required'] ?? false) autocomplete="off">
           </div>
           @if(isset($field['hint']))<p class="muted" data-voucher-hint>{{ $field['hint'] }}</p>@endif
         @else
           @if($field['name'] === 'minimum_purchase' && $title === 'Voucher')
-            <div class="value-wrap" data-rupiah-wrap>
+            <div class="value-wrap rupiah-field rupiah-field-prefix" data-rupiah-wrap>
               <span class="rupiah-prefix" aria-hidden="true">Rp</span>
-              <input id="field-{{ $field['name'] }}" name="{{ $field['name'] }}" type="number" step="any" value="{{ $value }}" placeholder="150000">
+              <input id="field-{{ $field['name'] }}" name="{{ $field['name'] }}" type="text" inputmode="numeric" data-rupiah="1"
+                value="{{ \App\Support\Money::rupiahInputValue($value) }}" placeholder="150.000" autocomplete="off">
             </div>
           @else
             <input id="field-{{ $field['name'] }}" name="{{ $field['name'] }}" type="{{ $field['type'] ?? 'text' }}" @if(($field['type'] ?? '') === 'number') step="any" @endif value="{{ $value instanceof \DateTimeInterface ? $value->format('Y-m-d\TH:i') : $value }}" @required($field['required'] ?? false)>
