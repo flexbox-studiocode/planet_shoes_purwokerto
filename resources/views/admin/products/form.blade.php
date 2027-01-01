@@ -1,6 +1,9 @@
 @extends('admin.layout')
 @section('title', $record->exists ? 'Edit produk' : 'Tambah produk')
 @section('content')
+<div class="seller-save-notice" data-product-success role="status" aria-live="polite" @unless(session('success')) hidden @endunless>
+  <span aria-hidden="true">✓</span><p data-product-success-message>{{ session('success') }}</p><button type="button" data-dismiss-product-success aria-label="Tutup notifikasi">×</button>
+</div>
 <div class="seller-editor" data-product-editor data-status="{{ old('status',$record->status?->value) }}"><header class="seller-page-head"><div><a class="seller-back" href="{{ route('admin.products.index') }}">← Produk</a><h1>{{ $record->exists ? 'Ubah produk' : 'Tambah produk' }}</h1><p class="admin-description">Kolom bertanda * wajib diisi.</p></div><span class="seller-editor-status">{{ $record->exists ? $record->name : 'Belum disimpan' }}</span></header>
 <form id="product-form" method="post" enctype="multipart/form-data"
   data-draft-key="{{ auth()->id() }}:{{ $draftBranchId ?? 'all' }}:{{ $record->id ?? 'new' }}"

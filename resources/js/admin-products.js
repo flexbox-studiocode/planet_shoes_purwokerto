@@ -238,6 +238,20 @@ export function initProductEditor(root = document) {
   const editor = root.querySelector('[data-product-editor]');
   if (!editor || editor.dataset.productReady) return;
   editor.dataset.productReady = '1';
+  const notice = root.querySelector('[data-product-success]');
+  const noticeKey = 'planet-shoes-product-save-notice';
+  if (notice) {
+    try {
+      const stored = sessionStorage.getItem(noticeKey);
+      sessionStorage.removeItem(noticeKey);
+      const result = stored ? JSON.parse(stored) : null;
+      if (result?.path === window.location.pathname && typeof result.message === 'string' && Date.now() - result.at < 120000) {
+        notice.querySelector('[data-product-success-message]').textContent = result.message;
+        notice.hidden = false;
+      }
+    } catch { /* The server flash message remains available without storage. */ }
+    notice.querySelector('[data-dismiss-product-success]').addEventListener('click', () => { notice.hidden = true; });
+  }
   const links = [...editor.querySelectorAll('.seller-section-nav a')];
   const sections = links.map(link => editor.querySelector(link.hash));
   const publication = sections.at(-1);
@@ -623,8 +637,11 @@ export function initProductEditor(root = document) {
       } else if (response.status === 413) {
         saveError.textContent = 'Ukuran total foto terlalu besar. Kurangi ukuran foto lalu coba lagi.';
       } else if (response.ok) {
-        const { redirect } = await response.json();
+        const { redirect, message } = await response.json();
         if (!redirect?.startsWith('/admin/products/')) throw new Error();
+        try {
+          sessionStorage.setItem(noticeKey, JSON.stringify({ path: redirect, message: message || 'Produk berhasil disimpan.', at: Date.now() }));
+        } catch { /* Fall back to the server flash message. */ }
         clearTimeout(timer);
         await draft.forget().catch(() => {});
         window.location.assign(redirect);

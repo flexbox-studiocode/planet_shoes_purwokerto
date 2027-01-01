@@ -303,13 +303,13 @@
 .seller-upload:focus-within { outline: 2px solid #171717; outline-offset: -3px; }
 .seller-gallery-help, [data-image-feedback], .seller-price-help { margin: 12px 0; font-size: 12px; color: #555; }
 [data-image-feedback]:empty { display: none; }
-.seller-products [data-status="active"], .seller-editor[data-status="active"] [data-product-status] {
+.admin-page .seller-products [data-status="active"], .seller-editor[data-status="active"] #product-publication [data-product-status] {
   background: #dcf5e5;
   color: #145a32;
   border-color: #a4d8b4;
   font-weight: 600;
 }
-.seller-products [data-status="draft"], .seller-editor[data-status="draft"] [data-product-status] {
+.admin-page .seller-products [data-status="draft"], .seller-editor[data-status="draft"] #product-publication [data-product-status] {
   background: #fff6ad;
   color: #524800;
   border-color: #e6d95a;
@@ -324,6 +324,16 @@
 .seller-discount s { color: #666; font-weight: 400; }
 .seller-discount b, .seller-editor td small[data-discount] { color: #146238; font-size: 11px; font-weight: 600; }
 .seller-editor [data-discount]:empty { display: none; }
+.admin-page .seller-editor[data-status="active"] [data-save-product] { background: #21653d; color: #fff; border-color: #21653d; }
+.admin-page .seller-editor[data-status="active"] [data-save-product]:hover { background: #174f2d; border-color: #174f2d; }
+.admin-page .seller-editor[data-status="draft"] [data-save-product] { background: #ffea00; color: #111; border-color: #d1c000; }
+.seller-save-notice { position: fixed; top: 20px; right: 24px; z-index: 100; display: flex; align-items: center; gap: 12px; width: min(420px,calc(100% - 32px)); box-sizing: border-box; padding: 14px 16px; background: #edf8ef; border: 1px solid #a4d8b4; border-radius: 10px; color: #1d5631; box-shadow: 0 6px 24px #17351a24; }
+.seller-save-notice[hidden] { display: none; }
+.seller-save-notice > span { font-size: 20px; font-weight: 700; }
+.seller-save-notice p { flex: 1; margin: 0; font-size: 13px; font-weight: 600; line-height: 1.6; overflow-wrap: anywhere; }
+.seller-save-notice button { width: 36px; height: 36px; flex: none; border: 0; border-radius: 6px; color: #1d5631; background: transparent; font-size: 24px; cursor: pointer; }
+.seller-save-notice button:hover { background: #d9efde; }
+@media(max-width:760px) { .seller-save-notice { right: 16px; top: 12px; } }
 .seller-editor .seller-variant-table td small[data-discount] { margin-top: 4px; }
 @media (max-width: 560px) {
   .seller-photo-preview { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }

@@ -80,7 +80,8 @@ class AdminSellerProductTest extends TestCase
         $data['name'] = 'Sepatu baru';
         $response = $this->post(route('admin.products.store'), $data, $headers);
         $product = Product::firstOrFail();
-        $response->assertOk()->assertJsonPath('redirect', route('admin.products.edit', $product, false));
+        $response->assertOk()->assertJsonPath('redirect', route('admin.products.edit', $product, false))
+            ->assertJsonPath('message', 'Produk berhasil disimpan.');
         $this->assertSame('Hitam', $product->images->first()->color);
         $this->assertTrue($product->images->first()->is_primary);
         unset($data['images'], $data['primary_photo'], $data['photo_colors'], $data['variants']);

@@ -406,7 +406,7 @@ class ProductController extends Controller
     {
         $request->session()->flash('success', $message);
         $url = route('admin.products.edit', $product, false);
-        return $request->expectsJson() ? response()->json(['redirect' => $url]) : redirect()->to($url);
+        return $request->expectsJson() ? response()->json(['redirect' => $url, 'message' => $message]) : redirect()->to($url);
     }
 
     /**
