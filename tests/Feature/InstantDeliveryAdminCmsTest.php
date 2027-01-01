@@ -135,7 +135,7 @@ class InstantDeliveryAdminCmsTest extends TestCase
         $this->assertFalse($unconfigured['available']);
         $this->assertSame('hours_unconfigured', $unconfigured['reason_code']);
 
-        // Operational cutoff enforcement (Asia/Jakarta)
+        // After the same-day cutoff, checkout accepts the order for the next opening.
         $this->purwokerto->update([
             'instant_open_time' => '09:00',
             'instant_close_time' => '20:00',
@@ -147,8 +147,16 @@ class InstantDeliveryAdminCmsTest extends TestCase
 
         Carbon::setTestNow(Carbon::create(2026, 12, 30, 19, 45, 0, 'Asia/Jakarta'));
         $afterCutoff = $provider->evaluate($insideAddress, $origin);
-        $this->assertFalse($afterCutoff['available']);
-        $this->assertStringContainsString('cutoff 19:30 WIB', $afterCutoff['reason']);
+        $this->assertTrue($afterCutoff['available']);
+        $this->assertSame(0, $afterCutoff['rate']['cost_cents']);
+        $this->assertStringContainsString('31 Des 2026, pukul 09:00 WIB', $afterCutoff['eta']);
+        $this->assertSame($afterCutoff['eta'], $afterCutoff['rate']['etd']);
+        $this->assertSame('out_of_radius', $provider->evaluate($outsideAddress, $origin)['reason_code']);
+
+        Carbon::setTestNow(Carbon::create(2026, 12, 30, 7, 0, 0, 'Asia/Jakarta'));
+        $beforeOpen = $provider->evaluate($insideAddress, $origin);
+        $this->assertTrue($beforeOpen['available']);
+        $this->assertStringContainsString('30 Des 2026, pukul 09:00 WIB', $beforeOpen['eta']);
 
         Carbon::setTestNow();
     }
@@ -188,6 +196,12 @@ class InstantDeliveryAdminCmsTest extends TestCase
         $this->assertSame(12, $this->purwokerto->instant_delivery_radius_km);
         $this->assertSame(2, $this->purwokerto->instant_config_version);
         $this->assertSame('19:30', $this->purwokerto->instant_cutoff_time);
+
+        $this->actingAs($purAdmin)->post(route('admin.instant.settings.update'), [
+            'instant_delivery_radius_km' => 16,
+            'instant_open_time' => '09:00',
+            'instant_close_time' => '20:00',
+        ])->assertSessionHasErrors('instant_delivery_radius_km');
     }
 
     public function test_instant_state_machine_enforces_valid_transitions_handover_proof_and_customer_tracking(): void

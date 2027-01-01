@@ -8,6 +8,7 @@ use App\Models\Cart;
 use App\Models\CartItem;
 use App\Models\Category;
 use App\Models\Customer;
+use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Services\Inventory\InventoryService;
@@ -29,9 +30,9 @@ class InstantDeliveryTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const ORIGIN_LAT = -7.4249;
+    private const ORIGIN_LAT = -7.41683976;
 
-    private const ORIGIN_LNG = 109.2396;
+    private const ORIGIN_LNG = 109.24276048;
 
     private ProductVariant $variant;
 
@@ -67,7 +68,6 @@ class InstantDeliveryTest extends TestCase
             'shipping.default_item_weight_grams' => 850,
             'shipping.instant.enabled' => true,
             'shipping.instant.radius_km' => 15,
-            'shipping.instant.branch_slug' => 'purwokerto',
         ]);
 
         $category = Category::create(['name' => 'Sepatu Running', 'slug' => 'sepatu-running', 'is_active' => true]);
@@ -173,6 +173,22 @@ class InstantDeliveryTest extends TestCase
         $this->assertStringContainsString('Di luar radius 15 km', $result['reason']);
     }
 
+    public function test_instant_radius_is_inclusive_and_never_exceeds_15km(): void
+    {
+        Branch::where('slug', Branch::PURWOKERTO)->update(['instant_delivery_radius_km' => 50]);
+        $provider = app(InstantDeliveryProvider::class);
+        $boundary = self::ORIGIN_LAT + rad2deg(15 / 6371);
+        $atLimit = $provider->evaluate($this->destination($boundary, self::ORIGIN_LNG));
+        $pastLimit = $provider->evaluate($this->destination($boundary + 0.000001, self::ORIGIN_LNG));
+
+        $this->assertTrue($atLimit['available']);
+        $this->assertSame(15.0, $atLimit['distance_km']);
+        $this->assertSame(0, $atLimit['rate']['cost_cents']);
+        $this->assertFalse($pastLimit['available']);
+        $this->assertSame(15, $pastLimit['max_radius_km']);
+        $this->assertSame('out_of_radius', $pastLimit['reason_code']);
+    }
+
     public function test_instant_requires_destination_coordinates(): void
     {
         $result = app(InstantDeliveryProvider::class)->evaluate(
@@ -276,6 +292,7 @@ class InstantDeliveryTest extends TestCase
 
     public function test_shipping_rates_endpoint_returns_grouped_instant_and_couriers(): void
     {
+        \Illuminate\Support\Carbon::setTestNow(\Illuminate\Support\Carbon::create(2026, 12, 31, 19, 55, 0, 'Asia/Jakarta'));
         Http::fake([
             'api.biteship.com/v1/rates/couriers' => Http::response([
                 'success' => true,
@@ -310,9 +327,9 @@ class InstantDeliveryTest extends TestCase
 
         $cart = $this->makeCart('cart-endpoint');
         $this->actingAsVerifiedCustomer();
-        $this->withSession(['guest_cart_token' => $cart->token]);
+        $this->withSession(['guest_cart_token' => $cart->token, 'checkout_token' => 'instant-checkout']);
 
-        $response = $this->postJson(route('checkout.shipping-rates'), [
+        $destination = [
             'province' => 'Jawa Tengah',
             'city' => 'Purwokerto',
             'district' => 'Purwokerto Timur',
@@ -321,7 +338,8 @@ class InstantDeliveryTest extends TestCase
             'address' => 'Jl. Tujuan 1',
             'latitude' => self::ORIGIN_LAT,
             'longitude' => self::ORIGIN_LNG,
-        ])->assertOk();
+        ];
+        $response = $this->postJson(route('checkout.shipping-rates'), $destination)->assertOk();
 
         $json = $response->json();
 
@@ -350,6 +368,20 @@ class InstantDeliveryTest extends TestCase
         $this->assertNotNull($flatInstant);
         $this->assertSame('planet-shoes-instant', $flatInstant['provider']);
         $this->assertSame('instant', $flatInstant['courier']);
+
+        // Checkout must re-evaluate the dispatch date even if the quote was fetched before cutoff.
+        \Illuminate\Support\Carbon::setTestNow(\Illuminate\Support\Carbon::create(2026, 12, 31, 20, 5, 0, 'Asia/Jakarta'));
+        $this->post(route('checkout.store'), $destination + [
+            'checkout_token' => 'instant-checkout',
+            'terms' => '1',
+            'recipient_name' => 'Pembeli Uji',
+            'recipient_phone' => '081200000000',
+            'shipping_service' => 'instant-planet-shoes',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+        $order = Order::sole();
+        $this->assertSame('planet-shoes-instant', $order->shipping_provider);
+        $this->assertSame(0.0, (float) $order->shipping_cost);
+        $this->assertStringContainsString('01 Jan 2027, pukul 09:00 WIB', $order->shipping_rate_snapshot['etd']);
     }
 
     public function test_shipping_rates_endpoint_marks_instant_unavailable_outside_radius(): void

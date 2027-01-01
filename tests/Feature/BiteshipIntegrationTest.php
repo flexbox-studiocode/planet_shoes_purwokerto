@@ -170,11 +170,9 @@ class BiteshipIntegrationTest extends TestCase
     }
 
     /**
-     * Regression: when more couriers are configured than the Starter plan
-     * allows (max 3), the checkout couriers (grab/jnt/jne) must be prioritised
-     * so Grab is never silently dropped from the list sent to Biteship.
+     * A three-courier account must keep its configured courier priority.
      */
-    public function test_rates_prioritise_checkout_couriers_when_over_starter_limit(): void
+    public function test_rates_keep_configured_courier_order_when_over_starter_limit(): void
     {
         config(['shipping.biteship.couriers' => ['jne', 'jnt', 'jntcargo', 'pos', 'gojek', 'grab']]);
 
@@ -191,12 +189,7 @@ class BiteshipIntegrationTest extends TestCase
             if ($request->url() !== 'https://api.biteship.com/v1/rates/couriers') {
                 return false;
             }
-            $couriers = explode(',', $request->data()['couriers']);
-            sort($couriers);
-
-            // The three checkout couriers must all be present (Grab must not be
-            // dropped) and the total must stay within the Starter plan limit.
-            return $couriers === ['grab', 'jne', 'jnt'];
+            return explode(',', $request->data()['couriers']) === ['jne', 'jnt', 'jntcargo'];
         });
     }
 

@@ -1074,14 +1074,13 @@
     const radiusLabel = instant.max_radius_km ? `Maks. radius ${instant.max_radius_km} km` : 'Maks. radius 15 km';
     const metaLine = [distLabel, radiusLabel].filter(Boolean).join(' · ');
     const etaLine = instant.eta || 'Sesuai jam operasional toko';
-    const hoursLine = instant.operational_hours ? ` · Jam operasional ${instant.operational_hours}` : '';
     card.innerHTML = `
       <input type="radio" name="shipping_service" value="instant-planet-shoes" ${checked} data-provider="planet-shoes-instant" data-cost="0">
-      <span class="courier-logo instant"><span class="logo-box">${logoMarkup('/assets/courier-instant.svg', 'Planet Shoes')}</span></span>
+      <span class="courier-logo instant"><span class="logo-box">${logoMarkup('/assets/courier-instant.svg', '')}</span></span>
       <span class="checkout-option-copy">
-        <strong class="courier-title">Instant Planet Shoes</strong>
-        <span class="courier-desc">${esc(instant.description || 'Layanan pengantaran internal gratis khusus wilayah Purwokerto.')}</span>
-        <span class="courier-etd">${esc(metaLine)} · ${esc(etaLine)}${esc(hoursLine)}</span>
+        <strong class="courier-title">Instant Planet Shoes Purwokerto</strong>
+        <span class="courier-desc">${esc(metaLine)}</span>
+        <span class="courier-etd">${esc(etaLine)}</span>
       </span>
       <strong class="checkout-option-price">Rp 0</strong>`;
     const radio = card.querySelector('input');
@@ -1121,7 +1120,7 @@
             <span>${esc(svc.description || 'Informasi layanan belum tersedia.')}</span>
             ${svc.service_note ? `<span class="svc-note">${esc(svc.service_note)}</span>` : ''}
             ${svc.description_api && svc.description_api !== svc.description ? `<span class="svc-api-note">Catatan kurir: ${esc(svc.description_api)}</span>` : ''}
-            ${svc.available_for_insurance ? `<span class="svc-insurance">Asuransi tersedia${svc.insurance_fee ? ' · ' + currencyFromCents(Number(svc.insurance_fee) * 100) : ''}</span>` : ''}
+            ${svc.available_for_insurance && !svc.requires_insurance ? `<span class="svc-insurance">Asuransi tersedia${svc.insurance_fee ? ' · ' + currencyFromCents(Number(svc.insurance_fee) * 100) : ''}</span>` : ''}
           </details>
         </div>`;
     }).join('');
@@ -1223,7 +1222,9 @@
     }
 
     const hasInstant = !!result.instant?.available;
-    const flatRates = !hasInstant && couriers.length === 0 && Array.isArray(result.rates) ? result.rates : [];
+    const flatRates = couriers.length === 0 && Array.isArray(result.rates)
+      ? result.rates.filter(rate => rate.service !== 'instant-planet-shoes')
+      : [];
     if (flatRates.length > 0) {
       flatRates.forEach(rate => {
         const card = document.createElement('label');
@@ -1243,11 +1244,15 @@
   }
 
   async function requestRates({ auto = false } = {}) {
-    // Validate required destination regions unless this is a background refresh.
-    if (!auto) {
+    // Region selects are temporarily disabled while the saved address loads.
+    // Disabled fields would be omitted from FormData even if they have values.
+    if (auto) {
+      if (!destinationComplete()) return;
+    } else {
       const fields = ['province', 'city', 'district', 'village'];
       for (const field of fields) {
         const el = form.elements.namedItem(field);
+        if (el?.disabled) return;
         if (el && typeof el.reportValidity === 'function' && !el.reportValidity()) return;
       }
     }
@@ -1364,7 +1369,7 @@
   function destinationComplete() {
     return ['province', 'city', 'district', 'village'].every(name => {
       const el = form.elements.namedItem(name);
-      return el && String(el.value || '').trim() !== '';
+      return el && !el.disabled && String(el.value || '').trim() !== '';
     });
   }
 

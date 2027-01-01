@@ -52,9 +52,9 @@ final class ServiceCatalogue
 
         // J&T Cargo (distinct courier code `jntcargo`, never merged with J&T Express `jnt`)
         'jntcargo:ft' => [
-            'name' => 'Standar (Kargo)',
+            'name' => 'Kargo Standar',
             'description' => 'Layanan kargo J&T Cargo untuk paket berat dan bervolume besar.',
-            'note' => 'Layanan kargo (freight) — berlaku syarat berat/dimensi minimum dari J&T Cargo.',
+            'note' => 'Berlaku ketentuan berat dan dimensi J&T Cargo. Tarif dari Biteship sudah termasuk asuransi wajib.',
             'icon' => 'jntcargo-ft',
         ],
     ];
@@ -235,6 +235,7 @@ final class ServiceCatalogue
             'price' => $rate['cost_cents'] ?? null,
             'price_rupiah' => Money::rupiah((int) ($rate['cost_cents'] ?? 0)),
             'available_for_insurance' => (bool) ($rate['available_for_insurance'] ?? false),
+            'requires_insurance' => ($rate['courier_code'] ?? null) === 'jntcargo',
             'insurance_fee' => $rate['insurance_fee'] ?? null,
             'shipping_type' => $rate['shipping_type'] ?? null,
             'service_type' => $rate['service_type'] ?? null,

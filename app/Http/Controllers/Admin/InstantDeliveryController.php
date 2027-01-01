@@ -102,14 +102,14 @@ class InstantDeliveryController extends Controller
 
         $data = $request->validate([
             'instant_delivery_enabled' => ['nullable', 'boolean'],
-            'instant_delivery_radius_km' => ['required', 'integer', 'min:1', 'max:50'],
+            'instant_delivery_radius_km' => ['required', 'integer', 'min:1', 'max:'.InstantDeliveryProvider::MAX_RADIUS_KM],
             'instant_open_time' => ['required', 'date_format:H:i'],
             'instant_close_time' => ['required', 'date_format:H:i'],
             'instant_cutoff_time' => ['nullable', 'date_format:H:i'],
             'instant_eta_text' => ['nullable', 'string', 'max:120'],
         ], [
             'instant_delivery_radius_km.min' => 'Radius minimal 1 km.',
-            'instant_delivery_radius_km.max' => 'Radius maksimal 50 km.',
+            'instant_delivery_radius_km.max' => 'Radius maksimal 15 km.',
             'instant_open_time.required' => 'Jam buka wajib diisi dalam format 24 jam (JJ:MM).',
             'instant_open_time.date_format' => 'Jam buka harus berformat 24 jam JJ:MM (contoh 09:00).',
             'instant_close_time.required' => 'Jam tutup wajib diisi dalam format 24 jam (JJ:MM).',
@@ -123,7 +123,7 @@ class InstantDeliveryController extends Controller
         if (filled($data['instant_cutoff_time'] ?? null)) {
             $cutoff = $data['instant_cutoff_time'];
             if ($cutoff < $data['instant_open_time'] || $cutoff > $data['instant_close_time']) {
-                return back()->withInput()->withErrors(['instant_cutoff_time' => 'Batas pesan (cutoff) harus berada di antara jam buka dan jam tutup.']);
+                return back()->withInput()->withErrors(['instant_cutoff_time' => 'Batas pemrosesan hari yang sama harus berada di antara jam buka dan jam tutup.']);
             }
         }
 
