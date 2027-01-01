@@ -86,6 +86,7 @@ class EventController extends Controller
     {
         $this->scope->authorize($request->user(), $event->branch_id);
 
+        $oldSlug = $event->slug;
         $data = $this->validated($request, $event);
         if ($request->hasFile('banner')) {
             $newPath = $this->storeNamedEventImage($request->file('banner'), $data['slug'] ?? $event->slug);
@@ -97,6 +98,15 @@ class EventController extends Controller
             }
         }
         $event->update($data);
+
+        // When a published event's slug changes, remember the old slug so the
+        // storefront can 301-redirect the legacy URL to the current one.
+        if ($oldSlug !== '' && $oldSlug !== $event->slug) {
+            DB::table('event_slug_histories')->updateOrInsert(
+                ['slug' => $oldSlug],
+                ['event_id' => $event->id, 'updated_at' => now(), 'created_at' => now()],
+            );
+        }
 
         return redirect()->route('admin.events.index')->with('success', 'Event berhasil diperbarui.');
     }
@@ -242,14 +252,35 @@ class EventController extends Controller
         return $file->storeAs('events', $slug.'-'.Str::lower(Str::random(8)).'.'.$ext, 'public');
     }
 
+    /**
+     * Normalise a slug: lowercase, ASCII-safe, hyphen separated and never empty.
+     * Titles made only of symbols/emoji/non-Latin script fall back to a random slug.
+     */
+    private function normaliseSlug(?string $slug): string
+    {
+        $normalised = Str::slug((string) $slug);
+
+        return $normalised !== '' ? $normalised : 'event-'.Str::lower(Str::random(6));
+    }
+
     private function validated(Request $request, ?Event $event = null): array
     {
-        if ($request->filled('title_id') && ! $request->filled('slug')) {
-            $request->merge(['slug' => Str::slug($request->string('title_id'))]);
+        // If slug is explicitly provided, normalise it; otherwise preserve existing slug on update
+        // or auto-generate from title_id on create.
+        if ($request->filled('slug')) {
+            $request->merge(['slug' => $this->normaliseSlug($request->string('slug'))]);
+        } elseif (! $event) {
+            // Create: auto-generate from title_id
+            if ($request->filled('title_id')) {
+                $request->merge(['slug' => $this->normaliseSlug(Str::slug($request->string('title_id')))]);
+            }
+        } else {
+            // Update without explicit slug: keep existing slug to avoid orphaning published URLs
+            $request->merge(['slug' => $event->slug ?: $this->normaliseSlug($request->string('title_id'))]);
         }
 
         $data = $request->validate([
-            'slug' => ['nullable', 'string', 'max:255', 'unique:events,slug,'.($event?->id ?? 'NULL')],
+            'slug' => ['required', 'string', 'max:255', 'unique:events,slug,'.($event?->id ?? 'NULL')],
             'title_id' => ['required', 'string', 'max:255'],
             'title_en' => ['nullable', 'string', 'max:255'],
             'description_id' => ['nullable', 'string', 'max:5000'],
@@ -263,7 +294,8 @@ class EventController extends Controller
             'banner' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ]);
 
-        $data['slug'] = ($data['slug'] ?? null) ?: Str::slug($data['title_id']);
+        // Ensure slug is never empty (the rule above guarantees it, but be explicit)
+        $data['slug'] = $data['slug'] ?? 'event-'.Str::random(6);
         $data['is_published'] = $data['status'] === Event::STATUS_PUBLISHED;
         $data['is_active'] = $request->boolean('is_active', true);
         $data['sort_order'] = (int) ($data['sort_order'] ?? 0);

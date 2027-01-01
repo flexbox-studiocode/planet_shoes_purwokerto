@@ -10,9 +10,9 @@
   @csrf
 @endif
   <div class="admin-grid">
-    <label>Judul (Bahasa Indonesia)<input name="title_id" required maxlength="255" value="{{ old('title_id', $event->title_id) }}"></label>
+    <label>Judul (Bahasa Indonesia)<input name="title_id" required maxlength="255" value="{{ old('title_id', $event->title_id) }}" data-event-title></label>
     <label>Title (English)<input name="title_en" maxlength="255" value="{{ old('title_en', $event->title_en) }}"></label>
-    <label>Slug<input name="slug" maxlength="255" value="{{ old('slug', $event->slug) }}" placeholder="otomatis dari judul"></label>
+    <label>Slug<input name="slug" maxlength="255" value="{{ old('slug', $event->slug) }}" placeholder="otomatis dari judul" data-event-slug autocomplete="off" spellcheck="false"><small class="admin-note">Huruf kecil, kata dipisah tanda minus. Ubah manual untuk menimpanya.</small></label>
     <label>Lokasi<input name="location" maxlength="255" value="{{ old('location', $event->location) }}"></label>
     <label>Mulai<input name="starts_at" type="datetime-local" value="{{ old('starts_at', $event->starts_at?->format('Y-m-d\TH:i')) }}"></label>
     <label>Selesai<input name="ends_at" type="datetime-local" value="{{ old('ends_at', $event->ends_at?->format('Y-m-d\TH:i')) }}"></label>
@@ -57,4 +57,31 @@
     </form>
   </section>
 @endif
+<script>
+  (() => {
+    const title = document.querySelector('[data-event-title]');
+    const slug = document.querySelector('[data-event-slug]');
+    if (!title || !slug) return;
+
+    // Same normalisation the server applies: lowercase, non-alnum -> hyphen, collapse.
+    const normalise = (value) => value
+      .normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/-+/g, '-')
+      .replace(/^-+|-+$/g, '');
+
+    // A slug that was saved explicitly (edit screen) is treated as manual.
+    let manual = slug.value.trim() !== '';
+    slug.addEventListener('input', () => {
+      manual = slug.value.trim() !== '';
+    });
+
+    title.addEventListener('input', () => {
+      if (manual) return;
+      slug.value = normalise(title.value);
+    });
+  })();
+</script>
 @endsection
