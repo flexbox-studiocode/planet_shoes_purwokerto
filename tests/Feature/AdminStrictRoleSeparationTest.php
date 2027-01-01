@@ -230,6 +230,28 @@ class AdminStrictRoleSeparationTest extends TestCase
 
         $purAdmin = $this->makeAdmin($this->purwokerto, 'pur-iso@qa.test');
 
+        $superAdmin = $this->makeAdmin(null, 'super-role@qa.test');
+        $unassignedOrderAdmin = User::create([
+            'name' => 'Unassigned Order Admin',
+            'email' => 'unassigned-order@qa.test',
+            'password' => 'password',
+            'role' => User::ROLE_ORDER,
+            'branch_id' => null,
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($superAdmin)->put(route('admin.settings.roles.update', $unassignedOrderAdmin), [
+            'role' => User::ROLE_ORDER,
+            'is_active' => true,
+        ])->assertSessionHasErrors('branch_id');
+        $this->assertNull($unassignedOrderAdmin->fresh()->branch_id);
+
+        $this->actingAs($unassignedOrderAdmin)->get(route('admin.payments.index'))
+            ->assertOk()
+            ->assertDontSee($pbgOrder->order_number);
+        $this->actingAs($unassignedOrderAdmin)->post(route('admin.payments.reconcile', $pbgPayment))
+            ->assertForbidden();
+
         // 1. Tampering branch_id in request body when creating a promotion stays forced to PUR
         $this->actingAs($purAdmin)->post(route('admin.promotions.store'), [
             'branch_id' => $this->purbalingga->id,
