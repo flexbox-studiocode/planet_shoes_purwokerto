@@ -24,6 +24,8 @@
     <a href="{{ route('admin.dashboard', ['period' => 'yesterday']) }}" @if($isYesterday) aria-current="page" @endif>Kemarin</a>
   </nav>
 </div>
+<details class="admin-date-disclosure" @if(!$isToday && !$isYesterday) open @endif>
+<summary>Pilih rentang tanggal</summary>
 <form class="admin-range" action="{{ route('admin.dashboard') }}" method="get" aria-label="Rentang tanggal ringkasan">
   <label>Tanggal awal
     <input type="date" name="from" required max="{{ $today->toDateString() }}" value="{{ old('from', $from->toDateString()) }}">
@@ -33,6 +35,7 @@
   </label>
   <button class="button primary" type="submit">Tampilkan ringkasan</button>
 </form>
+</details>
 @if($orderCount !== null)
   <div class="admin-cards admin-daily-summary">
     <article>
