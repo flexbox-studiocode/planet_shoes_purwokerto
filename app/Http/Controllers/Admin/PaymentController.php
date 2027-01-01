@@ -8,6 +8,7 @@ use App\Models\Payment;
 use App\Models\PaymentProof;
 use App\Services\Branch\BranchScope;
 use App\Services\Payment\PaymentService;
+use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -113,9 +114,10 @@ class PaymentController extends Controller
         abort_unless($disk->exists($proof->storage_path), 404);
 
         $filename = $proof->original_filename ?: 'bukti-pembayaran.'.$proof->safeExtension();
+        $mime = $this->safeDownloadMime($proof, $disk);
 
         return $disk->download($proof->storage_path, $filename, [
-            'Content-Type' => $proof->safeMimeType(),
+            'Content-Type' => $mime,
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, no-store',
         ]);
@@ -129,14 +131,12 @@ class PaymentController extends Controller
         $disk = Storage::disk($proof->diskName());
         abort_unless($disk->exists($proof->storage_path), 404);
 
-        // Prefer the sniffed MIME of the stored bytes, but only ever serve an
-        // allow-listed raster image so a tampered row cannot be rendered as
-        // HTML/SVG/script in the admin origin.
-        $actualMime = $disk->mimeType($proof->storage_path) ?: $proof->mime_type;
-        $mime = array_key_exists($actualMime, PaymentProof::PREVIEW_MIMES)
-            ? $actualMime
-            : ($proof->isPreviewable() ? $proof->mime_type : null);
-        abort_unless($mime !== null && array_key_exists($mime, PaymentProof::PREVIEW_MIMES), 404);
+        // Only serve an allow-listed raster image when both the database MIME
+        // and the sniffed bytes agree. A tampered row or tampered stored bytes
+        // must never be rendered inline in the admin origin.
+        $actualMime = $disk->mimeType($proof->storage_path);
+        abort_unless(is_string($actualMime) && array_key_exists($actualMime, PaymentProof::PREVIEW_MIMES), 404);
+        $mime = $actualMime;
 
         $extension = PaymentProof::PREVIEW_MIMES[$mime];
 
@@ -146,6 +146,19 @@ class PaymentController extends Controller
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, no-store',
         ]);
+    }
+
+    private function safeDownloadMime(PaymentProof $proof, Filesystem $disk): string
+    {
+        if (! $proof->isPreviewable()) {
+            return 'application/octet-stream';
+        }
+
+        $actualMime = $disk->mimeType($proof->storage_path);
+
+        return is_string($actualMime) && array_key_exists($actualMime, PaymentProof::PREVIEW_MIMES)
+            ? $actualMime
+            : 'application/octet-stream';
     }
 
     /**

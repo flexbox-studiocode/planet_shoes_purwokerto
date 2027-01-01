@@ -10,6 +10,7 @@ use App\Models\PaymentProof;
 use App\Services\Member\LoyaltyPointService;
 use App\Services\Orders\OrderCancellationService;
 use App\Services\Payment\PaymentService;
+use App\Support\WhatsAppNumber;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -100,7 +101,7 @@ class OrderStatusController extends Controller
             'sender_name' => ['required', 'string', 'max:120'],
             'sender_provider' => ['required', 'string', 'max:120'],
             'payer_whatsapp' => ['required', 'string', 'max:32', function (string $attribute, mixed $value, \Closure $fail) {
-                if (\App\Support\WhatsAppNumber::normalizeIndonesian((string) $value) === null) {
+                if (WhatsAppNumber::normalizeIndonesian((string) $value) === null) {
                     $fail('Nomor WhatsApp tidak valid. Gunakan format Indonesia, contoh 6281234567890.');
                 }
             }],
@@ -130,7 +131,7 @@ class OrderStatusController extends Controller
                 senderProvider: $data['sender_provider'],
                 note: $data['note'] ?? null,
                 customerId: $request->user('customer')?->id,
-                payerWhatsapp: \App\Support\WhatsAppNumber::normalizeIndonesian($data['payer_whatsapp']),
+                payerWhatsapp: WhatsAppNumber::normalizeIndonesian($data['payer_whatsapp']),
             );
         } catch (\DomainException $exception) {
             return back()->withErrors(['proof' => $exception->getMessage()]);
@@ -151,9 +152,11 @@ class OrderStatusController extends Controller
         $disk = Storage::disk($proof->diskName());
         abort_unless($disk->exists($proof->storage_path), 404);
 
-        $actualMime = $disk->mimeType($proof->storage_path) ?: $proof->mime_type;
-        $mime = array_key_exists($actualMime, PaymentProof::PREVIEW_MIMES) ? $actualMime : $proof->mime_type;
-        abort_unless(array_key_exists($mime, PaymentProof::PREVIEW_MIMES), 404);
+        // Trust the stored bytes: only an allow-listed raster image may be
+        // rendered inline, never a tampered database MIME or file body.
+        $actualMime = $disk->mimeType($proof->storage_path);
+        abort_unless(is_string($actualMime) && array_key_exists($actualMime, PaymentProof::PREVIEW_MIMES), 404);
+        $mime = $actualMime;
 
         return $disk->response($proof->storage_path, 'bukti-pembayaran-'.$proof->id.'.'.PaymentProof::PREVIEW_MIMES[$mime], [
             'Content-Type' => $mime,
