@@ -454,7 +454,7 @@ class CheckoutController extends Controller
      * QRIS, BCA, BNI, and BRI (which displays both official accounts on the payment page).
      *
      * @param  Collection<int, PaymentMethod>  $methods
-     * @return list<array{code: string, key: string, title: string, description: string, badge: string}>
+     * @return list<array{code: string, key: string, title: string, description: string}>
      */
     private function buildCheckoutPaymentCards(Collection $methods): array
     {
@@ -466,7 +466,6 @@ class CheckoutController extends Controller
                 'key' => 'qris',
                 'title' => 'QRIS',
                 'description' => 'Scan QRIS resmi '.($qris->merchant_name ?: 'PLANET SHOES').($qris->nmid ? ' (NMID: '.$qris->nmid.')' : ''),
-                'badge' => 'QRIS',
             ];
         }
 
@@ -483,7 +482,6 @@ class CheckoutController extends Controller
                 'description' => $matching->count() > 1
                     ? $desc.' ('.$matching->count().' pilihan rekening resmi)'
                     : $desc.' a.n. '.($first->account_holder ?: 'Reno Satriyo Pambudi'),
-                'badge' => $bank,
             ];
         }
 

@@ -1,6 +1,6 @@
 import { brandNames, shoppingCategoryGroups, catalogLink } from './taxonomy.js';
 import { readBrandLogoMap, readBrandMenuData, brandInitials } from './brand-logo-map.js';
-import { baseBrandLogos, additionalBrandLogos, croppedBrandLogos } from './brand-logos.js';
+import { baseBrandLogos, additionalBrandLogos, croppedBrandLogos, brandWordmarkStyles, createBrandWordmark } from './brand-logos.js';
 
 function categoryIcon(kind) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -130,9 +130,14 @@ function createBrandMenuInitializer() {
         const mark = document.createElement('span');
         mark.className = 'brand-choice-mark';
         mark.setAttribute('aria-hidden', 'true');
-        const fallbackToInitials = () => {
+        const showFallback = () => {
           mark.classList.remove('brand-choice-mark--logo', 'brand-choice-mark--cropped');
-          mark.replaceChildren(document.createTextNode(brand.initials));
+          if (Object.hasOwn(brandWordmarkStyles, name)) {
+            mark.classList.add('brand-choice-mark--wordmark');
+            mark.replaceChildren(createBrandWordmark(name));
+          } else {
+            mark.textContent = brand.initials;
+          }
         };
         if (brand.logoUrl) {
           const img = document.createElement('img');
@@ -145,12 +150,12 @@ function createBrandMenuInitializer() {
             brand.isCropped ? 'brand-choice-logo--cropped' : '',
             brand.isInverted ? 'brand-choice-logo--dark' : '',
           ].filter(Boolean).join(' ');
-          img.addEventListener('error', fallbackToInitials, { once: true });
+          img.addEventListener('error', showFallback, { once: true });
           mark.classList.add('brand-choice-mark--logo');
           if (brand.isCropped) mark.classList.add('brand-choice-mark--cropped');
           mark.append(img);
         } else {
-          mark.textContent = brand.initials;
+          showFallback();
         }
         const label = document.createElement('span');
         label.className = 'brand-choice-name';

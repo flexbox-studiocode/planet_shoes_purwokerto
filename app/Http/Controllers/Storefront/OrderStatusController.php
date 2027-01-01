@@ -97,11 +97,18 @@ class OrderStatusController extends Controller
         $data = $request->validate([
             'payment_id' => ['required', 'integer', 'exists:payments,id'],
             'proof' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'sender_name' => ['required', 'string', 'max:120'],
+            'sender_provider' => ['required', 'string', 'max:120'],
             'note' => ['nullable', 'string', 'max:500'],
         ], [
             'proof.image' => 'Bukti pembayaran harus berupa gambar JPG, JPEG, PNG, atau WebP.',
             'proof.mimes' => 'Format bukti pembayaran yang diterima hanya JPG, JPEG, PNG, atau WebP.',
             'proof.max' => 'Ukuran bukti pembayaran maksimal 5 MB.',
+            'sender_name.required' => 'Isi nama pemilik rekening atau e-wallet pengirim.',
+            'sender_provider.required' => 'Isi nama bank atau e-wallet yang digunakan untuk membayar.',
+        ], [
+            'sender_name' => 'nama pengirim',
+            'sender_provider' => 'bank atau e-wallet pengirim',
         ]);
 
         $payment = $order->payments()->whereKey($data['payment_id'])->firstOrFail();
@@ -111,8 +118,10 @@ class OrderStatusController extends Controller
                 $order,
                 $payment,
                 $request->file('proof'),
-                $data['note'] ?? null,
-                $request->user('customer')?->id,
+                senderName: $data['sender_name'],
+                senderProvider: $data['sender_provider'],
+                note: $data['note'] ?? null,
+                customerId: $request->user('customer')?->id,
             );
         } catch (\DomainException $exception) {
             return back()->withErrors(['proof' => $exception->getMessage()]);

@@ -345,7 +345,7 @@ export function initHomeInteractions({ autoplayIntervalMs = HERO_AUTOPLAY_INTERV
 }
 
 export function initTouchSocialGallery(root = document) {
-  if (!root.querySelectorAll || !window.matchMedia('(hover: none) and (pointer: coarse)').matches) return;
+  if (!root.querySelectorAll || !window.matchMedia('(min-width: 761px) and (hover: none) and (pointer: coarse)').matches) return;
 
   const tiles = [...root.querySelectorAll('.social-wall .social-tile')];
   const labels = new Map(tiles.map(tile => [tile, tile.getAttribute('aria-label')]));

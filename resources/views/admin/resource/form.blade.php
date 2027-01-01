@@ -53,7 +53,7 @@
                 <span class="admin-logo-box admin-logo-box--fallback" aria-hidden="true" data-logo-fallback>{{ $brandInitials }}</span>
                 <div class="admin-logo-preview-meta">
                   <strong>Belum ada logo</strong>
-                  <span class="muted">Brand tampil dengan inisial {{ $brandInitials }} pada dropdown "Pilih brand favoritmu" sampai logo diunggah.</span>
+                  <span class="muted">Menu Brand menampilkan tulisan nama brand atau inisial sampai logo diunggah.</span>
                 </div>
               @endif
             </div>
@@ -78,7 +78,7 @@
             @if(isset($field['hint']))<p class="muted">{{ $field['hint'] }}</p>@endif
             <p class="muted admin-logo-filename" data-logo-filename hidden></p>
             @if($cmsLogoUrl)
-              <label class="check admin-logo-remove"><input type="checkbox" name="remove_logo" value="1"> {{ $bundledLogoUrl ? 'Hapus logo kustom CMS (kembali ke logo bawaan)' : 'Hapus logo dan kembali ke inisial' }}</label>
+              <label class="check admin-logo-remove"><input type="checkbox" name="remove_logo" value="1"> Hapus logo kustom CMS (kembali ke tampilan bawaan)</label>
             @endif
           </div>
         @elseif($field['name'] === 'type' && $title === 'Voucher')

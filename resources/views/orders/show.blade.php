@@ -139,7 +139,10 @@
             <label class="checkout-option-card checkout-payment-card">
               <input type="radio" name="method" value="{{ $method }}" required @checked($loop->first)>
               <span class="checkout-option-copy">
-                <strong>{{ $label }}</strong>
+                <span class="payment-method-heading">
+                  @include('partials.payment-logo', ['methodKey' => $mm?->isQris() ? 'qris' : $mm?->bank_name])
+                  <strong>{{ $label }}</strong>
+                </span>
                 @if($mm?->isQris())
                   <span>Scan QRIS resmi {{ $mm->merchant_name }} (NMID: {{ $mm->nmid }}). Unggah bukti pembayaran untuk diverifikasi admin.</span>
                 @elseif($mm?->isBankTransfer())
@@ -245,7 +248,13 @@
           $displayInstructions = $record->instructions ? trim((string) $record->instructions) : null;
         @endphp
         <article class="status-box">
-          <div class="status-box-head"><h2>{{ $methodLabel }}</h2><span class="{{ \App\Support\StatusPresentation::storefrontPaymentBadge($record->status) }}">{{ $record->status->label() }}</span></div>
+          <div class="status-box-head">
+            <div class="payment-method-heading">
+              @include('partials.payment-logo', ['methodKey' => $isQris ? 'qris' : ($snapshot['bank_name'] ?? null)])
+              <h2>{{ $methodLabel }}</h2>
+            </div>
+            <span class="{{ \App\Support\StatusPresentation::storefrontPaymentBadge($record->status) }}">{{ $record->status->label() }}</span>
+          </div>
 
           @if($isQris && $qrisUrl)
             <div style="text-align:center;margin:1rem 0;">
@@ -293,8 +302,11 @@
           @endif
 
           @if($displayInstructions)
-            <pre class="payment-instructions" id="payment-instructions-{{ $record->id }}">{{ $displayInstructions }}</pre>
-            <button class="text-button" type="button" data-copy-target="payment-instructions-{{ $record->id }}">Salin instruksi pembayaran</button>
+            @include('orders.payment-instructions', [
+              'instructions' => filled($snapshot['instructions'] ?? null) ? trim($snapshot['instructions']) : $displayInstructions,
+              'copyText' => $displayInstructions,
+              'paymentId' => $record->id,
+            ])
           @endif
 
           @if($record->provider === 'doit')
@@ -310,11 +322,24 @@
           <div class="status-total-row"><strong>Total pembayaran</strong><strong>{{ $money($record->amount) }}</strong></div>
 
           @if($record->provider === 'manual' && in_array($record->status, [\App\Enums\PaymentStatus::Pending, \App\Enums\PaymentStatus::UnderReview], true))
-            <form method="post" action="{{ route('order.proof', $order) }}" enctype="multipart/form-data" class="checkout-form" style="margin-top:1rem;" data-order-proof-form>
+            <form method="post" action="{{ route('order.proof', $order) }}" enctype="multipart/form-data" class="checkout-form order-proof-form" data-order-proof-form>
               @csrf
               <input type="hidden" name="payment_id" value="{{ $record->id }}">
-              <label>Unggah bukti pembayaran (JPG, JPEG, PNG, atau WebP, maks. 5 MB)
-                <input type="file" name="proof" accept="image/jpeg,image/png,image/webp" required data-order-proof-input>
+              <div class="order-proof-heading">
+                <h3>Unggah bukti pembayaran</h3>
+                <p>Isi sesuai bukti transaksi agar admin dapat memverifikasi pembayaran.</p>
+              </div>
+              <div class="order-proof-sender">
+                <label for="payment-sender-name">Nama pengirim (wajib)
+                  <input id="payment-sender-name" type="text" name="sender_name" value="{{ old('sender_name') }}" maxlength="120" placeholder="Contoh: Budi Santoso" required @if($errors->has('sender_name')) aria-invalid="true" @endif>
+                </label>
+                <label for="payment-sender-provider">Bank atau e-wallet pengirim (wajib)
+                  <input id="payment-sender-provider" type="text" name="sender_provider" value="{{ old('sender_provider') }}" maxlength="120" placeholder="Contoh: BCA, DANA, atau GoPay" required @if($errors->has('sender_provider')) aria-invalid="true" @endif>
+                </label>
+              </div>
+              <label for="payment-proof-file">File bukti pembayaran (wajib)
+                <input id="payment-proof-file" type="file" name="proof" accept="image/jpeg,image/png,image/webp" aria-describedby="payment-proof-format" required data-order-proof-input>
+                <small id="payment-proof-format">JPG, JPEG, PNG, atau WebP. Maksimal 5 MB.</small>
               </label>
               <div data-order-proof-preview hidden style="border:1px solid #e2e8f0;border-radius:10px;padding:.75rem;background:#fff;display:grid;gap:.5rem;">
                 <img data-order-proof-img alt="Pratinjau bukti pembayaran" style="max-height:240px;width:auto;max-width:100%;border-radius:8px;margin:0 auto;">
@@ -325,7 +350,7 @@
               </div>
               <p class="form-error" role="alert" data-order-proof-error hidden style="color:#b91c1c;font-size:.82rem;margin:0;"></p>
               <label>Catatan (opsional)
-                <input type="text" name="note" maxlength="500" placeholder="Contoh: transfer dari BCA a.n. Budi">
+                <input type="text" name="note" value="{{ old('note') }}" maxlength="500">
               </label>
               <button class="button" type="submit">{{ $underReview ? 'Unggah bukti tambahan' : 'Unggah bukti pembayaran' }}</button>
             </form>
@@ -399,7 +424,9 @@
         </article>
       @endif
 
-      <article class="status-box"><h2>Cara membayar</h2><ol class="status-steps"><li>Ikuti instruksi metode pembayaran (QRIS statis atau transfer bank pusat).</li><li>Pastikan nominal pembayaran tepat sesuai total transaksi.</li><li>Unggah bukti pembayaran. Pesanan akan diproses setelah diverifikasi admin.</li></ol></article>
+      @if(!$activePayment && !$underReview && !$rejected)
+        <article class="status-box"><h2>Cara membayar</h2><ol class="status-steps"><li>Ikuti instruksi metode pembayaran (QRIS statis atau transfer bank pusat).</li><li>Pastikan nominal pembayaran tepat sesuai total transaksi.</li><li>Unggah bukti pembayaran. Pesanan akan diproses setelah diverifikasi admin.</li></ol></article>
+      @endif
       <div class="status-actions">
         <a class="button" href="{{ $orderLink }}">Periksa status pembayaran</a>
         @if(! $underReview && count($availableMethods))

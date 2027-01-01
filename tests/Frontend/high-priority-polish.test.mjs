@@ -12,7 +12,7 @@ const root = fileURLToPath(new URL('../../', import.meta.url));
 test('every text-only brand has a curated athletic wordmark style without mutating verified logo sources', () => {
   const verified = new Set(['Specs', 'Ortuseight', 'Mills', 'Nike', 'Adidas', 'Puma', ...Object.keys(additionalBrandLogos)]);
   const missing = brandNames.filter(name => !verified.has(name));
-  assert.equal(missing.length, 21);
+  assert.deepEqual(Object.keys(brandWordmarkStyles).sort(), missing.sort());
   for (const name of missing) {
     const spec = brandWordmarkStyles[name];
     assert.ok(spec, `Missing wordmark style for ${name}`);

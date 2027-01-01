@@ -45,6 +45,10 @@ class Brand extends Model
         'Yonex' => '9c996ccfc8533712.svg',
         'KANKY' => '0a6b40b3f433181b.webp',
         'Eagle' => 'f5fbd433c0226e51.svg',
+        'Recoir' => '6d5e623530d5fef3.webp',
+        'SAIFEINU' => '751e4feaf6a21911.webp',
+        'Vpan' => 'ef47f738b6627905.webp',
+        'Desle' => 'e32165d4c1c75217.webp',
         'Mikasa' => '6dceadd8ca83ffe4.svg',
     ];
 

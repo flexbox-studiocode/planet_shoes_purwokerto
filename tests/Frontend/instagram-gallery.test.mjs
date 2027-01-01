@@ -76,12 +76,13 @@ test('rendered homepage Instagram gallery uses 12 external anchor tiles and vali
   assert.match(interactionsCss, /\.social-panel \.social-link\{[^}]*pointer-events:auto/);
 });
 
-test('touch social gallery reveals one color tile before following its external link', async () => {
+test('mobile gallery is colored by default and wide touch screens can reveal tiles', async () => {
   const homeInteractions = await readFile(path.join(root, 'resources/js/home-interactions.js'), 'utf8');
   const interactionsCss = await readFile(path.join(root, 'resources/css/interactions.css'), 'utf8');
 
   assert.match(homeInteractions, /export function initTouchSocialGallery/);
-  assert.match(homeInteractions, /window\.matchMedia\('\(hover: none\) and \(pointer: coarse\)'\)/);
+  assert.match(homeInteractions, /window\.matchMedia\('\(min-width: 761px\) and \(hover: none\) and \(pointer: coarse\)'\)/);
+  assert.match(interactionsCss, /@media \(max-width:760px\)\{\s*\.social-grid \.social-tile img\{filter:none\}/);
   assert.match(homeInteractions, /event\.preventDefault\(\)/);
   assert.match(homeInteractions, /tile\.classList\.contains\('is-color-revealed'\)/);
   assert.match(homeInteractions, /Ketuk lagi untuk membuka Instagram/);

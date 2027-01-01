@@ -190,7 +190,7 @@ class BrandController extends ResourceController
             app(BrandLogoManager::class)->deleteFile($oldLogoPath);
         }
 
-        return redirect()->route('admin.brands.edit', $brand)->with('success', 'Logo brand dihapus. Brand kembali memakai tampilan inisial.');
+        return redirect()->route('admin.brands.edit', $brand)->with('success', 'Logo kustom dihapus. Brand kembali ke tampilan bawaan.');
     }
 
     public function destroy($id): RedirectResponse
