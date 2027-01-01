@@ -1099,6 +1099,7 @@
     card.className = 'checkout-courier-card' + (courier.available ? '' : ' is-unavailable');
     card.dataset.courier = courier.code;
 
+    const servicesId = 'checkout-services-' + courier.code;
     const serviceBadges = (courier.services || []).map(svc => {
       const isSelected = selectedOption?.service === svc.service;
       const iconSrc = svc.icon_url || logo || FALLBACK_LOGO;
@@ -1126,11 +1127,20 @@
     }).join('');
 
     card.innerHTML = `
-      <div class="courier-head">
-        <span class="courier-logo ${esc(courier.code)}"><span class="logo-box">${logoMarkup(logo, courier.name)}</span><span>${esc(courier.name)}</span></span>
-        ${courier.available ? '' : `<span class="tier-unavailable">${esc(courier.message || 'Tidak tersedia untuk alamat tersebut.')}</span>`}
-      </div>
-      <div class="courier-services">${serviceBadges}</div>`;
+      <button type="button" class="courier-head" aria-expanded="false" aria-controls="${esc(servicesId)}">
+        <span class="courier-logo ${esc(courier.code)}"><span class="logo-box">${logoMarkup(logo, '')}</span><span>${esc(courier.name)}<small class="courier-selected-service" hidden></small></span></span>
+        <span class="courier-chevron" aria-hidden="true"></span>
+      </button>
+      <div id="${esc(servicesId)}" class="courier-services" hidden>${serviceBadges}</div>`;
+
+    const heading = card.querySelector('.courier-head');
+    const services = card.querySelector('.courier-services');
+    const setExpanded = (expanded) => {
+      heading.setAttribute('aria-expanded', String(expanded));
+      services.hidden = !expanded;
+    };
+    setExpanded((courier.services || []).some(svc => svc.service === selectedOption?.service));
+    heading.addEventListener('click', () => setExpanded(services.hidden));
 
     if (courier.available) {
       card.addEventListener('change', event => {
@@ -1168,6 +1178,15 @@
       input.checked = selectedOption?.service === 'instant-planet-shoes';
     });
     rates.querySelectorAll('.instant-card').forEach(card => card.classList.toggle('selected', selectedOption?.service === 'instant-planet-shoes'));
+    rates.querySelectorAll('.checkout-courier-card').forEach(card => {
+      const active = card.querySelector('.service-badge.selected');
+      const summary = card.querySelector('.courier-selected-service');
+      summary.hidden = !active;
+      summary.textContent = active
+        ? [active.querySelector('.svc-name')?.textContent, active.querySelector('.svc-price')?.textContent].join(' · ')
+        : '';
+      card.classList.toggle('selected', Boolean(active));
+    });
     updateTotal();
   }
 
@@ -1220,7 +1239,7 @@
       rates.append(noCourier);
     }
 
-    updateTotal();
+    rerenderSelected();
   }
 
   async function requestRates({ auto = false } = {}) {
