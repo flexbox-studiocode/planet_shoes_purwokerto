@@ -59,7 +59,8 @@ class BranchScope
         }
 
         if (! $user->isSuperAdmin()) {
-            return $user->branch_id !== null ? (int) $user->branch_id : null;
+            // Keep unassigned operational users on a non-existent branch scope.
+            return $user->branch_id !== null ? (int) $user->branch_id : 0;
         }
 
         $slug = $request->session()->get(self::ADMIN_SESSION_KEY);

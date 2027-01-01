@@ -99,8 +99,10 @@ Route::prefix('admin')->name('admin.')->group(function () {
         });
         Route::middleware('admin:view-payments')->group(function () {
             Route::get('payments', [PaymentController::class, 'index'])->name('payments.index');
+            Route::get('payments/{payment}', [PaymentController::class, 'show'])->name('payments.show');
             Route::get('payments/{payment}/proof', [PaymentController::class, 'proof'])->name('payments.proof');
             Route::get('payments/{payment}/proofs/{proof}', [PaymentController::class, 'proofItem'])->name('payments.proofs.show');
+            Route::get('payments/{payment}/proofs/{proof}/preview', [PaymentController::class, 'proofPreview'])->name('payments.proofs.preview');
         });
         Route::middleware('admin:manage-payments')->group(function () {
             Route::post('payments/{payment}/approve', [PaymentController::class, 'approve'])->name('payments.approve');

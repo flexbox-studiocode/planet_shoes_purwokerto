@@ -282,6 +282,7 @@ export function initCertificateCarousel(carousel, {
 }
 
 export function initHomeInteractions({ autoplayIntervalMs = HERO_AUTOPLAY_INTERVAL_MS } = {}) {
+  initTouchSocialGallery();
   const carousel = document.querySelector('[data-hero-carousel]');
   if (!carousel) return undefined;
   const bannerData = document.getElementById('home-banner-data');
@@ -341,4 +342,26 @@ export function initHomeInteractions({ autoplayIntervalMs = HERO_AUTOPLAY_INTERV
         : 0
     ),
   });
+}
+
+export function initTouchSocialGallery(root = document) {
+  if (!root.querySelectorAll || !window.matchMedia('(hover: none) and (pointer: coarse)').matches) return;
+
+  const tiles = [...root.querySelectorAll('.social-wall .social-tile')];
+  const labels = new Map(tiles.map(tile => [tile, tile.getAttribute('aria-label')]));
+
+  for (const tile of tiles) {
+    tile.addEventListener('click', event => {
+      if (event.detail === 0 || tile.classList.contains('is-color-revealed')) return;
+
+      event.preventDefault();
+      for (const candidate of tiles) {
+        candidate.classList.remove('is-color-revealed');
+        candidate.setAttribute('aria-label', labels.get(candidate) || '');
+      }
+
+      tile.classList.add('is-color-revealed');
+      tile.setAttribute('aria-label', `${labels.get(tile) || 'Foto koleksi'}. Ketuk lagi untuk membuka Instagram.`);
+    });
+  }
 }

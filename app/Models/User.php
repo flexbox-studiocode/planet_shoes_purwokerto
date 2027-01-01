@@ -167,11 +167,8 @@ class User extends Authenticatable
             return true;
         }
 
-        // Legacy non-super-admin roles created without a branch assignment
-        // (e.g. pre-multi-branch unit tests) retain compatibility only when
-        // branch_id is null; any branch-assigned user is hard-pinned.
         if ($this->branch_id === null) {
-            return true;
+            return false;
         }
 
         if ($branch === null) {

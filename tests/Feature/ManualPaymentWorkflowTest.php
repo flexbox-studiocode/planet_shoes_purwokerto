@@ -245,6 +245,29 @@ class ManualPaymentWorkflowTest extends TestCase
         ]);
         Storage::disk('local')->assertExists($payment->proof_path);
 
+        $this->get(route('order.status', $order).'?detail=1')
+            ->assertOk()
+            ->assertSee('Menunggu verifikasi')
+            ->assertSee('Riwayat perubahan status pesanan')
+            ->assertSee('SKU')
+            ->assertSee('Unggah bukti terakhir');
+
+        $this->actingAs($this->purAdmin, 'web')
+            ->get(route('admin.payments.show', $payment))
+            ->assertOk()
+            ->assertSee('Detail pembayaran')
+            ->assertSee('bukti-qris.jpg')
+            ->assertSee('Tindakan verifikasi');
+
+        $paymentDate = $payment->created_at->format('Y-m-d');
+        $this->get(route('admin.payments.index', [
+            'q' => $order->recipient_name,
+            'from_date' => $paymentDate,
+            'to_date' => $paymentDate,
+        ]))
+            ->assertOk()
+            ->assertSee($order->order_number);
+
         // Admin PUR approves twice -> stock committed EXACTLY ONCE.
         $this->actingAs($this->purAdmin, 'web')
             ->post(route('admin.payments.approve', $payment))
@@ -462,6 +485,10 @@ class ManualPaymentWorkflowTest extends TestCase
             ->assertForbidden();
 
         $this->actingAs($this->purAdmin, 'web')
+            ->get(route('admin.payments.proofs.preview', [$payment, $proof]))
+            ->assertForbidden();
+
+        $this->actingAs($this->purAdmin, 'web')
             ->post(route('admin.payments.approve', $payment))
             ->assertForbidden();
 
@@ -469,5 +496,11 @@ class ManualPaymentWorkflowTest extends TestCase
         $this->actingAs($this->pbgAdmin, 'web')
             ->get(route('admin.payments.proofs.show', [$payment, $proof]))
             ->assertOk();
+
+        $this->actingAs($this->pbgAdmin, 'web')
+            ->get(route('admin.payments.proofs.preview', [$payment, $proof]))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/png')
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
     }
 }

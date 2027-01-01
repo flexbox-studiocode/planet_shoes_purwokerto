@@ -31,7 +31,7 @@ class OrderStatusController extends Controller
             'payments.proofs',
             'payments.paymentMethod',
             'shipment.trackingHistories',
-            'histories',
+            'histories.actor',
         ]);
 
         $loyalty = app(LoyaltyPointService::class);

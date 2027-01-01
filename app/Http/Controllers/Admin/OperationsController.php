@@ -547,6 +547,10 @@ class OperationsController extends Controller
             'is_active' => ['nullable', 'boolean'],
         ]);
 
+        if ($data['role'] !== User::ROLE_ADMIN && empty($data['branch_id'])) {
+            return back()->withErrors(['branch_id' => 'Peran operasional cabang wajib ditugaskan ke salah satu cabang.'])->withInput();
+        }
+
         $old = $user->only(['role', 'branch_id', 'is_active']);
 
         // Prevent Super Admin from accidentally locking themselves out.

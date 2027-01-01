@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Complaint;
+use App\Models\Branch;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\User;
@@ -19,6 +20,14 @@ use Tests\TestCase;
  */
 class ComplaintTicketTest extends TestCase
 {
+    private function branch(): Branch
+    {
+        return Branch::query()->firstOrCreate(
+            ['slug' => Branch::PURWOKERTO],
+            ['code' => 'PUR', 'name' => 'Planet Shoes Purwokerto', 'address' => 'Purwokerto', 'is_active' => true],
+        );
+    }
+
     private function customer(string $email = 'pelanggan@example.test', string $name = 'Pelanggan Uji'): Customer
     {
         return Customer::create([
@@ -37,6 +46,7 @@ class ComplaintTicketTest extends TestCase
             'email' => 'admin.layanan@example.test',
             'password' => 'password',
             'role' => User::ROLE_SERVICE,
+            'branch_id' => $this->branch()->id,
             'is_active' => true,
         ]);
     }
@@ -44,6 +54,7 @@ class ComplaintTicketTest extends TestCase
     private function makeOrder(Customer $customer): Order
     {
         return Order::create([
+            'branch_id' => $this->branch()->id,
             'customer_id' => $customer->id,
             'order_number' => 'PS-ORD-'.uniqid(),
             'access_token' => uniqid('token', true),
@@ -307,6 +318,7 @@ class ComplaintTicketTest extends TestCase
         $order = $this->makeOrder($customer);
 
         $complaintWithOrder = Complaint::create([
+            'branch_id' => $order->branch_id,
             'ticket_number' => 'PS-CS-20261228-00001',
             'customer_id' => $customer->id,
             'order_id' => $order->id,
@@ -330,6 +342,7 @@ class ComplaintTicketTest extends TestCase
             ->assertSee('https://wa.me/6281200000000', false);
 
         $complaintWithoutPhone = Complaint::create([
+            'branch_id' => $this->branch()->id,
             'ticket_number' => 'PS-CS-20261228-00002',
             'customer_id' => $customer->id,
             'order_id' => null,

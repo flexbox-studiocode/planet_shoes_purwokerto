@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Order;
+use App\Models\Branch;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -78,6 +79,7 @@ class AdminAccessTest extends TestCase
     public function test_notifications_only_show_events_allowed_for_the_admin_role(): void
     {
         $order = Order::create([
+            'branch_id' => $this->branch()->id,
             'order_number' => 'QA-NOTIF', 'access_token' => str_repeat('a', 64),
             'recipient_name' => 'QA', 'recipient_phone' => '0800000000',
             'address' => 'QA', 'province' => 'QA', 'city' => 'QA', 'district' => 'QA',
@@ -163,7 +165,16 @@ class AdminAccessTest extends TestCase
             'email' => $role.'@uji.test',
             'password' => 'password',
             'role' => $role,
+            'branch_id' => $role === User::ROLE_ADMIN ? null : $this->branch()->id,
             'is_active' => true,
         ]);
+    }
+
+    private function branch(): Branch
+    {
+        return Branch::query()->firstOrCreate(
+            ['slug' => Branch::PURWOKERTO],
+            ['code' => 'PUR', 'name' => 'Planet Shoes Purwokerto', 'address' => 'Purwokerto', 'is_active' => true],
+        );
     }
 }

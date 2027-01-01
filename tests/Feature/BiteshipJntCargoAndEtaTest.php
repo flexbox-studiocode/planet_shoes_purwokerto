@@ -14,6 +14,7 @@ use App\Services\Shipping\InstantDeliveryProvider;
 use App\Services\Shipping\RateMapper\ServiceCatalogue;
 use App\Services\Shipping\ShippingAddress;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -269,6 +270,13 @@ class BiteshipJntCargoAndEtaTest extends TestCase
 
     public function test_eta_duration_formatter_handles_hours_days_ranges_empty_and_keeps_instant_separate(): void
     {
+        $this->travelTo(Carbon::parse('2026-12-30 10:00:00', 'Asia/Jakarta'));
+        $this->purwokerto->update([
+            'instant_open_time' => '09:00',
+            'instant_close_time' => '21:00',
+            'instant_cutoff_time' => '20:00',
+        ]);
+
         $provider = new BiteshipProvider;
 
         $this->assertSame('1–3 jam', $provider->formatDuration('1 - 3 hours'));

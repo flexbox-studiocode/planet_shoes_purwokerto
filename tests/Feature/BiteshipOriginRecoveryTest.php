@@ -157,6 +157,7 @@ class BiteshipOriginRecoveryTest extends TestCase
 
     public function test_checkout_four_quadrant_shipping_matrix_pur_and_pbg_with_and_without_gps(): void
     {
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-31 14:00:00', 'Asia/Jakarta'));
         $this->seed(BranchSeeder::class);
         $pur = Branch::query()->where('slug', 'purwokerto')->firstOrFail();
         $pbg = Branch::query()->where('slug', 'purbalingga')->firstOrFail();
@@ -339,6 +340,7 @@ class BiteshipOriginRecoveryTest extends TestCase
 
     public function test_partial_carrier_failure_preserves_instant_and_exposes_carrier_notice_without_fake_rates(): void
     {
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-31 14:00:00', 'Asia/Jakarta'));
         $this->seed(BranchSeeder::class);
         $pur = Branch::query()->where('slug', 'purwokerto')->firstOrFail();
         $pur->update(['instant_delivery_enabled' => true, 'instant_delivery_radius_km' => 15]);
