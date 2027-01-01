@@ -104,4 +104,122 @@ class AdminEventManagementTest extends TestCase
         $this->post(route('admin.events.bulk-archive'), ['ids' => [$event->id]])
             ->assertRedirect(route('admin.login'));
     }
+
+    public function test_event_slug_is_auto_generated_from_indonesian_title(): void
+    {
+        $this->actingAs($this->admin());
+
+        $this->post(route('admin.events.store'), [
+            'title_id' => 'Sunday 5K Run QA',
+            'status' => 'draft',
+        ])->assertRedirect(route('admin.events.index'));
+
+        $this->assertSame('sunday-5k-run-qa', Event::firstOrFail()->slug);
+    }
+
+    public function test_event_slug_manual_override_is_normalized_to_safe_format(): void
+    {
+        $this->actingAs($this->admin());
+
+        $this->post(route('admin.events.store'), [
+            'title_id' => 'Judul event QA',
+            'slug' => 'My Custom Slug 2026!',
+            'status' => 'draft',
+        ])->assertRedirect(route('admin.events.index'));
+
+        $this->assertSame('my-custom-slug-2026', Event::firstOrFail()->slug);
+    }
+
+    public function test_event_slug_must_be_unique_on_create_and_update_and_ignores_self(): void
+    {
+        $this->actingAs($this->admin());
+
+        $event = Event::create(['slug' => 'qa-unique', 'title_id' => 'QA Unique', 'status' => 'draft', 'is_active' => true]);
+        Event::create(['slug' => 'qa-taken', 'title_id' => 'QA Taken', 'status' => 'draft', 'is_active' => true]);
+
+        $this->post(route('admin.events.store'), [
+            'title_id' => 'Another event',
+            'slug' => 'qa-taken',
+            'status' => 'draft',
+        ])->assertSessionHasErrors('slug');
+        $this->assertSame(2, Event::count());
+
+        $this->put(route('admin.events.update', $event), [
+            'title_id' => $event->title_id,
+            'slug' => 'qa-taken',
+            'status' => 'draft',
+        ])->assertSessionHasErrors('slug');
+
+        $this->put(route('admin.events.update', $event), [
+            'title_id' => $event->title_id,
+            'slug' => $event->slug,
+            'status' => 'draft',
+        ])->assertRedirect(route('admin.events.index'));
+        $this->assertSame('qa-unique', $event->fresh()->slug);
+    }
+
+    public function test_event_slug_falls_back_to_non_empty_slug_for_symbol_or_unicode_only_titles(): void
+    {
+        $this->actingAs($this->admin());
+
+        $this->post(route('admin.events.store'), [
+            'title_id' => '!!!',
+            'status' => 'draft',
+        ])->assertRedirect(route('admin.events.index'));
+
+        $this->post(route('admin.events.store'), [
+            'title_id' => '日本語イベント',
+            'status' => 'draft',
+        ])->assertRedirect(route('admin.events.index'));
+
+        $slugs = Event::query()->orderBy('id')->pluck('slug');
+        $this->assertCount(2, $slugs);
+        foreach ($slugs as $slug) {
+            $this->assertNotSame('', $slug);
+            $this->assertMatchesRegularExpression('/^[a-z0-9-]+$/', $slug);
+        }
+    }
+
+    public function test_event_update_preserves_slug_when_slug_field_is_omitted(): void
+    {
+        $this->actingAs($this->admin());
+
+        $event = Event::create(['slug' => 'old-published-slug', 'title_id' => 'Old Title', 'status' => 'published', 'is_published' => true, 'is_active' => true]);
+
+        $this->put(route('admin.events.update', $event), [
+            'title_id' => 'New Title After Update',
+            'status' => 'published',
+        ])->assertRedirect(route('admin.events.index'));
+
+        $this->assertSame('old-published-slug', $event->fresh()->slug);
+    }
+
+    public function test_event_slug_rename_redirects_old_published_url_to_current_one(): void
+    {
+        $this->actingAs($this->admin());
+
+        $event = Event::create(['slug' => 'old-published-slug', 'title_id' => 'QA Slug Rename', 'status' => 'published', 'is_published' => true, 'is_active' => true]);
+
+        $this->put(route('admin.events.update', $event), [
+            'title_id' => $event->title_id,
+            'slug' => 'new-published-slug',
+            'status' => 'published',
+        ])->assertRedirect(route('admin.events.index'));
+
+        $this->assertSame('new-published-slug', $event->fresh()->slug);
+
+        $this->get('/kegiatan/new-published-slug')->assertOk();
+        $this->get('/kegiatan/old-published-slug')->assertRedirect('/kegiatan/new-published-slug')->assertStatus(301);
+    }
+
+    public function test_event_slug_update_with_empty_title_is_rejected(): void
+    {
+        $this->actingAs($this->admin());
+
+        $this->post(route('admin.events.store'), [
+            'title_id' => '',
+            'status' => 'draft',
+        ])->assertSessionHasErrors('title_id');
+        $this->assertSame(0, Event::count());
+    }
 }

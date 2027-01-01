@@ -23,6 +23,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class HomeController extends Controller
 {
@@ -226,11 +227,25 @@ class HomeController extends Controller
         return $this->renderStorefront('event', 'event', $request);
     }
 
-    public function publishedEvent(Request $request, string $slug): Response
+    public function publishedEvent(Request $request, string $slug): Response|RedirectResponse
     {
-        $event = Event::query()->public()->where('slug', $slug)->firstOrFail();
+        $event = Event::query()->public()->where('slug', $slug)->first();
 
-        return $this->renderPublishedEvent($request, $event);
+        if ($event) {
+            return $this->renderPublishedEvent($request, $event);
+        }
+
+        // Maintain compatibility for published events renamed by an admin:
+        // look up the old slug and 301 to the event's current URL.
+        $history = DB::table('event_slug_histories')->where('slug', $slug)->first();
+        if ($history) {
+            $current = Event::query()->public()->find($history->event_id);
+            if ($current) {
+                return redirect()->to('/kegiatan/'.rawurlencode($current->slug), 301);
+            }
+        }
+
+        abort(404);
     }
 
     private function renderPublishedEvent(Request $request, Event $event): Response
