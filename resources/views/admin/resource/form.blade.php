@@ -110,6 +110,25 @@
               <input id="field-{{ $field['name'] }}" name="{{ $field['name'] }}" type="text" inputmode="numeric" data-rupiah="1"
                 value="{{ \App\Support\Money::rupiahInputValue($value) }}" placeholder="150.000" autocomplete="off">
             </div>
+          @elseif(($field['type'] ?? '') === 'date' && $title === 'Voucher')
+            @php
+              $__dateRaw = is_object($value) && $value instanceof \DateTimeInterface ? $value->format('Y-m-d') : (string) ($value ?? '');
+              $__dateParsed = null;
+              if (preg_match('/^(\d{4})-(\d{2})-(\d{2})/', $__dateRaw, $m)) {
+                  $__dateParsed = $m[1].'-'.$m[2].'-'.$m[3];
+              } elseif (preg_match('/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/', trim($__dateRaw), $m)) {
+                  $__dateParsed = $m[3].'-'.str_pad($m[2], 2, '0', STR_PAD_LEFT).'-'.str_pad($m[1], 2, '0', STR_PAD_LEFT);
+              }
+              $__dateDisplay = $__dateParsed ? date('d/m/Y', strtotime($__dateParsed)) : '';
+            @endphp
+            <div class="admin-date-picker" data-admin-date-picker data-empty="{{ $__dateParsed ? 'false' : 'true' }}">
+              <input type="hidden" name="{{ $field['name'] }}" value="{{ $__dateParsed }}" data-admin-date-value data-nullable="true">
+              <input id="field-{{ $field['name'] }}" type="text" value="{{ $__dateDisplay }}" placeholder="dd/mm/yyyy" inputmode="numeric" maxlength="10" autocomplete="off" data-admin-date-display aria-label="{{ $field['label'] }}">
+              <button type="button" class="admin-date-trigger" data-admin-date-open aria-label="Buka kalender {{ $field['label'] }}">
+                <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12" rx="2"/><path d="M3 8.5h14M7 2.5v4M13 2.5v4"/></svg>
+              </button>
+              <button type="button" class="admin-date-clear" data-admin-date-clear aria-label="Kosongkan {{ $field['label'] }}" @if(! $__dateParsed) hidden @endif>×</button>
+            </div>
           @else
             <input id="field-{{ $field['name'] }}" name="{{ $field['name'] }}" type="{{ $field['type'] ?? 'text' }}" @if(($field['type'] ?? '') === 'number') step="any" @endif value="{{ $value instanceof \DateTimeInterface ? $value->format('Y-m-d\TH:i') : $value }}" @required($field['required'] ?? false)>
           @endif

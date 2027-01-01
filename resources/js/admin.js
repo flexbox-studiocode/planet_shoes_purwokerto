@@ -2,6 +2,7 @@
 // Replaces native window.confirm() with one accessible <dialog> based modal.
 
 import { initRupiah, setRupiahMode } from './rupiah-input.js';
+import { initAdminDatePickers } from './admin-date-picker.js';
 import { initProductEditor } from './admin-products.js';
 import { initNotifications } from './admin-notifications.js';
 import { initBrandLogoUpload } from './brand-logo-upload.js';
@@ -315,6 +316,7 @@ function initAll() {
   initProductEditor(document);
   initVoucherTypeToggle(document);
   initDateInputs(document);
+  initAdminDatePickers(document);
   initBrandLogoUpload(document);
   initInstantMaps(document);
 }
