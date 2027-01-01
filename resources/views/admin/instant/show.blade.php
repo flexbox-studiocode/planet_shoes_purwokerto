@@ -47,6 +47,9 @@
             <p style="font-weight:700;">{{ $latestPayment?->method_snapshot['name'] ?? $latestPayment?->method ?? 'Belum dipilih' }}</p>
           </div>
         </div>
+        @if(filled($order->shipping_rate_snapshot['etd'] ?? null))
+          <p class="muted">Perkiraan saat checkout · {{ $order->shipping_rate_snapshot['etd'] }}</p>
+        @endif
         <ul style="list-style:none;padding:0;margin:0;display:grid;gap:6px;font-size:12px;">
           @foreach($order->items as $item)
             <li style="display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #f0f0ea;">

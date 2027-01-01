@@ -82,6 +82,9 @@
           <div><dt>Layanan</dt><dd>{{ $isInstantOrder ? 'Instant Planet Shoes (Kurir Internal)' : ($order->shipment?->service ?? $order->shipping_service) }}</dd></div>
           @if($isInstantOrder)
             <div><dt>Status Instant</dt><dd><strong>{{ $shipment?->instantStatusLabel() ?? 'Menunggu Diproses' }}</strong></dd></div>
+            @if(filled($order->shipping_rate_snapshot['etd'] ?? null) && ! $shipment?->handover_at)
+              <div><dt>Perkiraan saat checkout</dt><dd>{{ $order->shipping_rate_snapshot['etd'] }}</dd></div>
+            @endif
             <div><dt>Petugas pengantar</dt><dd>{{ $shipment?->assigned_courier_name ?? 'Menunggu penugasan petugas' }}</dd></div>
             @if($shipment?->handover_at)
               <div><dt>Waktu serah terima</dt><dd>{{ $shipment->handover_at->format('d M Y · H:i') }} WIB</dd></div>

@@ -78,7 +78,6 @@ class InstantBranchGateTest extends TestCase
             'shipping.default_item_weight_grams' => 850,
             'shipping.instant.enabled' => true,
             'shipping.instant.radius_km' => 15,
-            'shipping.instant.branch_slug' => 'purwokerto',
         ]);
 
         $this->purwokerto = Branch::create([

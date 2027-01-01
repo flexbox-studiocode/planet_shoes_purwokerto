@@ -271,7 +271,7 @@ class ShippingService
 
         $origin = $this->originFor($cart);
 
-        return ($origin['slug'] ?? null) === (string) config('shipping.instant.branch_slug', InstantDeliveryProvider::BRANCH_SLUG)
+        return ($origin['slug'] ?? null) === InstantDeliveryProvider::BRANCH_SLUG
             && (bool) ($origin['instant_delivery_enabled'] ?? false);
     }
 

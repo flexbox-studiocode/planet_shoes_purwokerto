@@ -72,6 +72,5 @@ return [
     'instant' => [
         'enabled' => filter_var(env('SHIPPING_INSTANT_ENABLED', false), FILTER_VALIDATE_BOOL),
         'radius_km' => (int) env('SHIPPING_INSTANT_RADIUS_KM', 15),
-        'branch_slug' => env('SHIPPING_INSTANT_BRANCH', 'purwokerto'),
     ],
 ];

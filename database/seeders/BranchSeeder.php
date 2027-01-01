@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Branch;
+use App\Services\Shipping\InstantDeliveryProvider;
 use Illuminate\Database\Seeder;
 
 /**
@@ -23,8 +24,8 @@ class BranchSeeder extends Seeder
             'code' => 'PUR',
             'name' => 'Planet Shoes Purwokerto',
             'address' => 'Glempang, Purwokerto Lor, Kec. Purwokerto Timur, Kabupaten Banyumas, Jawa Tengah 53114',
-            'latitude' => -7.416791134734331,
-            'longitude' => 109.24327861071106,
+            'latitude' => -7.416839764183315,
+            'longitude' => 109.24276047527043,
             'google_maps_url' => 'https://maps.app.goo.gl/sxdBLd9Rt18hWR4Z8',
             'sort_order' => 1,
         ],
@@ -67,7 +68,7 @@ class BranchSeeder extends Seeder
                 'instant_delivery_enabled' => $isPurwokerto
                     ? ($existing !== null ? (bool) $existing->instant_delivery_enabled : $instantEnabled)
                     : false,
-                'instant_delivery_radius_km' => $existing?->instant_delivery_radius_km ?: $radiusKm,
+                'instant_delivery_radius_km' => max(1, min(InstantDeliveryProvider::MAX_RADIUS_KM, $existing?->instant_delivery_radius_km ?: $radiusKm)),
                 'instant_open_time' => $isPurwokerto ? ($existing?->instant_open_time ?: '09:00') : null,
                 'instant_close_time' => $isPurwokerto ? ($existing?->instant_close_time ?: '21:00') : null,
                 'instant_cutoff_time' => $isPurwokerto ? ($existing?->instant_cutoff_time ?: '20:00') : null,

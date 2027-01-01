@@ -1074,14 +1074,13 @@
     const radiusLabel = instant.max_radius_km ? `Maks. radius ${instant.max_radius_km} km` : 'Maks. radius 15 km';
     const metaLine = [distLabel, radiusLabel].filter(Boolean).join(' · ');
     const etaLine = instant.eta || 'Sesuai jam operasional toko';
-    const hoursLine = instant.operational_hours ? ` · Jam operasional ${instant.operational_hours}` : '';
     card.innerHTML = `
       <input type="radio" name="shipping_service" value="instant-planet-shoes" ${checked} data-provider="planet-shoes-instant" data-cost="0">
-      <span class="courier-logo instant"><span class="logo-box">${logoMarkup('/assets/courier-instant.svg', 'Planet Shoes')}</span></span>
+      <span class="courier-logo instant"><span class="logo-box">${logoMarkup('/assets/courier-instant.svg', '')}</span></span>
       <span class="checkout-option-copy">
-        <strong class="courier-title">Instant Planet Shoes</strong>
-        <span class="courier-desc">${esc(instant.description || 'Layanan pengantaran internal gratis khusus wilayah Purwokerto.')}</span>
-        <span class="courier-etd">${esc(metaLine)} · ${esc(etaLine)}${esc(hoursLine)}</span>
+        <strong class="courier-title">Instant Planet Shoes Purwokerto</strong>
+        <span class="courier-desc">${esc(metaLine)}</span>
+        <span class="courier-etd">${esc(etaLine)}</span>
       </span>
       <strong class="checkout-option-price">Rp 0</strong>`;
     const radio = card.querySelector('input');
@@ -1223,7 +1222,9 @@
     }
 
     const hasInstant = !!result.instant?.available;
-    const flatRates = !hasInstant && couriers.length === 0 && Array.isArray(result.rates) ? result.rates : [];
+    const flatRates = couriers.length === 0 && Array.isArray(result.rates)
+      ? result.rates.filter(rate => rate.service !== 'instant-planet-shoes')
+      : [];
     if (flatRates.length > 0) {
       flatRates.forEach(rate => {
         const card = document.createElement('label');

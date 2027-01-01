@@ -7,7 +7,7 @@
   $radiusVal = (int) old('instant_delivery_radius_km', $branch->instant_delivery_radius_km ?? 15);
   $openVal = old('instant_open_time', $branch->instant_open_time ?: '09:00');
   $closeVal = old('instant_close_time', $branch->instant_close_time ?: '21:00');
-  $cutoffVal = old('instant_cutoff_time', $branch->instant_cutoff_time ?: '20:00');
+  $cutoffVal = old('instant_cutoff_time', $branch->instant_cutoff_time ?? '');
   $etaVal = old('instant_eta_text', $branch->instant_eta_text ?: 'Estimasi 1–3 jam pada jam operasional toko');
   $originLat = $branch->latitude !== null ? number_format((float) $branch->latitude, 8, '.', '') : '';
   $originLng = $branch->longitude !== null ? number_format((float) $branch->longitude, 8, '.', '') : '';
@@ -46,7 +46,7 @@
     <article class="instant-kpi-card">
       <span class="instant-kpi-label">Jam Operasional</span>
       <span class="instant-kpi-value">{{ $branch->instant_open_time && $branch->instant_close_time ? $branch->instant_open_time.'–'.$branch->instant_close_time : 'Belum diatur' }}</span>
-      <span class="instant-kpi-sub">Cutoff: {{ $branch->instant_cutoff_time ? $branch->instant_cutoff_time.' WIB' : 'Ikut jam tutup' }}</span>
+      <span class="instant-kpi-sub">Batas proses hari ini {{ $branch->instant_cutoff_time ? $branch->instant_cutoff_time.' WIB' : 'mengikuti jam tutup' }}</span>
     </article>
     <article class="instant-kpi-card">
       <span class="instant-kpi-label">Total Pesanan Instant</span>
@@ -69,7 +69,7 @@
       <span class="instant-kpi-sub">Telah diterima pelanggan</span>
     </article>
     <article class="instant-kpi-card">
-      <span class="instant-kpi-label">Cutoff Pemesanan</span>
+      <span class="instant-kpi-label">Batas Proses Hari Ini</span>
       <span class="instant-kpi-value">{{ $branch->instant_cutoff_time ? $branch->instant_cutoff_time.' WIB' : '—' }}</span>
       <span class="instant-kpi-sub">Batas terima pesanan harian</span>
     </article>
@@ -113,12 +113,12 @@
             <h2>Radius Pengantaran</h2>
             <p>Tentukan jarak jangkauan maksimal dari toko Purwokerto.</p>
           </div>
-          <span class="instant-config-badge">Default: 15 km</span>
+          <span class="instant-config-badge">Maks. 15 km</span>
         </div>
         <label class="instant-field">
           <span>Radius maksimal (km)</span>
-          <input type="number" name="instant_delivery_radius_km" min="1" max="50" required value="{{ $radiusVal }}" @disabled(! $canManageInstant) data-instant-input="radius">
-          <small>Batas valid antara 1 km hingga 50 km.</small>
+          <input type="number" name="instant_delivery_radius_km" min="1" max="15" required value="{{ $radiusVal }}" @disabled(! $canManageInstant) data-instant-input="radius">
+          <small>Atur jangkauan antara 1 dan 15 km.</small>
         </label>
         <p class="instant-info-note">
           Perhitungan jarak menggunakan metode geografis garis lurus <strong>Haversine</strong> dari koordinat origin resmi ke pin alamat pelanggan, bukan jarak rute jalan raya.
@@ -130,7 +130,7 @@
         <div class="instant-card-head">
           <div>
             <h2>Jam Operasional (24 Jam WIB)</h2>
-            <p>Gunakan format 24 jam JJ:MM (contoh 09:00, 20:00, 21:00).</p>
+            <p>Pelanggan dalam radius dapat memesan di luar jam layanan. Pesanan mulai diproses pada jam buka berikutnya setelah pembayaran terverifikasi.</p>
           </div>
           <span class="instant-config-badge">Asia/Jakarta</span>
         </div>
@@ -146,7 +146,7 @@
             @error('instant_close_time')<small style="color:#b91c1c;">{{ $message }}</small>@enderror
           </label>
           <label class="instant-field">
-            <span>Cutoff pesan</span>
+            <span>Batas proses hari yang sama</span>
             <input type="text" class="instant-time-input" name="instant_cutoff_time" inputmode="numeric" maxlength="5" pattern="^([01]\d|2[0-3]):[0-5]\d$" placeholder="20:00" value="{{ $cutoffVal }}" @disabled(! $canManageInstant) data-instant-input="cutoff">
             @error('instant_cutoff_time')<small style="color:#b91c1c;">{{ $message }}</small>@enderror
           </label>
@@ -154,7 +154,7 @@
         <label class="instant-field">
           <span>Estimasi pengantaran (tampil di checkout)</span>
           <input type="text" name="instant_eta_text" maxlength="120" value="{{ $etaVal }}" placeholder="Contoh: Estimasi 1–3 jam pada jam operasional toko" @disabled(! $canManageInstant) data-instant-input="eta">
-          <small>Ditampilkan pada kartu Instant Planet Shoes ketika pelanggan masuk radius &amp; jam layanan.</small>
+          <small>Ditampilkan saat checkout pada jam layanan. Di luar jam tersebut, checkout menampilkan jadwal buka berikutnya.</small>
         </label>
       </article>
 
@@ -202,7 +202,7 @@
           <div class="instant-preview-body">
             <strong>Instant Planet Shoes</strong>
             <span data-instant-preview-meta>Pengantaran internal khusus wilayah Purwokerto · Maks. radius {{ $radiusVal }} km</span>
-            <span data-instant-preview-hours>{{ $etaVal }} · Jam operasional {{ $openVal }} – {{ $closeVal }} WIB @if($cutoffVal)· Cutoff {{ $cutoffVal }} WIB @endif</span>
+            <span data-instant-preview-hours>{{ $etaVal }} · Jam operasional {{ $openVal }} – {{ $closeVal }} WIB @if($cutoffVal)· Batas proses hari yang sama {{ $cutoffVal }} WIB @endif</span>
           </div>
           <div class="instant-preview-price">
             <strong>Rp 0 (Gratis)</strong>
@@ -344,7 +344,7 @@
       pill.classList.toggle('is-inactive', !enabled);
     }
     if (meta) meta.textContent = `Pengantaran internal khusus wilayah Purwokerto · Maks. radius ${radius} km`;
-    if (hours) hours.textContent = `${eta} · Jam operasional ${open} – ${close} WIB${cutoff ? ` · Cutoff ${cutoff} WIB` : ''}`;
+    if (hours) hours.textContent = `${eta} · Jam operasional ${open} – ${close} WIB${cutoff ? ` · Batas proses hari yang sama ${cutoff} WIB` : ''}`;
     if (state) state.textContent = enabled ? 'Tersedia sesuai radius' : 'Sedang nonaktif';
   };
   form.addEventListener('input', sync);

@@ -320,7 +320,7 @@ class OperationsController extends Controller
                 && filled(config('shipping.origin.longitude')),
             'instantEnabled' => (bool) config('shipping.instant.enabled'),
             'instantBranch' => Branch::query()
-                ->where('slug', config('shipping.instant.branch_slug', 'purwokerto'))
+                ->where('slug', Branch::PURWOKERTO)
                 ->where('instant_delivery_enabled', true)
                 ->whereNotNull('latitude')
                 ->whereNotNull('longitude')
