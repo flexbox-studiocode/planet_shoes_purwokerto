@@ -8,6 +8,7 @@ import { initBrandLogoUpload } from './brand-logo-upload.js';
 import { initAdminNavigation } from './admin-navigation.js';
 import '../css/admin-refresh.css';
 import '../css/admin-product-detail.css';
+import '../css/admin-product-groups.css';
 
 let activeModal = null;
 let activeResolve = null;

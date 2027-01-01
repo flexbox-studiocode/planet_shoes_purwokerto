@@ -25,6 +25,32 @@ class AdminSellerProductTest extends TestCase
         ]];
     }
 
+    public function test_multiple_sizes_are_added_to_the_same_product_and_duplicates_roll_back(): void
+    {
+        $data = $this->payload();
+        $this->post(route('admin.products.store'), $data)->assertSessionHasNoErrors();
+        $product = Product::firstOrFail();
+        $data['name'] = 'Produk dengan kelompok warna';
+        $data['variants'] = [
+            ['size' => '42', 'color' => 'Hitam', 'price' => 350000, 'quantity' => 4],
+            ['size' => '40', 'color' => 'Putih', 'price' => 360000, 'quantity' => 6],
+            ['size' => '41', 'color' => 'Putih', 'price' => 360000, 'quantity' => 8],
+        ];
+        $this->putJson(route('admin.products.update', $product), $data)->assertOk();
+        $this->assertDatabaseCount('products', 1);
+        $this->assertSame(5, $product->variants()->count());
+        $this->assertSame(6, $product->variants()->where('color', 'Putih')->where('size', '40')->firstOrFail()->inventory->quantity_on_hand);
+        $this->get(route('admin.products.edit', $product))->assertOk()->assertSee('data-add-to-color="Putih"', false);
+        $data['name'] = 'Do not save duplicate';
+        $data['variants'] = [
+            ['size' => '43', 'color' => 'Hitam', 'price' => 350000, 'quantity' => 4],
+            ['size' => ' 40 ', 'color' => ' putih ', 'price' => 360000, 'quantity' => 8],
+        ];
+        $this->putJson(route('admin.products.update', $product), $data)->assertUnprocessable()->assertJsonValidationErrors('variants.1.size');
+        $this->assertSame(5, $product->variants()->count());
+        $this->assertSame('Produk dengan kelompok warna', $product->fresh()->name);
+    }
+
     public function test_product_detail_groups_sizes_and_excludes_reserved_and_inactive_stock(): void
     {
         $data = $this->payload();
@@ -339,7 +365,7 @@ class AdminSellerProductTest extends TestCase
         $this->get(route('admin.products.index', ['stock' => 'sold_out']))->assertOk()->assertDontSee('Sepatu QA Seller');
         $this->get(route('admin.products.index', ['view' => 'table']))->assertOk()->assertSee('seller-products-table', false)->assertSee('QA-BLK-40');
         $this->get(route('admin.products.create'))->assertOk()
-            ->assertSee('Tambah satu variasi')->assertSee('Terapkan ke semua')
+            ->assertSee('Tambah warna &amp; ukuran', false)->assertSee('Terapkan ke semua')
             ->assertDontSee('Buat daftar variasi');
         $this->get(route('admin.products.edit', Product::first()))->assertOk()->assertSee('QA-BLK-40');
     }
