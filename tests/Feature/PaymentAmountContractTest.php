@@ -49,6 +49,7 @@ class PaymentAmountContractTest extends TestCase
 
         config([
             'payment.doit.enabled' => true,
+            'payment.doit.allow_new_payments' => true,
             'payment.doit.api_key' => 'pb_test_amount_contract',
             'payment.doit.base_url' => 'https://doit.example.test',
         ]);

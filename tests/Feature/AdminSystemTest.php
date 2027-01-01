@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Banner;
+use App\Models\Branch;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Customer;
@@ -16,6 +17,21 @@ use Tests\TestCase;
 
 class AdminSystemTest extends TestCase
 {
+    private Branch $branch;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->branch = Branch::create([
+            'code' => 'PUR',
+            'slug' => Branch::PURWOKERTO,
+            'name' => 'Planet Shoes Purwokerto',
+            'address' => 'Purwokerto',
+            'is_active' => true,
+        ]);
+    }
+
     public function test_catalog_and_inventory_persist_with_audited_adjustments(): void
     {
         $this->actingAs($this->admin(User::ROLE_PRODUCT));
@@ -135,12 +151,13 @@ class AdminSystemTest extends TestCase
 
     private function admin(string $role): User
     {
-        return User::create(['name' => 'QA '.$role, 'email' => $role.'@qa.test', 'password' => 'password', 'role' => $role, 'is_active' => true]);
+        return User::create(['name' => 'QA '.$role, 'email' => $role.'@qa.test', 'password' => 'password', 'role' => $role, 'branch_id' => $role === User::ROLE_ADMIN ? null : $this->branch->id, 'is_active' => true]);
     }
 
     private function order(): Order
     {
         return Order::create([
+            'branch_id' => $this->branch->id,
             'order_number' => 'QA-001', 'access_token' => str_repeat('q', 64), 'recipient_name' => 'QA Recipient',
             'recipient_phone' => '0800000000', 'address' => 'QA address', 'province' => 'QA', 'city' => 'QA', 'district' => 'QA',
             'subtotal' => 100000, 'grand_total' => 100000, 'payment_status' => 'pending', 'order_status' => 'pending_payment', 'placed_at' => now(),
