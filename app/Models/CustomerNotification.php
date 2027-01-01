@@ -17,6 +17,7 @@ class CustomerNotification extends Model
     public const TYPE_MEMBERSHIP_REJECTED = 'membership_rejected';
 
     public const TYPE_ORDER_STATUS = 'order_status';
+    public const TYPE_PAYMENT_CONFIRMED = 'payment_confirmed';
 
     protected $table = 'customer_notifications';
 

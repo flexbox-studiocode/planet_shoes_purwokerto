@@ -152,17 +152,17 @@
       <fieldset class="section-one-payment-methods" data-checkout-payment-selector>
         <legend>Metode pembayaran</legend>
         <p class="checkout-field-note">Pilih satu metode pembayaran manual. Tidak ada biaya payment gateway otomatis.</p>
-        <div class="checkout-payment-card-grid" role="radiogroup" aria-label="Pilih metode pembayaran" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:10px;">
+        <div class="checkout-payment-card-grid" role="radiogroup" aria-label="Pilih metode pembayaran">
           @foreach($manualPaymentCards as $card)
             @php $selectedPay = old('payment_method', $manualPaymentCards[0]['code']) === $card['code']; @endphp
-            <label class="checkout-option-card checkout-payment-card{{ $selectedPay ? ' is-selected' : '' }}" data-payment-card="{{ $card['key'] }}" style="display:flex;align-items:flex-start;gap:10px;padding:14px;cursor:pointer;">
-              <input type="radio" name="payment_method" value="{{ $card['code'] }}" @checked($selectedPay) style="margin-top:3px;">
-              <span class="checkout-option-copy" style="display:grid;gap:3px;">
-                <span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                  <span style="display:inline-block;padding:2px 7px;border-radius:6px;background:{{ $card['key'] === 'qris' ? '#ffea00' : '#141414' }};color:{{ $card['key'] === 'qris' ? '#141414' : '#ffea00' }};font-size:10.5px;font-weight:800;letter-spacing:.04em;">{{ $card['badge'] }}</span>
+            <label class="checkout-option-card checkout-payment-card{{ $selectedPay ? ' is-selected' : '' }}" data-payment-card="{{ $card['key'] }}">
+              <input type="radio" name="payment_method" value="{{ $card['code'] }}" @checked($selectedPay)>
+              <span class="checkout-option-copy">
+                <span class="payment-method-heading">
+                  @include('partials.payment-logo', ['methodKey' => $card['key']])
                   <strong>{{ $card['title'] === 'QRIS' ? 'QRIS' : 'Transfer Bank '.$card['title'] }}</strong>
                 </span>
-                <span style="font-size:.82rem;color:#555;">{{ $card['description'] }}</span>
+                <span class="payment-method-description">{{ $card['description'] }}</span>
               </span>
             </label>
           @endforeach

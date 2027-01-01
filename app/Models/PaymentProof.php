@@ -36,6 +36,8 @@ class PaymentProof extends Model
         'reviewed_at',
         'rejection_reason',
         'customer_note',
+        'sender_name',
+        'sender_provider',
     ];
 
     protected function casts(): array

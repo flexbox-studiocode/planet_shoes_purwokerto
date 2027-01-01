@@ -49,7 +49,7 @@
     role="status"
     aria-live="polite"
   >
-    <span class="ps-notif-toast-icon" aria-hidden="true">★</span>
+    <span class="ps-notif-toast-icon" aria-hidden="true">{{ $pendingNotificationToast->type === \App\Models\CustomerNotification::TYPE_PAYMENT_CONFIRMED ? '✓' : '★' }}</span>
     <div class="ps-notif-toast-body">
       <p class="ps-notif-toast-title">{{ $pendingNotificationToast->title }}</p>
       <p class="ps-notif-toast-text">{{ $pendingNotificationToast->body }}</p>
@@ -134,7 +134,7 @@
                     $iconGlyph = match ($notifItem->type) {
                       \App\Models\CustomerNotification::TYPE_POINTS_EARNED => '★',
                       \App\Models\CustomerNotification::TYPE_POINTS_REVERSED => '−',
-                      \App\Models\CustomerNotification::TYPE_MEMBERSHIP_APPROVED => '✓',
+                      \App\Models\CustomerNotification::TYPE_MEMBERSHIP_APPROVED, \App\Models\CustomerNotification::TYPE_PAYMENT_CONFIRMED => '✓',
                       default => '•',
                     };
                   @endphp

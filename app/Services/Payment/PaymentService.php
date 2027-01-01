@@ -285,8 +285,15 @@ class PaymentService
      * Moves the payment to `under_review` and order to `payment_under_review`
      * so the expiry scheduler will not expire the order during verification.
      */
-    public function uploadProof(Order $order, Payment $payment, UploadedFile $file, ?string $note = null, ?int $customerId = null): PaymentProof
-    {
+    public function uploadProof(
+        Order $order,
+        Payment $payment,
+        UploadedFile $file,
+        string $senderName,
+        string $senderProvider,
+        ?string $note = null,
+        ?int $customerId = null,
+    ): PaymentProof {
         if (! $file->isValid()) {
             throw new DomainException('File bukti pembayaran tidak valid.');
         }
@@ -316,7 +323,7 @@ class PaymentService
         );
 
         try {
-            return DB::transaction(function () use ($order, $payment, $storedPath, $safeOriginal, $mime, $file, $note, $customerId) {
+            return DB::transaction(function () use ($order, $payment, $storedPath, $safeOriginal, $mime, $file, $senderName, $senderProvider, $note, $customerId) {
                 $lockedOrder = Order::query()->lockForUpdate()->findOrFail($order->id);
                 $lockedPayment = Payment::query()->lockForUpdate()->findOrFail($payment->id);
 
@@ -346,6 +353,8 @@ class PaymentService
                     'size' => (int) $file->getSize(),
                     'status' => PaymentProof::STATUS_SUBMITTED,
                     'customer_note' => $note ? Str::limit(trim($note), 500, '') : null,
+                    'sender_name' => $senderName,
+                    'sender_provider' => $senderProvider,
                 ]);
 
                 $lockedPayment->update([
@@ -947,6 +956,8 @@ class PaymentService
                 'error' => class_basename($exception),
             ]);
         }
+
+        app(\App\Services\Notifications\CustomerNotificationService::class)->notifyPaymentConfirmed($order);
     }
 
     public function createShipmentAfterPayment(Order $order): void

@@ -101,6 +101,8 @@
             @if($proof->reviewer) · Ditinjau oleh {{ $proof->reviewer->name }} @endif
             @if($proof->reviewed_at) · {{ $proof->reviewed_at->format('d M Y · H:i') }} WIB @endif
           </p>
+          @if($proof->sender_name)<p><strong>Nama pengirim:</strong> {{ $proof->sender_name }}</p>@endif
+          @if($proof->sender_provider)<p><strong>Bank atau e-wallet pengirim:</strong> {{ $proof->sender_provider }}</p>@endif
           @if($proof->customer_note)<p><strong>Catatan pelanggan:</strong> {{ $proof->customer_note }}</p>@endif
           @if($proof->rejection_reason)<p class="admin-errors">Alasan penolakan: {{ $proof->rejection_reason }}</p>@endif
         </article>

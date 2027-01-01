@@ -140,6 +140,24 @@ class CustomerNotificationService
         ]);
     }
 
+    public function notifyPaymentConfirmed(Order $order): ?CustomerNotification
+    {
+        if (! $order->customer_id || ! $this->tableReady()) {
+            return null;
+        }
+
+        return CustomerNotification::firstOrCreate([
+            'customer_id' => $order->customer_id,
+            'order_id' => $order->id,
+            'type' => CustomerNotification::TYPE_PAYMENT_CONFIRMED,
+        ], [
+            'title' => 'Pembayaran terverifikasi',
+            'body' => 'Pembayaran untuk pesanan '.$order->order_number.' telah diterima.',
+            'action_url' => route('order.status', $order),
+            'show_toast' => true,
+        ]);
+    }
+
     /**
      * @return Collection<int, CustomerNotification>
      */

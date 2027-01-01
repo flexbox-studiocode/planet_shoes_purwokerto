@@ -242,6 +242,8 @@ class MasterPromptHardeningTest extends TestCase
             ->post(route('order.proof', $order), [
                 'payment_id' => $payment->id,
                 'proof' => UploadedFile::fake()->create('bukti.pdf', 100, 'application/pdf'),
+                'sender_name' => 'Budi Pengirim',
+                'sender_provider' => 'BRI',
             ])
             ->assertSessionHasErrors('proof');
     }

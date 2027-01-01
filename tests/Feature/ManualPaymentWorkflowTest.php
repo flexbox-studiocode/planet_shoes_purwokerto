@@ -10,6 +10,7 @@ use App\Models\Branch;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Customer;
+use App\Models\CustomerNotification;
 use App\Models\Inventory;
 use App\Models\Order;
 use App\Models\Payment;
@@ -232,8 +233,19 @@ class ManualPaymentWorkflowTest extends TestCase
         $this->post(route('order.proof', $order), [
             'payment_id' => $payment->id,
             'proof' => $proofFile,
+            'sender_name' => '   ',
+        ])->assertSessionHasErrors(['sender_name', 'sender_provider']);
+        $this->assertSame(0, $payment->proofs()->count());
+        $this->assertSame(PaymentStatus::Pending, $payment->fresh()->status);
+
+        $proofFile = UploadedFile::fake()->image('bukti-qris.jpg', 800, 1200);
+        $this->post(route('order.proof', $order), [
+            'payment_id' => $payment->id,
+            'proof' => $proofFile,
+            'sender_name' => ' Budi Pengirim ',
+            'sender_provider' => 'GoPay',
             'note' => 'Sudah bayar via GoPay',
-        ])->assertRedirect();
+        ])->assertRedirect()->assertSessionHasNoErrors();
 
         $payment->refresh();
         $order->refresh();
@@ -242,6 +254,8 @@ class ManualPaymentWorkflowTest extends TestCase
         $this->assertDatabaseHas('payment_proofs', [
             'payment_id' => $payment->id,
             'status' => PaymentProof::STATUS_SUBMITTED,
+            'sender_name' => 'Budi Pengirim',
+            'sender_provider' => 'GoPay',
         ]);
         Storage::disk('local')->assertExists($payment->proof_path);
 
@@ -257,6 +271,8 @@ class ManualPaymentWorkflowTest extends TestCase
             ->assertOk()
             ->assertSee('Detail pembayaran')
             ->assertSee('bukti-qris.jpg')
+            ->assertSee('Budi Pengirim')
+            ->assertSee('GoPay')
             ->assertSee('Tindakan verifikasi');
 
         $paymentDate = $payment->created_at->format('Y-m-d');
@@ -285,6 +301,14 @@ class ManualPaymentWorkflowTest extends TestCase
         $this->assertSame(0, $inv->quantity_reserved);
         $this->assertNotNull($order->stock_committed_at);
         $this->assertDatabaseHas('payment_proofs', ['payment_id' => $payment->id, 'status' => PaymentProof::STATUS_APPROVED]);
+        $notifications = CustomerNotification::where('order_id', $order->id)
+            ->where('type', CustomerNotification::TYPE_PAYMENT_CONFIRMED);
+        $this->assertSame(1, $notifications->count());
+        $notification = $notifications->sole();
+        $this->assertSame($this->customer->id, $notification->customer_id);
+        $this->assertSame(route('order.status', $order), $notification->action_url);
+        $this->assertTrue($notification->show_toast);
+        $this->get(route('order.status', $order))->assertSee('Pembayaran terverifikasi');
     }
 
     public function test_scenario_b_all_four_bank_transfer_methods_work(): void
@@ -318,7 +342,12 @@ class ManualPaymentWorkflowTest extends TestCase
 
         $payment1 = $order->payments()->sole();
         $firstFile = UploadedFile::fake()->image('bukti-1.png', 600, 600);
-        $this->post(route('order.proof', $order), ['payment_id' => $payment1->id, 'proof' => $firstFile]);
+        $this->post(route('order.proof', $order), [
+            'payment_id' => $payment1->id,
+            'proof' => $firstFile,
+            'sender_name' => 'Budi Pengirim',
+            'sender_provider' => 'BCA',
+        ]);
 
         $proof1 = PaymentProof::query()->where('payment_id', $payment1->id)->firstOrFail();
 
@@ -344,7 +373,12 @@ class ManualPaymentWorkflowTest extends TestCase
         $this->assertSame(1, $order->payments()->whereIn('status', [PaymentStatus::Pending, PaymentStatus::UnderReview])->count());
 
         $secondFile = UploadedFile::fake()->image('bukti-2.png', 600, 600);
-        $this->post(route('order.proof', $order), ['payment_id' => $payment2->id, 'proof' => $secondFile]);
+        $this->post(route('order.proof', $order), [
+            'payment_id' => $payment2->id,
+            'proof' => $secondFile,
+            'sender_name' => 'Budi Pengirim',
+            'sender_provider' => 'BNI',
+        ]);
 
         // Both historical proofs remain intact on disk & in DB!
         $this->assertSame(2, PaymentProof::query()->where('order_id', $order->id)->count());
@@ -369,6 +403,8 @@ class ManualPaymentWorkflowTest extends TestCase
         $this->post(route('order.proof', $orderReview), [
             'payment_id' => $paymentReview->id,
             'proof' => UploadedFile::fake()->image('review.jpg'),
+            'sender_name' => 'Budi Pengirim',
+            'sender_provider' => 'GoPay',
         ]);
 
         // At hour 6: reminder 6h sent to unpaid only.
@@ -476,6 +512,8 @@ class ManualPaymentWorkflowTest extends TestCase
         $this->post(route('order.proof', $pbgOrder), [
             'payment_id' => $payment->id,
             'proof' => UploadedFile::fake()->image('pbg-proof.png'),
+            'sender_name' => 'Budi Pengirim',
+            'sender_provider' => 'GoPay',
         ]);
         $proof = PaymentProof::query()->where('payment_id', $payment->id)->firstOrFail();
 
