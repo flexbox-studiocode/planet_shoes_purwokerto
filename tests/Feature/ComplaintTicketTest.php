@@ -355,4 +355,177 @@ class ComplaintTicketTest extends TestCase
 
         $this->assertNull($complaintWithoutPhone->customerWhatsAppUrl());
     }
+
+    public function test_admin_index_shows_branch_scoped_summary_stats_badges_whatsapp_and_action_columns(): void
+    {
+        $customer = $this->customer();
+        $order = $this->makeOrder($customer);
+        $admin = $this->supportAdmin();
+
+        $purbalingga = Branch::create([
+            'code' => 'PBG',
+            'slug' => Branch::PURBALINGGA,
+            'name' => 'Planet Shoes Purbalingga',
+            'address' => 'Purbalingga',
+            'is_active' => true,
+        ]);
+
+        $base = [
+            'customer_id' => $customer->id,
+            'category' => 'payment',
+            'subject' => 'Subjek pengaduan',
+            'message' => 'Pesan pengaduan awal.',
+        ];
+
+        Complaint::create($base + [
+            'branch_id' => $order->branch_id,
+            'ticket_number' => 'PS-CS-20270102-00001',
+            'order_id' => $order->id,
+            'status' => 'open',
+            'priority' => 'low',
+        ]);
+        Complaint::create($base + [
+            'branch_id' => $order->branch_id,
+            'ticket_number' => 'PS-CS-20270102-00002',
+            'status' => 'in_progress',
+            'priority' => 'normal',
+        ]);
+        Complaint::create($base + [
+            'branch_id' => $order->branch_id,
+            'ticket_number' => 'PS-CS-20270102-00003',
+            'status' => 'waiting_customer',
+            'priority' => 'high',
+        ]);
+        Complaint::create($base + [
+            'branch_id' => $order->branch_id,
+            'ticket_number' => 'PS-CS-20270102-00004',
+            'status' => 'resolved',
+            'priority' => 'urgent',
+        ]);
+        // Other branch row must never leak into list or stats.
+        Complaint::create($base + [
+            'branch_id' => $purbalingga->id,
+            'ticket_number' => 'PS-CS-20270102-00099',
+            'status' => 'open',
+            'priority' => 'urgent',
+        ]);
+
+        $response = $this->actingAs($admin, 'web')
+            ->get(route('admin.complaints.index'))
+            ->assertOk()
+            ->assertSee('Ringkasan pengaduan')
+            ->assertSee('PS-CS-20270102-00001')
+            ->assertSee('PS-CS-20270102-00004')
+            ->assertDontSee('PS-CS-20270102-00099')
+            ->assertSee('081200000000')
+            ->assertSee('Chat WhatsApp')
+            ->assertSee('admin-badge red', false)
+            ->assertSee('admin-badge blue', false)
+            ->assertSee('admin-badge orange', false)
+            ->assertSee('admin-badge green', false)
+            ->assertSee('admin-badge grey', false)
+            ->assertSee('WhatsApp')
+            ->assertSee('Aksi');
+
+        $stats = $response->viewData('stats');
+        $this->assertSame(4, $stats['total']);
+        $this->assertSame(1, $stats['open']);
+        $this->assertSame(1, $stats['in_progress']);
+        $this->assertSame(1, $stats['waiting_customer']);
+        $this->assertSame(1, $stats['resolved']);
+        $this->assertSame(1, $stats['urgent']);
+
+        // Searching another branch's ticket returns no rows.
+        $otherBranchSearch = $this->actingAs($admin, 'web')
+            ->get(route('admin.complaints.index', ['q' => 'PS-CS-20270102-00099']))
+            ->assertOk();
+        $this->assertSame(0, $otherBranchSearch->viewData('complaints')->total());
+    }
+
+    public function test_admin_detail_has_structured_conversation_management_sidebar_and_branch_isolation(): void
+    {
+        $customer = $this->customer();
+        $order = $this->makeOrder($customer);
+        $admin = $this->supportAdmin();
+
+        $complaint = Complaint::create([
+            'branch_id' => $order->branch_id,
+            'ticket_number' => 'PS-CS-20270102-00050',
+            'customer_id' => $customer->id,
+            'order_id' => $order->id,
+            'category' => 'order_shipping',
+            'subject' => 'Paket belum sampai',
+            'message' => 'Paket saya belum sampai.',
+            'status' => 'in_progress',
+            'priority' => 'high',
+        ]);
+
+        $complaint->messages()->create([
+            'sender_type' => 'customer',
+            'sender_id' => $customer->id,
+            'message' => 'Paket saya belum sampai.',
+            'is_internal_note' => false,
+        ]);
+        $complaint->messages()->create([
+            'sender_type' => 'admin',
+            'sender_id' => $admin->id,
+            'message' => 'RAHASIA: cek ulang ke gudang.',
+            'is_internal_note' => true,
+        ]);
+
+        $detail = $this->actingAs($admin, 'web')
+            ->get(route('admin.complaints.editor', $complaint))
+            ->assertOk()
+            ->assertSee('Informasi Pelanggan')
+            ->assertSee('Percakapan')
+            ->assertSee('Pengelolaan Tiket')
+            ->assertSee('Paket saya belum sampai.')
+            ->assertSee('RAHASIA: cek ulang ke gudang.')
+            ->assertSee('Catatan internal')
+            ->assertSee('Hubungi via WhatsApp')
+            ->assertSee('Balas via WhatsApp')
+            ->assertSee('https://wa.me/6281200000000', false)
+            ->assertSee('admin-badge blue', false)
+            ->assertSee('admin-badge orange', false);
+
+        $this->assertStringNotContainsString('style="background:#15803d', $detail->getContent());
+
+        // Customers must never receive internal notes, including via direct ticket fetch.
+        $customerResponse = $this->actingAs($customer, 'customer')
+            ->getJson(route('customer.complaints.show', $complaint))
+            ->assertOk();
+        $messages = collect($customerResponse->json('data.messages', []))->pluck('message');
+        $this->assertTrue($messages->contains('Paket saya belum sampai.'));
+        $this->assertFalse($messages->contains('RAHASIA: cek ulang ke gudang.'));
+
+        // Another branch admin cannot open the ticket editor or post updates.
+        $purbalingga = Branch::create([
+            'code' => 'PBG',
+            'slug' => Branch::PURBALINGGA,
+            'name' => 'Planet Shoes Purbalingga',
+            'address' => 'Purbalingga',
+            'is_active' => true,
+        ]);
+        $otherAdmin = User::create([
+            'name' => 'Admin Purbalingga',
+            'email' => 'admin.pbg@example.test',
+            'password' => 'password',
+            'role' => User::ROLE_SERVICE,
+            'branch_id' => $purbalingga->id,
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($otherAdmin, 'web')
+            ->get(route('admin.complaints.editor', $complaint))
+            ->assertForbidden();
+        $this->actingAs($otherAdmin, 'web')
+            ->post(route('admin.complaints.update', $complaint), [
+                'status' => 'resolved',
+                'priority' => 'low',
+            ])->assertForbidden();
+        $this->actingAs($otherAdmin, 'web')
+            ->post(route('admin.complaints.reply', $complaint), [
+                'message' => 'Percobaan lintas cabang',
+            ])->assertForbidden();
+    }
 }

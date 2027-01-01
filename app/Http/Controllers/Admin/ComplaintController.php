@@ -31,9 +31,14 @@ class ComplaintController extends Controller
     {
         $branchId = $this->scope->activeBranchId($request, $request->user());
 
-        $query = Complaint::query()
-            ->with(['customer:id,name,email', 'order:id,order_number', 'assignee:id,name'])
+        $scoped = fn () => Complaint::query()
             ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId));
+
+        $query = $scoped()->with([
+            'customer:id,name,email,phone',
+            'order:id,access_token,order_number,recipient_phone',
+            'assignee:id,name',
+        ]);
 
         if ($request->filled('q')) {
             $term = '%'.$request->string('q')->trim().'%';
@@ -66,10 +71,20 @@ class ComplaintController extends Controller
 
         $complaints = $query->latest('id')->paginate(20)->withQueryString();
 
+        $stats = [
+            'total' => $scoped()->count(),
+            'open' => $scoped()->where('status', 'open')->count(),
+            'in_progress' => $scoped()->where('status', 'in_progress')->count(),
+            'waiting_customer' => $scoped()->where('status', 'waiting_customer')->count(),
+            'resolved' => $scoped()->where('status', 'resolved')->count(),
+            'urgent' => $scoped()->where('priority', 'urgent')->count(),
+        ];
+
         return view('admin.operations.complaints', [
             'complaints' => $complaints,
             'supportUsers' => $this->supportUsers($branchId),
-            'openCount' => Complaint::query()->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))->whereIn('status', ['open', 'in_progress', 'waiting_customer'])->count(),
+            'stats' => $stats,
+            'openCount' => $stats['open'] + $stats['in_progress'] + $stats['waiting_customer'],
         ]);
     }
 
