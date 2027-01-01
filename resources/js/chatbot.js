@@ -33,7 +33,7 @@ export function initChatbot() {
 
   // Keep the mobile launcher in the reading flow, outside cards and switches.
   const trail = document.querySelector(
-    ':is(.catalog-page, [data-page="cart"] main, [data-page="product"] main) > .breadcrumbs, [data-account-hub] > .account-hub-breadcrumb',
+    ':is(.catalog-page, [data-page="cart"] main, [data-page="product"] main) > .breadcrumbs',
   );
   if (trail) {
     const anchor = document.createComment('chat launcher');
