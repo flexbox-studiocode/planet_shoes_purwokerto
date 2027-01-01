@@ -331,33 +331,23 @@ class BiteshipProvider implements ShippingRateProvider
         }
 
         // Never pass internal Instant Planet Shoes identifiers to Biteship API.
-        $couriers = array_values(array_filter(
+        $couriers = array_values(array_unique(array_filter(
             array_map(fn ($c) => strtolower(trim((string) $c)), (array) config('shipping.biteship.couriers', [])),
             fn (string $code) => $code !== '' && ! in_array($code, ['instant', 'planet-shoes-instant', 'instant-planet-shoes'], true),
-        ));
+        )));
 
         if ($couriers === []) {
             throw new ShippingUnavailableException('Daftar kurir Biteship kosong. Isi BITESHIP_COURIERS.');
         }
 
-        // Keep checkout priority order (grab, jnt, jne, jntcargo) when plan max_couriers caps the request.
-        $maxCouriers = (int) config('shipping.biteship.max_couriers', 4);
+        // Use the deployment's courier order to keep installed services within the plan limit.
+        $maxCouriers = (int) config('shipping.biteship.max_couriers', 3);
         if ($maxCouriers > 0 && count($couriers) > $maxCouriers) {
-            $priority = ['grab', 'jnt', 'jne', 'jntcargo'];
-            $couriers = array_values(array_unique(array_merge(
-                array_values(array_intersect($priority, $couriers)),
-                $couriers,
-            )));
-            $dropped = array_slice($couriers, $maxCouriers);
-
-            if ($dropped !== []) {
-                Log::warning('Biteship: sebagian kurir dikonfigurasi melebihi batas paket dan tidak dikirim', [
-                    'requested' => $couriers,
-                    'dropped' => $dropped,
-                    'max' => $maxCouriers,
-                ]);
-            }
-
+            Log::warning('Biteship: sebagian kurir dikonfigurasi melebihi batas paket dan tidak dikirim', [
+                'requested' => $couriers,
+                'dropped' => array_slice($couriers, $maxCouriers),
+                'max' => $maxCouriers,
+            ]);
             $couriers = array_slice($couriers, 0, $maxCouriers);
         }
 

@@ -1120,7 +1120,7 @@
             <span>${esc(svc.description || 'Informasi layanan belum tersedia.')}</span>
             ${svc.service_note ? `<span class="svc-note">${esc(svc.service_note)}</span>` : ''}
             ${svc.description_api && svc.description_api !== svc.description ? `<span class="svc-api-note">Catatan kurir: ${esc(svc.description_api)}</span>` : ''}
-            ${svc.available_for_insurance ? `<span class="svc-insurance">Asuransi tersedia${svc.insurance_fee ? ' · ' + currencyFromCents(Number(svc.insurance_fee) * 100) : ''}</span>` : ''}
+            ${svc.available_for_insurance && !svc.requires_insurance ? `<span class="svc-insurance">Asuransi tersedia${svc.insurance_fee ? ' · ' + currencyFromCents(Number(svc.insurance_fee) * 100) : ''}</span>` : ''}
           </details>
         </div>`;
     }).join('');

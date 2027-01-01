@@ -80,7 +80,7 @@ SHIPPING_INSTANT_RADIUS_KM=15
 SHIPPING_DEFAULT_ITEM_WEIGHT_GRAMS=1000
 BITESHIP_API_KEY=<biteship_test key>
 BITESHIP_BASE_URL=https://api.biteship.com
-BITESHIP_COURIERS=jnt,jne,grab
+BITESHIP_COURIERS=jnt,jne,jntcargo
 BITESHIP_MAX_COURIERS=3
 BITESHIP_SHIPPER_NAME="Planet Shoes QA"
 BITESHIP_SHIPPER_PHONE=...
@@ -90,6 +90,12 @@ BITESHIP_SHIPPER_POSTAL_CODE=53114
 BITESHIP_WEBHOOK_SIGNATURE_KEY=X-Biteship-Signature
 BITESHIP_WEBHOOK_SIGNATURE_SECRET=<random>
 ```
+
+The Biteship account must have the configured couriers installed. Set
+`BITESHIP_COURIERS` in priority order if the account limit is lower than the
+number of entries. Refresh Laravel configuration after updating deployment
+environment variables. The checkout shows Kargo Standar if Biteship includes
+`jntcargo:ft` in the rate response for the package and destination.
 
 ## Post-deploy (run once, in the `app` container)
 

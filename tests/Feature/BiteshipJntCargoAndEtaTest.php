@@ -97,8 +97,10 @@ class BiteshipJntCargoAndEtaTest extends TestCase
                         'courier_service_name' => 'Standar',
                         'price' => 40000,
                         'duration' => '1 - 3 days',
-                        'description' => 'Regular cargo service (min 10 kg)',
+                        'description' => 'Kargo Standar',
                         'shipping_type' => 'freight',
+                        'available_for_insurance' => true,
+                        'insurance_fee' => 7500,
                     ],
                 ],
             ], 200),
@@ -107,7 +109,7 @@ class BiteshipJntCargoAndEtaTest extends TestCase
         $provider = new BiteshipProvider;
         $rates = $provider->rates(
             new ShippingAddress('DKI Jakarta', 'Jakarta Pusat', 'Gambir', '10110', 'Jl. Merdeka'),
-            [['name' => 'Sepatu Grosir', 'weight_grams' => 10000, 'quantity' => 1, 'value' => 1500000]],
+            [['name' => 'Sepatu Grosir', 'weight_grams' => 12000, 'quantity' => 1, 'value' => 1500000]],
             $this->purwokerto->shippingOrigin(),
         );
 
@@ -133,7 +135,10 @@ class BiteshipJntCargoAndEtaTest extends TestCase
 
         $cargoSvc = $byCode['jntcargo']['services'][0];
         $this->assertSame('jntcargo:ft', $cargoSvc['service']);
+        $this->assertSame('Kargo Standar', $cargoSvc['service_name']);
         $this->assertSame(4000000, $cargoSvc['price']);
+        $this->assertTrue($cargoSvc['requires_insurance']);
+        $this->assertSame(7500, $cargoSvc['insurance_fee']);
         $this->assertSame('1–3 hari', $cargoSvc['etd']);
         $this->assertSame('biteship', $cargoSvc['eta_source']);
         $this->assertNotEmpty($cargoSvc['service_note']);
