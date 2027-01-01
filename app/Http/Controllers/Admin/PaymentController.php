@@ -12,6 +12,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -22,23 +23,39 @@ class PaymentController extends Controller
     public function index(Request $request): View
     {
         $branchId = $this->scope->activeBranchId($request, $request->user());
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', Rule::in(array_map(fn (PaymentStatus $status) => $status->value, PaymentStatus::cases()))],
+            'provider' => ['nullable', Rule::in(['manual', 'doit', 'mock'])],
+            'method' => ['nullable', 'string', 'max:48'],
+            'from_date' => ['nullable', 'date_format:Y-m-d'],
+            'to_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from_date'],
+        ]);
 
         $payments = Payment::query()
             ->with([
                 'order',
+                'order.customer',
                 'branch',
                 'proofs.reviewer',
                 'reconciler',
                 'notifications' => fn ($query) => $query->where('signature_valid', true)->whereNotNull('processed_at'),
             ])
             ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
-            ->when($request->filled('q'), function ($query) use ($request) {
-                $term = '%'.$request->string('q')->trim().'%';
-                $query->where(fn ($query) => $query->where('provider_reference', 'like', $term)->orWhereHas('order', fn ($order) => $order->where('order_number', 'like', $term)));
+            ->when(filled($filters['q'] ?? null), function ($query) use ($filters) {
+                $term = '%'.trim($filters['q']).'%';
+                $query->where(fn ($query) => $query
+                    ->where('provider_reference', 'like', $term)
+                    ->orWhereHas('order', fn ($order) => $order
+                        ->where('order_number', 'like', $term)
+                        ->orWhere('recipient_name', 'like', $term)
+                        ->orWhereHas('customer', fn ($customer) => $customer->where('name', 'like', $term))));
             })
-            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')))
-            ->when($request->filled('provider'), fn ($q) => $q->where('provider', $request->string('provider')))
-            ->when($request->filled('method'), fn ($q) => $q->where('method', $request->string('method')))
+            ->when(filled($filters['status'] ?? null), fn ($q) => $q->where('status', $filters['status']))
+            ->when(filled($filters['provider'] ?? null), fn ($q) => $q->where('provider', $filters['provider']))
+            ->when(filled($filters['method'] ?? null), fn ($q) => $q->where('method', $filters['method']))
+            ->when(filled($filters['from_date'] ?? null), fn ($q) => $q->whereDate('created_at', '>=', $filters['from_date']))
+            ->when(filled($filters['to_date'] ?? null), fn ($q) => $q->whereDate('created_at', '<=', $filters['to_date']))
             ->latest()
             ->paginate(30)
             ->withQueryString();
@@ -52,6 +69,23 @@ class PaymentController extends Controller
             'payments' => $payments,
             'totals' => $totals,
         ]);
+    }
+
+    public function show(Request $request, Payment $payment): View
+    {
+        $this->scope->authorize($request->user(), $payment->branch_id ?? $payment->order?->branch_id);
+
+        $payment->load([
+            'order.customer',
+            'order.items',
+            'order.histories.actor',
+            'branch',
+            'proofs.reviewer',
+            'approver',
+            'reconciler',
+        ]);
+
+        return view('admin.payments.show', ['payment' => $payment]);
     }
 
     public function proof(Request $request, Payment $payment): StreamedResponse
@@ -78,6 +112,27 @@ class PaymentController extends Controller
         return $disk->download($proof->storage_path, $proof->original_filename, [
             'Content-Type' => $proof->mime_type,
             'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    public function proofPreview(Request $request, Payment $payment, PaymentProof $proof): StreamedResponse
+    {
+        $this->scope->authorize($request->user(), $payment->branch_id ?? $payment->order?->branch_id);
+        abort_unless((int) $proof->payment_id === (int) $payment->id, 404);
+
+        $extension = match ($proof->mime_type) {
+            'image/jpeg' => 'jpg',
+            'image/png' => 'png',
+            'image/webp' => 'webp',
+            default => abort(404),
+        };
+        $disk = Storage::disk($proof->storage_disk ?: 'local');
+        abort_unless($disk->exists($proof->storage_path), 404);
+
+        return $disk->response($proof->storage_path, 'bukti-pembayaran.'.$extension, [
+            'Content-Type' => $proof->mime_type,
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
         ]);
     }
 

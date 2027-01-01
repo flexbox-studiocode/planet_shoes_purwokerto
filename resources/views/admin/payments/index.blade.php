@@ -32,7 +32,9 @@
 
 <section class="admin-list">
   <form method="get" class="admin-filters">
-    <input aria-label="Cari referensi atau pesanan" name="q" type="search" value="{{ request('q') }}" placeholder="Cari referensi atau nomor pesanan...">
+    <input aria-label="Cari referensi, pesanan, atau pelanggan" name="q" type="search" value="{{ request('q') }}" placeholder="Cari referensi, nomor pesanan, atau pelanggan...">
+    <label>Dari tanggal<input aria-label="Dari tanggal" type="date" name="from_date" value="{{ request('from_date') }}"></label>
+    <label>Sampai tanggal<input aria-label="Sampai tanggal" type="date" name="to_date" value="{{ request('to_date') }}"></label>
     <select aria-label="Provider" name="provider">
       <option value="">Semua provider</option>
       @foreach(['manual','doit','mock'] as $p)
@@ -92,6 +94,7 @@
           <td>
             <a href="{{ route('admin.orders.show', $payment->order) }}">{{ $payment->order?->order_number }}</a>
             @if($payment->order?->recipient_name)<small style="display:block;"><strong>{{ $payment->order->recipient_name }}</strong></small>@endif
+            @if($payment->order?->customer?->name)<small style="display:block;">Akun: {{ $payment->order->customer->name }}</small>@endif
             @if($payment->branch)<small style="display:block;">{{ $payment->branch->name }}</small>@endif
           </td>
           <td>
@@ -118,6 +121,11 @@
               <ul style="margin:0;padding-left:1rem;font-size:.82rem;">
                 @foreach($payment->proofs as $proof)
                   <li>
+                    @if(in_array($proof->mime_type, ['image/jpeg', 'image/png', 'image/webp'], true))
+                      <button type="button" class="payment-proof-thumb" data-proof-preview="{{ route('admin.payments.proofs.preview', [$payment, $proof]) }}" data-proof-name="{{ $proof->original_filename }}" data-proof-time="{{ $proof->created_at?->format('d M Y · H:i') }} WIB" aria-label="Perbesar {{ $proof->original_filename }}">
+                        <img src="{{ route('admin.payments.proofs.preview', [$payment, $proof]) }}" alt="Bukti {{ $payment->order?->order_number }}" loading="lazy">
+                      </button>
+                    @endif
                     <a href="{{ route('admin.payments.proofs.show', [$payment, $proof]) }}">{{ $proof->original_filename }}</a>
                     — <strong>{{ $proof->statusLabel() }}</strong>
                     <small>({{ $proof->created_at?->format('d/m H:i') }})</small>
@@ -138,6 +146,7 @@
             @endif
           </td>
           <td>
+            <a class="text-button" href="{{ route('admin.payments.show', $payment) }}">Detail</a>
             @if(auth()->user()->canManage('manage-payments') && $payment->provider === 'doit' && $payment->status->value !== 'paid')
               <form method="post" action="{{ route('admin.payments.reconcile', $payment) }}" style="display:inline">
                 @csrf
@@ -185,4 +194,48 @@
   @include('admin.partials.pagination', ['records' => $payments])
 </section>
 <p class="admin-note">Pembayaran manual tidak otomatis lunas saat pelanggan mengunggah bukti. Approval admin memverifikasi nominal dan mengomit reservasi stok tepat satu kali. Transaksi DOIT.id historis tetap dapat dicek dan direkonsiliasi.</p>
+<dialog class="payment-proof-lightbox" data-payment-proof-lightbox aria-label="Pratinjau bukti pembayaran">
+  <div class="payment-proof-lightbox-head"><div><strong data-proof-lightbox-name></strong><small data-proof-lightbox-time></small></div><button type="button" class="button" data-proof-lightbox-close>Tutup</button></div>
+  <div class="payment-proof-lightbox-body"><img data-proof-lightbox-image alt="Bukti pembayaran diperbesar"></div>
+  <div class="payment-proof-lightbox-actions"><button type="button" class="button" data-proof-zoom="out" aria-label="Perkecil bukti">−</button><button type="button" class="button" data-proof-zoom="in" aria-label="Perbesar bukti">+</button></div>
+</dialog>
+<style>
+  .payment-proof-thumb{display:block;width:4rem;height:4rem;padding:0;border:1px solid #d1d5db;border-radius:.375rem;background:#fff;overflow:hidden;cursor:zoom-in}
+  .payment-proof-thumb img{width:100%;height:100%;object-fit:cover}
+  .payment-proof-lightbox{width:min(92vw,70rem);max-width:70rem;max-height:92vh;padding:1rem;border:0;border-radius:.75rem}
+  .payment-proof-lightbox::backdrop{background:rgb(15 23 42 / .78)}
+  .payment-proof-lightbox-head,.payment-proof-lightbox-actions{display:flex;align-items:center;justify-content:space-between;gap:.75rem}
+  .payment-proof-lightbox-head small{display:block;margin-top:.25rem}
+  .payment-proof-lightbox-body{height:min(68vh,50rem);margin:1rem 0;overflow:auto;text-align:center;background:#111827}
+  .payment-proof-lightbox-body img{max-width:100%;max-height:100%;transform-origin:center;transition:transform .15s ease}
+  .payment-proof-lightbox-actions{justify-content:center}
+</style>
+<script>
+  (() => {
+    const dialog = document.querySelector('[data-payment-proof-lightbox]');
+    if (!dialog) return;
+    const image = dialog.querySelector('[data-proof-lightbox-image]');
+    let zoom = 1;
+    document.querySelectorAll('[data-proof-preview]').forEach((button) => {
+      button.addEventListener('click', () => {
+        zoom = 1;
+        image.src = button.dataset.proofPreview;
+        image.style.transform = `scale(${zoom})`;
+        dialog.querySelector('[data-proof-lightbox-name]').textContent = button.dataset.proofName || 'Bukti pembayaran';
+        dialog.querySelector('[data-proof-lightbox-time]').textContent = button.dataset.proofTime || '';
+        dialog.showModal();
+      });
+    });
+    dialog.querySelector('[data-proof-lightbox-close]').addEventListener('click', () => dialog.close());
+    dialog.querySelectorAll('[data-proof-zoom]').forEach((button) => {
+      button.addEventListener('click', () => {
+        zoom = Math.max(1, Math.min(3, zoom + (button.dataset.proofZoom === 'in' ? .25 : -.25)));
+        image.style.transform = `scale(${zoom})`;
+      });
+    });
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+  })();
+</script>
 @endsection
