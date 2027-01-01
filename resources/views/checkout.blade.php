@@ -221,7 +221,17 @@
           </div>
         @endif
       @endauth
-      <div class="checkout-promo-box"><label for="promotion-code" class="checkout-promo-title">Kode voucher</label><div class="checkout-promo-row"><input id="promotion-code" form="checkout-form" name="promotion_code" value="{{ old('promotion_code') }}" maxlength="64" placeholder="Masukkan kode voucher"><button type="button" id="apply-promotion" class="button">Terapkan</button></div><p class="checkout-promo-hint muted" id="promotion-message" role="status" aria-live="polite">Belum ada kode yang diterapkan.</p></div>
+      <div class="checkout-promo-box">
+        <label for="promotion-code" class="checkout-promo-title">Kode voucher</label>
+        <div class="checkout-promo-row">
+          <input id="promotion-code" form="checkout-form" name="promotion_code" value="{{ old('promotion_code') }}" maxlength="64" placeholder="Masukkan kode voucher" autocomplete="off">
+          <button type="button" id="apply-promotion" class="button">Terapkan</button>
+        </div>
+        <div class="checkout-promo-actions">
+          <p class="checkout-promo-hint muted" id="promotion-message" role="status" aria-live="polite">Belum ada kode yang diterapkan.</p>
+          <button type="button" id="remove-promotion" class="text-button checkout-promo-remove" hidden>Hapus voucher</button>
+        </div>
+      </div>
       @if($loyaltyEnabled)
       <div class="checkout-promo-box checkout-loyalty-box">
         @auth('customer')
@@ -313,6 +323,30 @@
       <p class="muted checkout-disclaimer">Ongkir dan voucher dihitung ulang server saat membuat pesanan.</p>
     </aside>
   </form>
+  <dialog id="voucher-success-dialog" class="info-dialog voucher-success-dialog" aria-labelledby="voucher-success-title" aria-describedby="voucher-success-desc" aria-modal="true">
+    <form method="dialog" class="dialog-close-form">
+      <button class="icon-button dialog-close-red is-circle" aria-label="Tutup informasi voucher">
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>
+      </button>
+    </form>
+    <div class="dialog-badge-yellow" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16v10H4z"/><path d="M9 7v10M15 7v10M4 11h2M18 11h2"/></svg>
+    </div>
+    <p class="eyebrow dialog-pill-eyebrow">VOUCHER DITERAPKAN</p>
+    <h2 id="voucher-success-title" class="dialog-center-title">Voucher Berhasil Digunakan!</h2>
+    <p id="voucher-success-desc" class="dialog-center-desc">Voucher <strong data-voucher-code></strong> berhasil diterapkan ke pesananmu. Berikut rincian potongannya:</p>
+    <dl class="voucher-success-details">
+      <div><dt>Kode voucher</dt><dd data-voucher-code></dd></div>
+      <div><dt>Tipe voucher</dt><dd data-voucher-type></dd></div>
+      <div><dt>Nilai voucher</dt><dd data-voucher-value></dd></div>
+      <div><dt>Minimum belanja</dt><dd data-voucher-minimum></dd></div>
+      <div><dt>Potongan voucher</dt><dd data-voucher-discount></dd></div>
+      <div class="voucher-success-total"><dt>Total akhir</dt><dd data-voucher-final></dd></div>
+    </dl>
+    <form method="dialog" class="dialog-stacked-actions">
+      <button class="button dialog-btn-dark" type="submit">Oke, mengerti</button>
+    </form>
+  </dialog>
 </main>@include('partials.footer')@include('partials.dialogs')
 <script>
 (async () => {
@@ -336,9 +370,14 @@
 
   const promotionInput = document.getElementById('promotion-code');
   const promotionButton = document.getElementById('apply-promotion');
+  const promotionRemove = document.getElementById('remove-promotion');
   const promotionMessage = document.getElementById('promotion-message');
+  const voucherDialog = document.getElementById('voucher-success-dialog');
   let voucherDiscount = 0;
   let voucherRequest = 0;
+  let voucherPending = false;
+  let appliedVoucher = null;
+  let checkoutSubmitting = false;
 
   // ---- Loyalty points (client estimate only; server recalculates) ----
   const loyaltyInput = document.getElementById('loyalty-points');
@@ -394,7 +433,7 @@
     if (loyaltyRow) loyaltyRow.hidden = loyaltyDiscount <= 0;
     if (loyaltyTotal) loyaltyTotal.textContent = '−' + currencyFromCents(loyaltyDiscount);
     if (estimate) estimate.textContent = currencyFromCents(Number(estimate.dataset.subtotal) + cost - voucherDiscount - loyaltyDiscount);
-    if (submit) submit.disabled = !selectedOption;
+    if (submit) submit.disabled = !selectedOption || checkoutSubmitting;
   }
 
   function selectOption(option) {
@@ -427,40 +466,128 @@
   }
 
   // ---- Voucher ----
-  promotionInput?.addEventListener('input', () => {
+  function clearVoucher({ clearInput = false, message = 'Belum ada kode yang diterapkan.' } = {}) {
     voucherRequest += 1;
+    voucherPending = false;
     voucherDiscount = 0;
+    appliedVoucher = null;
     if (promotionButton) promotionButton.disabled = false;
-    if (promotionMessage) promotionMessage.textContent = 'Belum ada kode yang diterapkan.';
+    if (promotionRemove) promotionRemove.hidden = true;
+    if (promotionMessage) {
+      promotionMessage.textContent = message;
+      delete promotionMessage.dataset.state;
+    }
+    if (clearInput && promotionInput) promotionInput.value = '';
     updateTotal();
+  }
+
+  function showVoucherSuccess(result) {
+    if (!voucherDialog) return;
+    const set = (selector, value) => {
+      const el = voucherDialog.querySelectorAll(selector);
+      el.forEach(node => { node.textContent = value; });
+    };
+    set('[data-voucher-code]', result.code || '');
+    set('[data-voucher-type]', result.type_label || (result.type === 'percent' ? 'Persentase' : 'Nominal'));
+    set('[data-voucher-value]', result.value_label || '');
+    set('[data-voucher-minimum]', result.minimum_purchase_label || '');
+    set('[data-voucher-discount]', result.discount_label || currencyFromCents(Number(result.discount_cents) || 0));
+    set('[data-voucher-final]', result.final_total_label || '');
+    if (typeof voucherDialog.showModal === 'function') {
+      if (!voucherDialog.open) voucherDialog.showModal();
+    } else {
+      voucherDialog.setAttribute('open', '');
+    }
+  }
+
+  promotionInput?.addEventListener('input', () => {
+    clearVoucher();
+  });
+
+  promotionRemove?.addEventListener('click', () => {
+    clearVoucher({ clearInput: true, message: 'Voucher dihapus. Belum ada kode yang diterapkan.' });
+    promotionInput?.focus();
   });
 
   promotionButton?.addEventListener('click', async () => {
+    if (voucherPending) return;
     const code = promotionInput.value.trim();
-    if (!code) { promotionInput.focus(); return; }
+    if (!code) {
+      promotionInput.focus();
+      if (promotionMessage) promotionMessage.textContent = 'Masukkan kode voucher terlebih dahulu.';
+      return;
+    }
     const sequence = ++voucherRequest;
+    voucherPending = true;
     voucherDiscount = 0;
+    appliedVoucher = null;
+    if (promotionRemove) promotionRemove.hidden = true;
     updateTotal();
     promotionButton.disabled = true;
-    promotionMessage.textContent = 'Memeriksa kode voucher…';
+    if (promotionMessage) {
+      promotionMessage.textContent = 'Memeriksa kode voucher…';
+      delete promotionMessage.dataset.state;
+    }
     try {
       const response = await fetch(@json(route('checkout.promotion-quote')), {
         method: 'POST', credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken },
-        body: JSON.stringify({ code }),
+        body: JSON.stringify({ code, shipping_service: selectedOption?.service || '' }),
       });
       const result = await response.json();
       if (sequence !== voucherRequest) return;
       if (!response.ok) throw new Error(result.message || 'Kode voucher tidak tersedia.');
       voucherDiscount = Number(result.discount_cents) || 0;
-      promotionMessage.textContent = 'Kode voucher diterapkan. Total diperiksa ulang saat checkout.';
+      appliedVoucher = result;
+      if (promotionInput) promotionInput.value = result.code || code;
+      if (promotionRemove) promotionRemove.hidden = false;
+      if (promotionMessage) {
+        promotionMessage.textContent = 'Voucher ' + (result.code || code) + ' berhasil digunakan.';
+        promotionMessage.dataset.state = 'success';
+      }
+      showVoucherSuccess(result);
     } catch (error) {
-      if (sequence === voucherRequest) promotionMessage.textContent = error.message;
+      if (sequence === voucherRequest) {
+        voucherDiscount = 0;
+        appliedVoucher = null;
+        if (promotionRemove) promotionRemove.hidden = true;
+        if (promotionMessage) {
+          promotionMessage.textContent = error.message || 'Kode voucher tidak tersedia.';
+          promotionMessage.dataset.state = 'error';
+        }
+      }
     } finally {
       if (sequence === voucherRequest) {
+        voucherPending = false;
         promotionButton.disabled = false;
         updateTotal();
       }
+    }
+  });
+
+  // Prevent double order submission from repeated clicks/Enter while the
+  // checkout POST is in flight. The server still guards against duplicate
+  // carts, but the UI should send only one request.
+  form.addEventListener('submit', event => {
+    if (checkoutSubmitting) {
+      event.preventDefault();
+      return;
+    }
+    checkoutSubmitting = true;
+    if (submit) {
+      submit.disabled = true;
+      submit.dataset.originalLabel = submit.textContent;
+      submit.textContent = 'Memproses pesanan…';
+      submit.setAttribute('aria-busy', 'true');
+    }
+  });
+  window.addEventListener('pageshow', () => {
+    if (!checkoutSubmitting) return;
+    checkoutSubmitting = false;
+    if (submit) {
+      submit.textContent = submit.dataset.originalLabel || 'Lanjut ke pembayaran';
+      submit.removeAttribute('aria-busy');
+      updateTotal();
     }
   });
 
@@ -1024,6 +1151,7 @@
     rates.replaceChildren();
     clearSelection();
     setLoading(false);
+    updateTotal();
     if (message) message.textContent = 'Alamat berubah. Hitung ulang ongkir.';
   }
 

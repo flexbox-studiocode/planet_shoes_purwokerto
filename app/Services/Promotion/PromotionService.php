@@ -25,17 +25,24 @@ class PromotionService
 
         $promotion = Promotion::query()->whereRaw('UPPER(code) = ?', [mb_strtoupper(trim($code))])->first();
 
-        if (! $promotion || ! $promotion->is_active) {
-            throw new \DomainException('Kode voucher tidak ditemukan atau tidak aktif.');
+        if (! $promotion) {
+            throw new \DomainException('Kode voucher tidak ditemukan.');
+        }
+
+        if (! $promotion->is_active) {
+            throw new \DomainException('Voucher ini sedang tidak aktif.');
         }
 
         if ($branch !== null && ! $this->appliesToBranch($promotion, $branch)) {
-            throw new \DomainException('Voucher ini hanya berlaku di cabang lain.');
+            throw new \DomainException('Voucher ini hanya berlaku di cabang lain atau produk tertentu.');
         }
 
         $now = now();
-        if (($promotion->starts_at && $promotion->starts_at->isFuture()) || ($promotion->ends_at && $promotion->ends_at->isPast())) {
-            throw new \DomainException('Voucher berada di luar periode berlaku.');
+        if ($promotion->starts_at && $promotion->starts_at->isFuture()) {
+            throw new \DomainException('Voucher ini belum mulai berlaku.');
+        }
+        if ($promotion->ends_at && $promotion->ends_at->isPast()) {
+            throw new \DomainException('Voucher ini sudah kedaluwarsa.');
         }
 
         if ($promotion->isExhausted()) {
@@ -45,6 +52,23 @@ class PromotionService
         $minimum = Money::toCents($promotion->minimum_purchase);
         if ($subtotalCents < $minimum) {
             throw new \DomainException('Minimum belanja untuk voucher ini adalah '.Money::rupiah($minimum).'.');
+        }
+
+        // Per-customer limits are not modelled in the current schema; if one is
+        // ever attached to the promotion payload, reject it explicitly here
+        // instead of silently allowing unlimited use.
+        $userLimit = (int) ($promotion->getAttribute('per_customer_limit') ?? 0);
+        if ($userLimit > 0) {
+            $customerId = auth('customer')->id();
+            $used = $customerId
+                ? \App\Models\PromotionUsage::query()
+                    ->where('promotion_id', $promotion->id)
+                    ->whereHas('order', fn ($query) => $query->where('customer_id', $customerId))
+                    ->count()
+                : 0;
+            if ($used >= $userLimit) {
+                throw new \DomainException('Batas penggunaan voucher ini untuk akunmu sudah tercapai.');
+            }
         }
 
         $discount = $promotion->type === 'percent'

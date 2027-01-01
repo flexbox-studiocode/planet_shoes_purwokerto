@@ -904,3 +904,20 @@ html:has(.branch-transition-overlay[open]){overflow:hidden;background:#101010}
 .branch-notice{position:fixed;z-index:20;padding:1rem max(1rem,env(safe-area-inset-right)) max(1rem,env(safe-area-inset-bottom)) max(1rem,env(safe-area-inset-left));pointer-events:none}
 .branch-notice-text{position:absolute;inset:auto;visibility:hidden;margin:0;width:max-content;max-width:min(27rem,100% - 2rem - env(safe-area-inset-left) - env(safe-area-inset-right));padding:.75rem 1rem;border-inline-start:4px solid var(--yellow);border-radius:8px;background:var(--ink);color:#fff;font-size:.875rem;line-height:1.4;overflow-wrap:anywhere}
 .branch-notice[data-placed] .branch-notice-text{visibility:visible}
+
+/* ---- Checkout voucher notification & remove action ------------------- */
+.checkout-promo-actions{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.checkout-promo-actions .checkout-promo-hint{flex:1 1 180px;margin:0}
+.checkout-promo-remove{font-size:11px;font-weight:700;color:#8a2722;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;white-space:nowrap}
+.checkout-promo-remove:hover{color:#111}
+.checkout-promo-hint[data-state="success"]{color:#20613c;font-weight:600}
+.checkout-promo-hint[data-state="error"]{color:#8a2722;font-weight:600}
+.voucher-success-dialog{text-align:center}
+.voucher-success-details{display:grid;gap:0;margin:18px 0;border:1px solid #ecece4;border-radius:12px;background:#fafaf7;text-align:left;overflow:hidden}
+.voucher-success-details > div{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:11px 14px;border-bottom:1px solid #ecece4;font-size:13px}
+.voucher-success-details > div:last-child{border-bottom:0}
+.voucher-success-details dt{color:#5a5a55;font-weight:500}
+.voucher-success-details dd{margin:0;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;text-align:right;overflow-wrap:anywhere}
+.voucher-success-details .voucher-success-total{background:#fff8cf}
+.voucher-success-details .voucher-success-total dt{color:#111;font-weight:700}
+.voucher-success-details .voucher-success-total dd{font-size:15px}
