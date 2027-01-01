@@ -78,6 +78,7 @@
     <h2 id="branch-dialog-title" tabindex="-1">Pilih cabang toko</h2>
     <img class="branch-dialog-shoe" src="/assets/14d14f2678ff9b79.webp" alt="" width="319" height="132">
     <p id="branch-dialog-desc">Pilih lokasi toko untuk mulai belanja.</p>
+    <p class="branch-picker-feedback" data-branch-feedback role="alert" hidden></p>
   </div>
   <div class="branch-picker-grid" role="group" aria-label="Daftar cabang Planet Shoes">
     <button type="button" class="branch-option" data-branch-select="purwokerto" aria-pressed="false">
@@ -91,7 +92,7 @@
       <span class="branch-option-arrow" aria-hidden="true">&#8594;</span>
     </button>
   </div>
-  <form id="branch-switch-form" method="post" action="{{ route('branch.switch') }}" hidden>
+  <form id="branch-switch-form" method="post" action="{{ route('branch.switch') }}" data-status-url="{{ route('branch.status') }}" hidden>
     @csrf
     <input type="hidden" name="branch" value="">
   </form>

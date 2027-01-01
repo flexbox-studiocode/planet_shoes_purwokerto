@@ -7,6 +7,7 @@ use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\Payment;
 use App\Models\ProductVariant;
 use App\Services\Branch\BranchScope;
 use App\Support\Csv;
@@ -29,6 +30,8 @@ class ReportController extends Controller
             'from' => $from, 'to' => $to,
             'summary' => $this->summary($from, $to, $branchId),
             'statusCounts' => $this->statusCounts($from, $to, $branchId),
+            'paymentCounts' => $this->paymentCounts($from, $to, $branchId),
+            'branchBreakdown' => $branchId === null ? $this->branchBreakdown($from, $to) : collect(),
             'topProducts' => $this->topProducts($from, $to, $branchId),
             'stock' => ProductVariant::query()
                 ->whereHas('product')
@@ -111,6 +114,31 @@ class ReportController extends Controller
             ->groupBy('order_status')
             ->pluck('total', 'order_status')
             ->all();
+    }
+
+    private function paymentCounts($from, $to, ?int $branchId = null): array
+    {
+        return Payment::query()
+            ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
+            ->whereBetween('created_at', [$from, $to])
+            ->selectRaw('status, count(*) as total, sum(amount) as amount')
+            ->groupBy('status')
+            ->get()
+            ->keyBy(fn ($row) => $row->status instanceof PaymentStatus ? $row->status->value : (string) $row->status)
+            ->all();
+    }
+
+    private function branchBreakdown($from, $to)
+    {
+        return Order::query()
+            ->join('branches', 'branches.id', '=', 'orders.branch_id')
+            ->where('orders.payment_status', PaymentStatus::Paid)
+            ->where('orders.order_status', '!=', OrderStatus::Cancelled)
+            ->whereBetween('orders.placed_at', [$from, $to])
+            ->selectRaw('branches.name as branch_name, count(orders.id) as paid_orders, sum(orders.grand_total) as revenue')
+            ->groupBy('branches.id', 'branches.name')
+            ->orderByDesc('revenue')
+            ->get();
     }
 
     private function topProducts($from, $to, ?int $branchId = null)

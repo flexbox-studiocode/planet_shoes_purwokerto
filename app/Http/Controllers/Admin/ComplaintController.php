@@ -68,7 +68,7 @@ class ComplaintController extends Controller
 
         return view('admin.operations.complaints', [
             'complaints' => $complaints,
-            'supportUsers' => $this->supportUsers(),
+            'supportUsers' => $this->supportUsers($branchId),
             'openCount' => Complaint::query()->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))->whereIn('status', ['open', 'in_progress', 'waiting_customer'])->count(),
         ]);
     }
@@ -80,6 +80,8 @@ class ComplaintController extends Controller
         $complaint->load([
             'customer',
             'order',
+            'orderItem',
+            'returnRequests',
             'assignee',
             'messages' => fn ($q) => $q->with('attachments')->orderBy('created_at'),
             'attachments',
@@ -87,7 +89,7 @@ class ComplaintController extends Controller
 
         return view('admin.operations.ticket-editor', [
             'complaint' => $complaint,
-            'supportUsers' => $this->supportUsers(),
+            'supportUsers' => $this->supportUsers($complaint->branch_id),
         ]);
     }
 
@@ -133,6 +135,7 @@ class ComplaintController extends Controller
             'status' => ['nullable', 'string', 'in:'.implode(',', array_keys(Complaint::STATUSES))],
             'priority' => ['nullable', 'string', 'in:'.implode(',', array_keys(Complaint::PRIORITIES))],
             'assigned_to' => ['nullable', 'integer'],
+            'whatsapp_consultation_notes' => ['nullable', 'string', 'max:2000'],
         ]);
 
         $this->service->updateComplaint($complaint, $validated);
@@ -160,13 +163,19 @@ class ComplaintController extends Controller
     }
 
     /**
+     * Branch-scoped assignable support users (Super Admins + users of the same branch).
+     *
      * @return Collection<int, User>
      */
-    private function supportUsers()
+    private function supportUsers(?int $branchId = null)
     {
         return User::query()
             ->whereIn('role', [User::ROLE_ADMIN, User::ROLE_SERVICE])
+            ->where('is_active', true)
+            ->when($branchId !== null, function ($q) use ($branchId) {
+                $q->where(fn ($inner) => $inner->whereNull('branch_id')->orWhere('branch_id', $branchId));
+            })
             ->orderBy('name')
-            ->get(['id', 'name', 'role']);
+            ->get(['id', 'name', 'role', 'branch_id']);
     }
 }

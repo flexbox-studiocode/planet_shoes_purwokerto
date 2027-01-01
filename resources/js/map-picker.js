@@ -117,8 +117,8 @@ function ensureGpsConsentDialog() {
       <h2 id="ps-gps-consent-title" class="ps-confirm-dialog-title">Izinkan akses lokasi?</h2>
       <p id="ps-gps-consent-desc" class="ps-confirm-dialog-desc">${GPS_PERMISSION_EXPLAINER}</p>
       <div class="ps-confirm-dialog-actions">
-        <button type="button" class="account-btn account-btn-outline" data-gps-cancel>Batal</button>
-        <button type="button" class="account-btn account-btn-primary" data-gps-allow>Lanjutkan dan Izinkan Lokasi</button>
+        <button type="button" class="ps-map-btn ps-map-btn-outline" data-gps-cancel>Batal</button>
+        <button type="button" class="ps-map-btn ps-map-btn-primary" data-gps-allow>Lanjutkan dan Izinkan Lokasi</button>
       </div>
     </div>
   `;
@@ -303,70 +303,89 @@ function ensureMapDialog() {
   dialog.setAttribute('aria-labelledby', 'ps-map-dialog-title');
   dialog.innerHTML = `
     <div class="ps-map-dialog-shell">
-      <header class="ps-map-dialog-head">
-        <div>
-          <h2 id="ps-map-dialog-title">Tentukan titik lokasi alamat</h2>
-          <p class="ps-map-dialog-sub">Geser pin, ketuk area peta, atau isi koordinat manual agar titik lokasi tepat di rumahmu.</p>
-        </div>
-        <button type="button" class="ps-date-icon-btn" data-map-cancel aria-label="Tutup pemilih peta">
-          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>
-        </button>
-      </header>
+      <h2 id="ps-map-dialog-title" class="sr-only">Tentukan titik lokasi alamat</h2>
 
-      <div class="ps-map-toolbar">
-        <button type="button" class="account-btn account-btn-outline account-btn-sm" data-map-gps>
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
-          Gunakan Lokasi Saya
-        </button>
-        <div class="ps-map-zoom-group" role="group" aria-label="Kontrol perbesaran peta">
-          <button type="button" class="ps-map-zoom-btn" data-map-zoom-out aria-label="Perkecil peta">−</button>
-          <span class="ps-map-zoom-level" data-map-zoom-label>15x</span>
-          <button type="button" class="ps-map-zoom-btn" data-map-zoom-in aria-label="Perbesar peta">+</button>
-        </div>
-      </div>
-
-      <p class="ps-map-status" data-map-status role="status" aria-live="polite" hidden></p>
-
-      <div class="ps-map-accuracy-box" data-map-accuracy-warning role="alert" hidden>
-        <p data-map-accuracy-text></p>
-        <div class="ps-map-accuracy-actions">
-          <button type="button" class="account-btn account-btn-outline account-btn-sm" data-map-retry-gps>Coba GPS Lagi</button>
-          <button type="button" class="account-btn account-btn-outline account-btn-sm" data-map-manual-focus>Tentukan Manual di Peta</button>
-        </div>
-      </div>
-
-      <div class="ps-map-stage" data-map-stage tabindex="0" aria-label="Peta interaktif lokasi alamat. Gunakan klik, seret pin, atau tombol panah untuk memindahkan titik lokasi.">
+      <div class="ps-map-stage" data-map-stage tabindex="0" aria-label="Peta interaktif lokasi alamat. Geser peta, ketuk titik tujuan, atau gunakan tombol panah untuk memindahkan pin.">
         <div class="ps-map-canvas" data-map-canvas></div>
+
+        <div class="ps-map-top-bar">
+          <p class="ps-map-status" data-map-status role="status" aria-live="polite">
+            <span class="ps-map-status-dot" aria-hidden="true"></span>
+            <span data-map-status-text>Geser peta untuk atur pin</span>
+          </p>
+          <button type="button" class="ps-map-close-btn" data-map-cancel aria-label="Tutup pemilih peta">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>
+          </button>
+        </div>
+
+        <div class="ps-map-center-pin" aria-hidden="true">
+          <span class="ps-map-pin-shadow"></span>
+          <span class="ps-map-pin-dot"></span>
+          <svg class="ps-map-pin-body" viewBox="0 0 36 46" width="32" height="41">
+            <path d="M18 1.5C9.4 1.5 2.5 8.4 2.5 17c0 11 13.7 25.4 14.5 26.2a1.4 1.4 0 0 0 2 0C19.8 42.4 33.5 28 33.5 17 33.5 8.4 26.6 1.5 18 1.5Z" fill="#111111" stroke="#ffffff" stroke-width="2.2"/>
+            <circle cx="18" cy="16.5" r="5.5" fill="#ffea00"/>
+          </svg>
+        </div>
+
+        <div class="ps-map-hud">
+          <div class="ps-map-zoom-group" role="group" aria-label="Kontrol perbesaran peta">
+            <button type="button" class="ps-map-zoom-btn" data-map-zoom-in aria-label="Perbesar peta">+</button>
+            <button type="button" class="ps-map-zoom-btn" data-map-zoom-out aria-label="Perkecil peta">−</button>
+          </div>
+          <button type="button" class="ps-map-gps-btn" data-map-gps aria-label="Gunakan Lokasi Saya" title="Gunakan Lokasi Saya">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+          </button>
+        </div>
+
         <div class="ps-map-tile-fallback" data-map-tile-fallback role="status" aria-live="polite" hidden>
           <strong data-map-tile-fallback-title>Tile peta sedang tidak tersedia</strong>
           <p data-map-tile-fallback-message>Kamu tetap dapat menggunakan GPS atau mengisi koordinat lintang dan bujur secara manual di bawah.</p>
-          <button type="button" class="account-btn account-btn-outline account-btn-sm" data-map-retry-tiles>Muat Ulang Peta</button>
+          <button type="button" class="ps-map-btn ps-map-btn-outline ps-map-btn-sm" data-map-retry-tiles>Muat Ulang Peta</button>
+        </div>
+
+        <div class="ps-map-float-card">
+          <div class="ps-map-accuracy-box" data-map-accuracy-warning role="alert" hidden>
+            <p data-map-accuracy-text></p>
+            <div class="ps-map-accuracy-actions">
+              <button type="button" class="ps-map-btn ps-map-btn-outline ps-map-btn-sm" data-map-retry-gps>Coba GPS Lagi</button>
+              <button type="button" class="ps-map-btn ps-map-btn-outline ps-map-btn-sm" data-map-manual-focus>Tentukan Manual di Peta</button>
+            </div>
+          </div>
+
+          <div class="ps-map-card-head">
+            <div class="ps-map-card-copy">
+              <p class="ps-map-addr-title" data-map-address-title>Tentukan titik lokasi alamat</p>
+              <p class="ps-map-addr-meta">
+                <span data-map-address-region>Geser peta atau ketuk area rumahmu</span>
+                <span class="ps-map-coord-sep" aria-hidden="true">·</span>
+                <span class="ps-map-coord-readout" data-map-coord-readout></span>
+              </p>
+            </div>
+            <button type="button" class="ps-map-coord-toggle" data-map-toggle-coords aria-expanded="false">Koordinat</button>
+          </div>
+
+          <div class="ps-map-reverse-box" data-map-reverse-box hidden>
+            <p class="ps-map-reverse-text" data-map-reverse-text></p>
+            <button type="button" class="ps-map-btn ps-map-btn-outline ps-map-btn-sm" data-map-use-suggestion hidden>Salin ke alamat lengkap</button>
+          </div>
+
+          <div class="ps-map-coords-row" data-map-coords-drawer hidden>
+            <div class="ps-map-field">
+              <label for="ps-map-lat">Lintang (Latitude)</label>
+              <input id="ps-map-lat" type="number" step="any" min="-90" max="90" data-map-lat>
+            </div>
+            <div class="ps-map-field">
+              <label for="ps-map-lng">Bujur (Longitude)</label>
+              <input id="ps-map-lng" type="number" step="any" min="-180" max="180" data-map-lng>
+            </div>
+          </div>
+
+          <footer class="ps-map-footer">
+            <button type="button" class="ps-map-btn ps-map-btn-outline" data-map-cancel>Batal</button>
+            <button type="button" class="ps-map-btn ps-map-btn-primary" data-map-confirm>Konfirmasi Lokasi</button>
+          </footer>
         </div>
       </div>
-
-      <div class="ps-map-coords-row">
-        <div class="account-input-group">
-          <label for="ps-map-lat">Lintang (Latitude)</label>
-          <input id="ps-map-lat" type="number" step="any" min="-90" max="90" data-map-lat>
-        </div>
-        <div class="account-input-group">
-          <label for="ps-map-lng">Bujur (Longitude)</label>
-          <input id="ps-map-lng" type="number" step="any" min="-180" max="180" data-map-lng>
-        </div>
-      </div>
-
-      <div class="ps-map-reverse-box" data-map-reverse-box hidden>
-        <div class="ps-map-reverse-copy">
-          <span class="ps-map-reverse-label">Perkiraan alamat di titik pin (alat bantu)</span>
-          <p data-map-reverse-text></p>
-        </div>
-        <button type="button" class="account-btn account-btn-outline account-btn-sm" data-map-use-suggestion hidden>Salin ke alamat lengkap</button>
-      </div>
-
-      <footer class="ps-map-footer">
-        <button type="button" class="account-btn account-btn-outline" data-map-cancel>Batal</button>
-        <button type="button" class="account-btn account-btn-primary" data-map-confirm>Konfirmasi Lokasi</button>
-      </footer>
     </div>
   `;
 
@@ -393,8 +412,13 @@ export function openMapLocationPicker({
   const latInput = dialog.querySelector('[data-map-lat]');
   const lngInput = dialog.querySelector('[data-map-lng]');
   const statusEl = dialog.querySelector('[data-map-status]');
-  const zoomLabel = dialog.querySelector('[data-map-zoom-label]');
+  const statusText = dialog.querySelector('[data-map-status-text]');
   const gpsBtn = dialog.querySelector('[data-map-gps]');
+  const addrTitle = dialog.querySelector('[data-map-address-title]');
+  const addrRegion = dialog.querySelector('[data-map-address-region]');
+  const coordReadout = dialog.querySelector('[data-map-coord-readout]');
+  const coordsDrawer = dialog.querySelector('[data-map-coords-drawer]');
+  const coordsToggle = dialog.querySelector('[data-map-toggle-coords]');
   const reverseBox = dialog.querySelector('[data-map-reverse-box]');
   const reverseText = dialog.querySelector('[data-map-reverse-text]');
   const useSuggestionBtn = dialog.querySelector('[data-map-use-suggestion]');
@@ -420,17 +444,33 @@ export function openMapLocationPicker({
   let reverseAbort = null;
   let settleTimer = null;
 
+  function setCoordsOpen(open) {
+    if (!coordsDrawer) return;
+    coordsDrawer.hidden = !open;
+    if (coordsToggle) coordsToggle.setAttribute('aria-expanded', String(Boolean(open)));
+  }
+
+  function defaultPillLabel() {
+    if (state.source === 'gps' && state.accuracyMeters !== null) {
+      return `Lokasi GPS · ±${state.accuracyMeters} m`;
+    }
+    if (state.source === 'manual') return 'Koordinat manual';
+    return 'Geser peta untuk atur pin';
+  }
+
   function setStatus(text, tone = 'info') {
     if (!statusEl) return;
-    if (!text) {
-      statusEl.hidden = true;
-      statusEl.textContent = '';
-      delete statusEl.dataset.tone;
-      return;
+    let label = text && String(text).trim() ? String(text).trim() : defaultPillLabel();
+    if (tone === 'success' && state.source === 'gps') {
+      label = state.accuracyMeters !== null ? `Lokasi GPS · ±${state.accuracyMeters} m` : 'Lokasi GPS aktif';
     }
     statusEl.hidden = false;
     statusEl.dataset.tone = tone;
-    statusEl.textContent = text;
+    if (statusText) {
+      statusText.textContent = label;
+    } else {
+      statusEl.textContent = label;
+    }
   }
 
   function syncAccuracyWarning() {
@@ -451,6 +491,7 @@ export function openMapLocationPicker({
     }
     tileFallback.hidden = false;
     stage?.classList.add('has-tile-error');
+    setCoordsOpen(true);
     if (tileFallbackTitle) tileFallbackTitle.textContent = tileState.title || 'Tile peta sedang tidak tersedia';
     if (tileFallbackMessage) tileFallbackMessage.textContent = tileState.message || 'Gunakan GPS atau isi lintang dan bujur secara manual.';
   }
@@ -458,7 +499,7 @@ export function openMapLocationPicker({
   function syncInputs() {
     if (latInput) latInput.value = String(Number(state.lat.toFixed(8)));
     if (lngInput) lngInput.value = String(Number(state.lng.toFixed(8)));
-    if (zoomLabel) zoomLabel.textContent = `${state.zoom}x`;
+    if (coordReadout) coordReadout.textContent = `${state.lat.toFixed(6)}, ${state.lng.toFixed(6)}`;
     syncAccuracyWarning();
   }
 
@@ -473,16 +514,23 @@ export function openMapLocationPicker({
       });
       if (!dialog.open) return;
       state.suggestion = result;
-      if (result?.displayName && reverseBox && reverseText) {
-        reverseBox.hidden = false;
-        reverseText.textContent = result.displayName;
-        if (useSuggestionBtn) {
-          useSuggestionBtn.hidden = !(allowAddressSuggestion && typeof onApplyAddressSuggestion === 'function');
+      if (result?.displayName) {
+        const headline = [result.road, result.suburb].filter(Boolean).join(', ') || result.displayName;
+        const secondary = [result.city, result.postcode].filter(Boolean).join(' ') || 'Periksa ketepatan titik pin pada peta';
+        if (addrTitle) addrTitle.textContent = headline;
+        if (addrRegion) addrRegion.textContent = secondary;
+        const canApply = allowAddressSuggestion && typeof onApplyAddressSuggestion === 'function';
+        if (reverseBox && reverseText) {
+          reverseBox.hidden = !canApply;
+          reverseText.textContent = result.displayName;
+          if (useSuggestionBtn) useSuggestionBtn.hidden = !canApply;
         }
-      } else if (reverseBox) {
-        reverseBox.hidden = true;
+      } else {
+        if (addrTitle) addrTitle.textContent = 'Titik lokasi dipilih';
+        if (addrRegion) addrRegion.textContent = 'Geser peta atau ketuk area rumahmu';
+        if (reverseBox) reverseBox.hidden = true;
       }
-    }, 650);
+    }, 500);
   }
 
   function updateLocation(lat, lng, nextSource = 'map_pin', nextAccuracy = null, { syncMap = true, nextZoom = null } = {}) {
@@ -507,16 +555,19 @@ export function openMapLocationPicker({
         lat: state.lat,
         lng: state.lng,
         zoom: state.zoom,
+        centerPin: true,
+        onDragStateChange(isDragging) {
+          stage?.classList.toggle('is-dragging', Boolean(isDragging));
+        },
         onLocationChange({ lat, lng, reason }) {
           updateLocation(lat, lng, 'map_pin', null, { syncMap: false });
           const note = reason === 'click'
-            ? 'Pin dipindahkan ke titik yang dipilih. Klik Konfirmasi Lokasi untuk menyimpan.'
-            : 'Pin digeser. Klik Konfirmasi Lokasi untuk menyimpan koordinat.';
+            ? 'Pin dipindahkan ke titik terpilih'
+            : 'Pin diatur manual';
           setStatus(note, 'info');
         },
         onZoomChange(nextZoom) {
           state.zoom = nextZoom;
-          if (zoomLabel) zoomLabel.textContent = `${state.zoom}x`;
         },
         onTileStatusChange(tileState) {
           setTileFallback(tileState);
@@ -609,8 +660,15 @@ export function openMapLocationPicker({
       state.source = 'map_pin';
       state.accuracyMeters = null;
       syncAccuracyWarning();
-      setStatus('Mode manual aktif. Geser pin pada peta, klik titik lokasi, atau isi lintang/bujur di bawah.', 'info');
+      setCoordsOpen(true);
+      setStatus('Mode manual · geser peta atau isi koordinat', 'info');
       stage?.focus({ preventScroll: true });
+    },
+    onToggleCoords() {
+      if (!coordsDrawer) return;
+      const next = coordsDrawer.hidden;
+      setCoordsOpen(next);
+      if (next) latInput?.focus({ preventScroll: true });
     },
     onRetryTiles() {
       setTileFallback({ ok: true });
@@ -662,6 +720,7 @@ export function openMapLocationPicker({
       if (event.target.closest('[data-map-retry-gps]')) { active.onRetryGps(); return; }
       if (event.target.closest('[data-map-manual-focus]')) { active.onManualFocus(); return; }
       if (event.target.closest('[data-map-retry-tiles]')) { active.onRetryTiles(); return; }
+      if (event.target.closest('[data-map-toggle-coords]')) { active.onToggleCoords(); return; }
       if (event.target.closest('[data-map-use-suggestion]')) { active.onUseSuggestion(); }
     });
     dialog.addEventListener('cancel', event => {
@@ -679,6 +738,9 @@ export function openMapLocationPicker({
   dialog.__activeMapController = controller;
   setStatus(initialStatus || '', initialTone);
   setTileFallback({ ok: true });
+  setCoordsOpen(false);
+  if (addrTitle) addrTitle.textContent = hasInitial ? 'Titik lokasi dipilih' : 'Tentukan titik lokasi alamat';
+  if (addrRegion) addrRegion.textContent = 'Geser peta atau ketuk area rumahmu';
   if (reverseBox) reverseBox.hidden = true;
   syncInputs();
 

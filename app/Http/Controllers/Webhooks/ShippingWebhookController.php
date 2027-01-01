@@ -102,6 +102,24 @@ class ShippingWebhookController extends Controller
             ]);
         }
 
+        $eventType = (string) ($payload['event'] ?? '');
+        $knownEvents = ['order.status', 'order.waybill_id', 'order.price'];
+
+        if ($eventType !== '' && ! in_array($eventType, $knownEvents, true)) {
+            $event->update([
+                'processing_status' => 'unknown_event',
+                'processing_error' => 'Event webhook tidak dikenal: '.$eventType,
+                'processed_at' => now(),
+            ]);
+
+            Log::warning('Webhook Biteship: event tidak dikenal diabaikan', [
+                'event' => $eventType,
+                'delivery_id' => $deliveryId,
+            ]);
+
+            return response('Ignored unknown event.');
+        }
+
         try {
             $statusBefore = Shipment::query()
                 ->where('biteship_order_id', (string) ($payload['order_id'] ?? ''))

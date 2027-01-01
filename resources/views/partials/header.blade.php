@@ -109,8 +109,10 @@
             aria-controls="header-notifications-menu"
             aria-haspopup="true"
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-            <span id="notif-unread-badge" class="notif-unread-badge" @if ($headerNotifUnread === 0) hidden @endif>{{ $headerNotifUnread > 99 ? '99+' : $headerNotifUnread }}</span>
+            <span class="notif-bell-ring" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              <span id="notif-unread-badge" class="notif-unread-badge" @if ($headerNotifUnread === 0) hidden @endif>{{ $headerNotifUnread > 99 ? '99+' : $headerNotifUnread }}</span>
+            </span>
           </button>
           <div id="header-notifications-menu" class="notif-popover" role="region" aria-label="Notifikasi akun" hidden>
             <div class="notif-popover-head">

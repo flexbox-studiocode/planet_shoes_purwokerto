@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers\Storefront;
 
-use App\Enums\OrderStatus;
-use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Storefront\Concerns\RendersStorefrontPage;
 use App\Models\Order;
+use App\Models\PaymentMethod;
+use App\Models\PaymentProof;
 use App\Services\Member\LoyaltyPointService;
 use App\Services\Orders\OrderCancellationService;
 use App\Services\Payment\PaymentService;
@@ -14,6 +14,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class OrderStatusController extends Controller
 {
@@ -23,15 +24,25 @@ class OrderStatusController extends Controller
     {
         $this->authorizeOrderAccess($request, $order);
 
-        $order->load(['customer', 'items.variant.product.images', 'items.variant.product.category', 'payments', 'shipment.trackingHistories', 'histories']);
+        $order->load([
+            'customer',
+            'items.variant.product.images',
+            'items.variant.product.category',
+            'payments.proofs',
+            'payments.paymentMethod',
+            'shipment.trackingHistories',
+            'histories',
+        ]);
 
         $loyalty = app(LoyaltyPointService::class);
         $earnedPoints = $loyalty->earnedPointsForOrder($order);
         $earnedPointsReversed = $loyalty->isEarnedPointsReversedForOrder($order);
+        $paymentService = app(PaymentService::class);
 
         return $this->renderStorefront('orders.show', 'order', $request, [
             'order' => $order,
-            'availableMethods' => app(PaymentService::class)->availableMethods(),
+            'availableMethods' => $paymentService->availableMethods(),
+            'manualMethods' => $paymentService->activeManualMethods()->keyBy('code'),
             'earnedPoints' => $earnedPoints,
             'earnedPointsReversed' => $earnedPointsReversed,
             'customerPointsBalance' => (int) ($order->customer?->membership_points ?? 0),
@@ -55,7 +66,7 @@ class OrderStatusController extends Controller
     public function choosePayment(Request $request, Order $order, PaymentService $payments): RedirectResponse
     {
         $this->authorizeOrderAccess($request, $order);
-        $data = $request->validate(['method' => ['required', 'string', 'max:32']]);
+        $data = $request->validate(['method' => ['required', 'string', 'max:48']]);
 
         try {
             $payments->start($order, $data['method']);
@@ -66,11 +77,6 @@ class OrderStatusController extends Controller
         return redirect()->route('order.status', $order)->with('success', 'Instruksi pembayaran tersedia.');
     }
 
-    /**
-     * Customer cancels an unpaid order. Uses the same domain service as the
-     * admin path so order + payment statuses stay consistent. Refuses paid
-     * orders (use the refund flow) and completed/cancelled orders.
-     */
     public function cancel(Request $request, Order $order): RedirectResponse
     {
         $this->authorizeOrderAccess($request, $order);
@@ -84,36 +90,82 @@ class OrderStatusController extends Controller
         return redirect()->route('order.status', $order)->with('success', 'Pesanan berhasil dibatalkan.');
     }
 
-    public function uploadProof(Request $request, Order $order): RedirectResponse
+    public function uploadProof(Request $request, Order $order, PaymentService $payments): RedirectResponse
     {
         $this->authorizeOrderAccess($request, $order);
+
         $data = $request->validate([
             'payment_id' => ['required', 'integer', 'exists:payments,id'],
-            'proof' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+            'proof' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'note' => ['nullable', 'string', 'max:500'],
+        ], [
+            'proof.image' => 'Bukti pembayaran harus berupa gambar JPG, JPEG, PNG, atau WebP.',
+            'proof.mimes' => 'Format bukti pembayaran yang diterima hanya JPG, JPEG, PNG, atau WebP.',
+            'proof.max' => 'Ukuran bukti pembayaran maksimal 5 MB.',
         ]);
 
-        abort_unless(
-            $order->payment_status === PaymentStatus::Pending
-            && $order->order_status === OrderStatus::PendingPayment,
-            409,
-        );
+        $payment = $order->payments()->whereKey($data['payment_id'])->firstOrFail();
 
-        $payment = $order->payments()->whereKey($data['payment_id'])->where('provider', 'manual')->where('status', PaymentStatus::Pending)->firstOrFail();
-        $path = $request->file('proof')->store('payment-proofs/'.$order->id, 'local');
-
-        if (! $path) {
-            return back()->withErrors(['proof' => 'Gagal menyimpan bukti transfer.']);
+        try {
+            $payments->uploadProof(
+                $order,
+                $payment,
+                $request->file('proof'),
+                $data['note'] ?? null,
+                $request->user('customer')?->id,
+            );
+        } catch (\DomainException $exception) {
+            return back()->withErrors(['proof' => $exception->getMessage()]);
         }
 
-        if ($payment->proof_path) {
-            Storage::disk('local')->delete($payment->proof_path);
-        }
+        return back()->with('success', 'Bukti pembayaran terkirim dan menunggu verifikasi admin.');
+    }
 
-        $payment->update([
-            'proof_path' => $path,
-            'metadata' => array_merge($payment->metadata ?? [], ['proof_uploaded_at' => now()->toIso8601String()]),
+    /**
+     * Customer downloads one of their own historical payment proofs.
+     */
+    public function viewProof(Request $request, Order $order, PaymentProof $proof): StreamedResponse
+    {
+        $this->authorizeOrderAccess($request, $order);
+        abort_unless((int) $proof->order_id === (int) $order->id, 404);
+
+        $disk = Storage::disk($proof->storage_disk ?: 'local');
+        abort_unless($disk->exists($proof->storage_path), 404);
+
+        return $disk->response($proof->storage_path, $proof->original_filename, [
+            'Content-Type' => $proof->mime_type,
+            'X-Content-Type-Options' => 'nosniff',
         ]);
+    }
 
-        return back()->with('success', 'Bukti transfer terkirim dan menunggu verifikasi admin.');
+    /**
+     * Serve CMS-uploaded QRIS image stored on private disk so it stays untouched
+     * and never needs direct symlinks.
+     */
+    public function qrisImage(string $code): StreamedResponse
+    {
+        $method = PaymentMethod::query()->where('code', $code)->where('type', PaymentMethod::TYPE_QRIS)->firstOrFail();
+        abort_unless($method->qris_image_path, 404);
+
+        if ($method->qris_image_disk === 'local') {
+            $disk = Storage::disk('local');
+            abort_unless($disk->exists($method->qris_image_path), 404);
+
+            return $disk->response($method->qris_image_path, 'qris-planet-shoes.'.pathinfo($method->qris_image_path, PATHINFO_EXTENSION), [
+                'X-Content-Type-Options' => 'nosniff',
+                'Cache-Control' => 'public, max-age=3600',
+            ]);
+        }
+
+        $fullPath = public_path(ltrim($method->qris_image_path, '/'));
+        abort_unless(is_file($fullPath), 404);
+
+        return response()->stream(function () use ($fullPath) {
+            readfile($fullPath);
+        }, 200, [
+            'Content-Type' => mime_content_type($fullPath) ?: 'image/jpeg',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'public, max-age=3600',
+        ]);
     }
 }

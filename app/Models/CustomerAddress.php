@@ -24,6 +24,7 @@ class CustomerAddress extends Model
         'village_id',
         'postal_code',
         'address',
+        'notes',
         'latitude',
         'longitude',
         'location_source',

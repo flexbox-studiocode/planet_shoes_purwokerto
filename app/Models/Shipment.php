@@ -50,6 +50,7 @@ class Shipment extends Model
         'order_id',
         'branch_id',
         'origin_snapshot',
+        'destination_snapshot',
         'provider',
         'service',
         'tracking_number',
@@ -64,6 +65,7 @@ class Shipment extends Model
         'courier_name',
         'shipping_status',
         'shipping_fee',
+        'actual_shipping_cost',
         'api_environment',
         'raw_response',
         'metadata',
@@ -99,11 +101,18 @@ class Shipment extends Model
             'last_attempt_at' => 'datetime',
             'created_at_biteship' => 'datetime',
             'shipping_fee' => 'decimal:2',
+            'actual_shipping_cost' => 'decimal:2',
             'raw_response' => 'array',
             'metadata' => 'array',
             'origin_snapshot' => 'array',
+            'destination_snapshot' => 'array',
             'creation_attempts' => 'integer',
         ];
+    }
+
+    public function apiLogs(): HasMany
+    {
+        return $this->hasMany(ShipmentApiLog::class)->latest('id');
     }
 
     public function order(): BelongsTo

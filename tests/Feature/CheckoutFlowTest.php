@@ -148,7 +148,10 @@ class CheckoutFlowTest extends TestCase
         $this->assertSame(PaymentStatus::Pending, $order->payment_status);
         $this->assertSame(2, (int) DB::table('order_items')->where('order_id', $order->id)->value('quantity'));
         $this->assertSame(0, CartItem::query()->count());
-        $this->assertSame(5, app(InventoryService::class)->availableFor($this->variant));
+        // Checkout atomically reserves 2 of 5 units: physical on-hand stays 5, available drops to 3.
+        $this->assertSame(5, (int) $this->variant->inventory()->value('quantity_on_hand'));
+        $this->assertSame(2, (int) $this->variant->inventory()->value('quantity_reserved'));
+        $this->assertSame(3, app(InventoryService::class)->availableFor($this->variant));
     }
 
     public function test_voucher_preview_uses_cart_total_without_consuming_usage(): void
@@ -459,6 +462,67 @@ class CheckoutFlowTest extends TestCase
         // Guest accessing with the secret token is still allowed.
         auth('customer')->logout();
         $this->get(route('order.status', $order))->assertOk();
+    }
+
+    public function test_cart_and_checkout_summaries_show_product_discount_percentage(): void
+    {
+        $discounted = $this->variant->product->variants()->create([
+            'sku' => 'UJI-DISC-42',
+            'size' => '42',
+            'color' => 'Putih',
+            'price' => '250000.00',
+            'compare_at_price' => '400000.00',
+            'is_active' => true,
+        ]);
+        app(InventoryService::class)->adjust($discounted, 5, InventoryMovementType::InitialStock);
+
+        $customer = Customer::create([
+            'name' => 'Pembeli Diskon',
+            'email' => 'pembeli-diskon@example.test',
+            'password' => 'Password123!',
+            'is_active' => true,
+            'email_verified_at' => now(),
+        ]);
+
+        $cart = Cart::create(['token' => 'discount-percent-cart', 'expires_at' => now()->addDay()]);
+        CartItem::create(['cart_id' => $cart->id, 'product_variant_id' => $discounted->id, 'quantity' => 1]);
+
+        $this->actingAs($customer, 'customer')
+            ->withSession(['guest_cart_token' => $cart->token])
+            ->get(route('cart'))
+            ->assertOk()
+            ->assertViewHas('cartTotals', fn (array $totals): bool => $totals['discount_percent'] === 37)
+            ->assertSee('Diskon produk (37%)')
+            ->assertSee('Rp 150.000');
+
+        $this->actingAs($customer, 'customer')
+            ->withSession(['guest_cart_token' => $cart->token])
+            ->get(route('checkout.show'))
+            ->assertOk()
+            ->assertViewHas('cartTotals', fn (array $totals): bool => $totals['discount_percent'] === 37)
+            ->assertSee('Diskon produk (37%)')
+            ->assertSee('Rp 150.000');
+    }
+
+    public function test_cart_and_checkout_summaries_omit_discount_percentage_when_zero(): void
+    {
+        $customer = Customer::create([
+            'name' => 'Pembeli Normal',
+            'email' => 'pembeli-normal@example.test',
+            'password' => 'Password123!',
+            'is_active' => true,
+            'email_verified_at' => now(),
+        ]);
+
+        $cart = Cart::create(['token' => 'no-discount-cart', 'expires_at' => now()->addDay()]);
+        CartItem::create(['cart_id' => $cart->id, 'product_variant_id' => $this->variant->id, 'quantity' => 1]);
+
+        $this->actingAs($customer, 'customer')
+            ->withSession(['guest_cart_token' => $cart->token])
+            ->get(route('checkout.show'))
+            ->assertOk()
+            ->assertViewHas('cartTotals', fn (array $totals): bool => $totals['discount_percent'] === 0)
+            ->assertSee('<dt>Diskon produk</dt>', false);
     }
 
     private function paidReadyOrder(): Order

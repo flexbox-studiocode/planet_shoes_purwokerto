@@ -55,9 +55,14 @@
       </section>
       <aside class="cart-summary">
         <h2>{{ $stockChanged ? 'Ringkasan sementara' : 'Ringkasan belanja' }}</h2>
+        @php
+          $cartRetailCents = (int) ($cartTotals['retail_cents'] ?? 0);
+          $cartDiscountCents = (int) ($cartTotals['discount_cents'] ?? 0);
+          $cartDiscountPercent = (int) ($cartTotals['discount_percent'] ?? ($cartRetailCents > 0 && $cartDiscountCents > 0 ? intdiv($cartDiscountCents * 100, $cartRetailCents) : 0));
+        @endphp
         <dl>
-          <div><dt>Harga retail ({{ $totalQuantity }} item)</dt><dd>{{ $formatCartMoney((int) ($cartTotals['retail_cents'] ?? 0)) }}</dd></div>
-          <div class="cart-discount"><dt>Diskon produk</dt><dd>&minus;{{ $formatCartMoney((int) ($cartTotals['discount_cents'] ?? 0)) }}</dd></div>
+          <div><dt>Harga retail ({{ $totalQuantity }} item)</dt><dd>{{ $formatCartMoney($cartRetailCents) }}</dd></div>
+          <div class="cart-discount"><dt>Diskon produk{{ $cartDiscountPercent > 0 ? ' ('.$cartDiscountPercent.'%)' : '' }}</dt><dd>&minus;{{ $formatCartMoney($cartDiscountCents) }}</dd></div>
           <div><dt>Subtotal</dt><dd>{{ $formatCartMoney((int) ($cartTotals['subtotal_cents'] ?? 0)) }}</dd></div>
           <div><dt>Pengiriman</dt><dd>Dihitung saat checkout</dd></div>
           <div class="cart-grand"><dt>Total</dt><dd>{{ $formatCartMoney((int) ($cartTotals['subtotal_cents'] ?? 0)) }}</dd></div>

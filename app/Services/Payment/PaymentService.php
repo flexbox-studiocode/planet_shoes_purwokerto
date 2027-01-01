@@ -6,25 +6,60 @@ use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\PaymentMethod;
 use App\Models\PaymentNotification;
+use App\Models\PaymentProof;
 use App\Models\User;
+use App\Services\Audit\AuditLogService;
 use App\Services\Inventory\InventoryService;
 use App\Services\Mail\OrderEmailNotifier;
 use App\Services\Member\LoyaltyPointService;
 use App\Services\Shipping\BiteshipShipmentService;
 use App\Support\Money;
+use DomainException;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Throwable;
 
 class PaymentService
 {
+    public const PROOF_DISK = 'local';
+
+    public const PROOF_ALLOWED_MIMES = [
+        'image/jpeg' => 'jpg',
+        'image/png' => 'png',
+        'image/webp' => 'webp',
+    ];
+
+    public const PROOF_MAX_BYTES = 5 * 1024 * 1024;
+
+    public const PAYMENT_WINDOW_HOURS = 12;
+
     public function __construct(
         private readonly InventoryService $inventory,
         private readonly OrderEmailNotifier $emails,
     ) {}
+
+    /**
+     * Active CMS-managed manual payment methods (QRIS + central bank accounts).
+     *
+     * @return Collection<int, PaymentMethod>
+     */
+    public function activeManualMethods(): Collection
+    {
+        if (! Schema::hasTable('payment_methods')) {
+            return collect();
+        }
+
+        return PaymentMethod::query()->active()->ordered()->get();
+    }
 
     /**
      * @return array<string, string> method key => label
@@ -33,7 +68,14 @@ class PaymentService
     {
         $methods = [];
 
-        if (config('payment.doit.enabled') && filled(config('payment.doit.api_key'))) {
+        // CMS-managed central manual payment methods (QRIS + BCA + BNI + BRI 1 + BRI 2).
+        foreach ($this->activeManualMethods() as $manualMethod) {
+            $methods[$manualMethod->code] = $manualMethod->name;
+        }
+
+        // DOIT.id is disabled for all new orders. Only expose when explicitly
+        // opted back in via payment.doit.allow_new_payments (default: false).
+        if (config('payment.doit.allow_new_payments', false) && config('payment.doit.enabled') && filled(config('payment.doit.api_key'))) {
             try {
                 foreach (app(DoitPaymentGateway::class)->methods() as $method) {
                     if (($method['within_limits'] ?? true) !== true) {
@@ -49,7 +91,8 @@ class PaymentService
             }
         }
 
-        if ($this->manualConfigured()) {
+        // Legacy single-account env fallback only when no DB methods are configured.
+        if ($this->manualConfigured() && ! $this->hasDbManualMethods()) {
             $methods['manual'] = 'Transfer manual';
         }
 
@@ -60,24 +103,44 @@ class PaymentService
         return $methods;
     }
 
+    public function hasDbManualMethods(): bool
+    {
+        return $this->activeManualMethods()->isNotEmpty();
+    }
+
     public function start(Order $order, string $method): Payment
     {
-        if (! array_key_exists($method, $this->availableMethods())) {
-            throw new \DomainException('Metode pembayaran tidak tersedia.');
+        $available = $this->availableMethods();
+        if (! array_key_exists($method, $available)) {
+            throw new DomainException('Metode pembayaran tidak tersedia.');
         }
 
         return DB::transaction(function () use ($order, $method) {
             $locked = Order::query()->lockForUpdate()->findOrFail($order->id);
 
-            if ($locked->order_status !== OrderStatus::PendingPayment) {
-                throw new \DomainException('Pesanan ini tidak dapat menerima pembayaran.');
+            if (! in_array($locked->order_status, [OrderStatus::PendingPayment, OrderStatus::PaymentRejected], true)) {
+                throw new DomainException('Pesanan ini tidak dapat menerima pembayaran baru.');
             }
 
             if ($locked->payment_status === PaymentStatus::Paid) {
-                throw new \DomainException('Pesanan ini sudah lunas.');
+                throw new DomainException('Pesanan ini sudah lunas.');
             }
 
-            $existing = $locked->payments()
+            if ($locked->isPaymentDeadlinePassed()) {
+                throw new DomainException('Batas waktu pembayaran telah berakhir.');
+            }
+
+            // Ensure an active under_review attempt cannot be silently replaced.
+            $underReview = $locked->payments()
+                ->where('status', PaymentStatus::UnderReview)
+                ->lockForUpdate()
+                ->first();
+
+            if ($underReview) {
+                return $underReview;
+            }
+
+            $existingSame = $locked->payments()
                 ->where('status', PaymentStatus::Pending)
                 ->where('method', $method)
                 ->where(function ($query) {
@@ -86,37 +149,116 @@ class PaymentService
                 ->lockForUpdate()
                 ->first();
 
-            if ($existing) {
-                return $existing;
+            if ($existingSame) {
+                return $existingSame;
             }
 
-            // Any other pending attempt of the same method is now stale (expired
-            // hosted URL, or a fresh method chosen). Mark it expired so it can't
-            // be reused and so the CMS reflects reality. History is preserved.
+            // Enforce single active payment attempt per order: expire any already-past-deadline
+            // pending attempts and cancel other active pending attempts so history stays accurate.
             $locked->payments()
                 ->where('status', PaymentStatus::Pending)
-                ->where('method', $method)
+                ->whereNotNull('expires_at')
+                ->where('expires_at', '<=', now())
                 ->update(['status' => PaymentStatus::Expired]);
 
+            $locked->payments()
+                ->where('status', PaymentStatus::Pending)
+                ->update(['status' => PaymentStatus::Cancelled]);
+
+            // Ensure order deadline exists (12h window).
+            $deadline = $locked->payment_deadline_at ?: now()->addHours(self::PAYMENT_WINDOW_HOURS);
+            if ($locked->payment_deadline_at === null) {
+                $locked->update(['payment_deadline_at' => $deadline]);
+            }
+
+            // Check CMS-managed manual payment methods first.
+            $manualMethod = Schema::hasTable('payment_methods')
+                ? PaymentMethod::query()->where('code', $method)->active()->first()
+                : null;
+
+            if ($manualMethod) {
+                return $this->createManualFromMethod($locked, $manualMethod, $deadline);
+            }
+
             return match ($method) {
-                'manual' => $this->createManual($locked),
+                'manual' => $this->createManualLegacy($locked, $deadline),
                 'mock' => $this->createGateway($locked, 'mock', $method, app(MockPaymentGateway::class)),
-                'doit_qris' => $this->createGateway($locked, 'doit', $method, app(DoitPaymentGateway::class)),
-                default => str_starts_with($method, 'doit_va_')
+                'doit_qris' => config('payment.doit.allow_new_payments', false)
                     ? $this->createGateway($locked, 'doit', $method, app(DoitPaymentGateway::class))
-                    : throw new \DomainException('Metode pembayaran tidak tersedia.'),
+                    : throw new DomainException('DOIT.id telah dinonaktifkan. Silakan pilih QRIS atau transfer bank manual.'),
+                default => str_starts_with($method, 'doit_va_') && config('payment.doit.allow_new_payments', false)
+                    ? $this->createGateway($locked, 'doit', $method, app(DoitPaymentGateway::class))
+                    : throw new DomainException('Metode pembayaran tidak tersedia.'),
             };
         });
     }
 
     public function manualConfigured(): bool
     {
+        if ($this->hasDbManualMethods()) {
+            return true;
+        }
+
         return filled(config('payment.manual.bank_name'))
             && filled(config('payment.manual.account_number'))
             && config('payment.manual.bank_name') !== 'Belum dikonfigurasi';
     }
 
-    private function createManual(Order $order): Payment
+    private function createManualFromMethod(Order $order, PaymentMethod $method, Carbon $deadline): Payment
+    {
+        $formatted = Money::rupiah(Money::toCents($order->grand_total));
+        $snapshot = $method->toSnapshot();
+
+        $payment = Payment::create([
+            'order_id' => $order->id,
+            'branch_id' => $order->branch_id,
+            'provider' => 'manual',
+            'method' => $method->code,
+            'payment_method_id' => $method->id,
+            'provider_reference' => 'MAN-'.$order->order_number.'-'.strtoupper(Str::random(4)),
+            'amount' => $order->grand_total,
+            'currency' => 'IDR',
+            'status' => PaymentStatus::Pending,
+            'instructions' => $method->renderInstructions($formatted),
+            'method_snapshot' => $snapshot,
+            'expires_at' => $deadline,
+            'metadata' => [
+                'proof_required' => (bool) $method->requires_proof,
+                'method_type' => $method->type,
+                'method_name' => $method->name,
+            ],
+        ]);
+
+        if ($order->order_status === OrderStatus::PaymentRejected) {
+            $order->update([
+                'order_status' => OrderStatus::PendingPayment,
+                'payment_status' => PaymentStatus::Pending,
+            ]);
+            $order->histories()->create([
+                'from_status' => OrderStatus::PaymentRejected->value,
+                'to_status' => OrderStatus::PendingPayment->value,
+                'note' => 'Pelanggan memilih metode pembayaran baru: '.$method->name,
+            ]);
+        }
+
+        app(AuditLogService::class)->record(
+            action: 'payment.attempt_created',
+            auditable: $payment,
+            actor: $order->customer,
+            branchId: $order->branch_id ? (int) $order->branch_id : null,
+            source: 'web',
+            newValues: [
+                'order_number' => $order->order_number,
+                'method' => $method->code,
+                'amount' => (string) $payment->amount,
+                'expires_at' => $deadline->toIso8601String(),
+            ],
+        );
+
+        return $payment;
+    }
+
+    private function createManualLegacy(Order $order, ?Carbon $deadline = null): Payment
     {
         return Payment::create([
             'order_id' => $order->id,
@@ -126,6 +268,7 @@ class PaymentService
             'amount' => $order->grand_total,
             'currency' => 'IDR',
             'status' => PaymentStatus::Pending,
+            'expires_at' => $deadline,
             'instructions' => sprintf(
                 "Transfer tepat %s ke:\n%s\nNo. rekening: %s\na.n. %s\n\nUnggah bukti transfer pada halaman ini. Pesanan diproses setelah admin memverifikasi bukti.",
                 Money::rupiah(Money::toCents($order->grand_total)),
@@ -135,6 +278,119 @@ class PaymentService
             ),
             'metadata' => ['proof_required' => true],
         ]);
+    }
+
+    /**
+     * Store a customer payment proof privately without deleting prior history.
+     * Moves the payment to `under_review` and order to `payment_under_review`
+     * so the expiry scheduler will not expire the order during verification.
+     */
+    public function uploadProof(Order $order, Payment $payment, UploadedFile $file, ?string $note = null, ?int $customerId = null): PaymentProof
+    {
+        if (! $file->isValid()) {
+            throw new DomainException('File bukti pembayaran tidak valid.');
+        }
+
+        if ($file->getSize() > self::PROOF_MAX_BYTES) {
+            throw new DomainException('Ukuran bukti pembayaran maksimal 5 MB.');
+        }
+
+        $mime = (string) $file->getMimeType();
+        if (! array_key_exists($mime, self::PROOF_ALLOWED_MIMES)) {
+            throw new DomainException('Format bukti pembayaran harus JPG, PNG, WEBP, atau PDF.');
+        }
+
+        $extension = self::PROOF_ALLOWED_MIMES[$mime];
+        $filename = Str::uuid()->toString().'.'.$extension;
+        $directory = 'payment-proofs/'.$order->id;
+        $storedPath = $file->storeAs($directory, $filename, self::PROOF_DISK);
+
+        if ($storedPath === false) {
+            throw new DomainException('Gagal menyimpan bukti pembayaran.');
+        }
+
+        $safeOriginal = Str::limit(
+            preg_replace('/[^\pL\pN._-]+/u', '_', $file->getClientOriginalName() ?: 'bukti-pembayaran') ?: 'bukti-pembayaran',
+            200,
+            ''
+        );
+
+        try {
+            return DB::transaction(function () use ($order, $payment, $storedPath, $safeOriginal, $mime, $file, $note, $customerId) {
+                $lockedOrder = Order::query()->lockForUpdate()->findOrFail($order->id);
+                $lockedPayment = Payment::query()->lockForUpdate()->findOrFail($payment->id);
+
+                if ((int) $lockedPayment->order_id !== (int) $lockedOrder->id || $lockedPayment->provider !== 'manual') {
+                    throw new DomainException('Pembayaran tidak valid untuk unggah bukti.');
+                }
+
+                if (! in_array($lockedPayment->status, [PaymentStatus::Pending, PaymentStatus::UnderReview], true)) {
+                    throw new DomainException('Pembayaran ini tidak dapat menerima bukti baru. Pilih metode pembayaran baru jika ditolak.');
+                }
+
+                if (! in_array($lockedOrder->order_status, [OrderStatus::PendingPayment, OrderStatus::PaymentUnderReview, OrderStatus::PaymentRejected], true)) {
+                    throw new DomainException('Status pesanan tidak mengizinkan unggah bukti pembayaran.');
+                }
+
+                // Never delete prior proof files — preserve complete audit history.
+                $proof = PaymentProof::create([
+                    'payment_id' => $lockedPayment->id,
+                    'order_id' => $lockedOrder->id,
+                    'branch_id' => $lockedOrder->branch_id,
+                    'uploaded_by_type' => $customerId ? 'customer' : 'guest',
+                    'uploaded_by_id' => $customerId,
+                    'storage_disk' => self::PROOF_DISK,
+                    'storage_path' => $storedPath,
+                    'original_filename' => $safeOriginal,
+                    'mime_type' => $mime,
+                    'size' => (int) $file->getSize(),
+                    'status' => PaymentProof::STATUS_SUBMITTED,
+                    'customer_note' => $note ? Str::limit(trim($note), 500, '') : null,
+                ]);
+
+                $lockedPayment->update([
+                    'status' => PaymentStatus::UnderReview,
+                    'proof_path' => $storedPath,
+                    'metadata' => array_merge($lockedPayment->metadata ?? [], [
+                        'proof_uploaded_at' => now()->toIso8601String(),
+                        'latest_proof_id' => $proof->id,
+                    ]),
+                ]);
+
+                $fromOrderStatus = $lockedOrder->order_status;
+                $lockedOrder->update([
+                    'payment_status' => PaymentStatus::UnderReview,
+                    'order_status' => OrderStatus::PaymentUnderReview,
+                ]);
+
+                $lockedOrder->histories()->create([
+                    'from_status' => $fromOrderStatus->value,
+                    'to_status' => OrderStatus::PaymentUnderReview->value,
+                    'note' => 'Bukti pembayaran diunggah ('.$safeOriginal.') dan menunggu verifikasi admin.',
+                    'changed_by' => null,
+                ]);
+
+                app(AuditLogService::class)->record(
+                    action: 'payment.proof_uploaded',
+                    auditable: $proof,
+                    actor: $lockedOrder->customer,
+                    branchId: $lockedOrder->branch_id ? (int) $lockedOrder->branch_id : null,
+                    source: 'web',
+                    newValues: [
+                        'order_number' => $lockedOrder->order_number,
+                        'payment_id' => $lockedPayment->id,
+                        'proof_id' => $proof->id,
+                        'mime_type' => $mime,
+                        'size' => (int) $file->getSize(),
+                    ],
+                );
+
+                return $proof;
+            });
+        } catch (Throwable $exception) {
+            Storage::disk(self::PROOF_DISK)->delete($storedPath);
+            throw $exception;
+        }
     }
 
     private function createGateway(Order $order, string $provider, string $method, PaymentGateway $gateway): Payment
@@ -175,15 +431,35 @@ class PaymentService
     public function approveManual(Payment $payment, User $admin): void
     {
         if ($payment->provider !== 'manual') {
-            throw new \DomainException('Hanya pembayaran transfer manual yang dapat disetujui manual.');
+            throw new DomainException('Hanya pembayaran manual yang dapat disetujui admin.');
         }
 
-        if ($payment->status === PaymentStatus::Paid) {
-            return;
-        }
+        $processed = false;
 
-        DB::transaction(function () use ($payment, $admin) {
-            $payment->update([
+        DB::transaction(function () use ($payment, $admin, &$processed) {
+            $lockedPayment = Payment::query()->lockForUpdate()->findOrFail($payment->id);
+
+            // Idempotency guard: approving an already-paid payment is a safe no-op.
+            if ($lockedPayment->status === PaymentStatus::Paid) {
+                return;
+            }
+
+            if (! in_array($lockedPayment->status, [PaymentStatus::Pending, PaymentStatus::UnderReview], true)) {
+                throw new DomainException('Pembayaran tidak berada pada status yang dapat disetujui.');
+            }
+
+            $lockedOrder = Order::query()->lockForUpdate()->findOrFail($lockedPayment->order_id);
+
+            // Amount integrity verification.
+            if (Money::toCents($lockedPayment->amount) !== Money::toCents($lockedOrder->grand_total)) {
+                throw new DomainException('Nominal pembayaran tidak sesuai dengan total pesanan.');
+            }
+
+            if ($lockedOrder->order_status === OrderStatus::Cancelled || $lockedOrder->order_status === OrderStatus::Expired) {
+                throw new DomainException('Pesanan sudah dibatalkan atau kedaluwarsa. Gunakan rekonsiliasi manual.');
+            }
+
+            $lockedPayment->update([
                 'status' => PaymentStatus::Paid,
                 'paid_at' => now(),
                 'approved_by' => $admin->id,
@@ -191,32 +467,163 @@ class PaymentService
                 'rejection_reason' => null,
             ]);
 
-            $this->markOrderPaid($payment->order, $admin, 'Pembayaran transfer manual disetujui admin.');
+            // Mark latest submitted proof approved (leaving older rejected proofs untouched).
+            PaymentProof::query()
+                ->where('payment_id', $lockedPayment->id)
+                ->where('status', PaymentProof::STATUS_SUBMITTED)
+                ->update([
+                    'status' => PaymentProof::STATUS_APPROVED,
+                    'reviewed_by' => $admin->id,
+                    'reviewed_at' => now(),
+                    'rejection_reason' => null,
+                ]);
+
+            $this->markOrderPaid($lockedOrder, $admin, 'Pembayaran manual disetujui oleh '.$admin->name.'.');
+
+            app(AuditLogService::class)->record(
+                action: 'payment.approved',
+                auditable: $lockedPayment,
+                actor: $admin,
+                branchId: $lockedOrder->branch_id ? (int) $lockedOrder->branch_id : null,
+                source: 'admin',
+                oldValues: ['status' => $payment->status->value],
+                newValues: ['status' => PaymentStatus::Paid->value, 'amount' => (string) $lockedPayment->amount],
+                metadata: ['order_number' => $lockedOrder->order_number, 'method' => $lockedPayment->method],
+            );
+
+            $processed = true;
         });
 
-        $order = $payment->order->fresh();
-        $this->createShipmentAfterPayment($order);
+        if (! $processed) {
+            return;
+        }
 
-        // Email setelah transaksi sukses; kegagalan email tidak membatalkan pembayaran.
-        $this->emails->paymentSuccess($order, 'Transfer Manual');
+        $order = $payment->order()->first()?->fresh();
+        if ($order) {
+            $this->createShipmentAfterPayment($order);
+            $methodLabel = $payment->method_snapshot['name'] ?? 'Transfer Manual';
+            $this->emails->paymentSuccess($order, $methodLabel);
+        }
     }
 
     public function rejectManual(Payment $payment, User $admin, string $reason): void
     {
-        if ($payment->status === PaymentStatus::Paid) {
-            throw new \DomainException('Pembayaran yang sudah lunas tidak dapat ditolak.');
+        $reason = trim($reason);
+        if ($reason === '') {
+            throw new DomainException('Alasan penolakan wajib diisi.');
         }
 
-        $payment->update([
-            'status' => PaymentStatus::Failed,
-            'approved_by' => $admin->id,
-            'approved_at' => now(),
-            'rejection_reason' => $reason,
-        ]);
+        $orderForEmail = null;
 
-        if ($payment->order) {
-            $this->emails->paymentFailed($payment->order->fresh(), $reason ?: 'Pembayaran ditolak admin.');
+        DB::transaction(function () use ($payment, $admin, $reason, &$orderForEmail) {
+            $lockedPayment = Payment::query()->lockForUpdate()->findOrFail($payment->id);
+
+            if ($lockedPayment->status === PaymentStatus::Paid) {
+                throw new DomainException('Pembayaran yang sudah lunas tidak dapat ditolak.');
+            }
+
+            if (! in_array($lockedPayment->status, [PaymentStatus::Pending, PaymentStatus::UnderReview], true)) {
+                throw new DomainException('Hanya pembayaran yang menunggu verifikasi dapat ditolak.');
+            }
+
+            $lockedOrder = Order::query()->lockForUpdate()->findOrFail($lockedPayment->order_id);
+            $newDeadline = now()->addHours(self::PAYMENT_WINDOW_HOURS);
+
+            $lockedPayment->update([
+                'status' => PaymentStatus::Rejected,
+                'approved_by' => $admin->id,
+                'approved_at' => now(),
+                'rejected_at' => now(),
+                'rejection_reason' => $reason,
+            ]);
+
+            // Preserve proof history: mark submitted proofs as rejected with reason.
+            PaymentProof::query()
+                ->where('payment_id', $lockedPayment->id)
+                ->where('status', PaymentProof::STATUS_SUBMITTED)
+                ->update([
+                    'status' => PaymentProof::STATUS_REJECTED,
+                    'reviewed_by' => $admin->id,
+                    'reviewed_at' => now(),
+                    'rejection_reason' => $reason,
+                ]);
+
+            // Customer receives a fresh 12-hour window to switch method or re-upload.
+            $fromStatus = $lockedOrder->order_status;
+            $lockedOrder->update([
+                'order_status' => OrderStatus::PaymentRejected,
+                'payment_status' => PaymentStatus::Rejected,
+                'payment_deadline_at' => $newDeadline,
+            ]);
+
+            // Extend active stock reservations to match the new 12h deadline.
+            $lockedOrder->stockReservations()
+                ->where('status', 'reserved')
+                ->update(['expires_at' => $newDeadline]);
+
+            $lockedOrder->histories()->create([
+                'from_status' => $fromStatus->value,
+                'to_status' => OrderStatus::PaymentRejected->value,
+                'note' => 'Bukti pembayaran ditolak: '.$reason.'. Batas waktu unggah ulang 12 jam.',
+                'changed_by' => $admin->id,
+            ]);
+
+            app(AuditLogService::class)->record(
+                action: 'payment.rejected',
+                auditable: $lockedPayment,
+                actor: $admin,
+                branchId: $lockedOrder->branch_id ? (int) $lockedOrder->branch_id : null,
+                source: 'admin',
+                oldValues: ['status' => $payment->status->value],
+                newValues: ['status' => PaymentStatus::Rejected->value, 'new_deadline_at' => $newDeadline->toIso8601String()],
+                metadata: ['order_number' => $lockedOrder->order_number, 'reason' => $reason],
+            );
+
+            $orderForEmail = $lockedOrder->fresh();
+        });
+
+        if ($orderForEmail) {
+            $this->emails->paymentFailed($orderForEmail, $reason);
         }
+    }
+
+    /**
+     * Manual reconciliation record for a late payment received after an order
+     * expired or was cancelled. Never auto-reactivates the order or deducts stock.
+     */
+    public function reconcileLateManual(Payment $payment, User $admin, string $note): void
+    {
+        $note = trim($note);
+        if ($note === '') {
+            throw new DomainException('Catatan rekonsiliasi wajib diisi.');
+        }
+
+        DB::transaction(function () use ($payment, $admin, $note) {
+            $locked = Payment::query()->lockForUpdate()->findOrFail($payment->id);
+            $locked->update([
+                'late_payment_flag' => true,
+                'reconciled_by' => $admin->id,
+                'reconciled_at' => now(),
+                'reconciliation_note' => Str::limit($note, 500, ''),
+            ]);
+
+            $order = Order::query()->find($locked->order_id);
+            $order?->histories()->create([
+                'from_status' => $order->order_status->value,
+                'to_status' => $order->order_status->value,
+                'note' => 'Rekonsiliasi pembayaran terlambat dicatat oleh '.$admin->name.': '.$note,
+                'changed_by' => $admin->id,
+            ]);
+
+            app(AuditLogService::class)->record(
+                action: 'payment.late_reconciled',
+                auditable: $locked,
+                actor: $admin,
+                branchId: $order?->branch_id ? (int) $order->branch_id : null,
+                source: 'admin',
+                newValues: ['late_payment_flag' => true, 'reconciliation_note' => $note],
+            );
+        });
     }
 
     /**
@@ -237,16 +644,12 @@ class PaymentService
 
         $event = $gateway->verifyWebhook($request);
 
-        // Non-status events (webhook.test, payment.proof_uploaded, refund.*)
-        // are acknowledged with 2xx but never change payment state.
         if (($event['status'] ?? '') === 'ignored') {
             $this->recordNotification(null, $event, 'ignored');
 
             return;
         }
 
-        // An event type we don't recognise (unknown provider event) is
-        // acknowledged safely and logged without touching order state.
         $knownStatuses = ['paid', 'success', 'settlement', 'failed', 'deny', 'expired', 'cancelled', 'cancel', 'refunded', 'pending'];
         if (! in_array(strtolower((string) ($event['status'] ?? '')), $knownStatuses, true)) {
             Log::warning('Webhook pembayaran: status tidak dikenal diabaikan', [
@@ -259,9 +662,6 @@ class PaymentService
             return;
         }
 
-        // Currency must match what we charged. DOIT only charges IDR, but a
-        // webhook that reports another currency is a red flag — record it and
-        // never mark paid.
         if (strtoupper((string) ($event['currency'] ?? 'IDR')) !== 'IDR') {
             Log::warning('Webhook pembayaran: mata uang tidak sesuai', [
                 'provider' => $provider,
@@ -276,15 +676,15 @@ class PaymentService
 
         $payment = Payment::query()
             ->where('provider', $provider)
+            ->whereNull('payment_method_id')
             ->where('provider_reference', $reference)
             ->first();
 
         if (! $payment) {
-            // Fall back to the DOIT payment id stored in metadata. Cheap
-            // lookups only — never scan by a provider-generated event id.
             foreach (array_filter([$event['provider_payment_id'] ?? null, $event['event_id'] ?? null]) as $candidate) {
                 $payment = Payment::query()
                     ->where('provider', $provider)
+                    ->whereNull('payment_method_id')
                     ->where('metadata->doit_payment_id', $candidate)
                     ->first();
                 if ($payment) {
@@ -294,8 +694,6 @@ class PaymentService
         }
 
         if (! $payment && $reference !== '') {
-            // Last resort: the reference we put in `metadata.order_number` is
-            // "<order_number>-<payment_id>". Require matching provider and order_number.
             if (preg_match('/^(.+)-(\d+)$/', $reference, $matches)) {
                 $candidatePayment = Payment::query()
                     ->with('order')
@@ -323,7 +721,7 @@ class PaymentService
             $notification = $this->recordNotification($payment, $event, 'received');
 
             if ($notification === null) {
-                return; // duplicate event id — already processed, return 2xx
+                return;
             }
 
             $incomingStatus = $this->mapProviderStatus($event['status']);
@@ -334,29 +732,19 @@ class PaymentService
                 return;
             }
 
-            // A payment we already cancelled locally (admin/customer cancel flow)
-            // may still receive the provider's terminal webhook — e.g. DOIT maps
-            // its cancel endpoint to `expired`. Nothing new to learn: record it
-            // as stale and never downgrade the local Cancelled status or email
-            // the customer about an expiry they chose themselves. A late `paid`
-            // still passes through to the late-paid reconciliation below.
             if (in_array($payment->status, [PaymentStatus::Cancelled, PaymentStatus::Expired, PaymentStatus::Failed, PaymentStatus::Refunded], true)
-                && $this->mapProviderStatus($event['status']) !== PaymentStatus::Paid) {
+                && $incomingStatus !== PaymentStatus::Paid) {
                 $notification->update(['processing_status' => 'stale', 'processed_at' => now()]);
 
                 return;
             }
 
-            // Provider retries can arrive out of order. Never roll a terminal status
-            // back to pending; a late paid event is still reconciled below.
             if ($event['status'] === 'pending' && $payment->status !== PaymentStatus::Pending) {
                 $notification->update(['processing_status' => 'stale', 'processed_at' => now()]);
 
                 return;
             }
 
-            // Amount mismatch: record but do NOT mark paid. A webhook that reports
-            // a different amount could be a forgery or a bad event.
             if (Money::toCents($payment->amount) !== (int) $event['amount_cents']) {
                 $notification->update([
                     'processing_status' => 'amount_mismatch',
@@ -372,18 +760,15 @@ class PaymentService
                 return;
             }
 
-            $status = $this->mapProviderStatus($event['status']);
+            $status = $incomingStatus;
 
-            // A late "paid" webhook for a cancelled order must not resurrect the
-            // order or deduct inventory. Record it for manual reconciliation.
             if ($status === PaymentStatus::Paid) {
                 $lockedOrder = Order::query()->lockForUpdate()->findOrFail($payment->order_id);
-                if ($lockedOrder->order_status === OrderStatus::Cancelled) {
-                    // Still record the provider truth on the payment so finance can
-                    // refund or fulfil manually, but never auto-fulfil.
+                if (in_array($lockedOrder->order_status, [OrderStatus::Cancelled, OrderStatus::Expired], true)) {
                     $payment->update([
                         'status' => PaymentStatus::Paid,
                         'paid_at' => now(),
+                        'late_payment_flag' => true,
                         'metadata' => array_merge($payment->metadata ?? [], array_filter([
                             'doit_payment_id' => $event['provider_payment_id'] ?? null,
                             'late_paid' => true,
@@ -396,13 +781,6 @@ class PaymentService
                     $notification->update([
                         'processing_status' => 'late_paid_cancelled',
                         'processed_at' => now(),
-                    ]);
-
-                    Log::warning('Webhook pembayaran lunas diterima untuk order yang sudah dibatalkan', [
-                        'order_id' => $lockedOrder->id,
-                        'payment_id' => $payment->id,
-                        'provider' => $provider,
-                        'flags' => $event['flags'] ?? [],
                     ]);
 
                     return;
@@ -437,6 +815,7 @@ class PaymentService
                         'note' => 'Pembayaran di-refund via webhook '.$provider.'.',
                         'changed_by' => null,
                     ]);
+                    $this->inventory->releaseReservationsForOrder($order, 'Pembayaran di-refund via webhook.');
                     app(LoyaltyPointService::class)->reverseEarnedPoints($order, 'pembayaran di-refund');
                 }
             } elseif (in_array($status, [PaymentStatus::Failed, PaymentStatus::Expired], true)) {
@@ -444,12 +823,9 @@ class PaymentService
                 if ($order) {
                     $failedStatus = $status;
 
-                    // If the order still has another live pending attempt (e.g.
-                    // customer switched methods), don't cancel it — just reflect
-                    // the payment-level state.
                     $otherPending = $order->payments()
                         ->where('id', '!=', $payment->id)
-                        ->where('status', PaymentStatus::Pending)
+                        ->whereIn('status', [PaymentStatus::Pending, PaymentStatus::UnderReview])
                         ->exists();
 
                     $before = $order->order_status;
@@ -465,15 +841,16 @@ class PaymentService
                         'note' => 'Pembayaran '.($status === PaymentStatus::Expired ? 'kedaluwarsa' : 'gagal').' via webhook '.$provider.'.',
                         'changed_by' => null,
                     ]);
+
+                    if ($status === PaymentStatus::Expired && ! $otherPending) {
+                        $this->inventory->releaseReservationsForOrder($order, 'Pembayaran kedaluwarsa via webhook.', true);
+                    }
                 }
             }
 
             $notification->update(['processing_status' => 'processed', 'processed_at' => now()]);
         });
 
-        // Shipment creation must happen after the transaction commits so a slow
-        // Biteship call cannot hold row locks. Failures here never roll back
-        // the payment, which is already recorded as Paid.
         if (! empty($becamePaid)) {
             $order = $payment->order->fresh();
             $this->createShipmentAfterPayment($order);
@@ -488,9 +865,6 @@ class PaymentService
         }
     }
 
-    /**
-     * Map a DOIT/provider status string to our PaymentStatus enum.
-     */
     private function mapProviderStatus(string $status): PaymentStatus
     {
         return match (strtolower(trim($status))) {
@@ -538,31 +912,33 @@ class PaymentService
         $order = Order::query()->lockForUpdate()->findOrFail($order->id);
 
         if ($order->payment_status === PaymentStatus::Paid) {
-            return; // already applied; idempotent
+            return;
         }
 
-        if ($order->order_status === OrderStatus::Cancelled) {
-            throw new \DomainException('Pesanan sudah dibatalkan dan tidak dapat ditandai lunas.');
+        if (in_array($order->order_status, [OrderStatus::Cancelled, OrderStatus::Expired], true)) {
+            throw new DomainException('Pesanan sudah dibatalkan/kedaluwarsa dan tidak dapat ditandai lunas.');
         }
 
         $before = $order->order_status;
 
+        $nextOrderStatus = in_array($before, [OrderStatus::PendingPayment, OrderStatus::PaymentUnderReview, OrderStatus::PaymentRejected, OrderStatus::Paid], true)
+            ? OrderStatus::Processing
+            : $before;
+
         $order->update([
             'payment_status' => PaymentStatus::Paid,
-            'order_status' => $before === OrderStatus::PendingPayment ? OrderStatus::Processing : $before,
+            'order_status' => $nextOrderStatus,
         ]);
 
         $order->histories()->create([
             'from_status' => $before->value,
-            'to_status' => $order->order_status->value,
+            'to_status' => $nextOrderStatus->value,
             'note' => $note,
             'changed_by' => $actor?->id,
         ]);
 
-        $this->inventory->deductForPaidOrder($order);
+        $this->inventory->deductForPaidOrder($order, $actor);
 
-        // Loyalty points are earned once, when the order is confirmed paid.
-        // Idempotent (UNIQUE customer/order/type) and never blocks payment.
         try {
             app(LoyaltyPointService::class)->earnForPaidOrder($order);
         } catch (Throwable $exception) {
@@ -573,11 +949,6 @@ class PaymentService
         }
     }
 
-    /**
-     * After an order is confirmed paid, try to create a Biteship shipment.
-     * Failures NEVER change payment state: the payment stays Paid and the
-     * shipment is marked for admin retry.
-     */
     public function createShipmentAfterPayment(Order $order): void
     {
         if (! $order->isPaid()) {
@@ -595,11 +966,8 @@ class PaymentService
     }
 
     /**
-     * Reconcile a payment against the provider API (GET /v1/payments/{id}).
-     * Used when the webhook was lost or delayed. Updates the stored payment and,
-     * when the provider reports it paid, marks the order paid idempotently.
+     * Reconcile a historical DOIT.id payment against the provider API.
      *
-     * @param  string  $providerPaymentId  The DOIT payment id (pay_...) or the payment's provider_reference
      * @return array{status: string, amount_cents: int, paid_at: ?\DateTimeInterface, hosted_url: ?string, updated: bool}
      */
     public function reconcile(string $providerPaymentId): array
@@ -610,7 +978,7 @@ class PaymentService
             ->first();
 
         if (! $payment) {
-            throw new \DomainException('Pembayaran dengan referensi tersebut tidak ditemukan.');
+            throw new DomainException('Pembayaran dengan referensi tersebut tidak ditemukan.');
         }
 
         if ($payment->provider !== 'doit') {
@@ -642,7 +1010,6 @@ class PaymentService
             ];
         }
 
-        // Never accept a paid/mismatched state without an amount match.
         $storedCents = Money::toCents($payment->amount);
         if ($result['amount_cents'] !== $storedCents) {
             Log::warning('Rekonsiliasi DOIT: nominal API tidak cocok dengan catatan', [
@@ -680,14 +1047,13 @@ class PaymentService
                 return;
             }
 
-            // A late paid for a cancelled order: record the payment truth but do
-            // not resurrect the order (finance reconciles manually).
             $order = Order::query()->lockForUpdate()->findOrFail($locked->order_id);
-            if ($newStatus === PaymentStatus::Paid && $order->order_status === OrderStatus::Cancelled) {
+            if ($newStatus === PaymentStatus::Paid && in_array($order->order_status, [OrderStatus::Cancelled, OrderStatus::Expired], true)) {
                 $lateCancelled = true;
                 $locked->update([
                     'status' => PaymentStatus::Paid,
                     'paid_at' => $result['paid_at'] ? Carbon::parse($result['paid_at']) : now(),
+                    'late_payment_flag' => true,
                     'metadata' => array_merge($locked->metadata ?? [], [
                         'late_paid' => true,
                         'reconciled_at' => now()->toIso8601String(),
@@ -725,12 +1091,13 @@ class PaymentService
                     'note' => 'Pembayaran di-refund via rekonsiliasi DOIT.id.',
                     'changed_by' => null,
                 ]);
+                $this->inventory->releaseReservationsForOrder($order, 'Pembayaran di-refund via rekonsiliasi.');
                 app(LoyaltyPointService::class)->reverseEarnedPoints($order, 'pembayaran di-refund');
             } elseif (in_array($newStatus, [PaymentStatus::Failed, PaymentStatus::Expired], true)) {
                 $before = $order->order_status;
                 $otherPending = $order->payments()
                     ->where('id', '!=', $locked->id)
-                    ->where('status', PaymentStatus::Pending)
+                    ->whereIn('status', [PaymentStatus::Pending, PaymentStatus::UnderReview])
                     ->exists();
                 $order->update([
                     'payment_status' => $newStatus,
@@ -744,6 +1111,9 @@ class PaymentService
                     'note' => 'Pembayaran '.($newStatus === PaymentStatus::Expired ? 'kedaluwarsa' : 'gagal').' via rekonsiliasi DOIT.id.',
                     'changed_by' => null,
                 ]);
+                if ($newStatus === PaymentStatus::Expired && ! $otherPending) {
+                    $this->inventory->releaseReservationsForOrder($order, 'Pembayaran kedaluwarsa via rekonsiliasi.', true);
+                }
             }
 
             $updated = true;

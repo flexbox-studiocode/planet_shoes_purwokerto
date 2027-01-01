@@ -316,6 +316,7 @@ function initAll() {
   initVoucherTypeToggle(document);
   initDateInputs(document);
   initBrandLogoUpload(document);
+  initInstantMaps(document);
 }
 
 if (document.readyState === 'loading') {
@@ -365,4 +366,58 @@ export function initVoucherTypeToggle(root = document) {
 
   typeSelect.addEventListener('change', apply);
   apply();
+}
+
+async function initInstantMaps(root = document) {
+  const boxes = [...root.querySelectorAll('[data-instant-origin-map]')];
+  if (!boxes.length) return;
+
+  try {
+    const [{ default: L }] = await Promise.all([
+      import('leaflet'),
+      import('leaflet/dist/leaflet.css'),
+    ]);
+
+    for (const box of boxes) {
+      const lat = Number(box.dataset.lat);
+      const lng = Number(box.dataset.lng);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+
+      const map = L.map(box, { scrollWheelZoom: false }).setView([lat, lng], box.dataset.radiusKm ? 11 : 15);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors',
+        maxZoom: 19,
+      }).addTo(map);
+
+      const marker = L.circleMarker([lat, lng], {
+        radius: 8,
+        color: '#141414',
+        weight: 2.5,
+        fillColor: '#ffea00',
+        fillOpacity: 1,
+      }).addTo(map);
+      if (box.dataset.label) marker.bindPopup(box.dataset.label);
+
+      let circle = null;
+      const drawCircle = km => {
+        if (circle) circle.remove();
+        const r = Math.max(1, Math.min(50, Number(km) || 15));
+        circle = L.circle([lat, lng], {
+          radius: r * 1000,
+          color: '#141414',
+          weight: 1.5,
+          fillColor: '#ffea00',
+          fillOpacity: 0.14,
+        }).addTo(map);
+      };
+
+      if (box.dataset.radiusKm) {
+        drawCircle(box.dataset.radiusKm);
+        const radiusInput = document.querySelector('[data-instant-input="radius"]');
+        radiusInput?.addEventListener('input', () => drawCircle(radiusInput.value));
+      }
+    }
+  } catch {
+    // Keep coordinates and Google Maps link usable if map tiles/library fail to load.
+  }
 }

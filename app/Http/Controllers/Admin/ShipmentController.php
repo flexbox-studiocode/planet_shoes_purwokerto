@@ -6,8 +6,11 @@ use App\Enums\OrderStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Shipment;
+use App\Services\Audit\AuditLogService;
 use App\Services\Branch\BranchScope;
+use App\Services\Shipping\BiteshipShipmentService;
 use App\Services\Shipping\InstantDeliveryProvider;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -63,12 +66,13 @@ class ShipmentController extends Controller
         $user = $request->user();
 
         $shipments = Shipment::query()
-            ->with(['order', 'branch', 'trackingHistories.actor'])
+            ->with(['order', 'branch', 'trackingHistories.actor', 'apiLogs'])
             ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
             ->when($user?->isPurbalinggaAdmin(), fn ($q) => $q->where('provider', '!=', 'planet-shoes-instant'))
             ->when($request->filled('type'), fn ($q) => match ($request->string('type')->value()) {
                 'instant' => $q->where('provider', 'planet-shoes-instant'),
                 'regular' => $q->where('provider', '!=', 'planet-shoes-instant'),
+                'failed' => $q->where('creation_status', Shipment::CREATION_FAILED),
                 default => $q,
             })
             ->latest('updated_at')
@@ -76,5 +80,57 @@ class ShipmentController extends Controller
             ->withQueryString();
 
         return view('admin.shipments.history', ['shipments' => $shipments]);
+    }
+
+    /**
+     * Safely retry creating a Biteship shipment for a paid order.
+     * Strictly idempotent: never creates duplicate Biteship orders.
+     */
+    public function retry(Request $request, Order $order, BiteshipShipmentService $biteship, AuditLogService $audit): RedirectResponse
+    {
+        $this->scope->authorize($request->user(), $order->branch_id);
+
+        if (! $order->isPaid()) {
+            return back()->withErrors(['shipment' => 'Pesanan belum lunas; pengiriman belum dapat dibuat.']);
+        }
+
+        $result = $biteship->ensureShipmentForOrder($order);
+
+        $audit->record(
+            action: 'shipment.retry_requested',
+            auditable: $result['shipment'] ?? $order,
+            actor: $request->user(),
+            branchId: $order->branch_id ? (int) $order->branch_id : null,
+            source: 'admin',
+            metadata: [
+                'order_number' => $order->order_number,
+                'created' => $result['created'],
+                'error' => $result['error'],
+            ],
+        );
+
+        if ($result['error']) {
+            return back()->withErrors(['shipment' => 'Retry pengiriman gagal: '.$result['error']]);
+        }
+
+        return back()->with('success', $result['created']
+            ? 'Pengiriman Biteship berhasil dibuat.'
+            : 'Pengiriman sudah terdaftar (tidak ada duplikat dibuat).');
+    }
+
+    /**
+     * Sync tracking status from Biteship for an existing shipment.
+     */
+    public function sync(Request $request, Shipment $shipment, BiteshipShipmentService $biteship): RedirectResponse
+    {
+        $this->scope->authorize($request->user(), $shipment->branch_id ?? $shipment->order?->branch_id);
+
+        $result = $biteship->syncTracking($shipment);
+
+        if (! $result['updated']) {
+            return back()->withErrors(['shipment' => $result['error'] ?? 'Tracking gagal disinkronkan.']);
+        }
+
+        return back()->with('success', 'Status tracking berhasil disinkronkan dari Biteship.');
     }
 }

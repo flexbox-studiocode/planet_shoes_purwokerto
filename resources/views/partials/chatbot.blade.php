@@ -15,6 +15,7 @@
 @if(!request()->routeIs('ai.chat') && ($launcher['enabled'] ?? false))
   <div class="chatbot-widget" data-chatbot-widget
        data-status-url="{{ route('chatbot.status') }}"
+       data-history-url="{{ route('chatbot.history') }}"
        data-message-url="{{ route('chatbot.message') }}"
        data-ai-name="{{ $launcher['name'] }}">
     <section class="chatbot-panel {{ $aiActive ? '' : 'is-offline' }}" id="chatbot-panel" role="dialog" aria-label="{{ $launcher['name'] }}" aria-modal="false" hidden>

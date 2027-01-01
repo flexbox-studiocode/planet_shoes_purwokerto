@@ -28,6 +28,27 @@
   @if($isInstant)
     <p class="admin-note">Instant Planet Shoes · kurir internal (tanpa resi kurir). @if($order->shipment?->shipping_status) Status pengiriman: {{ $order->shipment->shipping_status }}. @endif</p>
   @endif
+  @if($order->isPaid() && in_array($order->order_status->value,['processing','ready_to_ship','shipped']) && ! $isInstant)
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin:.75rem 0;">
+      @if(! $order->shipment?->biteship_order_id)
+        <form method="post" action="{{ route('admin.orders.shipment.retry', $order) }}">
+          @csrf
+          <button class="button primary" type="submit">{{ $order->shipment?->creation_status === 'failed' ? 'Retry buat pengiriman Biteship' : 'Buat pengiriman Biteship' }}</button>
+        </form>
+      @elseif($order->shipment)
+        <form method="post" action="{{ route('admin.shipments.sync', $order->shipment) }}">
+          @csrf
+          <button class="button" type="submit">Sinkronkan tracking</button>
+        </form>
+      @endif
+    </div>
+    @if($order->shipment?->actual_shipping_cost !== null)
+      <p class="admin-note">Ongkir dibayar pelanggan: <strong>Rp{{ number_format((float)$order->shipping_cost,0,',','.') }}</strong> · Biaya aktual Biteship: <strong>Rp{{ number_format((float)$order->shipment->actual_shipping_cost,0,',','.') }}</strong></p>
+    @endif
+    @if($order->shipment?->creation_error)
+      <p class="admin-note" style="color:#b91c1c;">Error pengiriman terakhir: {{ $order->shipment->creation_error }}</p>
+    @endif
+  @endif
   @if($order->isPaid() && in_array($order->order_status->value,['ready_to_ship','shipped']))
   <form method="post" action="{{ route('admin.orders.shipment',$order) }}" class="admin-form">@csrf
     <div class="admin-grid"><label>Kurir<input name="provider" required value="{{ old('provider',$order->shipment?->provider ?? $order->shipping_provider) }}"></label><label>Layanan<input name="service" required value="{{ old('service',$order->shipment?->service ?? $order->shipping_service) }}"></label></div>

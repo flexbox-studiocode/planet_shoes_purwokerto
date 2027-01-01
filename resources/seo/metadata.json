@@ -47,7 +47,7 @@
     "policies.privacy": {
       "path": "/kebijakan-privasi",
       "title": "Kebijakan Privasi — Planet Shoes",
-      "description": "Cara Planet Shoes mengelola data pribadi pelanggan.",
+      "description": "Kontak privasi dan perubahan kebijakan Planet Shoes.",
       "robots": "index, follow, max-image-preview:large",
       "ogType": "website",
       "indexable": true,
@@ -58,7 +58,7 @@
     "policies.terms": {
       "path": "/syarat-dan-ketentuan",
       "title": "Syarat dan Ketentuan — Planet Shoes",
-      "description": "Ketentuan penggunaan layanan dan transaksi Planet Shoes.",
+      "description": "Ketentuan transaksi Planet Shoes.",
       "robots": "index, follow, max-image-preview:large",
       "ogType": "website",
       "indexable": true,
@@ -68,8 +68,8 @@
     },
     "policies.returns": {
       "path": "/kebijakan-retur",
-      "title": "Kebijakan Retur dan Refund — Planet Shoes",
-      "description": "Prosedur pengajuan retur, penukaran dan pengembalian dana.",
+      "title": "Informasi Return — Planet Shoes",
+      "description": "Cara melakukan return barang di Planet Shoes.",
       "robots": "index, follow, max-image-preview:large",
       "ogType": "website",
       "indexable": true,
@@ -79,7 +79,7 @@
     },
     "policies.shipping": {
       "path": "/kebijakan-pengiriman",
-      "title": "Kebijakan Pengiriman — Planet Shoes",
+      "title": "Informasi Pengiriman — Planet Shoes",
       "description": "Informasi ongkos kirim, alamat, dan pelacakan pesanan.",
       "robots": "index, follow, max-image-preview:large",
       "ogType": "website",
@@ -91,7 +91,7 @@
     "policies.cookies": {
       "path": "/kebijakan-cookie",
       "title": "Kebijakan Cookie — Planet Shoes",
-      "description": "Penggunaan cookie, penyimpanan browser, dan pilihan analytics.",
+      "description": "Cara kami memakai cookie dan pilihan yang bisa kamu ubah.",
       "robots": "index, follow, max-image-preview:large",
       "ogType": "website",
       "indexable": true,
@@ -101,8 +101,8 @@
     },
     "policies.warranty": {
       "path": "/kebijakan-garansi",
-      "title": "Kebijakan Garansi — Planet Shoes",
-      "description": "Informasi layanan garansi jika tersedia pada produk.",
+      "title": "Informasi Garansi — Planet Shoes",
+      "description": "Hak konsumen terkait garansi produk Planet Shoes.",
       "robots": "index, follow, max-image-preview:large",
       "ogType": "website",
       "indexable": true,

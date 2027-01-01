@@ -5,20 +5,23 @@
 @php
   $status = $order->payment_status;
   $payment = $order->payments->sortByDesc('id')->first();
-  // A pending attempt whose expires_at is in the past is effectively expired.
-  $activePaymentRaw = $order->payments->where('status', \App\Enums\PaymentStatus::Pending)->sortByDesc('id')->first();
-  $activePayment = $activePaymentRaw && $activePaymentRaw->expires_at && $activePaymentRaw->expires_at->isPast() ? null : $activePaymentRaw;
+  $underReviewPayment = $order->payments->where('status', \App\Enums\PaymentStatus::UnderReview)->sortByDesc('id')->first();
+  $activePaymentRaw = $underReviewPayment ?: $order->payments->where('status', \App\Enums\PaymentStatus::Pending)->sortByDesc('id')->first();
+  $activePayment = $activePaymentRaw && ! $underReviewPayment && $activePaymentRaw->expires_at && $activePaymentRaw->expires_at->isPast() ? null : $activePaymentRaw;
   $attemptExpired = $activePaymentRaw !== null && $activePayment === null;
   $paid = $status === \App\Enums\PaymentStatus::Paid;
+  $rejected = $status === \App\Enums\PaymentStatus::Rejected || $order->order_status === \App\Enums\OrderStatus::PaymentRejected;
   $failed = $status === \App\Enums\PaymentStatus::Failed || ($status === \App\Enums\PaymentStatus::Pending && ! $activePayment && ! $attemptExpired && $payment?->status === \App\Enums\PaymentStatus::Failed);
-  $expired = $status === \App\Enums\PaymentStatus::Expired || $attemptExpired || ($status === \App\Enums\PaymentStatus::Pending && ! $activePayment && ! $attemptExpired && $payment?->status === \App\Enums\PaymentStatus::Expired);
+  $expired = $order->order_status === \App\Enums\OrderStatus::Expired || $status === \App\Enums\PaymentStatus::Expired || ($attemptExpired && ! $rejected) || ($status === \App\Enums\PaymentStatus::Pending && ! $activePayment && ! $attemptExpired && $payment?->status === \App\Enums\PaymentStatus::Expired);
   $cancelled = $order->order_status === \App\Enums\OrderStatus::Cancelled;
-  $canRetry = ! $paid && ($status === \App\Enums\PaymentStatus::Failed || $expired) && ! $cancelled;
+  $underReview = $underReviewPayment !== null || $status === \App\Enums\PaymentStatus::UnderReview || $order->order_status === \App\Enums\OrderStatus::PaymentUnderReview;
+  $canRetry = ! $paid && ($status === \App\Enums\PaymentStatus::Failed || $rejected || $expired) && ! $cancelled;
   $tracking = request()->boolean('lacak') && ($paid || $order->shipment?->tracking_number);
   $detail = request()->boolean('detail');
-  $chooseMethod = ! $paid && ! $expired && ! $cancelled
-    && ($status === \App\Enums\PaymentStatus::Pending || $status === \App\Enums\PaymentStatus::Failed)
-    && ((! $payment && ! $failed) || request()->boolean('metode'));
+  $deadline = $activePayment?->expires_at ?? $order->payment_deadline_at;
+  $chooseMethod = ! $paid && ! $expired && ! $cancelled && ! $underReview
+    && ($status === \App\Enums\PaymentStatus::Pending || $status === \App\Enums\PaymentStatus::Failed || $rejected)
+    && ((! $payment && ! $failed && ! $rejected) || request()->boolean('metode'));
   $money = fn ($value) => \App\Support\Money::rupiah(\App\Support\Money::toCents($value));
   $orderLink = route('order.status', $order);
   $shipment = $order->shipment;
@@ -32,6 +35,8 @@
     default => $paid ? 1 : 0,
   };
   $trackingBadgeClass = \App\Support\StatusPresentation::storefrontOrderBadge($order->order_status);
+  $manualMethodMap = $manualMethods ?? collect();
+  $allProofs = $order->payments->flatMap(fn ($p) => $p->proofs->map(fn ($pr) => ['proof' => $pr, 'payment' => $p]))->sortByDesc(fn ($row) => $row['proof']->id);
 @endphp
 @if($chooseMethod && !$detail)
   <div class="section-one-stepper"><nav class="checkout-stepper" aria-label="Progres checkout"><span class="checkout-step"><span class="checkout-step-circle">1</span>Keranjang</span><span class="checkout-step-line"></span><span class="checkout-step"><span class="checkout-step-circle">2</span>Pengiriman</span><span class="checkout-step-line"></span><span class="checkout-step is-active" aria-current="step"><span class="checkout-step-circle">3</span>Pembayaran</span></nav></div>
@@ -44,7 +49,7 @@
   @elseif($tracking)
     <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Beranda</a><span>/</span><a href="{{ $orderLink }}">Pesanan</a><span>/</span><span>Lacak pesanan</span></nav>
     <div class="page-heading"><div><h1>Tracking pesanan</h1><p class="muted">Pantau perkembangan pesananmu, mulai dari pembayaran hingga tiba di tujuan.</p></div></div>
-    @unless($cancelled)
+    @unless($cancelled || $expired)
       <section class="section-one-panel order-tracking-progress">
       <div class="status-box-head"><div><p class="muted">PESANAN</p><h2>{{ $order->order_number }}</h2>@if($order->branch_id)<p class="muted">Dilayani oleh {{ $order->branchName() }}</p>@endif</div><span class="{{ $trackingBadgeClass }}">{{ $order->order_status->label() }}</span></div>
       <ol class="order-tracking-steps" aria-label="Progres pesanan">
@@ -120,25 +125,42 @@
     </div>
   @elseif($chooseMethod)
     <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Beranda</a><span>/</span><span>Checkout</span><span>/</span><span>Pembayaran</span></nav>
-    <div class="page-heading"><div><h1>Pilih pembayaran</h1><p class="muted">Periksa ringkasan pesanan sebelum melanjutkan.</p></div></div>
+    <div class="page-heading"><div><h1>Pilih pembayaran</h1><p class="muted">Periksa ringkasan pesanan sebelum melanjutkan. Batas waktu pembayaran 12 jam.</p></div></div>
+    @if($rejected && $payment?->rejection_reason)
+      <div class="admin-errors" role="alert"><strong>Bukti pembayaran sebelumnya ditolak:</strong> {{ $payment->rejection_reason }}. Silakan pilih metode pembayaran dan unggah bukti baru sebelum batas waktu berakhir.</div>
+    @endif
     <form method="post" action="{{ route('order.payment', $order) }}" class="checkout-layout section-one-checkout-grid">
       @csrf
       <section class="checkout-payment-col">
         <article class="section-one-panel"><h2>Kirim ke {{ $order->recipient_name }}</h2><p class="muted">{{ $order->address }}, {{ $order->district }}, {{ $order->city }} {{ $order->postal_code }}<br>{{ $order->recipient_phone }} · {{ $order->shipping_service }}</p></article>
         <fieldset class="section-one-payment-methods"><legend>Metode pembayaran</legend>
           @forelse($availableMethods as $method => $label)
-            <label class="checkout-option-card checkout-payment-card"><input type="radio" name="method" value="{{ $method }}" required @checked($loop->first)><span class="checkout-option-copy"><strong>{{ $label }}</strong><span>{{ $method === 'manual' ? 'Unggah bukti untuk diverifikasi admin.' : 'Ikuti instruksi dari penyedia pembayaran.' }}</span></span></label>
+            @php $mm = $manualMethodMap->get($method); @endphp
+            <label class="checkout-option-card checkout-payment-card">
+              <input type="radio" name="method" value="{{ $method }}" required @checked($loop->first)>
+              <span class="checkout-option-copy">
+                <strong>{{ $label }}</strong>
+                @if($mm?->isQris())
+                  <span>Scan QRIS resmi {{ $mm->merchant_name }} (NMID: {{ $mm->nmid }}). Unggah bukti pembayaran untuk diverifikasi admin.</span>
+                @elseif($mm?->isBankTransfer())
+                  <span>{{ $mm->bank_name }} · {{ $mm->account_number }} a.n. {{ $mm->account_holder }}.</span>
+                @else
+                  <span>{{ $method === 'manual' ? 'Unggah bukti untuk diverifikasi admin.' : 'Ikuti instruksi dari penyedia pembayaran.' }}</span>
+                @endif
+              </span>
+            </label>
           @empty
             <p class="checkout-info-banner">Belum ada metode pembayaran aktif. <a href="/kontak" class="text-link">Hubungi admin toko</a>.</p>
           @endforelse
         </fieldset>
-        <p class="checkout-info-banner"><strong>Pembayaran di Planet Shoes</strong>Status pembayaran diperbarui setelah diverifikasi sistem atau admin melalui metode resmi.</p>
+        <p class="checkout-info-banner"><strong>Pembayaran di Planet Shoes</strong>Seluruh rekening dan QRIS dikelola terpusat untuk cabang Purwokerto &amp; Purbalingga. Pembayaran diperbarui setelah diverifikasi admin.</p>
       </section>
       <aside class="cart-summary">
         <h2>Ringkasan pembayaran</h2>
         <dl><div><dt>Subtotal</dt><dd>{{ $money($order->subtotal) }}</dd></div><div class="cart-discount"><dt>Diskon</dt><dd>−{{ $money($order->discount_total) }}</dd></div><div><dt>Pengiriman</dt><dd>{{ $money($order->shipping_cost) }}</dd></div><div class="cart-grand"><dt>Total</dt><dd>{{ $money($order->grand_total) }}</dd></div></dl>
+        @if($deadline)<p class="muted" style="font-size:.85rem;">Batas bayar: <strong>{{ $deadline->format('d M Y, H:i') }} WIB</strong></p>@endif
         <label class="checkout-confirm-check"><input type="checkbox" required> Saya sudah memeriksa alamat, produk, dan ukuran pesanan.</label>
-        <button class="button checkout-primary-btn" type="submit" @disabled(empty($availableMethods))>Bayar pesanan</button>
+        <button class="button checkout-primary-btn" type="submit" @disabled(empty($availableMethods))>Lanjutkan pembayaran</button>
       </aside>
     </form>
   @elseif($paid)
@@ -178,12 +200,6 @@
       </article>
       <article class="status-box section-six-tracking-extra"><h2>Tracking pesanan</h2><p class="muted">Status pesanan: {{ $order->order_status->label() }}<br>Nomor resi: {{ $order->shipment?->tracking_number ?? 'Belum tersedia' }}</p><a class="button" href="{{ $orderLink }}?lacak=1">Lacak pesanan</a></article>
       <div class="status-actions">
-        @unless($paid || $expired || $cancelled)
-          <form method="post" action="{{ route('order.cancel', $order) }}" onsubmit="return confirm('Pesanan akan dibatalkan dan status pembayaran diselaraskan. Lanjutkan?');" style="display:inline">
-            @csrf
-            <button class="button checkout-secondary-btn" type="submit">Batal pesanan</button>
-          </form>
-        @endunless
         <a class="button section-one-outline" href="/katalog">Lanjut belanja</a>
       </div>
       <a class="text-link section-six-desktop-tracking" href="{{ $orderLink }}?lacak=1">Lacak pengiriman</a>
@@ -193,9 +209,9 @@
       <img data-asset="{{ $expired ? '0800837030e49890.svg' : '65ee6d8a736776f0.svg' }}" class="section-one-state-icon" alt="">
       <span class="section-one-badge section-one-badge-danger">{{ $cancelled ? 'DIBATALKAN' : ($expired ? 'KEDALUWARSA' : ($failed ? 'GAGAL' : $status->label())) }}</span>
       <h1>{{ $cancelled ? 'Pesanan dibatalkan' : ($expired ? 'Waktu pembayaran habis' : ($failed ? 'Pembayaran belum berhasil' : 'Pembayaran dikembalikan')) }}</h1>
-      <p class="muted">{{ $expired ? 'Batas waktu pembayaran telah lewat. Periksa kembali harga dan stok sebelum membuat pesanan baru.' : 'Periksa status pesanan melalui sistem dan hubungi toko jika membutuhkan bantuan.' }}</p>
+      <p class="muted">{{ $expired ? 'Batas waktu pembayaran 12 jam telah lewat dan reservasi stok dilepas. Periksa kembali harga dan stok sebelum membuat pesanan baru.' : 'Periksa status pesanan melalui sistem dan hubungi toko jika membutuhkan bantuan.' }}</p>
       <article class="status-box">
-        <dl class="section-one-status-details"><div><dt>Nomor pesanan</dt><dd>{{ $order->order_number }}</dd></div><div><dt>Total</dt><dd>{{ $money($order->grand_total) }}</dd></div><div><dt>Status</dt><dd>{{ $cancelled ? $order->order_status->label() : ($failed ? 'Gagal' : $status->label()) }}</dd></div></dl>
+        <dl class="section-one-status-details"><div><dt>Nomor pesanan</dt><dd>{{ $order->order_number }}</dd></div><div><dt>Total</dt><dd>{{ $money($order->grand_total) }}</dd></div><div><dt>Status</dt><dd>{{ $cancelled ? $order->order_status->label() : ($expired ? 'Kedaluwarsa' : ($failed ? 'Gagal' : $status->label())) }}</dd></div></dl>
       </article>
       <div class="status-actions"><a class="button" href="{{ $expired || $cancelled ? route('cart') : $orderLink }}">{{ $expired || $cancelled ? 'Periksa keranjang' : 'Periksa status' }}</a><a class="button section-one-outline" href="/kontak">Hubungi bantuan</a></div>
       @if($failed && !$cancelled && count($availableMethods))<a class="text-link" href="{{ $orderLink }}?metode=1">Lihat metode pembayaran yang tersedia</a>@endif
@@ -203,27 +219,84 @@
   @else
     <section class="checkout-status-card section-one-status">
       <img class="section-one-state-icon" data-asset="9ff9a401289d694c.svg" alt="">
-      <h1>{{ $activePayment?->proof_path ? 'Menunggu verifikasi pembayaran' : 'Menunggu pembayaran' }}</h1><p class="muted">Pesanan {{ $order->order_number }} sudah dibuat.<br>{{ $activePayment?->proof_path ? 'Bukti transfer menunggu pemeriksaan admin.' : 'Selesaikan pembayaran sesuai instruksi sistem.' }}</p>
-      @if($activePayment?->expires_at)<p class="status-deadline-note">Bayar sebelum <strong>{{ $activePayment->expires_at->format('d M Y, H:i') }} WIB</strong></p>@endif
-      @foreach($order->payments->sortByDesc('id') as $record)
+      <h1>{{ $underReview ? 'Menunggu verifikasi pembayaran' : ($rejected ? 'Bukti pembayaran ditolak' : 'Menunggu pembayaran') }}</h1>
+      <p class="muted">
+        Pesanan <strong>{{ $order->order_number }}</strong>.<br>
+        @if($underReview)
+          Bukti pembayaran Anda sedang diperiksa admin cabang. Reservasi stok tetap dipertahankan selama verifikasi.
+        @elseif($rejected)
+          Alasan penolakan: <strong>{{ $payment?->rejection_reason }}</strong>. Anda memiliki waktu 12 jam untuk memilih metode baru atau mengunggah ulang bukti pembayaran.
+        @else
+          Selesaikan pembayaran sebesar <strong>{{ $money($order->grand_total) }}</strong> dan unggah bukti pembayaran.
+        @endif
+      </p>
+      @if($deadline && ! $underReview)
+        <p class="status-deadline-note">Bayar sebelum <strong>{{ $deadline->format('d M Y, H:i') }} WIB</strong></p>
+      @endif
+
+      @if($activePayment)
         @php
-          $methodLabel = preg_replace('/\s*\(DOIT\.id\)/i', '', (string) ($availableMethods[$record->method] ?? $record->method));
-          $displayInstructions = null;
-          if ($record->instructions) {
-            $lines = preg_split('/\r?\n/', (string) $record->instructions) ?: [];
-            $cleanLines = [];
-            foreach ($lines as $line) {
-              if (preg_match('/^Bayar melalui:\s*https?:\/\/[^\s]*doit/i', trim($line))) {
-                continue;
-              }
-              $cleanLines[] = preg_replace('/\s*DOIT\.id\b/i', '', $line);
-            }
-            $displayInstructions = trim(implode("\n", array_filter($cleanLines, fn ($l) => trim($l) !== '')));
-          }
+          $record = $activePayment;
+          $snapshot = $record->method_snapshot ?? [];
+          $methodLabel = $snapshot['name'] ?? preg_replace('/\s*\(DOIT\.id\)/i', '', (string) ($availableMethods[$record->method] ?? $record->method));
+          $isQris = ($snapshot['type'] ?? null) === 'qris' || $record->method === \App\Models\PaymentMethod::CODE_QRIS;
+          $isBank = ($snapshot['type'] ?? null) === 'bank_transfer' || (! $isQris && filled($snapshot['account_number'] ?? null));
+          $qrisUrl = $snapshot['qris_url'] ?? ($isQris ? asset(\App\Models\PaymentMethod::DEFAULT_QRIS_ASSET) : null);
+          $displayInstructions = $record->instructions ? trim((string) $record->instructions) : null;
         @endphp
         <article class="status-box">
           <div class="status-box-head"><h2>{{ $methodLabel }}</h2><span class="{{ \App\Support\StatusPresentation::storefrontPaymentBadge($record->status) }}">{{ $record->status->label() }}</span></div>
-          @if($displayInstructions)<pre class="payment-instructions" id="payment-instructions-{{ $record->id }}">{{ $displayInstructions }}</pre><button class="text-button" type="button" data-copy-target="payment-instructions-{{ $record->id }}">Salin instruksi pembayaran</button>@endif
+
+          @if($isQris && $qrisUrl)
+            <div style="text-align:center;margin:1rem 0;">
+              <img src="{{ $qrisUrl }}" alt="QRIS Resmi {{ $snapshot['merchant_name'] ?? 'PLANET SHOES' }}" style="max-width:320px;width:100%;height:auto;border:1px solid #e2e8f0;border-radius:12px;background:#fff;padding:8px;margin:0 auto;display:block;">
+              <p style="margin:.75rem 0 0;"><strong>{{ $snapshot['merchant_name'] ?? 'PLANET SHOES' }}</strong></p>
+              <p class="muted" style="margin:.25rem 0 0;">NMID: <code>{{ $snapshot['nmid'] ?? 'ID1023269523933' }}</code> · Terminal: <code>{{ $snapshot['terminal_code'] ?? 'A01' }}</code></p>
+              <p class="muted" style="font-size:.85rem;margin:.5rem 0 0;">QRIS statis tidak menyertakan nominal otomatis. Pastikan membayar tepat <strong>{{ $money($record->amount) }}</strong>.</p>
+            </div>
+          @endif
+
+          @if($isBank && filled($snapshot['account_number'] ?? null))
+            @php
+              $isBriPayment = strtoupper((string) ($snapshot['bank_name'] ?? '')) === 'BRI' || str_starts_with((string) $record->method, 'manual_bri_');
+              $briAccounts = $isBriPayment
+                ? $manualMethodMap->filter(fn ($m) => $m->isBankTransfer() && strtoupper((string) $m->bank_name) === 'BRI')->values()
+                : collect();
+            @endphp
+            @if($isBriPayment && $briAccounts->count() > 1)
+              <div style="display:grid;gap:.75rem;margin:1rem 0;">
+                <div style="font-size:.85rem;color:#475569;font-weight:600;">Pilih salah satu rekening BRI resmi Planet Shoes:</div>
+                @foreach($briAccounts as $bri)
+                  <div style="border:1.5px solid {{ $bri->code === $record->method ? '#141414' : '#e2e8f0' }};border-radius:12px;padding:1rem;background:{{ $bri->code === $record->method ? '#fffef0' : '#f8fafc' }};">
+                    <div style="font-size:.82rem;color:#64748b;display:flex;justify-content:space-between;gap:.5rem;">
+                      <span>{{ $bri->name }}</span>
+                      @if($bri->code === $record->method)<strong style="color:#141414;">Dipilih</strong>@endif
+                    </div>
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;margin:.25rem 0;">
+                      <strong id="bank-account-number-{{ $bri->code }}" style="font-size:1.2rem;letter-spacing:.04em;">{{ $bri->account_number }}</strong>
+                      <button class="button section-one-outline" type="button" data-copy-target="bank-account-number-{{ $bri->code }}">Salin no. rekening</button>
+                    </div>
+                    <div style="font-size:.9rem;">a.n. <strong>{{ $bri->account_holder ?? 'Reno Satriyo Pambudi' }}</strong></div>
+                  </div>
+                @endforeach
+              </div>
+            @else
+              <div style="border:1px solid #e2e8f0;border-radius:12px;padding:1rem;margin:1rem 0;background:#f8fafc;">
+                <div style="font-size:.85rem;color:#64748b;">{{ $snapshot['bank_name'] ?? $methodLabel }}</div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;margin:.25rem 0;">
+                  <strong id="bank-account-number-{{ $record->id }}" style="font-size:1.25rem;letter-spacing:.04em;">{{ $snapshot['account_number'] }}</strong>
+                  <button class="button section-one-outline" type="button" data-copy-target="bank-account-number-{{ $record->id }}">Salin no. rekening</button>
+                </div>
+                <div style="font-size:.9rem;">a.n. <strong>{{ $snapshot['account_holder'] ?? 'Reno Satriyo Pambudi' }}</strong></div>
+              </div>
+            @endif
+          @endif
+
+          @if($displayInstructions)
+            <pre class="payment-instructions" id="payment-instructions-{{ $record->id }}">{{ $displayInstructions }}</pre>
+            <button class="text-button" type="button" data-copy-target="payment-instructions-{{ $record->id }}">Salin instruksi pembayaran</button>
+          @endif
+
           @if($record->provider === 'doit')
             @php
               $hostedUrl = data_get($record->metadata, 'hosted_url');
@@ -233,21 +306,106 @@
             @if(data_get($record->metadata, 'va_number'))<p class="status-subnote">Nomor VA: <strong>{{ data_get($record->metadata, 'va_number') }}</strong>@if(data_get($record->metadata, 'va_bank')) · Bank: {{ data_get($record->metadata, 'va_bank') }}@endif</p>@endif
             @if(data_get($record->metadata, 'qr_content'))<p class="status-subnote">QRIS tersedia pada halaman pembayaran resmi.</p>@endif
           @endif
+
           <div class="status-total-row"><strong>Total pembayaran</strong><strong>{{ $money($record->amount) }}</strong></div>
-          @if($record->provider === 'manual' && $record->status === \App\Enums\PaymentStatus::Pending)
-            <form method="post" action="{{ route('order.proof', $order) }}" enctype="multipart/form-data" class="checkout-form">
+
+          @if($record->provider === 'manual' && in_array($record->status, [\App\Enums\PaymentStatus::Pending, \App\Enums\PaymentStatus::UnderReview], true))
+            <form method="post" action="{{ route('order.proof', $order) }}" enctype="multipart/form-data" class="checkout-form" style="margin-top:1rem;" data-order-proof-form>
               @csrf
               <input type="hidden" name="payment_id" value="{{ $record->id }}">
-              <label>Bukti transfer<input type="file" name="proof" accept="image/jpeg,image/png,application/pdf" required></label>
-              <button class="button" type="submit">Unggah bukti</button>
+              <label>Unggah bukti pembayaran (JPG, JPEG, PNG, atau WebP, maks. 5 MB)
+                <input type="file" name="proof" accept="image/jpeg,image/png,image/webp" required data-order-proof-input>
+              </label>
+              <div data-order-proof-preview hidden style="border:1px solid #e2e8f0;border-radius:10px;padding:.75rem;background:#fff;display:grid;gap:.5rem;">
+                <img data-order-proof-img alt="Pratinjau bukti pembayaran" style="max-height:240px;width:auto;max-width:100%;border-radius:8px;margin:0 auto;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;font-size:.82rem;">
+                  <span data-order-proof-meta></span>
+                  <button type="button" class="text-button" data-order-proof-clear>Hapus / Ganti gambar</button>
+                </div>
+              </div>
+              <p class="form-error" role="alert" data-order-proof-error hidden style="color:#b91c1c;font-size:.82rem;margin:0;"></p>
+              <label>Catatan (opsional)
+                <input type="text" name="note" maxlength="500" placeholder="Contoh: transfer dari BCA a.n. Budi">
+              </label>
+              <button class="button" type="submit">{{ $underReview ? 'Unggah bukti tambahan' : 'Unggah bukti pembayaran' }}</button>
             </form>
-            @if($record->proof_path)<p class="status-subnote muted">Bukti sudah diunggah, menunggu verifikasi admin.</p>@endif
+            <script>
+            (() => {
+              const form = document.querySelector('[data-order-proof-form]');
+              if (!form) return;
+              const input = form.querySelector('[data-order-proof-input]');
+              const box = form.querySelector('[data-order-proof-preview]');
+              const img = form.querySelector('[data-order-proof-img]');
+              const meta = form.querySelector('[data-order-proof-meta]');
+              const clearBtn = form.querySelector('[data-order-proof-clear]');
+              const errEl = form.querySelector('[data-order-proof-error]');
+              const MAX_BYTES = 5 * 1024 * 1024;
+              const ALLOWED = ['image/jpeg', 'image/png', 'image/webp'];
+              let objUrl = null;
+              const reset = () => {
+                if (objUrl) { URL.revokeObjectURL(objUrl); objUrl = null; }
+                input.value = '';
+                box.hidden = true;
+                img.removeAttribute('src');
+              };
+              input.addEventListener('change', () => {
+                errEl.hidden = true;
+                const file = input.files?.[0];
+                if (!file) { reset(); return; }
+                if (!ALLOWED.includes(file.type)) {
+                  reset();
+                  errEl.textContent = 'Format file harus JPG, JPEG, PNG, atau WebP.';
+                  errEl.hidden = false;
+                  return;
+                }
+                if (file.size > MAX_BYTES) {
+                  reset();
+                  errEl.textContent = 'Ukuran gambar maksimal 5 MB.';
+                  errEl.hidden = false;
+                  return;
+                }
+                if (objUrl) URL.revokeObjectURL(objUrl);
+                objUrl = URL.createObjectURL(file);
+                img.src = objUrl;
+                meta.textContent = `${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)`;
+                box.hidden = false;
+              });
+              clearBtn.addEventListener('click', () => { errEl.hidden = true; reset(); });
+            })();
+            </script>
           @endif
         </article>
-      @endforeach
-      <article class="status-box"><h2>Cara membayar</h2><ol class="status-steps"><li>Ikuti instruksi metode pembayaran yang tersedia.</li><li>Periksa nominal pembayaran dan tujuan sebelum menyelesaikan transaksi.</li><li>Periksa status pembayaran setelah transaksi.</li></ol></article>
-      <a class="button" href="{{ $orderLink }}">Periksa status pembayaran</a>
-      @if(count($availableMethods))<a class="text-link" href="{{ $orderLink }}?metode=1">Pilih metode pembayaran</a>@endif
+      @endif
+
+      @if($allProofs->isNotEmpty())
+        <article class="status-box">
+          <h2>Riwayat bukti pembayaran</h2>
+          <ul style="list-style:none;padding:0;margin:0;display:grid;gap:.5rem;">
+            @foreach($allProofs as $row)
+              @php $pr = $row['proof']; $pm = $row['payment']; @endphp
+              <li style="border:1px solid #e2e8f0;border-radius:8px;padding:.75rem;display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap;">
+                <div>
+                  <strong>{{ $pr->original_filename }}</strong>
+                  <div class="muted" style="font-size:.82rem;">{{ $pm->method_snapshot['name'] ?? $pm->method }} · {{ $pr->created_at?->format('d M Y H:i') }} WIB</div>
+                  @if($pr->rejection_reason)<div style="color:#b91c1c;font-size:.82rem;">Alasan tolak: {{ $pr->rejection_reason }}</div>@endif
+                </div>
+                <div style="display:flex;align-items:center;gap:.5rem;">
+                  <span class="section-one-badge {{ $pr->status === 'approved' ? 'section-one-badge-success' : ($pr->status === 'rejected' ? 'section-one-badge-danger' : 'section-one-badge-info') }}">{{ $pr->statusLabel() }}</span>
+                  <a class="text-link" href="{{ route('order.proof.view', [$order, $pr]) }}">Lihat</a>
+                </div>
+              </li>
+            @endforeach
+          </ul>
+        </article>
+      @endif
+
+      <article class="status-box"><h2>Cara membayar</h2><ol class="status-steps"><li>Ikuti instruksi metode pembayaran (QRIS statis atau transfer bank pusat).</li><li>Pastikan nominal pembayaran tepat sesuai total transaksi.</li><li>Unggah bukti pembayaran. Pesanan akan diproses setelah diverifikasi admin.</li></ol></article>
+      <div class="status-actions">
+        <a class="button" href="{{ $orderLink }}">Periksa status pembayaran</a>
+        @if(! $underReview && count($availableMethods))
+          <a class="button section-one-outline" href="{{ $orderLink }}?metode=1">{{ $rejected ? 'Ganti metode / bayar ulang' : 'Ganti metode pembayaran' }}</a>
+        @endif
+      </div>
       <a class="text-link" href="{{ $orderLink }}#order-details">Lihat detail pesanan</a>
     </section>
   @endif

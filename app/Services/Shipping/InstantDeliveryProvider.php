@@ -63,11 +63,12 @@ class InstantDeliveryProvider
         $hoursText = $this->operationalHoursLabel($designated);
         $cutoffText = $designated?->instant_cutoff_time ? $designated->instant_cutoff_time.' WIB' : null;
 
-        $unavailable = fn (string $reason, ?float $distance = null, ?string $originName = null, ?int $radius = null): array => [
+        $unavailable = fn (string $reason, ?float $distance = null, ?string $originName = null, ?int $radius = null, string $reasonCode = 'unavailable'): array => [
             'available' => false,
             'distance_km' => $distance !== null ? round($distance, 2) : null,
             'max_radius_km' => $radius ?? $defaultRadius,
             'reason' => $reason,
+            'reason_code' => $reasonCode,
             'description' => self::DESCRIPTION,
             'eta' => $etaText,
             'eta_source' => 'internal_operational',
@@ -86,13 +87,15 @@ class InstantDeliveryProvider
                     'Instant Planet Shoes hanya tersedia untuk pesanan dari cabang '.($designated?->name ?? 'Planet Shoes Purwokerto').'.',
                     null,
                     isset($origin['name']) ? (string) $origin['name'] : null,
+                    null,
+                    'branch_mismatch',
                 );
             }
         }
 
         // 2. Master Purwokerto branch must exist, be active, and have instant enabled.
         if (! $designated || ! $designated->is_active) {
-            return $unavailable('Instant Planet Shoes belum aktif: cabang Purwokerto tidak aktif.');
+            return $unavailable('Instant Planet Shoes belum aktif: cabang Purwokerto tidak aktif.', null, null, null, 'branch_inactive');
         }
 
         if (! $designated->instant_delivery_enabled) {
@@ -100,6 +103,8 @@ class InstantDeliveryProvider
                 'Instant Planet Shoes sedang dinonaktifkan sementara oleh '.$designated->name.'.',
                 null,
                 $designated->name,
+                null,
+                'disabled',
             );
         }
 
@@ -107,15 +112,16 @@ class InstantDeliveryProvider
         $originLat = $designated->latitude;
         $originLng = $designated->longitude;
         if (! $this->validCoordinates($originLat, $originLng)) {
-            return $unavailable('Instant Planet Shoes belum aktif: koordinat cabang belum terisi.');
+            return $unavailable('Instant Planet Shoes belum aktif: koordinat cabang belum terisi.', null, $designated->name, null, 'origin_missing');
         }
 
         $radiusKm = max(1, (int) ($designated->instant_delivery_radius_km ?: config('shipping.instant.radius_km', 15)));
 
-        // 4. Operational hours / cutoff check (Asia/Jakarta), enforced whenever configured.
-        $hoursError = $this->checkOperationalWindow($designated);
-        if ($hoursError !== null) {
-            return $unavailable($hoursError, null, $designated->name, $radiusKm);
+        // 4. Operational hours / cutoff check (Asia/Jakarta).
+        // Empty hours never grant unlimited 24/7 delivery.
+        $hoursCheck = $this->checkOperationalWindow($designated);
+        if ($hoursCheck !== null) {
+            return $unavailable($hoursCheck['message'], null, $designated->name, $radiusKm, $hoursCheck['code']);
         }
 
         // 5. Destination coordinates must be valid.
@@ -125,6 +131,7 @@ class InstantDeliveryProvider
                 null,
                 $designated->name,
                 $radiusKm,
+                'coords_missing',
             );
         }
 
@@ -147,6 +154,7 @@ class InstantDeliveryProvider
                 $distance,
                 $designated->name,
                 $radiusKm,
+                'out_of_radius',
             );
         }
 
@@ -162,6 +170,7 @@ class InstantDeliveryProvider
                 $designated->name,
                 $radiusKm,
             ),
+            'reason_code' => 'available',
             'description' => self::DESCRIPTION,
             'eta' => $etaText,
             'eta_source' => 'internal_operational',
@@ -233,27 +242,45 @@ class InstantDeliveryProvider
         return $branch->instant_open_time.' – '.$branch->instant_close_time.' WIB';
     }
 
-    private function checkOperationalWindow(Branch $branch): ?string
+    /**
+     * @return array{code: string, message: string}|null
+     */
+    private function checkOperationalWindow(Branch $branch): ?array
     {
         $open = trim((string) ($branch->instant_open_time ?? ''));
         $close = trim((string) ($branch->instant_close_time ?? ''));
         $cutoff = trim((string) ($branch->instant_cutoff_time ?? ''));
 
-        if ($open === '' && $close === '' && $cutoff === '') {
-            return null;
+        $validTime = fn (string $v): bool => (bool) preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $v);
+
+        if (! $validTime($open) || ! $validTime($close) || $open >= $close) {
+            return [
+                'code' => 'hours_unconfigured',
+                'message' => 'Jam operasional Instant Planet Shoes belum dikonfigurasi dengan lengkap oleh admin cabang.',
+            ];
         }
 
         $nowWib = Carbon::now('Asia/Jakarta')->format('H:i');
 
-        if ($open !== '' && $nowWib < $open) {
-            return sprintf('Instant Planet Shoes belum buka (jam operasional mulai %s WIB).', $open);
+        if ($nowWib < $open) {
+            return [
+                'code' => 'before_open',
+                'message' => sprintf('Instant Planet Shoes belum buka (jam operasional mulai %s WIB).', $open),
+            ];
         }
 
-        $endBound = $cutoff !== '' ? $cutoff : $close;
-        if ($endBound !== '' && $nowWib > $endBound) {
-            return $cutoff !== ''
-                ? sprintf('Melewati batas pemesanan Instant hari ini (cutoff %s WIB).', $cutoff)
-                : sprintf('Instant Planet Shoes sudah tutup untuk hari ini (jam operasional sampai %s WIB).', $close);
+        if ($validTime($cutoff) && $nowWib > $cutoff) {
+            return [
+                'code' => 'after_cutoff',
+                'message' => sprintf('Melewati batas pemesanan Instant hari ini (cutoff %s WIB).', $cutoff),
+            ];
+        }
+
+        if ($nowWib > $close) {
+            return [
+                'code' => 'after_close',
+                'message' => sprintf('Instant Planet Shoes sudah tutup untuk hari ini (jam operasional sampai %s WIB).', $close),
+            ];
         }
 
         return null;

@@ -23,10 +23,13 @@
       @csrf
       <input type="hidden" name="checkout_token" value="{{ $checkoutToken }}">
       @auth('customer')
-        <p class="checkout-mode-banner">Masuk sebagai <strong>{{ auth('customer')->user()->name }}</strong>@if(!empty($isMember)) @include('partials.member-crown-mark', ['size' => 16, 'label' => 'Member Aktif'])@endif · <a href="/akun#alamat" class="text-link">Alamat tersimpan</a></p>
+        <p class="checkout-mode-banner">Masuk sebagai <strong>{{ auth('customer')->user()->name }}</strong>@if(!empty($isMember)) @include('partials.member-crown-mark', ['size' => 16, 'label' => 'Member Aktif'])@endif · <a href="{{ route('customer.profile', ['return' => 'checkout']) }}#alamat" class="text-link">Kelola alamat</a> · <a href="{{ route('customer.profile', ['return' => 'checkout']) }}#alamat" class="text-link"><strong>+ Tambah alamat baru</strong></a></p>
         @if ($savedAddresses->isNotEmpty())
           <fieldset class="checkout-address-selector" data-saved-address-selector>
-            <legend>Gunakan alamat tersimpan</legend>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:4px;">
+              <legend style="margin:0;">Gunakan alamat tersimpan</legend>
+              <a href="{{ route('customer.profile', ['return' => 'checkout']) }}#alamat" class="button section-one-outline" style="min-height:36px;padding:6px 12px;font-size:.82rem;">+ Tambah alamat baru</a>
+            </div>
             <p class="checkout-field-note">Pilih alamat tersimpan untuk mengisi otomatis formulir di bawah.</p>
             <div class="checkout-address-cards" role="radiogroup" aria-label="Pilih alamat pengiriman">
               @foreach ($savedAddresses as $savedAddress)
@@ -36,6 +39,7 @@
                     data-recipient-name="{{ $savedAddress->recipient_name }}"
                     data-recipient-phone="{{ $savedAddress->recipient_phone }}"
                     data-address="{{ $savedAddress->address }}"
+                    data-notes="{{ $savedAddress->notes }}"
                     data-province-id="{{ $savedAddress->province_id }}"
                     data-province="{{ $savedAddress->province?->name }}"
                     data-regency-id="{{ $savedAddress->regency_id }}"
@@ -111,7 +115,7 @@
           </label>
           <label>Kode pos<input name="postal_code" value="{{ old('postal_code', $prefill['postal_code'] ?? '') }}" maxlength="10" inputmode="numeric" autocomplete="postal-code"></label>
         </div>
-        <label>Catatan untuk kurir (opsional)<textarea name="notes" maxlength="500">{{ old('notes') }}</textarea><span class="checkout-field-note">Contoh: warna pagar atau patokan rumah.</span></label>
+        <label>Catatan untuk kurir (opsional)<textarea name="notes" maxlength="500">{{ old('notes', $prefill['notes'] ?? '') }}</textarea><span class="checkout-field-note">Contoh: warna pagar atau patokan rumah.</span></label>
         <div class="checkout-location-bar" data-checkout-location-bar>
           <div class="checkout-location-head">
             <div>
@@ -144,6 +148,36 @@
           @endforeach
         </div>
       </fieldset>
+      @if(!empty($manualPaymentCards))
+      <fieldset class="section-one-payment-methods" data-checkout-payment-selector>
+        <legend>Metode pembayaran</legend>
+        <p class="checkout-field-note">Pilih satu metode pembayaran manual. Tidak ada biaya payment gateway otomatis.</p>
+        <div class="checkout-payment-card-grid" role="radiogroup" aria-label="Pilih metode pembayaran" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:10px;">
+          @foreach($manualPaymentCards as $card)
+            @php $selectedPay = old('payment_method', $manualPaymentCards[0]['code']) === $card['code']; @endphp
+            <label class="checkout-option-card checkout-payment-card{{ $selectedPay ? ' is-selected' : '' }}" data-payment-card="{{ $card['key'] }}" style="display:flex;align-items:flex-start;gap:10px;padding:14px;cursor:pointer;">
+              <input type="radio" name="payment_method" value="{{ $card['code'] }}" @checked($selectedPay) style="margin-top:3px;">
+              <span class="checkout-option-copy" style="display:grid;gap:3px;">
+                <span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <span style="display:inline-block;padding:2px 7px;border-radius:6px;background:{{ $card['key'] === 'qris' ? '#ffea00' : '#141414' }};color:{{ $card['key'] === 'qris' ? '#141414' : '#ffea00' }};font-size:10.5px;font-weight:800;letter-spacing:.04em;">{{ $card['badge'] }}</span>
+                  <strong>{{ $card['title'] === 'QRIS' ? 'QRIS' : 'Transfer Bank '.$card['title'] }}</strong>
+                </span>
+                <span style="font-size:.82rem;color:#555;">{{ $card['description'] }}</span>
+              </span>
+            </label>
+          @endforeach
+        </div>
+      </fieldset>
+      <script>
+      document.querySelectorAll('[data-checkout-payment-selector] input[name="payment_method"]').forEach(radio => {
+        radio.addEventListener('change', () => {
+          document.querySelectorAll('[data-checkout-payment-selector] [data-payment-card]').forEach(card => {
+            card.classList.toggle('is-selected', card.querySelector('input')?.checked);
+          });
+        });
+      });
+      </script>
+      @endif
     </div>
     <aside class="cart-summary section-one-checkout-summary">
       <h2>Pesananmu</h2>
@@ -259,9 +293,14 @@
         @endauth
       </div>
       @endif
+      @php
+        $discountRetailCents = (int) ($cartTotals['retail_cents'] ?? 0);
+        $discountCents = (int) ($cartTotals['discount_cents'] ?? 0);
+        $discountPercent = (int) ($cartTotals['discount_percent'] ?? ($discountRetailCents > 0 && $discountCents > 0 ? intdiv($discountCents * 100, $discountRetailCents) : 0));
+      @endphp
       <dl>
         <div><dt>Harga retail ({{ $cartTotals['quantity'] }} item)</dt><dd>{{ \App\Support\Money::rupiah($cartTotals['retail_cents']) }}</dd></div>
-        <div class="cart-discount"><dt>Diskon produk</dt><dd>−{{ \App\Support\Money::rupiah($cartTotals['discount_cents']) }}</dd></div>
+        <div class="cart-discount"><dt>Diskon produk{{ $discountPercent > 0 ? ' ('.$discountPercent.'%)' : '' }}</dt><dd>−{{ \App\Support\Money::rupiah($cartTotals['discount_cents']) }}</dd></div>
         <div><dt>Subtotal</dt><dd>{{ \App\Support\Money::rupiah($cartTotals['subtotal_cents']) }}</dd></div>
         <div><dt>Pengiriman</dt><dd id="checkout-shipping-total">Belum dihitung</dd></div>
         <div class="cart-discount"><dt>Diskon voucher</dt><dd id="checkout-voucher-total">−Rp 0</dd></div>
@@ -909,6 +948,7 @@
     assign('recipient_name', option.dataset.recipientName);
     assign('recipient_phone', option.dataset.recipientPhone);
     assign('address', option.dataset.address);
+    assign('notes', option.dataset.notes || '');
     assign('postal_code', option.dataset.postalCode);
     setCoordinates(option.dataset.latitude, option.dataset.longitude);
 
@@ -921,6 +961,7 @@
       await loadRegionChain(provinceName, option.dataset.city || '', option.dataset.district || '', option.dataset.village || '');
     }
     invalidateRates();
+    scheduleRateRefresh();
   }
 
   async function clearManualFields() {

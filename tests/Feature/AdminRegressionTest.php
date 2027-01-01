@@ -81,19 +81,19 @@ class AdminRegressionTest extends TestCase
         $this->assertSame(1, $sidebar->query('//aside//a[@data-admin-nav-route="admin.ai.settings.index"]')->length);
         $this->assertSame(0, $sidebar->query('//aside//a[@data-admin-nav-route="admin.ai.knowledge.index"]')->length);
         $this->assertSame(0, $sidebar->query('//aside//a[@data-admin-nav-route="admin.ai.conversations.index"]')->length);
-        $this->assertSame(19, $sidebar->query('//aside//a[@data-admin-nav-route]')->length);
+        $this->assertSame(21, $sidebar->query('//aside//a[@data-admin-nav-route]')->length);
         $this->assertSame('3', trim($sidebar->query('//aside//a[@data-admin-nav-route="admin.orders.index"]//span[@class="admin-nav-badge"]')->item(0)->textContent));
         $this->assertSame('—', trim($sidebar->query('//aside//a[@data-admin-nav-route="admin.complaints.index"]//span[@class="admin-nav-badge"]')->item(0)->textContent));
         $this->get(route('admin.customers.index'))->assertOk()->assertSee(route('admin.members.index'), false);
         $this->get(route('admin.settings.index'))->assertOk()->assertSee(route('admin.branches.index'), false);
         $this->get(route('admin.content.index'))->assertOk()->assertSee(route('admin.branches.index'), false);
         $member = $this->sidebarXPath($this->get(route('admin.members.index'))->assertOk()->getContent());
-        $this->assertSame(19, $member->query('//aside//a[@data-admin-nav-route]')->length);
+        $this->assertSame(21, $member->query('//aside//a[@data-admin-nav-route]')->length);
 
         foreach ([
             User::ROLE_PRODUCT => ['admin.dashboard', 'admin.products.index', 'admin.categories.index', 'admin.brands.index', 'admin.inventory.index'],
             User::ROLE_ORDER => ['admin.dashboard', 'admin.products.index', 'admin.categories.index', 'admin.brands.index', 'admin.inventory.index', 'admin.orders.index', 'admin.payments.index', 'admin.customers.index', 'admin.shipments.index', 'admin.shipments.history', 'admin.reports.index', 'admin.settings.activity'],
-            User::ROLE_SERVICE => ['admin.dashboard', 'admin.complaints.index'],
+            User::ROLE_SERVICE => ['admin.dashboard', 'admin.complaints.index', 'admin.returns.index'],
         ] as $role => $expected) {
             $account = User::create(['name' => 'QA '.$role, 'email' => $role.'@sidebar.test', 'password' => 'password', 'role' => $role, 'is_active' => true]);
             $this->actingAs($account);

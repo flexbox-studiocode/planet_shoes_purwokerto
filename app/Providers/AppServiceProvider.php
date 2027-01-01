@@ -99,6 +99,16 @@ class AppServiceProvider extends ServiceProvider
             }
 
             $service = app(CustomerNotificationService::class);
+            if (! $service->tableReady()) {
+                $view->with([
+                    'headerNotifications' => collect(),
+                    'headerUnreadNotifications' => 0,
+                    'pendingNotificationToast' => null,
+                ]);
+
+                return;
+            }
+
             $view->with([
                 'headerNotifications' => $service->recentFor($customer, 10),
                 'headerUnreadNotifications' => $service->unreadCountFor($customer),

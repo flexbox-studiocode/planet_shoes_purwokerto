@@ -19,6 +19,7 @@
     <select name="type">
       <option value="">Semua jenis pengiriman</option>
       <option value="regular" @selected(request('type') === 'regular')>Reguler / Ekspedisi</option>
+      <option value="failed" @selected(request('type') === 'failed')>Gagal dibuat (perlu retry)</option>
       @if(auth()->user()?->canManage('view-instant-delivery'))
         <option value="instant" @selected(request('type') === 'instant')>Instant Planet Shoes</option>
       @endif
@@ -44,11 +45,17 @@
             <td><strong>{{ $shipment->order?->order_number ?? '—' }}</strong><small>{{ $shipment->branch?->name }}</small></td>
             <td>{{ $shipment->isInstant() ? 'Instant Planet Shoes' : ($shipment->courier_name ?: $shipment->provider) }}<small>{{ $shipment->service }}</small></td>
             <td>{{ $shipment->isInstant() ? ($shipment->assigned_courier_name ?? 'Kurir internal') : ($shipment->tracking_number ?: $shipment->waybill_id ?: '—') }}</td>
-            <td><span class="admin-tag">{{ $shipment->isInstant() ? $shipment->instantStatusLabel() : ($shipment->shipping_status ?? $shipment->creation_status ?? '—') }}</span></td>
+            <td><span class="admin-tag">{{ $shipment->isInstant() ? $shipment->instantStatusLabel() : ($shipment->shipping_status ?? $shipment->creation_status ?? '—') }}</span>
+              @if($shipment->actual_shipping_cost !== null)<small style="display:block;">Aktual: Rp{{ number_format((float)$shipment->actual_shipping_cost, 0, ',', '.') }}</small>@endif
+              @if($shipment->apiLogs->isNotEmpty())<small style="display:block;">{{ $shipment->apiLogs->count() }} log API</small>@endif
+            </td>
             <td>{{ $shipment->updated_at?->format('d M Y H:i') }}</td>
-            <td>
+            <td style="display:flex;gap:.4rem;flex-wrap:wrap;">
               @if($shipment->order)
                 <a class="button" href="{{ $shipment->isInstant() && auth()->user()?->canManage('view-instant-delivery') ? route('admin.instant.show', $shipment->order) : route('admin.orders.show', $shipment->order) }}">Detail</a>
+                @if(! $shipment->isInstant() && $shipment->canRetryCreation() && auth()->user()?->canManage('manage-orders'))
+                  <form method="post" action="{{ route('admin.orders.shipment.retry', $shipment->order) }}">@csrf<button class="button primary" type="submit">Retry</button></form>
+                @endif
               @endif
             </td>
           </tr>

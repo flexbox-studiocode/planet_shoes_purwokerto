@@ -34,11 +34,15 @@ final class StatusPresentation
 
         return match ($value) {
             OrderStatus::PendingPayment->value => 'yellow',
+            OrderStatus::PaymentUnderReview->value => 'blue',
+            OrderStatus::PaymentRejected->value => 'red',
+            OrderStatus::Paid->value => 'green',
             OrderStatus::Processing->value => 'blue',
             OrderStatus::ReadyToShip->value => 'blue',
             OrderStatus::Shipped->value => 'blue',
             OrderStatus::Completed->value => 'green',
             OrderStatus::Cancelled->value => 'red',
+            OrderStatus::Expired->value => 'grey',
             default => 'grey',
         };
     }
@@ -50,6 +54,8 @@ final class StatusPresentation
 
         return match ($value) {
             PaymentStatus::Pending->value => 'yellow',
+            PaymentStatus::UnderReview->value => 'blue',
+            PaymentStatus::Rejected->value => 'red',
             PaymentStatus::Paid->value => 'green',
             PaymentStatus::Failed->value => 'red',
             PaymentStatus::Expired->value => 'grey',

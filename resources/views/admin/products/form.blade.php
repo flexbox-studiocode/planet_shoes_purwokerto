@@ -117,11 +117,14 @@
 </div>
 </div>
 <dialog class="seller-palette" aria-labelledby="palette-title" data-palette="{{ json_encode(\App\Models\ProductVariant::COLORS) }}">
-  <h2 id="palette-title">Pilih warna</h2>
+  <div class="seller-palette-head">
+    <h2 id="palette-title">Pilih warna</h2>
+    <button type="button" class="seller-palette-close" data-color-cancel aria-label="Tutup pilihan warna">&times;</button>
+  </div>
   <div class="seller-palette-options" role="group" aria-label="Palet warna"></div>
-  <p data-color-caption aria-live="polite"></p>
+  <p class="seller-palette-caption" data-color-caption aria-live="polite"></p>
   <p data-color-hint hidden>Tambahkan warna di bagian Harga &amp; stok dulu. Foto ini bisa digunakan untuk semua warna.</p>
-  <label>Warna kustom
+  <label class="seller-custom-color-field">Warna kustom (kode HEX)
     <span class="seller-custom-color">
       <input type="color" aria-label="Pilih warna kustom" value="#1769c2">
       <input type="text" aria-label="Kode warna HEX" placeholder="#1769C2" maxlength="7" autocomplete="off" spellcheck="false">
@@ -129,9 +132,11 @@
   </label>
   <p role="alert" hidden></p>
   <div class="seller-palette-actions">
-    <button class="button" type="button" data-color-clear>Tanpa warna</button>
-    <button class="button" type="button" data-color-cancel>Batal</button>
-    <button class="button primary" type="button" data-color-apply>Terapkan</button>
+    <button class="button seller-palette-clear" type="button" data-color-clear>Tanpa warna</button>
+    <div class="seller-palette-actions-end">
+      <button class="button" type="button" data-color-cancel>Batal</button>
+      <button class="button primary" type="button" data-color-apply>Terapkan</button>
+    </div>
   </div>
 </dialog>
 <div class="admin-form-actions seller-editor-actions">

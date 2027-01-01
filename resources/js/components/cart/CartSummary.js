@@ -2,6 +2,15 @@ function defaultFormatPrice(value) {
   return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(value);
 }
 
+function discountLabel(totals) {
+  const retail = Number(totals?.retail) || 0;
+  const discount = Number(totals?.discount) || 0;
+  const percent = Number.isFinite(totals?.discountPercent)
+    ? Math.max(0, Math.floor(totals.discountPercent))
+    : (retail > 0 && discount > 0 ? Math.floor((discount * 100) / retail) : 0);
+  return percent > 0 ? `Diskon produk (${percent}%)` : 'Diskon produk';
+}
+
 /**
  * Reusable Cart Summary sidebar card aligned with Figma 05/06 Keranjang.
  */
@@ -23,7 +32,7 @@ export function createCartSummary(totals, options = {}) {
   const list = document.createElement('dl');
   const rows = [
     { label: `Harga retail (${totals.quantity} item)`, value: formatPrice(totals.retail), className: '' },
-    { label: 'Diskon produk', value: `−${formatPrice(totals.discount)}`, className: 'cart-discount' },
+    { label: discountLabel(totals), value: `−${formatPrice(totals.discount)}`, className: 'cart-discount' },
     { label: 'Subtotal', value: formatPrice(totals.subtotal), className: '' },
     { label: 'Pengiriman', value: 'Dihitung saat checkout', className: '' },
     { label: 'Total', value: formatPrice(totals.subtotal), className: 'cart-grand' },

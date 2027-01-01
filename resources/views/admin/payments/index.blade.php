@@ -1,31 +1,188 @@
 @extends('admin.layout')
 @section('title','Pembayaran')
 @section('content')
-<div class="admin-title-row"><div><h1>Pembayaran</h1><p class="admin-description">Pantau transaksi, bukti pembayaran, dan rekonsiliasi sistem.</p></div><a class="button" href="{{ route('admin.reports.index') }}">Laporan pembayaran</a></div>
-<div class="admin-cards">@foreach(['paid'=>'Pembayaran berhasil','pending'=>'Menunggu','failed'=>'Gagal','expired'=>'Kedaluwarsa'] as $key=>$label)
-<article><h2>{{ $label }}</h2><p>{{ $totals->get($key)?->total ?? 0 }}</p><small>Rp{{ number_format((float)($totals->get($key)?->amount ?? 0),0,',','.') }}</small></article>
-@endforeach</div>
+<div class="admin-title-row">
+  <div>
+    <h1>Pembayaran</h1>
+    <p class="admin-description">Pantau transaksi manual (QRIS &amp; rekening pusat), bukti pembayaran beserta histori lengkap, serta rekonsiliasi sistem.</p>
+  </div>
+  <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
+    @if(auth()->user()->canManage('manage-settings'))
+      <a class="button" href="{{ route('admin.payment-methods.index') }}">Kelola QRIS &amp; Rekening</a>
+    @endif
+    <a class="button" href="{{ route('admin.reports.index') }}">Laporan pembayaran</a>
+  </div>
+</div>
+
+<div class="admin-cards">
+  @foreach([
+    'under_review' => 'Menunggu verifikasi',
+    'pending' => 'Belum bayar',
+    'paid' => 'Pembayaran berhasil',
+    'rejected' => 'Ditolak',
+    'expired' => 'Kedaluwarsa',
+  ] as $key => $label)
+    <article>
+      <h2>{{ $label }}</h2>
+      <p>{{ $totals->get($key)?->total ?? 0 }}</p>
+      <small>Rp{{ number_format((float)($totals->get($key)?->amount ?? 0), 0, ',', '.') }}</small>
+    </article>
+  @endforeach
+</div>
+
 <section class="admin-list">
-<form method="get" class="admin-filters">
-  <input aria-label="Cari referensi atau pesanan" name="q" type="search" value="{{ request('q') }}" placeholder="Cari referensi atau nomor pesanan...">
-  <select aria-label="Provider" name="provider"><option value="">Semua provider</option>@foreach(['manual','doit','mock'] as $p)<option value="{{ $p }}" @selected(request('provider')===$p)>{{ $p }}</option>@endforeach</select>
-  <select aria-label="Status pembayaran" name="status"><option value="">Semua status</option>@foreach(\App\Enums\PaymentStatus::cases() as $status)<option value="{{ $status->value }}" @selected(request('status')===$status->value)>{{ $status->label() }}</option>@endforeach</select><button class="button">Filter</button>
-</form>
-<div class="admin-table-scroll"><table class="admin-table"><thead><tr><th>Referensi</th><th>Pesanan</th><th>Metode</th><th>Nominal</th><th>Status</th><th>Rekonsiliasi</th><th>Aksi</th></tr></thead><tbody>
-@forelse($payments as $payment)
-<tr><td>{{ $payment->provider_reference ?? '—' }}</td><td><a href="{{ route('admin.orders.show',$payment->order) }}">{{ $payment->order?->order_number }}</a></td><td>{{ $payment->method }}<small>{{ $payment->provider }}</small></td>
-<td>Rp{{ number_format((float)$payment->amount,0,',','.') }}</td><td><span class="admin-badge {{ $payment->status->value==='paid' ? 'green' : ($payment->status->value==='pending' ? 'yellow' : '') }}">{{ $payment->status->label() }}</span></td>
-<td>@if($payment->provider==='manual'){{ $payment->approved_at ? 'Diverifikasi admin' : 'Belum diperiksa' }}@elseif($payment->provider==='mock')Pengujian lokal@elseif($payment->status->value==='paid' && $payment->notifications->contains(fn($n)=>$n->processing_status==='processed'))Notifikasi terverifikasi@else Belum terverifikasi @endif</td>
-<td>
-@if($payment->proof_path)<a href="{{ route('admin.payments.proof',$payment) }}">Unduh bukti</a>@endif
-@if(auth()->user()->canManage('manage-payments') && $payment->provider === 'doit' && $payment->status->value !== 'paid')
-<form method="post" action="{{ route('admin.payments.reconcile',$payment) }}" style="display:inline">@csrf<button class="text-button" title="Cek status ke DOIT.id">Cek status</button></form>
-@endif
-@if(auth()->user()->canManage('manage-payments') && $payment->provider === 'manual' && $payment->status->value==='pending' && $payment->proof_path)
-<details><summary>Periksa bukti</summary><form method="post" action="{{ route('admin.payments.approve',$payment) }}" data-confirm="Setujui bukti transfer yang telah diperiksa?" data-confirm-message="Pembayaran akan ditandai terverifikasi setelah disetujui." data-confirm-label="Ya, Setujui">@csrf<button class="button primary">Setujui</button></form>
-<form method="post" action="{{ route('admin.payments.reject',$payment) }}">@csrf<label>Alasan tolak<input name="reason" required></label><button class="button">Tolak</button></form></details>
-@endif</td></tr>
-@empty<tr><td colspan="7" class="empty">Belum ada pembayaran.</td></tr>@endforelse
-</tbody></table></div>@include('admin.partials.pagination',['records'=>$payments])
-</section><p class="admin-note">Pembayaran gateway mengikuti notifikasi terverifikasi. Bukti transfer manual mengikuti prosedur pemeriksaan yang sudah tersedia.</p>
+  <form method="get" class="admin-filters">
+    <input aria-label="Cari referensi atau pesanan" name="q" type="search" value="{{ request('q') }}" placeholder="Cari referensi atau nomor pesanan...">
+    <select aria-label="Provider" name="provider">
+      <option value="">Semua provider</option>
+      @foreach(['manual','doit','mock'] as $p)
+        <option value="{{ $p }}" @selected(request('provider')===$p)>{{ $p }}</option>
+      @endforeach
+    </select>
+    <select aria-label="Metode" name="method">
+      <option value="">Semua metode</option>
+      @foreach(['manual_qris'=>'QRIS','manual_bca'=>'BCA','manual_bni'=>'BNI','manual_bri_1'=>'BRI 1','manual_bri_2'=>'BRI 2','manual'=>'Manual (legacy)','doit_qris'=>'DOIT QRIS'] as $code=>$label)
+        <option value="{{ $code }}" @selected(request('method')===$code)>{{ $label }}</option>
+      @endforeach
+    </select>
+    <select aria-label="Status pembayaran" name="status">
+      <option value="">Semua status</option>
+      @foreach([
+        'pending' => 'Menunggu pembayaran',
+        'under_review' => 'Menunggu verifikasi',
+        'paid' => 'Pembayaran disetujui',
+        'rejected' => 'Pembayaran ditolak',
+        'expired' => 'Kedaluwarsa',
+        'refunded' => 'Dikembalikan',
+        'cancelled' => 'Dibatalkan',
+        'failed' => 'Gagal',
+      ] as $statusVal => $statusLabel)
+        <option value="{{ $statusVal }}" @selected(request('status')===$statusVal)>{{ $statusLabel }}</option>
+      @endforeach
+    </select>
+    <button class="button">Filter</button>
+  </form>
+
+  <div class="admin-table-scroll">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>Referensi</th>
+          <th>Pesanan &amp; Cabang</th>
+          <th>Metode</th>
+          <th>Nominal</th>
+          <th>Status</th>
+          <th>Bukti &amp; Histori</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+      @forelse($payments as $payment)
+        @php
+          $snapshot = $payment->method_snapshot ?? [];
+          $methodLabel = $snapshot['name'] ?? $payment->method;
+        @endphp
+        <tr>
+          <td>
+            {{ $payment->provider_reference ?? '—' }}
+            @if($payment->late_payment_flag)
+              <small style="display:block;color:#b45309;font-weight:600;">Pembayaran terlambat</small>
+            @endif
+          </td>
+          <td>
+            <a href="{{ route('admin.orders.show', $payment->order) }}">{{ $payment->order?->order_number }}</a>
+            @if($payment->order?->recipient_name)<small style="display:block;"><strong>{{ $payment->order->recipient_name }}</strong></small>@endif
+            @if($payment->branch)<small style="display:block;">{{ $payment->branch->name }}</small>@endif
+          </td>
+          <td>
+            <strong>{{ $methodLabel }}</strong>
+            @if(!empty($snapshot['account_number']))
+              <small style="display:block;">{{ $snapshot['account_number'] }} · {{ $snapshot['account_holder'] ?? 'Reno Satriyo Pambudi' }}</small>
+            @elseif(!empty($snapshot['nmid']))
+              <small style="display:block;">NMID: {{ $snapshot['nmid'] }}</small>
+            @endif
+            <small style="display:block;">{{ $payment->provider === 'doit' ? 'legacy DOIT.id' : $payment->provider }}</small>
+          </td>
+          <td>Rp{{ number_format((float)$payment->amount, 0, ',', '.') }}</td>
+          <td>
+            <span class="{{ \App\Support\StatusPresentation::adminPaymentBadge($payment->status) }}">{{ $payment->status->label() }}</span>
+            @if($payment->rejection_reason)
+              <small style="display:block;color:#b91c1c;">Alasan: {{ $payment->rejection_reason }}</small>
+            @endif
+            @if($payment->reconciled_at)
+              <small style="display:block;">Rekonsiliasi: {{ $payment->reconciliation_note }}</small>
+            @endif
+          </td>
+          <td>
+            @if($payment->proofs->isNotEmpty())
+              <ul style="margin:0;padding-left:1rem;font-size:.82rem;">
+                @foreach($payment->proofs as $proof)
+                  <li>
+                    <a href="{{ route('admin.payments.proofs.show', [$payment, $proof]) }}">{{ $proof->original_filename }}</a>
+                    — <strong>{{ $proof->statusLabel() }}</strong>
+                    <small>({{ $proof->created_at?->format('d/m H:i') }})</small>
+                    @if($proof->rejection_reason)<small style="color:#b91c1c;">· {{ $proof->rejection_reason }}</small>@endif
+                  </li>
+                @endforeach
+              </ul>
+            @elseif($payment->proof_path)
+              <a href="{{ route('admin.payments.proof', $payment) }}">Unduh bukti</a>
+            @elseif($payment->provider==='manual')
+              <small>Belum ada bukti</small>
+            @elseif($payment->provider==='mock')
+              <small>Pengujian lokal</small>
+            @elseif($payment->status->value==='paid' && $payment->notifications->contains(fn($n)=>$n->processing_status==='processed'))
+              <small>Notifikasi terverifikasi</small>
+            @else
+              <small>Belum terverifikasi</small>
+            @endif
+          </td>
+          <td>
+            @if(auth()->user()->canManage('manage-payments') && $payment->provider === 'doit' && $payment->status->value !== 'paid')
+              <form method="post" action="{{ route('admin.payments.reconcile', $payment) }}" style="display:inline">
+                @csrf
+                <button class="text-button" title="Cek status ke DOIT.id">Cek status</button>
+              </form>
+            @endif
+
+            @if(auth()->user()->canManage('manage-payments') && $payment->provider === 'manual' && in_array($payment->status->value, ['pending', 'under_review'], true) && $payment->proof_path)
+              <details>
+                <summary>Periksa bukti</summary>
+                <form method="post" action="{{ route('admin.payments.approve', $payment) }}" data-confirm="Setujui bukti transfer yang telah diperiksa?" data-confirm-message="Pembayaran akan ditandai lunas dan reservasi stok akan dikomit satu kali." data-confirm-label="Ya, Setujui" style="margin:.5rem 0;">
+                  @csrf
+                  <button class="button primary">Setujui Pembayaran</button>
+                </form>
+                <form method="post" action="{{ route('admin.payments.reject', $payment) }}">
+                  @csrf
+                  <label>Alasan tolak
+                    <input name="reason" required maxlength="500" placeholder="Contoh: nominal tidak sesuai">
+                  </label>
+                  <button class="button">Tolak Pembayaran</button>
+                </form>
+              </details>
+            @endif
+
+            @if(auth()->user()->canManage('manage-payments') && $payment->provider === 'manual' && in_array($payment->status->value, ['expired', 'cancelled'], true))
+              <details>
+                <summary>Rekonsiliasi manual</summary>
+                <form method="post" action="{{ route('admin.payments.reconcile-manual', $payment) }}" style="margin-top:.5rem;">
+                  @csrf
+                  <label>Catatan rekonsiliasi
+                    <input name="reconciliation_note" required maxlength="500" placeholder="Contoh: dana masuk setelah expired, diproses refund manual">
+                  </label>
+                  <button class="button">Simpan catatan</button>
+                </form>
+              </details>
+            @endif
+          </td>
+        </tr>
+      @empty
+        <tr><td colspan="7" class="empty">Belum ada pembayaran.</td></tr>
+      @endforelse
+      </tbody>
+    </table>
+  </div>
+  @include('admin.partials.pagination', ['records' => $payments])
+</section>
+<p class="admin-note">Pembayaran manual tidak otomatis lunas saat pelanggan mengunggah bukti. Approval admin memverifikasi nominal dan mengomit reservasi stok tepat satu kali. Transaksi DOIT.id historis tetap dapat dicek dan direkonsiliasi.</p>
 @endsection

@@ -18,10 +18,12 @@ use App\Http\Controllers\Admin\NotificationController;
 use App\Http\Controllers\Admin\OperationsController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\PaymentController;
+use App\Http\Controllers\Admin\PaymentMethodController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ProductDraftController;
 use App\Http\Controllers\Admin\PromotionController;
 use App\Http\Controllers\Admin\ReportController;
+use App\Http\Controllers\Admin\ReturnRequestController;
 use App\Http\Controllers\Admin\ReviewController;
 use App\Http\Controllers\Admin\ShipmentController;
 use Illuminate\Support\Facades\Route;
@@ -98,15 +100,19 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::middleware('admin:manage-orders')->group(function () {
             Route::post('orders/{order}/status', [OrderController::class, 'updateStatus'])->name('orders.status');
             Route::post('orders/{order}/shipment', [OrderController::class, 'updateShipment'])->name('orders.shipment');
+            Route::post('orders/{order}/shipment/retry', [ShipmentController::class, 'retry'])->name('orders.shipment.retry');
+            Route::post('shipments/{shipment}/sync', [ShipmentController::class, 'sync'])->name('shipments.sync');
         });
         Route::middleware('admin:view-payments')->group(function () {
             Route::get('payments', [PaymentController::class, 'index'])->name('payments.index');
             Route::get('payments/{payment}/proof', [PaymentController::class, 'proof'])->name('payments.proof');
+            Route::get('payments/{payment}/proofs/{proof}', [PaymentController::class, 'proofItem'])->name('payments.proofs.show');
         });
         Route::middleware('admin:manage-payments')->group(function () {
             Route::post('payments/{payment}/approve', [PaymentController::class, 'approve'])->name('payments.approve');
             Route::post('payments/{payment}/reject', [PaymentController::class, 'reject'])->name('payments.reject');
             Route::post('payments/{payment}/reconcile', [PaymentController::class, 'reconcile'])->name('payments.reconcile');
+            Route::post('payments/{payment}/reconcile-manual', [PaymentController::class, 'reconcileManual'])->name('payments.reconcile-manual');
         });
 
         Route::middleware('admin:view-customers')->group(function () {
@@ -143,6 +149,17 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('complaints/{complaint}/reply', [ComplaintController::class, 'reply'])->name('complaints.reply');
             Route::post('complaints/{complaint}/update', [ComplaintController::class, 'update'])->name('complaints.update');
             Route::get('complaints/{complaint}/lampiran/{attachment}', [ComplaintController::class, 'attachment'])->name('complaints.attachment');
+
+            Route::get('returns', [ReturnRequestController::class, 'index'])->name('returns.index');
+            Route::get('returns/policies', [ReturnRequestController::class, 'policies'])->middleware('admin:manage-settings')->name('returns.policies');
+            Route::post('returns/policies', [ReturnRequestController::class, 'storePolicy'])->middleware('admin:manage-settings')->name('returns.policies.store');
+            Route::post('returns/whatsapp', [ReturnRequestController::class, 'updateSupportWhatsapp'])->middleware('admin:manage-settings')->name('returns.whatsapp.update');
+            Route::get('returns/{returnRequest}', [ReturnRequestController::class, 'show'])->name('returns.show');
+            Route::post('returns/{returnRequest}/approve', [ReturnRequestController::class, 'approve'])->name('returns.approve');
+            Route::post('returns/{returnRequest}/reject', [ReturnRequestController::class, 'reject'])->name('returns.reject');
+            Route::post('returns/{returnRequest}/receive', [ReturnRequestController::class, 'receive'])->name('returns.receive');
+            Route::post('returns/{returnRequest}/inspect', [ReturnRequestController::class, 'inspect'])->name('returns.inspect');
+            Route::post('returns/{returnRequest}/complete', [ReturnRequestController::class, 'complete'])->name('returns.complete');
         });
         Route::middleware('admin:manage-members')->group(function () {
             Route::get('members', [MembershipController::class, 'index'])->name('members.index');
@@ -173,12 +190,18 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('reports/export', [ReportController::class, 'export'])->name('reports.export');
         });
         Route::middleware('admin:manage-settings')->group(function () {
+            Route::get('payment-methods', [PaymentMethodController::class, 'index'])->name('payment-methods.index');
+            Route::get('payment-methods/{paymentMethod}/edit', [PaymentMethodController::class, 'edit'])->name('payment-methods.edit');
+            Route::put('payment-methods/{paymentMethod}', [PaymentMethodController::class, 'update'])->name('payment-methods.update');
+            Route::get('payment-methods/{paymentMethod}/qris', [PaymentMethodController::class, 'qrisPreview'])->name('payment-methods.qris');
             Route::get('settings', [OperationsController::class, 'settings'])->name('settings.index');
             Route::get('settings/integrations', [OperationsController::class, 'integrations'])->name('settings.integrations');
             Route::post('settings/integrations/doit/test', [OperationsController::class, 'testDoitConnection'])->name('settings.integrations.doit.test');
             Route::post('settings/integrations/doit/webhook', [OperationsController::class, 'verifyDoitWebhook'])->name('settings.integrations.doit.webhook');
             Route::post('settings/integrations/doit/webhook-test', [OperationsController::class, 'testDoitWebhook'])->name('settings.integrations.doit.webhook_test');
             Route::get('settings/roles', [OperationsController::class, 'roles'])->name('settings.roles');
+            Route::post('settings/roles', [OperationsController::class, 'storeRole'])->name('settings.roles.store');
+            Route::put('settings/roles/{user}', [OperationsController::class, 'updateRole'])->name('settings.roles.update');
             Route::get('settings/chatbot', [ChatbotSettingsController::class, 'index'])->name('settings.chatbot');
             Route::post('settings/chatbot', [ChatbotSettingsController::class, 'update'])->name('settings.chatbot.update');
             Route::post('settings/chatbot/test', [ChatbotSettingsController::class, 'testConnection'])->name('settings.chatbot.test');
