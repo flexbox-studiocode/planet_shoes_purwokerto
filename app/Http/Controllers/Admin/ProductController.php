@@ -303,11 +303,7 @@ class ProductController extends Controller
     {
         $this->scope->authorize(request()->user(), $product->branch_id);
 
-        if (request()->user()->canManage('manage-catalog')) {
-            return $this->edit($product);
-        }
-
-        return view('admin.products.detail', ['record' => $product->load(['category', 'brand', 'variants.inventory', 'images'])]);
+        return view('admin.products.detail', ['record' => $product->load(['category', 'brand', 'branch', 'variants.inventory', 'images'])]);
     }
 
     public function edit(Product $product): View

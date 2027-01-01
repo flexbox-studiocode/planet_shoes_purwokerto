@@ -25,6 +25,40 @@ class AdminSellerProductTest extends TestCase
         ]];
     }
 
+    public function test_product_detail_groups_sizes_and_excludes_reserved_and_inactive_stock(): void
+    {
+        $data = $this->payload();
+        $this->post(route('admin.products.store'), $data)->assertSessionHasNoErrors();
+        $product = Product::firstOrFail();
+        $variant = $product->variants()->firstOrFail();
+        $variant->inventory()->update(['quantity_reserved' => 2]);
+        $variant->update(['compare_at_price' => 400000]);
+        $product->variants()->create(['sku' => 'QA-BLUE-42', 'size' => '42', 'color' => 'Biru', 'price' => 350000, 'is_active' => true]);
+        $inactive = $product->variants()->create(['sku' => 'QA-OFF-43', 'size' => '43', 'color' => 'Hitam', 'price' => 1000, 'is_active' => false]);
+        $inactive->inventory()->create(['quantity_on_hand' => 99, 'quantity_reserved' => 0]);
+
+        $this->get(route('admin.products.show', $product))->assertOk()->assertViewIs('admin.products.detail')
+            ->assertSee('Warna Hitam')->assertSee('Warna Biru')->assertSee('QA-BLK-40')->assertSee('QA-BLUE-42')
+            ->assertSee('<dd>8 <small>pcs</small></dd>', false)->assertSee('2 pcs sedang dipesan')
+            ->assertSee('Stok habis')->assertSee('Nonaktif')->assertSee('Rp400.000')->assertSee('−12%')
+            ->assertSee('Ubah produk')->assertDontSee('id="product-form"', false);
+        foreach (['grid', 'table'] as $view) {
+            $this->get(route('admin.products.index', ['view' => $view]))->assertOk()
+                ->assertSee('href="'.route('admin.products.show', $product).'"', false);
+        }
+    }
+
+    public function test_product_detail_handles_empty_sizes_and_catalog_viewers_cannot_edit(): void
+    {
+        $data = $this->payload();
+        $product = Product::create(['name' => 'Tanpa ukuran', 'slug' => 'tanpa-ukuran', 'category_id' => $data['category_id'], 'status' => 'draft']);
+        $this->get(route('admin.products.show', $product))->assertOk()->assertSee('Belum ada ukuran')->assertSee('Tambah ukuran');
+        $viewer = User::create(['name' => 'Order Viewer', 'email' => 'order-viewer@example.test', 'password' => 'test-password', 'role' => User::ROLE_ORDER, 'is_active' => true]);
+        $this->actingAs($viewer)->get(route('admin.products.show', $product))->assertOk()->assertViewIs('admin.products.detail')
+            ->assertSee('Belum ada ukuran')->assertDontSee('Ubah produk')->assertDontSee('Tambah ukuran');
+        $this->get(route('admin.products.edit', $product))->assertForbidden();
+    }
+
     public function test_draft_sync_keeps_photos_private_and_prevents_stale_writes(): void
     {
         $data = $this->payload();
