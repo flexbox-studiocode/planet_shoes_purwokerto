@@ -146,13 +146,19 @@ class OrderStatusController extends Controller
     {
         $this->authorizeOrderAccess($request, $order);
         abort_unless((int) $proof->order_id === (int) $order->id, 404);
+        abort_unless($proof->isPreviewable(), 404);
 
-        $disk = Storage::disk($proof->storage_disk ?: 'local');
+        $disk = Storage::disk($proof->diskName());
         abort_unless($disk->exists($proof->storage_path), 404);
 
-        return $disk->response($proof->storage_path, $proof->original_filename, [
-            'Content-Type' => $proof->mime_type,
+        $actualMime = $disk->mimeType($proof->storage_path) ?: $proof->mime_type;
+        $mime = array_key_exists($actualMime, PaymentProof::PREVIEW_MIMES) ? $actualMime : $proof->mime_type;
+        abort_unless(array_key_exists($mime, PaymentProof::PREVIEW_MIMES), 404);
+
+        return $disk->response($proof->storage_path, 'bukti-pembayaran-'.$proof->id.'.'.PaymentProof::PREVIEW_MIMES[$mime], [
+            'Content-Type' => $mime,
             'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
         ]);
     }
 

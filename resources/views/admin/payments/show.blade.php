@@ -89,8 +89,19 @@
             </div>
             <span class="admin-badge {{ $proof->status === \App\Models\PaymentProof::STATUS_APPROVED ? 'green' : ($proof->status === \App\Models\PaymentProof::STATUS_REJECTED ? 'red' : 'blue') }}">{{ $proof->statusLabel() }}</span>
           </div>
-          @if(in_array($proof->mime_type, ['image/jpeg', 'image/png', 'image/webp'], true))
-            <button type="button" class="payment-proof-image" data-proof-preview="{{ route('admin.payments.proofs.preview', [$payment, $proof]) }}" data-proof-name="{{ $proof->original_filename }}" data-proof-time="{{ $proof->created_at?->format('d M Y · H:i') }} WIB" aria-label="Perbesar {{ $proof->original_filename }}">
+          @if($proof->isPreviewable())
+            <button type="button" class="payment-proof-image"
+              data-proof-preview="{{ route('admin.payments.proofs.preview', [$payment, $proof]) }}"
+              data-proof-name="{{ $proof->original_filename }}"
+              data-proof-time="{{ $proof->created_at?->format('d M Y · H:i') }} WIB"
+              data-proof-method="{{ $methodLabel }}"
+              data-proof-amount="{{ $money($payment->amount) }}"
+              data-proof-status="{{ $proof->statusLabel() }} · Pembayaran: {{ $payment->status->label() }}"
+              data-proof-sender="{{ $proof->sender_name }}"
+              data-proof-provider="{{ $proof->sender_provider }}"
+              data-proof-whatsapp="{{ $proof->payer_whatsapp }}"
+              @if($proof->payerWhatsAppUrl()) data-proof-whatsapp-url="{{ $proof->payerWhatsAppUrl() }}" @endif
+              aria-label="Perbesar {{ $proof->original_filename }}">
               <img src="{{ route('admin.payments.proofs.preview', [$payment, $proof]) }}" alt="Bukti pembayaran {{ $order?->order_number }}">
             </button>
           @else
@@ -127,18 +138,36 @@
       <ul class="admin-timeline">
         @forelse($payment->proofs as $proof)
           <li>
-            <strong>{{ $proof->statusLabel() }}</strong>
+            <strong>Bukti diunggah · {{ $proof->statusLabel() }}</strong>
             <small>{{ $proof->created_at?->format('d M Y · H:i') }} WIB · Diunggah oleh pelanggan</small>
             @if($proof->reviewed_at)<small>{{ $proof->reviewed_at->format('d M Y · H:i') }} WIB · Ditinjau oleh {{ $proof->reviewer?->name ?? 'admin' }}</small>@endif
             @if($proof->rejection_reason)<small>Alasan: {{ $proof->rejection_reason }}</small>@endif
           </li>
         @empty
-          @if($payment->approved_at)
-            <li><strong>{{ $payment->status->label() }}</strong><small>{{ $payment->approved_at->format('d M Y · H:i') }} WIB · {{ $payment->approver?->name ?? 'Admin' }}</small></li>
-          @else
+          @if(! $payment->approved_at && ! $payment->rejected_at && ! $payment->reconciled_at)
             <li>Belum ada riwayat verifikasi.</li>
           @endif
         @endforelse
+        @if($payment->approved_at)
+          <li>
+            <strong>Pembayaran disetujui</strong>
+            <small>{{ $payment->approved_at->format('d M Y · H:i') }} WIB · {{ $payment->approver?->name ?? 'Admin' }}</small>
+          </li>
+        @endif
+        @if($payment->rejected_at)
+          <li>
+            <strong>Pembayaran ditolak</strong>
+            <small>{{ $payment->rejected_at->format('d M Y · H:i') }} WIB</small>
+            @if($payment->rejection_reason)<small>Alasan: {{ $payment->rejection_reason }}</small>@endif
+          </li>
+        @endif
+        @if($payment->reconciled_at)
+          <li>
+            <strong>Rekonsiliasi manual</strong>
+            <small>{{ $payment->reconciled_at->format('d M Y · H:i') }} WIB · {{ $payment->reconciler?->name ?? 'Admin' }}</small>
+            @if($payment->reconciliation_note)<small>Catatan: {{ $payment->reconciliation_note }}</small>@endif
+          </li>
+        @endif
       </ul>
     </section>
 
@@ -158,49 +187,5 @@
     @endif
   </div>
 </div>
-<dialog class="payment-proof-lightbox" data-payment-proof-lightbox aria-label="Pratinjau bukti pembayaran">
-  <div class="payment-proof-lightbox-head"><div><strong data-proof-lightbox-name></strong><small data-proof-lightbox-time></small></div><button type="button" class="button" data-proof-lightbox-close>Tutup</button></div>
-  <div class="payment-proof-lightbox-body"><img data-proof-lightbox-image alt="Bukti pembayaran diperbesar"></div>
-  <div class="payment-proof-lightbox-actions"><button type="button" class="button" data-proof-zoom="out" aria-label="Perkecil bukti">−</button><button type="button" class="button" data-proof-zoom="in" aria-label="Perbesar bukti">+</button></div>
-</dialog>
-<style>
-  .payment-proof-detail{padding:1rem 0;border-bottom:1px solid #e5e7eb}
-  .payment-proof-image{display:block;width:100%;max-height:24rem;margin:.75rem 0;padding:0;border:1px solid #d1d5db;background:#f3f4f6;cursor:zoom-in}
-  .payment-proof-image img{display:block;width:100%;max-height:24rem;object-fit:contain}
-  .payment-proof-lightbox{width:min(92vw,70rem);max-width:70rem;max-height:92vh;padding:1rem;border:0;border-radius:.75rem}
-  .payment-proof-lightbox::backdrop{background:rgb(15 23 42 / .78)}
-  .payment-proof-lightbox-head,.payment-proof-lightbox-actions{display:flex;align-items:center;justify-content:space-between;gap:.75rem}
-  .payment-proof-lightbox-head small{display:block;margin-top:.25rem}
-  .payment-proof-lightbox-body{height:min(68vh,50rem);margin:1rem 0;overflow:auto;text-align:center;background:#111827}
-  .payment-proof-lightbox-body img{max-width:100%;max-height:100%;transform-origin:center;transition:transform .15s ease}
-  .payment-proof-lightbox-actions{justify-content:center}
-</style>
-<script>
-  (() => {
-    const dialog = document.querySelector('[data-payment-proof-lightbox]');
-    if (!dialog) return;
-    const image = dialog.querySelector('[data-proof-lightbox-image]');
-    let zoom = 1;
-    document.querySelectorAll('[data-proof-preview]').forEach((button) => {
-      button.addEventListener('click', () => {
-        zoom = 1;
-        image.src = button.dataset.proofPreview;
-        image.style.transform = `scale(${zoom})`;
-        dialog.querySelector('[data-proof-lightbox-name]').textContent = button.dataset.proofName || 'Bukti pembayaran';
-        dialog.querySelector('[data-proof-lightbox-time]').textContent = button.dataset.proofTime || '';
-        dialog.showModal();
-      });
-    });
-    dialog.querySelector('[data-proof-lightbox-close]').addEventListener('click', () => dialog.close());
-    dialog.querySelectorAll('[data-proof-zoom]').forEach((button) => {
-      button.addEventListener('click', () => {
-        zoom = Math.max(1, Math.min(3, zoom + (button.dataset.proofZoom === 'in' ? .25 : -.25)));
-        image.style.transform = `scale(${zoom})`;
-      });
-    });
-    dialog.addEventListener('click', (event) => {
-      if (event.target === dialog) dialog.close();
-    });
-  })();
-</script>
+@include('admin.partials.payment-proof-lightbox')
 @endsection

@@ -154,3 +154,30 @@
 @media (prefers-reduced-motion: reduce) {
   .admin-page *, .admin-page *::before, .admin-page *::after { scroll-behavior: auto; transition-duration: .01ms; }
 }
+
+/* ---- Payment proof preview & lightbox --------------------------------- */
+.payment-proof-thumb{display:block;width:4rem;height:4rem;padding:0;border:1px solid var(--line, #d9dcd2);border-radius:8px;background:#fff;overflow:hidden;cursor:zoom-in}
+.payment-proof-thumb img{display:block;width:100%;height:100%;object-fit:cover}
+.payment-proof-detail{padding:1rem 0;border-bottom:1px solid var(--line, #e5e7eb)}
+.payment-proof-detail:last-child{border-bottom:0}
+.payment-proof-image{display:block;width:100%;max-height:24rem;margin:.75rem 0;padding:0;border:1px solid var(--line, #d1d5db);border-radius:8px;background:#f3f4f6;cursor:zoom-in;overflow:hidden}
+.payment-proof-image img{display:block;width:100%;max-height:24rem;object-fit:contain}
+.payment-proof-lightbox{width:min(94vw,78rem);max-width:78rem;max-height:92vh;padding:1rem;border:0;border-radius:14px;background:#fff;color:#111}
+.payment-proof-lightbox::backdrop{background:rgb(15 23 42 / .78)}
+.payment-proof-lightbox-head{display:flex;align-items:center;justify-content:space-between;gap:.75rem}
+.payment-proof-lightbox-head small{display:block;margin-top:.25rem;color:#6b7280}
+.payment-proof-lightbox-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,18rem);gap:1rem;margin:1rem 0}
+.payment-proof-lightbox-body{height:min(68vh,50rem);overflow:auto;text-align:center;background:#111827;border-radius:8px;display:grid;place-items:center}
+.payment-proof-lightbox-body img{max-width:100%;max-height:100%;transform-origin:center;transition:transform .15s ease}
+.payment-proof-lightbox-meta{display:flex;flex-direction:column;gap:.75rem;font-size:12px}
+.payment-proof-lightbox-meta dl{display:grid;gap:.5rem;margin:0}
+.payment-proof-lightbox-meta dl > div{padding-bottom:.5rem;border-bottom:1px solid #ecece4}
+.payment-proof-lightbox-meta dt{color:#6b7280;font-size:10px;text-transform:uppercase;letter-spacing:.04em}
+.payment-proof-lightbox-meta dd{margin:.15rem 0 0;font-weight:600;overflow-wrap:anywhere}
+.payment-proof-lightbox-wa{justify-content:center;text-align:center}
+.payment-proof-lightbox-actions{display:flex;align-items:center;justify-content:center;gap:.75rem}
+.payment-proof-lightbox-zoom{min-width:3.5rem;text-align:center;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+@media (max-width:760px) {
+  .payment-proof-lightbox-layout{grid-template-columns:minmax(0,1fr)}
+  .payment-proof-lightbox-body{height:min(46vh,26rem)}
+}

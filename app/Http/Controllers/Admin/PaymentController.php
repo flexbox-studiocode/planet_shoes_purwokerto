@@ -96,46 +96,76 @@ class PaymentController extends Controller
 
         abort_unless($payment->proof_path && Storage::disk('local')->exists($payment->proof_path), 404);
 
-        return Storage::disk('local')->download(
-            $payment->proof_path,
-            'bukti-'.$payment->order->order_number.'.'.pathinfo($payment->proof_path, PATHINFO_EXTENSION),
-            ['X-Content-Type-Options' => 'nosniff']
-        );
+        $filename = 'bukti-'.($payment->order?->order_number ?? $payment->id).'.'.pathinfo($payment->proof_path, PATHINFO_EXTENSION);
+
+        return Storage::disk('local')->download($payment->proof_path, $filename, [
+            'Content-Type' => 'application/octet-stream',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+        ]);
     }
 
     public function proofItem(Request $request, Payment $payment, PaymentProof $proof): StreamedResponse
     {
-        $this->scope->authorize($request->user(), $payment->branch_id ?? $payment->order?->branch_id);
-        abort_unless((int) $proof->payment_id === (int) $payment->id, 404);
+        $this->authorizeProof($request, $payment, $proof);
 
-        $disk = Storage::disk($proof->storage_disk ?: 'local');
+        $disk = Storage::disk($proof->diskName());
         abort_unless($disk->exists($proof->storage_path), 404);
 
-        return $disk->download($proof->storage_path, $proof->original_filename, [
-            'Content-Type' => $proof->mime_type,
+        $filename = $proof->original_filename ?: 'bukti-pembayaran.'.$proof->safeExtension();
+
+        return $disk->download($proof->storage_path, $filename, [
+            'Content-Type' => $proof->safeMimeType(),
             'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
         ]);
     }
 
     public function proofPreview(Request $request, Payment $payment, PaymentProof $proof): StreamedResponse
     {
-        $this->scope->authorize($request->user(), $payment->branch_id ?? $payment->order?->branch_id);
-        abort_unless((int) $proof->payment_id === (int) $payment->id, 404);
+        $this->authorizeProof($request, $payment, $proof);
+        abort_unless($proof->isPreviewable(), 404);
 
-        $extension = match ($proof->mime_type) {
-            'image/jpeg' => 'jpg',
-            'image/png' => 'png',
-            'image/webp' => 'webp',
-            default => abort(404),
-        };
-        $disk = Storage::disk($proof->storage_disk ?: 'local');
+        $disk = Storage::disk($proof->diskName());
         abort_unless($disk->exists($proof->storage_path), 404);
 
-        return $disk->response($proof->storage_path, 'bukti-pembayaran.'.$extension, [
-            'Content-Type' => $proof->mime_type,
+        // Prefer the sniffed MIME of the stored bytes, but only ever serve an
+        // allow-listed raster image so a tampered row cannot be rendered as
+        // HTML/SVG/script in the admin origin.
+        $actualMime = $disk->mimeType($proof->storage_path) ?: $proof->mime_type;
+        $mime = array_key_exists($actualMime, PaymentProof::PREVIEW_MIMES)
+            ? $actualMime
+            : ($proof->isPreviewable() ? $proof->mime_type : null);
+        abort_unless($mime !== null && array_key_exists($mime, PaymentProof::PREVIEW_MIMES), 404);
+
+        $extension = PaymentProof::PREVIEW_MIMES[$mime];
+
+        return $disk->response($proof->storage_path, 'bukti-pembayaran-'.$proof->id.'.'.$extension, [
+            'Content-Type' => $mime,
+            'Content-Disposition' => 'inline; filename="bukti-pembayaran-'.$proof->id.'.'.$extension.'"',
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, no-store',
         ]);
+    }
+
+    /**
+     * Branch-scoped proof access guard shared by preview and download. The
+     * proof must belong to the payment in the URL and the admin must be
+     * allowed to access the payment branch and the proof branch.
+     */
+    private function authorizeProof(Request $request, Payment $payment, PaymentProof $proof): void
+    {
+        $paymentBranch = $payment->branch_id ?? $payment->order?->branch_id;
+        $this->scope->authorize($request->user(), $paymentBranch);
+        if ($proof->branch_id !== null) {
+            $this->scope->authorize($request->user(), $proof->branch_id);
+        }
+
+        abort_unless(
+            (int) $proof->payment_id === (int) $payment->id
+            && (int) $proof->order_id === (int) $payment->order_id,
+            404
+        );
     }
 
     public function approve(Request $request, Payment $payment, PaymentService $payments): RedirectResponse

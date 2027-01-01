@@ -550,4 +550,143 @@ class ManualPaymentWorkflowTest extends TestCase
             ->assertHeader('Content-Type', 'image/png')
             ->assertHeader('X-Content-Type-Options', 'nosniff');
     }
+
+    public function test_admin_proof_preview_is_private_authorized_and_shows_complete_metadata(): void
+    {
+        $order = $this->createOrder($this->pur, $this->variantPur);
+        $this->actingAs($this->customer, 'customer')
+            ->post(route('order.payment', $order), ['method' => PaymentMethod::CODE_QRIS]);
+        $payment = $order->payments()->sole();
+
+        $this->post(route('order.proof', $order), [
+            'payment_id' => $payment->id,
+            'proof' => UploadedFile::fake()->image('bukti-preview.png', 320, 480),
+            'sender_name' => 'Siti Pengirim',
+            'sender_provider' => 'DANA',
+            'payer_whatsapp' => '+62 812 3456 7890',
+            'note' => 'Transfer malam',
+        ])->assertSessionHasNoErrors();
+
+        $proof = PaymentProof::query()->where('payment_id', $payment->id)->firstOrFail();
+        $this->assertSame('local', $proof->storage_disk);
+        $this->assertSame('6281234567890', $proof->payer_whatsapp);
+        Storage::disk('local')->assertExists($proof->storage_path);
+        $this->assertStringStartsWith('payment-proofs/'.$order->id.'/', $proof->storage_path);
+
+        $previewUrl = route('admin.payments.proofs.preview', [$payment, $proof]);
+        $downloadUrl = route('admin.payments.proofs.show', [$payment, $proof]);
+
+        $this->actingAs($this->purAdmin, 'web')
+            ->get(route('admin.payments.show', $payment))
+            ->assertOk()
+            ->assertSee($order->order_number)
+            ->assertSee($order->recipient_name)
+            ->assertSee($this->pur->name)
+            ->assertSee('QRIS')
+            ->assertSee($payment->provider_reference)
+            ->assertSee('bukti-preview.png')
+            ->assertSee('Siti Pengirim')
+            ->assertSee('DANA')
+            ->assertSee('6281234567890')
+            ->assertSee('Transfer malam')
+            ->assertSee('Menunggu verifikasi')
+            ->assertSee('Hubungi via WhatsApp')
+            ->assertSee('data-proof-preview="'.e($previewUrl).'"', false)
+            ->assertSee('data-payment-proof-lightbox', false)
+            ->assertSee('data-proof-zoom="in"', false);
+
+        $this->actingAs($this->purAdmin, 'web')
+            ->get(route('admin.payments.index'))
+            ->assertOk()
+            ->assertSee('payment-proof-thumb', false)
+            ->assertSee('data-proof-preview="'.e($previewUrl).'"', false)
+            ->assertSee('data-proof-amount="Rp'.number_format((float) $payment->amount, 0, ',', '.').'"', false)
+            ->assertSee('data-payment-proof-lightbox', false);
+
+        $preview = $this->actingAs($this->purAdmin, 'web')->get($previewUrl);
+        $preview->assertOk()
+            ->assertHeader('Content-Type', 'image/png')
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('Cache-Control', 'no-store, private')
+            ->assertHeader('Content-Disposition', 'inline; filename="bukti-pembayaran-'.$proof->id.'.png"');
+        $this->assertSame(Storage::disk('local')->get($proof->storage_path), $preview->streamedContent());
+
+        $download = $this->actingAs($this->purAdmin, 'web')->get($downloadUrl);
+        $download->assertOk()
+            ->assertHeader('Content-Type', 'image/png')
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('Cache-Control', 'no-store, private');
+        $this->assertStringContainsString('attachment', (string) $download->headers->get('Content-Disposition'));
+
+        // Super Admin can access any branch proof.
+        $this->actingAs($this->superAdmin, 'web')->get($previewUrl)
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/png');
+
+        // Other customer is denied (404), even with the order access token URL.
+        $otherCustomer = Customer::create([
+            'name' => 'Pelanggan Lain',
+            'email' => 'other@example.test',
+            'password' => 'StrongPass123!',
+            'is_active' => true,
+            'email_verified_at' => now(),
+        ]);
+        $this->actingAs($otherCustomer, 'customer')
+            ->get(route('order.proof.view', [$order, $proof]))
+            ->assertNotFound();
+        $this->actingAs($otherCustomer, 'customer')
+            ->get(route('order.status', $order))
+            ->assertNotFound();
+
+        // Customer owner can still open their own proof through the private route.
+        $this->actingAs($this->customer, 'customer')
+            ->get(route('order.proof.view', [$order, $proof]))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/png')
+            ->assertHeader('Cache-Control', 'no-store, private');
+
+        // Missing stored file returns 404, not a broken 200 image.
+        Storage::disk('local')->delete($proof->storage_path);
+        $this->actingAs($this->purAdmin, 'web')->get($previewUrl)->assertNotFound();
+        $this->actingAs($this->purAdmin, 'web')->get($downloadUrl)->assertNotFound();
+    }
+
+    public function test_admin_proof_preview_rejects_non_image_mime_rows_and_upload_rejects_invalid_format(): void
+    {
+        $order = $this->createOrder($this->pur, $this->variantPur);
+        $this->actingAs($this->customer, 'customer')
+            ->post(route('order.payment', $order), ['method' => PaymentMethod::CODE_BCA]);
+        $payment = $order->payments()->sole();
+
+        $this->post(route('order.proof', $order), [
+            'payment_id' => $payment->id,
+            'proof' => UploadedFile::fake()->create('bukti.html', 12, 'text/html'),
+            'sender_name' => 'Budi',
+            'sender_provider' => 'BCA',
+            'payer_whatsapp' => '6281234567890',
+        ])->assertSessionHasErrors('proof');
+        $this->assertSame(0, PaymentProof::query()->where('payment_id', $payment->id)->count());
+
+        $this->post(route('order.proof', $order), [
+            'payment_id' => $payment->id,
+            'proof' => UploadedFile::fake()->image('safe.png', 40, 40),
+            'sender_name' => 'Budi',
+            'sender_provider' => 'BCA',
+            'payer_whatsapp' => '6281234567890',
+        ])->assertSessionHasNoErrors();
+        $proof = PaymentProof::query()->where('payment_id', $payment->id)->firstOrFail();
+
+        // Tampered database MIME must not be rendered inline.
+        $proof->update(['mime_type' => 'text/html']);
+        $this->actingAs($this->purAdmin, 'web')
+            ->get(route('admin.payments.proofs.preview', [$payment, $proof]))
+            ->assertNotFound();
+        $this->actingAs($this->purAdmin, 'web')
+            ->get(route('admin.payments.proofs.show', [$payment, $proof]))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/octet-stream');
+        $this->actingAs($this->customer, 'customer')
+            ->get(route('order.proof.view', [$order, $proof]))
+            ->assertNotFound();
+    }
 }

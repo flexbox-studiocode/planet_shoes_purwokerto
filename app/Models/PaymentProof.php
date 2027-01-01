@@ -20,6 +20,17 @@ class PaymentProof extends Model
         self::STATUS_REJECTED => 'Ditolak',
     ];
 
+    /**
+     * Only these raster image types may be rendered inline in admin previews.
+     * Anything else is treated as a non-previewable file and never sent with
+     * an image content type.
+     */
+    public const PREVIEW_MIMES = [
+        'image/jpeg' => 'jpg',
+        'image/png' => 'png',
+        'image/webp' => 'webp',
+    ];
+
     protected $fillable = [
         'payment_id',
         'order_id',
@@ -72,6 +83,35 @@ class PaymentProof extends Model
     public function statusLabel(): string
     {
         return self::STATUS_LABELS[$this->status] ?? $this->status;
+    }
+
+    public function isPreviewable(): bool
+    {
+        return array_key_exists((string) $this->mime_type, self::PREVIEW_MIMES);
+    }
+
+    public function safeExtension(): string
+    {
+        return self::PREVIEW_MIMES[$this->mime_type]
+            ?? preg_replace('/[^a-z0-9]/', '', strtolower(pathinfo((string) $this->storage_path, PATHINFO_EXTENSION)))
+            ?: 'bin';
+    }
+
+    public function safeMimeType(): string
+    {
+        return $this->isPreviewable() ? (string) $this->mime_type : 'application/octet-stream';
+    }
+
+    /**
+     * The private disk that actually holds this proof. Never falls back to the
+     * public disk: payment proofs must only ever be streamed through an
+     * authorised controller action.
+     */
+    public function diskName(): string
+    {
+        $disk = (string) ($this->storage_disk ?: 'local');
+
+        return $disk === '' ? 'local' : $disk;
     }
 
     /**
