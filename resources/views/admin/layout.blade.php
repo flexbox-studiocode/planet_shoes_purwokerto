@@ -31,8 +31,9 @@
 <aside class="admin-sidebar{{ $membershipPage ? ' admin-sidebar--membership' : '' }}">
   <a class="admin-logo" href="{{ route('admin.dashboard') }}" aria-label="Dashboard Planet Shoes"><img src="/assets/551d40425f15fd56.webp" alt="Planet Shoes" width="226" height="169" decoding="async"></a>
   <details class="admin-mobile-nav" open>
-    <summary>Menu admin</summary>
+    <summary><span>Menu admin</span><span class="admin-menu-glyph" aria-hidden="true">☰</span></summary>
     <nav aria-label="Navigasi admin">
+      <label class="admin-nav-search"><span class="sr-only">Cari menu admin</span><input type="search" placeholder="Cari menu…" aria-label="Cari menu admin" autocomplete="off"></label>
       @foreach($sections as $section)
         <section class="admin-nav-section" aria-label="{{ $section['label'] }}">
           <p class="admin-nav-label">{{ $section['label'] }}</p>

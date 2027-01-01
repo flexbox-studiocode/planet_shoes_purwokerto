@@ -11,7 +11,7 @@ $filterCount = collect(['category_id','brand_id','stock'])->filter(fn($key) => f
 <header class="seller-page-head">
   <h1>Produk</h1>
   @if($canEdit)
-    <a class="button primary" href="{{ route('admin.products.create') }}"><span aria-hidden="true">+</span> Tambah produk</a>
+    <a class="button primary" href="{{ route('admin.products.create') }}">@if($drafts->containsStrict(null))Lanjutkan draf @else<span aria-hidden="true">+</span> Tambah produk @endif</a>
   @endif
 </header>
 <section class="admin-list seller-product-list" data-bulk-scope data-bulk-endpoint="{{ route('admin.products.bulk-archive') }}" data-bulk-resource="produk">
@@ -56,7 +56,7 @@ $filterCount = collect(['category_id','brand_id','stock'])->filter(fn($key) => f
 @php
   $activeVariants = $product->variants->where('is_active', true);
   $stock = (int)$activeVariants->sum(fn($v) => $v->inventory?->quantity_on_hand ?? 0);
-  $productUrl = route($canEdit ? 'admin.products.edit' : 'admin.products.show', $product);
+  $productUrl = route('admin.products.show', $product);
   $description = collect([$product->brand?->name, $product->category?->name])->filter()->implode(' · ');
 @endphp
 <article class="seller-product-card">
@@ -78,6 +78,7 @@ $filterCount = collect(['category_id','brand_id','stock'])->filter(fn($key) => f
   <div class="seller-card-content">
     @if($description)<small>{{ $description }}</small>@endif
     @if($trash)<strong>{{ $product->name }}</strong>@else<a class="seller-product-name" href="{{ $productUrl }}"><strong>{{ $product->name }}</strong></a>@endif
+    @if($canEdit && $drafts->contains($product->id))<a class="seller-draft-link" href="{{ route('admin.products.edit', $product) }}">Lanjutkan draf</a>@endif
     @if($activeVariants->isEmpty())
       <p class="seller-card-stock">{{ $product->variants->isEmpty() ? 'Belum ada variasi' : 'Semua variasi nonaktif' }}</p>
     @else
@@ -105,7 +106,7 @@ $filterCount = collect(['category_id','brand_id','stock'])->filter(fn($key) => f
 @endphp
 <tr>
 @if($canEdit)<td class="admin-check"><input type="checkbox" data-bulk-item value="{{ $product->id }}" aria-label="Pilih {{ $product->name }}"></td>@endif
-<td><div class="admin-product-cell">@if($product->primary_image)<img class="admin-thumb seller-thumb" src="{{ $product->storefront_thumbnail }}" alt="" width="64" height="64" loading="lazy" decoding="async">@else<span class="seller-product-placeholder">Tanpa foto</span>@endif<div>@if($trash)<strong>{{ $product->name }}</strong>@else<a class="seller-product-name" href="{{ route($canEdit ? 'admin.products.edit' : 'admin.products.show',$product) }}"><strong>{{ $product->name }}</strong></a>@endif<small>{{ collect([$product->brand?->name, $product->category?->name])->filter()->implode(' · ') }}</small><small>Kode: {{ $product->variants->first()?->sku ?? 'Belum ada varian' }}</small></div></div></td>
+<td><div class="admin-product-cell">@if($product->primary_image)<img class="admin-thumb seller-thumb" src="{{ $product->storefront_thumbnail }}" alt="" width="64" height="64" loading="lazy" decoding="async">@else<span class="seller-product-placeholder">Tanpa foto</span>@endif<div>@if($trash)<strong>{{ $product->name }}</strong>@else<a class="seller-product-name" href="{{ route('admin.products.show',$product) }}"><strong>{{ $product->name }}</strong></a>@endif<small>{{ collect([$product->brand?->name, $product->category?->name])->filter()->implode(' · ') }}</small><small>Kode: {{ $product->variants->first()?->sku ?? 'Belum ada varian' }}</small></div></div></td>
 <td><strong>{{ $activeVariants->count() }} variasi aktif</strong><small>{{ $activeVariants->pluck('size')->unique()->filter()->take(5)->implode(', ') }}@if($activeVariants->pluck('size')->unique()->count()>5) …@endif</small></td>
 <td>
   @if($activeVariants->isEmpty())

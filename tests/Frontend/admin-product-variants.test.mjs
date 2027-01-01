@@ -1,9 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseVariantPrice } from '../../resources/js/admin-products.js';
+import { parseVariantPrice, parseSizes, sameCombination } from '../../resources/js/admin-products.js';
 import { cropBounds } from '../../resources/js/admin-photo-crop.js';
 import { normalizeHex } from '../../resources/js/admin-product-colors.js';
 import { draftFields } from '../../resources/js/admin-product-drafts.js';
+
+test('size groups accept shoe and apparel sizes and reject duplicate color-size combinations', () => {
+  assert.deepEqual(parseSizes('40, 41;42\n40'), ['40', '41', '42']);
+  assert.deepEqual(parseSizes('S, M, l, L, One Size'), ['S', 'M', 'L', 'One Size']);
+  assert.equal(sameCombination({ color: ' Hitam ', size: 'M' }, { color: 'hitam', size: 'm' }), true);
+  assert.equal(sameCombination({ color: 'Hitam', size: '40' }, { color: 'Putih', size: '40' }), false);
+  assert.equal(sameCombination({ color: '', size: '40' }, { color: null, size: '40' }), true);
+});
 
 test('product drafts keep editable fields and exclude tokens and gallery transport fields', () => {
   const data = new FormData();

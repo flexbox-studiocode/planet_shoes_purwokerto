@@ -220,7 +220,7 @@ class AdminCrudAuditTest extends TestCase
         $this->assertStringContainsString('data-voucher-suffix', $html);
     }
 
-    public function test_product_form_renders_rupiah_inputs_with_hidden_numeric_value(): void
+    public function test_product_form_renders_group_price_input_and_pending_size_list(): void
     {
         $this->actingAs($this->admin());
         $category = Category::create(['name' => 'QA Cat', 'slug' => 'qa-cat', 'is_active' => true]);
@@ -231,11 +231,11 @@ class AdminCrudAuditTest extends TestCase
 
         $html = $this->get(route('admin.products.edit', $product))->assertOk()->getContent();
 
-        // The add-variant form renders rupiah fields with a formatted value.
-        $this->assertStringContainsString('data-rupiah', $html);
-        $this->assertStringContainsString('rupiah-field', $html);
-        // A clean value is submitted via the hidden companion input created by JS.
-        $this->assertStringContainsString('name="price"', $html);
+        $this->assertStringContainsString('data-size-builder-price', $html);
+        $this->assertStringContainsString('inputmode="numeric"', $html);
+        $this->assertStringContainsString('data-initial-variants', $html);
+        $this->assertStringContainsString('form="product-form"', $html);
+
     }
 
     public function test_product_update_wraps_in_transaction_and_cleans_unused_image(): void

@@ -109,6 +109,9 @@ export function initProductColors(editor) {
   });
 
   return (input, photoColors = null) => {
+    photoColors = typeof photoColors === 'function' ? photoColors : null;
+    if (input.dataset.colorReady) return;
+    input.dataset.colorReady = '1';
     const trigger = document.createElement('button');
     trigger.type = 'button';
     trigger.className = 'seller-color-trigger';

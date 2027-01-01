@@ -1,8 +1,9 @@
 @extends('admin.layout')
 @section('title', $title)
 @section('content')
-<div class='admin-title-row'><div><h1>{{ $record->exists ? ($title === 'Brand' ? 'Detail brand' : 'Edit '.strtolower($title)) : 'Tambah '.strtolower($title) }}</h1><p class='admin-description'>Kelola informasi dan status publikasi.</p></div></div>
-<form method="post" enctype="multipart/form-data" action="{{ $record->exists ? route($routeName.'.update', $record) : route($routeName.'.store') }}" class="admin-form">
+<a class="admin-back-link" href="{{ route($routeName.'.index') }}">← {{ $title }}</a>
+<div class='admin-title-row'><div><h1>{{ $record->exists ? 'Ubah '.strtolower($title) : 'Tambah '.strtolower($title) }}</h1><p class='admin-description'>Isi informasi, lalu simpan perubahan.</p></div></div>
+<form method="post" enctype="multipart/form-data" action="{{ $record->exists ? route($routeName.'.update', $record) : route($routeName.'.store') }}" class="admin-form admin-resource-form">
   @csrf
   @if($record->exists) @method('put') @endif
   <h2>{{ $title === 'Voucher' ? 'Pengaturan promo' : 'Informasi '.strtolower($title) }}</h2><div class="admin-grid">
@@ -10,14 +11,20 @@
     @php
       $value = old($field['name'], $record->{$field['name']} ?? null);
     @endphp
-    <div class="admin-field">
+    <div class="admin-field {{ in_array($field['type'] ?? '', ['file','textarea']) ? 'admin-field-wide' : '' }}">
       @if(($field['type'] ?? 'text') === 'checkbox')
         <input type="hidden" name="{{ $field['name'] }}" value="0">
         <label class="check"><input type="checkbox" name="{{ $field['name'] }}" value="1" @checked($value)> {{ $field['label'] }}</label>
       @else
-        <label for="field-{{ $field['name'] }}">{{ $field['label'] }}</label>
+        <label for="field-{{ $field['name'] }}">{{ $field['label'] }}@if($field['required'] ?? false) <span aria-label="wajib diisi">*</span>@endif</label>
         @if(($field['type'] ?? 'text') === 'textarea')
           <textarea id="field-{{ $field['name'] }}" name="{{ $field['name'] }}" rows="4">{{ $value }}</textarea>
+        @elseif(($field['type'] ?? '') === 'select' && $title !== 'Voucher')
+          <select id="field-{{ $field['name'] }}" name="{{ $field['name'] }}" @required($field['required'] ?? false)>
+            @foreach($field['options'] as $optionValue => $optionLabel)
+              <option value="{{ $optionValue }}" @selected((string) $value === (string) $optionValue)>{{ $optionLabel }}</option>
+            @endforeach
+          </select>
         @elseif(($field['type'] ?? 'text') === 'file')
           @php
             $cmsLogoUrl = ($record->exists && method_exists($record, 'logoUrl')) ? $record->logoUrl() : null;
@@ -106,8 +113,8 @@
     </div>
   @endforeach
   </div>@if(!empty($sortSlots))
-    <section class="admin-panel">
-      <h2>Slot urutan</h2>
+    <details class="admin-form-advanced">
+      <summary>Lihat urutan yang tersedia</summary>
       <p class="admin-note">Setiap nomor urutan hanya dapat dipakai satu data aktif. Slot kosong bisa dipilih untuk data baru.</p>
       <div class="admin-slot-grid">
         @foreach($sortSlots as $slot)
@@ -116,7 +123,7 @@
           </span>
         @endforeach
       </div>
-    </section>
+    </details>
   @endif
   @if($title === 'Voucher')<p class="admin-note">Voucher mendukung diskon persentase atau nominal, minimum belanja, periode dan kuota total. Batas per pelanggan dan maksimum nominal persentase belum tersedia pada sistem guest checkout.</p>@elseif($title === 'Brand')<p class="admin-note">Nama dan logo brand yang disimpan di sini langsung sinkron ke dropdown &ldquo;Pilih brand favoritmu&rdquo;, halaman /brand, dan filter katalog. Jika mengubah nama brand yang memakai logo bawaan, unggah juga file logonya agar tetap tampil.</p>@elseif($title === 'Kategori')<p class="admin-note">Nama English belum memiliki kolom tersendiri.</p>@endif<div class="admin-form-actions"><a class="button" href="{{ route($routeName.'.index') }}">Kembali</a><button class="button primary" type="submit">Simpan</button></div>
 </form>

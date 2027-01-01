@@ -3,6 +3,9 @@ import { initProductColors } from './admin-product-colors.js';
 import { draftFields, productDraftStore } from './admin-product-drafts.js';
 import { formatDigits } from './rupiah-input.js';
 
+export function parseSizes(value) { return [...new Map(value.split(/[,;\n]+/).map(size => size.trim()).filter(Boolean).map(size => [size.toLowerCase(), size])).values()]; }
+export function sameCombination(a, b) { return ['color', 'size'].every(key => (a[key] || '').trim().toLowerCase() === (b[key] || '').trim().toLowerCase()); }
+
 const fields = ['size', 'color', 'compare_at_price', 'price', 'quantity', 'sku'];
 export function parseVariantPrice(value) {
   const amount = value.trim().replace(/^rp\s*/i, '').replace(/(?:,00|\.00)$/, '');
@@ -143,7 +146,7 @@ function initBulkValues(editor, syncPreview) {
       price.focus();
       return;
     }
-    const rows = editor.querySelectorAll('[data-initial-variants] tr, [data-active-variant]');
+    const rows = editor.querySelectorAll('[data-initial-variants] tr[data-initial-row], [data-active-variant]');
     const next = [];
     for (const row of rows) {
       for (const key of keys) {
@@ -184,7 +187,7 @@ function initBulkValues(editor, syncPreview) {
 }
 
 function syncVariantTotals(editor) {
-  const rows = [...editor.querySelectorAll('[data-initial-variants] tr, [data-active-variant]')];
+  const rows = [...editor.querySelectorAll('[data-initial-variants] tr[data-initial-row], [data-active-variant]')];
   const panel = editor.querySelector('[data-bulk-variants]');
   if (panel) {
     panel.hidden = rows.length < 2;
@@ -329,19 +332,31 @@ export function initProductEditor(root = document) {
   const body = editor.querySelector('[data-initial-variants]');
   let renderRows;
   const attachColor = initProductColors(editor);
-  editor.querySelectorAll('input[name="color"]').forEach(attachColor);
+  editor.querySelectorAll('input[name="color"], [data-size-builder-color]').forEach(input => attachColor(input));
+  const colorGroups = [...editor.querySelectorAll('.seller-edit-variants .seller-color-heading')].map((header, index) => {
+    const button = header.querySelector('[data-toggle-color]');
+    const rows = [];
+    for (let row = header.nextElementSibling; row && !row.classList.contains('seller-color-heading'); row = row.nextElementSibling) rows.push(row);
+    const toggle = open => { button.setAttribute('aria-expanded', String(open)); rows.forEach(row => { row.hidden = !open; }); };
+    button.addEventListener('click', () => toggle(button.getAttribute('aria-expanded') !== 'true'));
+    toggle(index === 0);
+    return { rows, toggle };
+  });
+  const revealGroup = input => colorGroups.find(group => group.rows.includes(input.closest('.seller-existing-variant')))?.toggle(true);
+  editor.addEventListener('invalid', event => revealGroup(event.target), true);
   const feedback = editor.querySelector('[data-variant-feedback]');
   const resetBulk = initBulkValues(editor, () => {
     syncPreview();
     syncChanges();
   });
   if (body) {
-    const read = () => [...body.rows].map(row => Object.fromEntries(fields.map(key => [key, row.querySelector(`input[name$="[${key}]"]`).value])));
+    const editableRows = () => [...body.querySelectorAll('tr[data-initial-row]')];
+    const read = () => editableRows().map(row => Object.fromEntries(fields.map(key => [key, row.querySelector(`input[name$="[${key}]"]`).value])));
     editor.querySelectorAll('button[form="product-form"][type="submit"]').forEach(button => {
       button.addEventListener('click', () => {
         const draft = button.value === 'draft' || (button.name !== 'status' && editor.querySelector('select[name="status"]').value === 'draft');
         const rows = read();
-        [...body.rows].forEach((row, index) => {
+        editableRows().forEach((row, index) => {
           const value = rows[index];
           const empty = ['color','size','price','compare_at_price','sku'].every(key => !value[key].trim()) && ['', '0'].includes(value.quantity);
           for (const key of ['size','price','quantity']) {
@@ -353,8 +368,10 @@ export function initProductEditor(root = document) {
     });
     const render = rows => {
       resetBulk();
+      rows = [...rows].sort((a, b) => (a.color || '').localeCompare(b.color || '', 'id') || (a.size || '').localeCompare(b.size || '', 'id', { numeric: true }));
       body.replaceChildren(...rows.map((row, index) => {
         const tr = document.createElement('tr');
+        tr.dataset.initialRow = '';
         for (const key of fields) {
           const td = document.createElement('td'), input = document.createElement('input');
           td.dataset.label = { color:'Warna', size:'Ukuran *', compare_at_price:'Harga normal', price:'Harga jual (Rp) *', quantity:'Stok (pcs) *', sku:'Kode varian (opsional)' }[key];
@@ -368,7 +385,7 @@ export function initProductEditor(root = document) {
           if (key === 'sku') input.placeholder = 'Otomatis';
           if (key === 'size') input.placeholder = '40 / One Size';
           td.append(input);
-          if (key === 'color') attachColor(input);
+          if (key === 'color') { input.type = 'hidden'; td.className = 'seller-hidden-color'; }
           if (key === 'compare_at_price') input.placeholder = 'Opsional';
           if (key === 'price' || key === 'compare_at_price') displayRupiah(input);
           if (key === 'price') {
@@ -380,33 +397,86 @@ export function initProductEditor(root = document) {
         }
         const td = document.createElement('td'), remove = document.createElement('button');
         remove.type = 'button'; remove.className = 'text-button'; remove.dataset.removeVariant = '';
-        remove.setAttribute('aria-label', `Hapus baris variasi ${index + 1}`); remove.textContent = '×'; remove.disabled = rows.length === 1;
+        remove.setAttribute('aria-label', `Hapus baris variasi ${index + 1}`); remove.textContent = 'Hapus';
         td.append(remove); tr.append(td); return tr;
       }));
+      let lastColor;
+      for (const row of editableRows()) {
+        const color = row.querySelector('input[name$="[color]"]').value;
+        if (color === lastColor) continue;
+        lastColor = color;
+        const heading = document.createElement('tr');
+        heading.className = 'seller-color-heading';
+        const cell = document.createElement('th'); cell.colSpan = 7;
+        const label = document.createElement('strong'); label.textContent = color || 'Tanpa warna';
+        cell.append(label); heading.append(cell); row.before(heading);
+      }
+      editor.querySelector('[data-pending-sizes]').hidden = rows.length === 0;
       feedback.textContent = '';
       syncPreview();
       syncChanges();
     };
     renderRows = render;
-    editor.querySelector('[data-add-variant]').addEventListener('click', () => {
+    const builder = editor.querySelector('.seller-size-builder');
+    const builderColor = builder.querySelector('[data-size-builder-color]');
+    const sizesInput = builder.querySelector('[data-size-builder-sizes]');
+    const priceInput = builder.querySelector('[data-size-builder-price]');
+    const stockInput = builder.querySelector('[data-size-builder-stock]');
+    const builderPreview = builder.querySelector('[data-size-builder-preview]');
+    const addGroup = builder.querySelector('[data-add-size-group]');
+    formatPriceInput(priceInput);
+    const updateBuilder = () => {
+      const sizes = parseSizes(sizesInput.value);
+      for (const button of builder.querySelectorAll('[data-size-preset]')) button.setAttribute('aria-pressed', String(sizes.includes(button.dataset.sizePreset)));
+      builderPreview.textContent = sizes.length ? (builderColor.value || 'Tanpa warna') + ' · ' + sizes.join(', ') + ' · ' + sizes.length + ' ukuran' : 'Pilih ukuran di atas atau ketik ukuran lainnya.';
+      addGroup.textContent = sizes.length ? 'Tambahkan ' + sizes.length + ' ukuran ke daftar' : 'Tambahkan ukuran ke daftar';
+    };
+    builder.addEventListener('input', updateBuilder);
+    builder.addEventListener('keydown', event => { if (event.key === 'Enter' && event.target.matches('input')) { event.preventDefault(); addGroup.click(); } });
+    builder.querySelectorAll('[data-size-preset]').forEach(button => button.addEventListener('click', () => {
+      const sizes = parseSizes(sizesInput.value);
+      sizesInput.value = sizes.includes(button.dataset.sizePreset) ? sizes.filter(size => size !== button.dataset.sizePreset).join(', ') : [...sizes, button.dataset.sizePreset].join(', ');
+      sizesInput.dispatchEvent(new Event('input', { bubbles: true }));
+    }));
+    addGroup.addEventListener('click', () => {
+      const sizes = parseSizes(sizesInput.value);
+      const price = parseVariantPrice(priceInput.value);
+      if (!sizes.length || sizes.some(size => size.length > 32)) { feedback.textContent = 'Isi ukuran, misalnya 40, 41, 42. Maksimal 32 karakter per ukuran.'; sizesInput.focus(); return; }
+      if (price === null || price === '') { feedback.textContent = 'Isi harga jual untuk ukuran baru.'; priceInput.focus(); return; }
+      if (stockInput.value === '' || !stockInput.reportValidity()) { feedback.textContent = 'Isi stok awal berupa angka 0–1.000.000.'; stockInput.focus(); return; }
       const rows = read();
-      if (rows.length >= 100) { feedback.textContent = 'Maksimal 100 variasi.'; return; }
-      render([...rows, { color:'', size:'', price:'', quantity:'0', sku:'' }]);
-      body.lastElementChild.querySelector('input[name$="[size]"]').focus();
+      const existing = [...editor.querySelectorAll('.seller-existing-variant')].map(row => ({color: row.querySelector('[data-variant-color]').dataset.variantColor, size: row.querySelector('.seller-size').textContent}));
+      const color = builderColor.value.trim();
+      const duplicate = sizes.find(size => [...existing, ...rows].some(row => sameCombination(row, {color, size})));
+      if (duplicate) { feedback.textContent = 'Ukuran ' + duplicate + ' untuk ' + (color || 'Tanpa warna') + ' sudah ada. Ubah baris yang tersedia.'; sizesInput.focus(); return; }
+      if (existing.length + rows.length + sizes.length > 100) { feedback.textContent = 'Maksimal 100 kombinasi warna dan ukuran per produk.'; return; }
+      render([...rows, ...sizes.map(size => ({color, size, price, quantity: stockInput.value, sku: ''}))]);
+      sizesInput.value = ''; updateBuilder(); syncChanges();
+      feedback.textContent = sizes.length + ' ukuran ' + (color || 'Tanpa warna') + ' ditambahkan ke daftar. Klik simpan produk untuk menyimpan.';
     });
+    editor.querySelectorAll('[data-add-to-color]').forEach(button => button.addEventListener('click', () => {
+      builder.open = true; builderColor.value = button.dataset.addToColor; builderColor.dispatchEvent(new Event('input', { bubbles: true }));
+      sizesInput.focus(); builder.scrollIntoView({block:'center', behavior:'smooth'});
+    }));
+    form.addEventListener('submit', event => {
+      if (!sizesInput.value.trim()) return;
+      event.preventDefault(); builder.open = true; feedback.textContent = 'Klik Tambahkan ukuran ke daftar dulu, atau kosongkan isian Ukuran.'; addGroup.focus();
+    });
+    updateBuilder();
     body.addEventListener('click', event => {
       const remove = event.target.closest('[data-remove-variant]');
-      if (!remove || body.rows.length <= 1) return;
-      const index = [...body.rows].indexOf(remove.closest('tr'));
+      if (!remove) return;
+      const index = editableRows().indexOf(remove.closest('tr'));
       render(read().filter((_, i) => i !== index));
-      body.rows[Math.min(index, body.rows.length - 1)].querySelector('input').focus();
+      (editableRows()[Math.min(index, editableRows().length - 1)]?.querySelector('input') || sizesInput).focus();
     });
     render(read());
   }
   const gallery = initProductGallery(editor, showPreviewImage, syncChanges, attachColor);
   syncPreview();
-  const draft = productDraftStore(form.dataset.draftKey);
+  const draft = productDraftStore(form);
   const discard = editor.querySelector('[data-discard-draft]');
+  const reloadDraft = editor.querySelector('[data-reload-draft]');
   const feedbackBar = saveSummary.parentElement;
   const snapshot = () => ({ fields: draftFields(new FormData(form)), gallery: gallery.snapshot() });
   const initial = JSON.stringify(snapshot());
@@ -416,7 +486,8 @@ export function initProductEditor(root = document) {
   const report = (message, canDiscard = hasDraft) => {
     feedbackBar.hidden = !message;
     saveSummary.textContent = message;
-    discard.hidden = !canDiscard;
+    discard.hidden = !canDiscard || draft.conflict;
+    reloadDraft.hidden = !draft.conflict;
   };
   const write = async () => {
     clearTimeout(timer);
@@ -429,9 +500,11 @@ export function initProductEditor(root = document) {
       else await draft.clear();
       if (version !== revision) return;
       hasDraft = changed;
-      if (!saving) report(changed ? 'Draf tersimpan di browser ini' : '');
+      if (!saving) report(changed ? 'Draf tersinkron · Bisa dilanjutkan di perangkat lain' : '');
     } catch {
-      if (version === revision) report('Draf lokal gagal disimpan. Simpan produk sebelum menutup halaman.');
+      if (version !== revision) return;
+      hasDraft = changed;
+      report(draft.conflict ? 'Draf berubah di perangkat lain.' : 'Belum tersinkron. Coba lagi saat koneksi pulih.');
     }
   };
   function restore(data) {
@@ -463,6 +536,9 @@ export function initProductEditor(root = document) {
         input.value = values[input.name];
       }
     }
+    for (const input of editor.querySelectorAll('[data-size-builder-color]')) {
+      if (Object.hasOwn(values, input.name)) { input.value = values[input.name]; input.dispatchEvent(new Event('input', { bubbles: true })); }
+    }
     gallery.restore(data.gallery);
     name.dispatchEvent(new Event('input'));
     syncPublication();
@@ -477,7 +553,8 @@ export function initProductEditor(root = document) {
       return;
     }
     restore(data);
-    report('Draf dipulihkan dari browser ini');
+    report(data.conflict ? 'Draf berubah di perangkat lain.' :
+      data.offline ? 'Draf lokal dipulihkan. Belum tersinkron.' : 'Draf dipulihkan · Tersinkron');
   }).catch(() => report('Draf lokal tidak dapat dibuka.')).finally(() => {
     editor.inert = false;
     trackChanges = immediate => {
@@ -486,18 +563,34 @@ export function initProductEditor(root = document) {
       revision++;
       report('Menyimpan draf…');
       if (immediate) write();
-      else timer = setTimeout(write, 200);
+      else timer = setTimeout(write, 500);
     };
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && timer) write();
   });
   window.addEventListener('pagehide', () => { if (timer) write(); });
+  window.addEventListener('online', () => { if (hasDraft && !draft.conflict && !saving) write(); });
+  reloadDraft.addEventListener('click', async () => {
+    try {
+      await window.openAdminConfirm({
+        title: 'Muat draf terbaru?',
+        message: 'Perubahan yang belum tersinkron di perangkat ini akan diganti dengan draf dari server.',
+        confirmLabel: 'Muat draf',
+        triggerEl: reloadDraft,
+      });
+      clearTimeout(timer);
+      await draft.forget();
+      window.location.reload();
+    } catch {
+      return;
+    }
+  });
   discard.addEventListener('click', async () => {
     try {
       await window.openAdminConfirm({
-        title: 'Buang draf lokal?',
-        message: 'Isian dan foto yang belum disimpan akan dihapus dari browser ini.',
+        title: 'Buang draf?',
+        message: 'Isian dan foto yang belum disimpan akan dihapus dari semua perangkat.',
         confirmLabel: 'Buang draf',
         triggerEl: discard,
       });
@@ -509,7 +602,7 @@ export function initProductEditor(root = document) {
       await draft.clear();
       window.location.reload();
     } catch {
-      report('Draf gagal dihapus. Coba lagi.');
+      report(draft.conflict ? 'Draf berubah di perangkat lain.' : 'Draf gagal dihapus. Coba lagi.');
     }
   });
   const errors = editor.querySelector('[data-product-errors]');
@@ -537,6 +630,7 @@ export function initProductEditor(root = document) {
       note.className = 'seller-field-error';
       note.id = 'product-error-' + key.replaceAll('.', '-');
       note.textContent = reasons[0];
+      revealGroup(input);
       input.setAttribute('aria-invalid', 'true');
       if (input.type === 'file') {
         const feedback = editor.querySelector('[data-image-feedback]');
@@ -569,8 +663,15 @@ export function initProductEditor(root = document) {
     if (saving) return;
     saving = true;
     await ready;
-    if (timer) write();
+    if (timer) await write();
+    await draft.pending;
+    if (draft.conflict) {
+      report('Draf berubah di perangkat lain. Muat draf terbaru sebelum menyimpan.');
+      saving = false;
+      return;
+    }
     const data = new FormData(form);
+    if (draft.version) data.set('draft_version', draft.version);
     save.disabled = true;
     save.textContent = 'Menyimpan…';
     saveError.hidden = true;
@@ -598,7 +699,7 @@ export function initProductEditor(root = document) {
         const { redirect } = await response.json();
         if (!redirect?.startsWith('/admin/products/')) throw new Error();
         clearTimeout(timer);
-        await draft.clear().catch(() => {});
+        await draft.forget().catch(() => {});
         window.location.assign(redirect);
         return;
       } else {
@@ -610,7 +711,7 @@ export function initProductEditor(root = document) {
       saveError.hidden = false;
     } finally {
       saving = false;
-      if (!saveError.hidden && hasDraft) report('Draf tetap ada di browser ini');
+      if (!saveError.hidden && hasDraft) report('Draf tetap tersedia');
       save.disabled = false;
       editor.querySelector('.admin-columns').inert = false;
       syncPublication();

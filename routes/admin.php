@@ -20,6 +20,7 @@ use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\PaymentController;
 use App\Http\Controllers\Admin\PaymentMethodController;
 use App\Http\Controllers\Admin\ProductController;
+use App\Http\Controllers\Admin\ProductDraftController;
 use App\Http\Controllers\Admin\PromotionController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\ReturnRequestController;
@@ -47,6 +48,11 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('categories/bulk-archive', [CategoryController::class, 'bulkArchive'])->name('categories.bulk-archive');
             Route::post('brands/bulk-archive', [BrandController::class, 'bulkArchive'])->name('brands.bulk-archive');
             Route::post('products/bulk-archive', [ProductController::class, 'bulkArchive'])->name('products.bulk-archive');
+            Route::get('product-drafts/{product?}', [ProductDraftController::class, 'show'])->name('products.draft');
+            Route::post('product-drafts/{product?}', [ProductDraftController::class, 'store'])->name('products.draft.store');
+            Route::delete('product-drafts/{product?}', [ProductDraftController::class, 'destroy'])->name('products.draft.destroy');
+            Route::get('product-drafts/files/{key}/{product?}', [ProductDraftController::class, 'file'])
+                ->where('key', '[0-9a-f]{32}')->name('products.draft.file');
             Route::get('categories/{category}/preview', [CategoryController::class, 'preview'])->name('categories.preview');
             Route::resource('categories', CategoryController::class)->except(['index', 'show']);
             Route::post('categories/{category}/restore', [CategoryController::class, 'restore'])->name('categories.restore');

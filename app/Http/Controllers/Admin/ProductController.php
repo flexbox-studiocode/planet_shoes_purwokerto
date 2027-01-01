@@ -172,7 +172,15 @@ class ProductController extends Controller
             ->paginate(in_array($request->integer('per_page'), [20, 50, 100], true) ? $request->integer('per_page') : 20)
             ->withQueryString();
 
+        $drafts = $request->user()->canManage('manage-catalog')
+            ? DB::table('product_editor_drafts')->where('user_id', $request->user()->id)
+                ->where(fn ($q) => $q->where('branch_id', $branchId)->whereNull('product_id')
+                    ->orWhereIn('product_id', $products->pluck('id')))
+                ->pluck('product_id')
+            : collect();
+
         return view('admin.products.index', [
+            'drafts' => $drafts,
             'products' => $products,
             'counts' => $counts,
             'trashCount' => $trashCount,
@@ -206,6 +214,36 @@ class ProductController extends Controller
         $data = $this->validated($request);
         $data['slug'] = ($data['slug'] ?? null) ?: Str::slug($data['name']);
         $data['branch_id'] = $this->branchId();
+        $initial = ['variants' => $this->validatedNewVariants($request)];
+        $gallery = app(ProductGallery::class)->validate($request);
+        $paths = [];
+        try {
+            $product = DB::transaction(function () use ($data, $initial, $request, $gallery, &$paths) {
+                $product = Product::create($data);
+                foreach ($initial['variants'] ?? [] as $index => $row) {
+                    $sku = $row['sku'] ?: 'PS-'.$product->id.'-'.($index + 1).'-'.Str::upper(Str::random(6));
+                    $variant = $product->variants()->create([
+                        'branch_id' => $product->branch_id,
+                        'sku' => $sku, 'size' => $row['size'], 'color' => $row['color'],
+                        'price' => $row['price'], 'compare_at_price' => $row['compare_at_price'] ?? null, 'is_active' => true,
+                    ]);
+                    app(InventoryService::class)->adjust($variant, (int) $row['quantity'], InventoryMovementType::InitialStock, $request->user(), 'Stok awal produk');
+                }
+                app(ProductGallery::class)->save($product, $gallery, $paths);
+                $this->finishDraft($request, null, $product->branch_id);
+
+                return $product;
+            });
+        } catch (\Throwable $exception) {
+            Storage::disk('public')->delete($paths);
+            throw $exception;
+        }
+
+        return $this->savedProduct($request, $product, 'Produk berhasil disimpan.');
+    }
+
+    private function validatedNewVariants(Request $request, ?Product $product = null): array
+    {
         $rows = $request->input('variants', []);
         if (is_array($rows)) {
             foreach ($rows as &$row) {
@@ -256,8 +294,10 @@ class ProductController extends Controller
             'variants.*.sku.unique' => 'SKU sudah digunakan. Gunakan kode lain atau kosongkan untuk membuatnya otomatis.',
             'variants.*.sku.distinct' => 'Gunakan SKU yang berbeda pada setiap variasi.',
         ]);
-        $gallery = app(ProductGallery::class)->validate($request);
-        $combinations = [];
+        $combinations = $product ? $product->variants->map(fn ($variant) => json_encode([mb_strtolower($variant->size), mb_strtolower($variant->color ?? '')]))->all() : [];
+        if ($product && count($initial['variants'] ?? []) > 0 && $product->variants->count() + count($initial['variants']) > 100) {
+            throw ValidationException::withMessages(['variants' => 'Maksimal 100 kombinasi warna dan ukuran per produk.']);
+        }
         foreach ($initial['variants'] ?? [] as $index => $row) {
             $key = json_encode([mb_strtolower($row['size']), mb_strtolower($row['color'] ?? '')]);
             if (in_array($key, $combinations, true)) {
@@ -265,40 +305,14 @@ class ProductController extends Controller
             }
             $combinations[] = $key;
         }
-        $paths = [];
-        try {
-            $product = DB::transaction(function () use ($data, $initial, $request, $gallery, &$paths) {
-                $product = Product::create($data);
-                foreach ($initial['variants'] ?? [] as $index => $row) {
-                    $sku = $row['sku'] ?: 'PS-'.$product->id.'-'.($index + 1).'-'.Str::upper(Str::random(6));
-                    $variant = $product->variants()->create([
-                        'branch_id' => $product->branch_id,
-                        'sku' => $sku, 'size' => $row['size'], 'color' => $row['color'],
-                        'price' => $row['price'], 'compare_at_price' => $row['compare_at_price'] ?? null, 'is_active' => true,
-                    ]);
-                    app(InventoryService::class)->adjust($variant, (int) $row['quantity'], InventoryMovementType::InitialStock, $request->user(), 'Stok awal produk');
-                }
-                app(ProductGallery::class)->save($product, $gallery, $paths);
-
-                return $product;
-            });
-        } catch (\Throwable $exception) {
-            Storage::disk('public')->delete($paths);
-            throw $exception;
-        }
-
-        return $this->savedProduct($request, $product, 'Produk berhasil disimpan.');
+        return $initial['variants'] ?? [];
     }
 
     public function show(Product $product): View
     {
         $this->scope->authorize(request()->user(), $product->branch_id);
 
-        if (request()->user()->canManage('manage-catalog')) {
-            return $this->edit($product);
-        }
-
-        return view('admin.products.detail', ['record' => $product->load(['category', 'brand', 'variants.inventory', 'images'])]);
+        return view('admin.products.detail', ['record' => $product->load(['category', 'brand', 'branch', 'variants.inventory', 'images'])]);
     }
 
     public function edit(Product $product): View
@@ -330,6 +344,7 @@ class ProductController extends Controller
     {
         $data = $this->validated($request, $product);
         $data['slug'] = ($data['slug'] ?? null) ?: Str::slug($data['name']);
+        $initial = $this->validatedNewVariants($request, $product);
         $updates = $request->validate([
             'variant_updates' => ['sometimes', 'array', 'max:100'],
             'variant_updates.*' => ['array'],
@@ -346,8 +361,20 @@ class ProductController extends Controller
         $gallery = app(ProductGallery::class)->validate($request);
         $paths = [];
         try {
-            DB::transaction(function () use ($product, $data, $updates, $request, $gallery, &$paths) {
+            DB::transaction(function () use ($product, $data, $initial, $updates, $request, $gallery, &$paths) {
+                $product->newQuery()->whereKey($product->id)->lockForUpdate()->firstOrFail();
+                $product->load('variants');
+                $this->validatedNewVariants($request, $product);
                 $product->update($data);
+                foreach ($initial as $index => $row) {
+                    $sku = $row['sku'] ?: 'PS-'.$product->id.'-'.Str::upper(Str::random(10));
+                    $variant = $product->variants()->create([
+                        'branch_id' => $product->branch_id,
+                        'sku' => $sku, 'size' => $row['size'], 'color' => $row['color'],
+                        'price' => $row['price'], 'compare_at_price' => $row['compare_at_price'] ?? null, 'is_active' => true,
+                    ]);
+                    app(InventoryService::class)->adjust($variant, (int) $row['quantity'], InventoryMovementType::InitialStock, $request->user(), 'Stok awal ukuran baru');
+                }
                 foreach ($updates as $id => $row) {
                     $variant = $product->variants()->whereKey($id)->lockForUpdate()->first();
                     if (! $variant) {
@@ -367,6 +394,7 @@ class ProductController extends Controller
                     }
                 }
                 app(ProductGallery::class)->save($product, $gallery, $paths);
+                $this->finishDraft($request, $product->id, $product->branch_id);
             });
         } catch (\Throwable $exception) {
             Storage::disk('public')->delete($paths);
@@ -374,6 +402,22 @@ class ProductController extends Controller
         }
 
         return $this->savedProduct($request, $product, 'Produk berhasil diperbarui.');
+    }
+
+    private function finishDraft(Request $request, ?int $productId, ?int $branchId): void
+    {
+        if (! $request->filled('draft_version')) {
+            return;
+        }
+        $deleted = DB::table('product_editor_drafts')
+            ->where('user_id', $request->user()->id)
+            ->where('branch_id', $branchId)
+            ->where('product_id', $productId)
+            ->where('version', $request->input('draft_version'))
+            ->delete();
+        if (! $deleted) {
+            throw ValidationException::withMessages(['draft_version' => 'Draf sudah berubah. Muat ulang sebelum menyimpan.']);
+        }
     }
 
     private function savedProduct(Request $request, Product $product, string $message): RedirectResponse|JsonResponse

@@ -25,6 +25,106 @@ class AdminSellerProductTest extends TestCase
         ]];
     }
 
+    public function test_multiple_sizes_are_added_to_the_same_product_and_duplicates_roll_back(): void
+    {
+        $data = $this->payload();
+        $this->post(route('admin.products.store'), $data)->assertSessionHasNoErrors();
+        $product = Product::firstOrFail();
+        $data['name'] = 'Produk dengan kelompok warna';
+        $data['variants'] = [
+            ['size' => '42', 'color' => 'Hitam', 'price' => 350000, 'quantity' => 4],
+            ['size' => '40', 'color' => 'Putih', 'price' => 360000, 'quantity' => 6],
+            ['size' => '41', 'color' => 'Putih', 'price' => 360000, 'quantity' => 8],
+        ];
+        $this->putJson(route('admin.products.update', $product), $data)->assertOk();
+        $this->assertDatabaseCount('products', 1);
+        $this->assertSame(5, $product->variants()->count());
+        $this->assertSame(6, $product->variants()->where('color', 'Putih')->where('size', '40')->firstOrFail()->inventory->quantity_on_hand);
+        $this->get(route('admin.products.edit', $product))->assertOk()->assertSee('data-add-to-color="Putih"', false);
+        $data['name'] = 'Do not save duplicate';
+        $data['variants'] = [
+            ['size' => '43', 'color' => 'Hitam', 'price' => 350000, 'quantity' => 4],
+            ['size' => ' 40 ', 'color' => ' putih ', 'price' => 360000, 'quantity' => 8],
+        ];
+        $this->putJson(route('admin.products.update', $product), $data)->assertUnprocessable()->assertJsonValidationErrors('variants.1.size');
+        $this->assertSame(5, $product->variants()->count());
+        $this->assertSame('Produk dengan kelompok warna', $product->fresh()->name);
+    }
+
+    public function test_product_detail_groups_sizes_and_excludes_reserved_and_inactive_stock(): void
+    {
+        $data = $this->payload();
+        $this->post(route('admin.products.store'), $data)->assertSessionHasNoErrors();
+        $product = Product::firstOrFail();
+        $variant = $product->variants()->firstOrFail();
+        $variant->inventory()->update(['quantity_reserved' => 2]);
+        $variant->update(['compare_at_price' => 400000]);
+        $product->variants()->create(['sku' => 'QA-BLUE-42', 'size' => '42', 'color' => 'Biru', 'price' => 350000, 'is_active' => true]);
+        $inactive = $product->variants()->create(['sku' => 'QA-OFF-43', 'size' => '43', 'color' => 'Hitam', 'price' => 1000, 'is_active' => false]);
+        $inactive->inventory()->create(['quantity_on_hand' => 99, 'quantity_reserved' => 0]);
+
+        $this->get(route('admin.products.show', $product))->assertOk()->assertViewIs('admin.products.detail')
+            ->assertSee('Warna Hitam')->assertSee('Warna Biru')->assertSee('QA-BLK-40')->assertSee('QA-BLUE-42')
+            ->assertSee('<dd>8 <small>pcs</small></dd>', false)->assertSee('2 pcs sedang dipesan')
+            ->assertSee('Stok habis')->assertSee('Nonaktif')->assertSee('Rp400.000')->assertSee('−12%')
+            ->assertSee('Ubah produk')->assertDontSee('id="product-form"', false);
+        foreach (['grid', 'table'] as $view) {
+            $this->get(route('admin.products.index', ['view' => $view]))->assertOk()
+                ->assertSee('href="'.route('admin.products.show', $product).'"', false);
+        }
+    }
+
+    public function test_product_detail_handles_empty_sizes_and_catalog_viewers_cannot_edit(): void
+    {
+        $data = $this->payload();
+        $product = Product::create(['name' => 'Tanpa ukuran', 'slug' => 'tanpa-ukuran', 'category_id' => $data['category_id'], 'status' => 'draft']);
+        $this->get(route('admin.products.show', $product))->assertOk()->assertSee('Belum ada ukuran')->assertSee('Tambah ukuran');
+        $viewer = User::create(['name' => 'Order Viewer', 'email' => 'order-viewer@example.test', 'password' => 'test-password', 'role' => User::ROLE_ORDER, 'is_active' => true]);
+        $this->actingAs($viewer)->get(route('admin.products.show', $product))->assertOk()->assertViewIs('admin.products.detail')
+            ->assertSee('Belum ada ukuran')->assertDontSee('Ubah produk')->assertDontSee('Tambah ukuran');
+        $this->get(route('admin.products.edit', $product))->assertForbidden();
+    }
+
+    public function test_draft_sync_keeps_photos_private_and_prevents_stale_writes(): void
+    {
+        $data = $this->payload();
+        $admin = auth()->user();
+        $key = $admin->id.':all:new';
+        $fileKey = str_repeat('a', 32);
+        $photo = UploadedFile::fake()->image('crop.jpg', 240, 240);
+        $bytes = $photo->get();
+        $draft = [
+            'initial' => '{}',
+            'fields' => ['name' => 'Sepatu baru', 'status' => 'active'],
+            'gallery' => ['main' => 0, 'photos' => [['file' => $fileKey, 'color' => 'Biru']]],
+        ];
+        $request = ['key' => $key, 'payload' => json_encode($draft)];
+        $headers = ['Accept' => 'application/json'];
+        $version = $this->post(route('admin.products.draft.store'), $request + ['files' => [$fileKey => $photo]], $headers)
+            ->assertOk()->json('version');
+        $this->assertDatabaseCount('products', 0);
+        $this->get(route('admin.products.index'))->assertSee('Lanjutkan draf');
+        $this->getJson(route('admin.products.draft'))->assertJsonPath('draft.fields.name', 'Sepatu baru');
+        $url = route('admin.products.draft.file', ['key' => $fileKey]);
+        $this->assertSame($bytes, $this->get($url)->assertOk()->getContent());
+        $draft['fields']['name'] = 'Sepatu baru 2';
+        $request['payload'] = json_encode($draft);
+        $updated = $this->post(route('admin.products.draft.store'), $request + ['version' => $version], $headers)
+            ->assertOk()->json('version');
+        $this->post(route('admin.products.draft.store'), $request + ['version' => $version], $headers)->assertConflict();
+        $this->deleteJson(route('admin.products.draft.destroy'), ['key' => $key, 'version' => $version])->assertConflict();
+
+        $other = User::create(['name' => 'QA 2', 'email' => 'qa-2@example.test', 'password' => 'test-password', 'role' => User::ROLE_ADMIN, 'is_active' => true]);
+        $this->actingAs($other)->getJson(route('admin.products.draft'))->assertJsonPath('draft', null);
+        $this->get($url)->assertNotFound();
+        $this->actingAs($admin)->post(route('admin.products.store'), $data + ['draft_version' => $version], $headers)
+            ->assertUnprocessable()->assertJsonValidationErrors('draft_version');
+        $this->assertDatabaseCount('products', 0);
+        $this->post(route('admin.products.store'), $data + ['draft_version' => $updated], $headers)->assertOk();
+        $this->assertDatabaseCount('product_editor_drafts', 0);
+        $this->assertDatabaseCount('product_editor_draft_files', 0);
+    }
+
     public function test_product_editor_can_retry_a_failed_photo_submission_without_redirecting(): void
     {
         Storage::fake('public');
@@ -265,7 +365,7 @@ class AdminSellerProductTest extends TestCase
         $this->get(route('admin.products.index', ['stock' => 'sold_out']))->assertOk()->assertDontSee('Sepatu QA Seller');
         $this->get(route('admin.products.index', ['view' => 'table']))->assertOk()->assertSee('seller-products-table', false)->assertSee('QA-BLK-40');
         $this->get(route('admin.products.create'))->assertOk()
-            ->assertSee('Tambah satu variasi')->assertSee('Terapkan ke semua')
+            ->assertSee('Tambah warna &amp; ukuran', false)->assertSee('Terapkan ke semua')
             ->assertDontSee('Buat daftar variasi');
         $this->get(route('admin.products.edit', Product::first()))->assertOk()->assertSee('QA-BLK-40');
     }

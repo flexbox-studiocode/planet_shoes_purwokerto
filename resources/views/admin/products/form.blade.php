@@ -4,6 +4,7 @@
 <div class="seller-editor" data-product-editor data-status="{{ old('status',$record->status?->value) }}"><header class="seller-page-head"><div><a class="seller-back" href="{{ route('admin.products.index') }}">← Produk</a><h1>{{ $record->exists ? 'Ubah produk' : 'Tambah produk' }}</h1><p class="admin-description">Kolom bertanda * wajib diisi.</p></div><span class="seller-editor-status">{{ $record->exists ? $record->name : 'Belum disimpan' }}</span></header>
 <form id="product-form" method="post" enctype="multipart/form-data"
   data-draft-key="{{ auth()->id() }}:{{ $draftBranchId ?? 'all' }}:{{ $record->id ?? 'new' }}"
+  data-draft-url="{{ route('admin.products.draft', $record->exists ? $record : [], false) }}"
   action="{{ $record->exists ? route('admin.products.update',$record) : route('admin.products.store') }}">@csrf @if($record->exists) @method('put') @endif</form>
 @if($errors->any())
   <div hidden data-product-errors="{{ json_encode($errors->getMessages()) }}"></div>
@@ -35,25 +36,21 @@
 @if($record->exists)
 <section class="admin-panel seller-section" id="product-variants">
   <div class="seller-variants-header">
-    <h2>Variasi, harga &amp; stok</h2>
+    <h2>Warna, ukuran &amp; stok</h2>
     <dl class="seller-variant-totals" data-variant-totals>
       <div><dt>Harga jual</dt><dd data-price-range></dd></div>
       <div><dt>Total stok</dt><dd data-stock-total></dd></div>
     </dl>
   </div>
   @include('admin.products.price-help')
-  @if($record->variants->where('is_active', true)->count() > 1)
-    @include('admin.products.bulk-values')
-  @endif
-  <div class="admin-table-scroll" tabindex="0" role="region" aria-label="Tabel variasi produk"><table class="admin-table seller-edit-variants"><thead><tr><th>Ukuran</th><th>Warna / SKU</th><th>Harga normal</th><th>Harga jual (Rp)</th><th>Stok (pcs)</th><th></th></tr></thead><tbody>
-  @forelse($record->variants as $variant)
+  @include('admin.products.bulk-values')
+  <div class="admin-table-scroll" tabindex="0" role="region" aria-label="Tabel variasi produk"><table class="admin-table seller-edit-variants"><thead><tr><th>Ukuran</th><th>SKU</th><th>Harga normal</th><th>Harga jual (Rp)</th><th>Stok (pcs)</th><th></th></tr></thead><tbody>
+  @foreach($record->variants->sortBy('size', SORT_NATURAL)->groupBy(fn ($variant) => trim((string) $variant->color)) as $groupColor => $groupVariants)
+  <tr class="seller-color-heading"><th colspan="6"><div><button type="button" data-toggle-color aria-expanded="true" class="seller-color-toggle"><span aria-hidden="true">⌄</span>{{ $groupColor !== '' ? $groupColor : 'Tanpa warna' }}</button><span>{{ $groupVariants->count() }} ukuran</span><button type="button" class="button" data-add-to-color="{{ $groupColor }}">＋ Tambah ukuran</button></div></th></tr>
+  @foreach($groupVariants as $variant)
   <tr class="seller-existing-variant" @if($variant->is_active) data-active-variant @endif>
     <td data-label="Ukuran"><strong class="seller-size">{{ $variant->size }}</strong></td>
-    <td data-label="Warna / SKU" data-variant-color="{{ $variant->color }}">
-      @if($variant->color_hex)<span class="seller-color-dot" style="--swatch:{{ $variant->color_hex }}"></span>@endif
-      {{ $variant->color ?: 'Tanpa warna' }}
-      <small>{{ $variant->sku }} @unless($variant->is_active) · Nonaktif @endunless</small>
-    </td>
+    <td data-label="SKU" data-variant-color="{{ $variant->color }}"><small>{{ $variant->sku }} @unless($variant->is_active) · Nonaktif @endunless</small></td>
     <td data-label="Harga normal">
       <input class="seller-inline-number" form="product-form" type="number" min="0" max="999999999" step="1"
         value="{{ old('variant_updates.'.$variant->id.'.compare_at_price',$variant->compare_at_price) }}"
@@ -92,16 +89,10 @@
   </form>
   @if($variant->is_active)<form method="post" action="{{ route('admin.products.variants.destroy',[$record,$variant]) }}" data-confirm="Nonaktifkan varian ini?" data-confirm-message="Varian tidak bisa dibeli pelanggan, tetapi histori stok tetap disimpan." data-confirm-label="Ya, Nonaktifkan">@csrf @method('delete')<button class="text-button">Nonaktifkan</button></form>@endif
   </details></td></tr>
-  @empty<tr><td colspan="6" class="empty">Belum ada varian.</td></tr>@endforelse
+  @endforeach
+  @endforeach
   </tbody></table></div>
-  <details class="admin-add-variant"><summary>Tambah variasi</summary>
-  <form method="post" action="{{ route('admin.products.variants.store',$record) }}" class="admin-form">@csrf
-    <div class="admin-grid"><label>Kode varian (SKU)<input name="sku" required maxlength="100"></label><label>Ukuran<input name="size" required maxlength="32"></label><label>Warna<input name="color"></label>
-      @include('admin.partials.rupiah-field', ['name' => 'price', 'label' => 'Harga jual', 'required' => true])
-      @include('admin.partials.rupiah-field', ['name' => 'compare_at_price', 'label' => 'Harga normal (opsional)'])
-      <label>Stok awal<input type="number" name="quantity" min="0" value="0" required></label></div>
-    <input type="hidden" name="is_active" value="1"><button class="button primary">Simpan variasi</button><p class="admin-note">Variasi langsung tersimpan.</p>
-  </form></details>
+  @include('admin.products.new-sizes')
 </section>
 @endif
 </div>
@@ -143,6 +134,7 @@
   <div class="seller-draft-info" hidden>
     <p data-save-summary role="status"></p>
     <button type="button" class="text-button" data-discard-draft hidden>Buang draf</button>
+    <button type="button" class="text-button" data-reload-draft hidden>Muat draf terbaru</button>
   </div>
   <a class="button" href="{{ route('admin.products.index') }}">Batal</a>
   <button class="button primary" data-save-product type="submit" form="product-form">Simpan produk</button>
