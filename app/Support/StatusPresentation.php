@@ -80,6 +80,67 @@ final class StatusPresentation
     }
 
     /**
+     * Semantic tone for a shipment status group:
+     * waiting orange, processing blue, shipping purple, success green,
+     * failed red, cancelled grey.
+     */
+    public static function shipmentTone(string $group): string
+    {
+        return match ($group) {
+            'waiting' => 'orange',
+            'processing' => 'blue',
+            'shipping' => 'purple',
+            'success' => 'green',
+            'failed' => 'red',
+            'cancelled' => 'grey',
+            default => 'grey',
+        };
+    }
+
+    public static function adminShipmentBadge(string $group): string
+    {
+        return 'admin-badge '.self::shipmentTone($group);
+    }
+
+    /**
+     * Complaint status tones:
+     * open red, in_progress blue, waiting_customer orange, resolved green,
+     * closed grey.
+     */
+    public static function complaintStatusTone(?string $status): string
+    {
+        return match ($status) {
+            'open' => 'red',
+            'in_progress' => 'blue',
+            'waiting_customer' => 'orange',
+            'resolved' => 'green',
+            'closed' => 'grey',
+            default => 'grey',
+        };
+    }
+
+    public static function complaintPriorityTone(?string $priority): string
+    {
+        return match ($priority) {
+            'low' => 'grey',
+            'normal' => 'blue',
+            'high' => 'orange',
+            'urgent' => 'red',
+            default => 'grey',
+        };
+    }
+
+    public static function adminComplaintStatusBadge(?string $status): string
+    {
+        return 'admin-badge '.self::complaintStatusTone($status);
+    }
+
+    public static function adminComplaintPriorityBadge(?string $priority): string
+    {
+        return 'admin-badge '.self::complaintPriorityTone($priority);
+    }
+
+    /**
      * Storefront badge class, e.g. `section-one-badge section-one-badge-green`.
      */
     public static function storefrontOrderBadge(OrderStatus|string|null $status): string

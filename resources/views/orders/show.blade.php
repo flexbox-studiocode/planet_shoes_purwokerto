@@ -37,6 +37,8 @@
   $trackingBadgeClass = \App\Support\StatusPresentation::storefrontOrderBadge($order->order_status);
   $manualMethodMap = $manualMethods ?? collect();
   $allProofs = $order->payments->flatMap(fn ($p) => $p->proofs->map(fn ($pr) => ['proof' => $pr, 'payment' => $p]))->sortByDesc(fn ($row) => $row['proof']->id);
+  $customerPhone = $order->customer?->phone ?: $order->recipient_phone;
+  $prefilledPayerWhatsapp = \App\Support\WhatsAppNumber::normalizeIndonesian($customerPhone) ?? $customerPhone;
 @endphp
 @if($chooseMethod && !$detail)
   <div class="section-one-stepper"><nav class="checkout-stepper" aria-label="Progres checkout"><span class="checkout-step"><span class="checkout-step-circle">1</span>Keranjang</span><span class="checkout-step-line"></span><span class="checkout-step"><span class="checkout-step-circle">2</span>Pengiriman</span><span class="checkout-step-line"></span><span class="checkout-step is-active" aria-current="step"><span class="checkout-step-circle">3</span>Pembayaran</span></nav></div>
@@ -339,6 +341,11 @@
                 <label for="payment-sender-provider">Bank atau e-wallet pengirim (wajib)
                   <input id="payment-sender-provider" type="text" name="sender_provider" value="{{ old('sender_provider') }}" maxlength="120" placeholder="Contoh: BCA, DANA, atau GoPay" required @if($errors->has('sender_provider')) aria-invalid="true" @endif>
                 </label>
+                <label for="payment-payer-whatsapp">Nomor WhatsApp pembayar (wajib)
+                  <input id="payment-payer-whatsapp" type="tel" inputmode="tel" autocomplete="tel" name="payer_whatsapp" value="{{ old('payer_whatsapp', $prefilledPayerWhatsapp) }}" maxlength="32" placeholder="Contoh: 6281234567890" aria-describedby="payment-payer-whatsapp-help" required @if($errors->has('payer_whatsapp')) aria-invalid="true" aria-describedby="payment-payer-whatsapp-help payment-payer-whatsapp-error" @endif>
+                  <small id="payment-payer-whatsapp-help">Gunakan nomor WhatsApp aktif agar admin dapat menghubungi kamu jika memerlukan konfirmasi pembayaran.</small>
+                  @if($errors->has('payer_whatsapp'))<small id="payment-payer-whatsapp-error" class="form-error" style="color:#b91c1c;">{{ $errors->first('payer_whatsapp') }}</small>@endif
+                </label>
               </div>
               <label for="payment-proof-file">File bukti pembayaran (wajib)
                 <input id="payment-proof-file" type="file" name="proof" accept="image/jpeg,image/png,image/webp" aria-describedby="payment-proof-format" required data-order-proof-input>
@@ -415,6 +422,7 @@
                 <div>
                   <strong>{{ $pr->original_filename }}</strong>
                   <div class="muted" style="font-size:.82rem;">{{ $pm->method_snapshot['name'] ?? $pm->method }} · {{ $pr->created_at?->format('d M Y H:i') }} WIB</div>
+                  @if($pr->payer_whatsapp)<div class="muted" style="font-size:.82rem;">WhatsApp pembayar: {{ $pr->payer_whatsapp }}</div>@endif
                   @if($pr->rejection_reason)<div style="color:#b91c1c;font-size:.82rem;">Alasan tolak: {{ $pr->rejection_reason }}</div>@endif
                 </div>
                 <div style="display:flex;align-items:center;gap:.5rem;">

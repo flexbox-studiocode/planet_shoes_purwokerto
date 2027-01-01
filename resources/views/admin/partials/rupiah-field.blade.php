@@ -11,20 +11,27 @@
     $prefix    prefix symbol, default "Rp"
     $suffix    suffix symbol (e.g. "%"), suppresses the Rp prefix when set
     $note      optional helper text
+    $mode      "rupiah" (default) or "percent"
 --}}
 @php
     $__name = $name;
     $__id = $id ?? 'field-'.$__name;
     $__hasSuffix = isset($suffix) && $suffix !== null && $suffix !== '';
-    $__display = \App\Support\Money::rupiahInputValue(old($__name, $value ?? null));
+    $__mode = ($mode ?? 'rupiah') === 'percent' ? 'percent' : 'rupiah';
+    $__raw = old($__name, $value ?? null);
+    if ($__mode === 'percent') {
+        $__display = $__raw === null || $__raw === '' ? '' : rtrim(rtrim(number_format((float) $__raw, 2, '.', ''), '0'), '.');
+    } else {
+        $__display = \App\Support\Money::rupiahInputValue($__raw);
+    }
     $__required = $required ?? false;
 @endphp
-<div class="rupiah-field {{ $__hasSuffix ? 'rupiah-field-suffix' : 'rupiah-field-prefix' }} {{ isset($class) ? $class : '' }}">
+<div class="rupiah-field {{ $__hasSuffix || $__mode === 'percent' ? 'rupiah-field-suffix' : 'rupiah-field-prefix' }} {{ isset($class) ? $class : '' }}">
   @if(isset($label))<label for="{{ $__id }}">{{ $label }}</label>@endif
   <span class="rupiah-input-wrap">
     @unless($__hasSuffix)<span class="rupiah-prefix" aria-hidden="true">{{ $prefix ?? 'Rp' }}</span>@endunless
-    <input id="{{ $__id }}" name="{{ $__name }}" type="text" inputmode="numeric" data-rupiah="1"
-      value="{{ $__display }}" @required($__required) autocomplete="off" @if($__hasSuffix) maxlength="5" @endif>
+    <input id="{{ $__id }}" name="{{ $__name }}" type="text" inputmode="{{ $__mode === 'percent' ? 'decimal' : 'numeric' }}" data-rupiah="1" data-rupiah-mode="{{ $__mode }}"
+      value="{{ $__display }}" @required($__required) autocomplete="off" @if($__mode === 'percent') maxlength="6" @endif>
     @if($__hasSuffix)<span class="rupiah-suffix" aria-hidden="true">{{ $suffix }}</span>@endif
   </span>
   @if(isset($note))<p class="muted">{{ $note }}</p>@endif

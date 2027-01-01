@@ -87,6 +87,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('orders/{order}', [OrderController::class, 'show'])->name('orders.show');
             Route::get('shipments', [ShipmentController::class, 'index'])->name('shipments.index');
             Route::get('shipments/history', [ShipmentController::class, 'history'])->name('shipments.history');
+            Route::get('shipments/history/{shipment}', [ShipmentController::class, 'historyShow'])->name('shipments.history.show');
         });
         Route::middleware('admin:view-instant-delivery')->prefix('pengiriman/instant')->name('instant.')->group(function () {
             Route::get('/', [InstantDeliveryController::class, 'index'])->name('index');

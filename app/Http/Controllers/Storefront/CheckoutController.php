@@ -318,19 +318,62 @@ class CheckoutController extends Controller
 
     public function promotionQuote(Request $request): JsonResponse
     {
-        $data = $request->validate(['code' => ['required', 'string', 'max:64']]);
+        $data = $request->validate([
+            'code' => ['required', 'string', 'max:64'],
+            'shipping_service' => ['nullable', 'string', 'max:100'],
+        ]);
         $totals = $this->cart->totals(null, $this->cart->selectedItemIds());
         if ($totals['lines']->isEmpty()) {
             return response()->json(['message' => 'Keranjang masih kosong.'], 422);
         }
 
         try {
-            $promotion = $this->promotions->resolve(trim($data['code']), $totals['subtotal_cents'], $this->branchContext->current());
+            $resolved = $this->promotions->resolve(trim($data['code']), $totals['subtotal_cents'], $this->branchContext->current());
         } catch (\DomainException $error) {
             return response()->json(['message' => $error->getMessage()], 422);
         }
 
-        return response()->json(['discount_cents' => $promotion['discount_cents'] ?? 0]);
+        $promo = $resolved['promotion'];
+        $subtotalCents = (int) $totals['subtotal_cents'];
+        $discountCents = (int) ($resolved['discount_cents'] ?? 0);
+        $minimumCents = Money::toCents($promo->minimum_purchase);
+
+        // The selected shipping cost, when present, is looked up from the
+        // server-side rate cache (never trusted from the request) so the
+        // voucher result can show an accurate final total.
+        $shippingCents = 0;
+        $selectedService = $data['shipping_service'] ?? null;
+        if (filled($selectedService)) {
+            foreach ((array) session('checkout_rates', []) as $rate) {
+                if (($rate['service'] ?? null) === $selectedService) {
+                    $shippingCents = (int) ($rate['cost_cents'] ?? 0);
+                    break;
+                }
+            }
+        }
+        $finalTotalCents = max(0, $subtotalCents - $discountCents + $shippingCents);
+
+        $valueLabel = $promo->type === 'percent'
+            ? rtrim(rtrim(number_format((float) $promo->value, 2, '.', ''), '0'), '.').'%'
+            : Money::rupiah(Money::toCents($promo->value));
+
+        return response()->json([
+            'message' => 'Voucher berhasil digunakan.',
+            'code' => $promo->code,
+            'name' => $promo->name,
+            'type' => $promo->type,
+            'type_label' => $promo->type === 'percent' ? 'Persentase' : 'Nominal',
+            'value' => (float) $promo->value,
+            'value_label' => $valueLabel,
+            'minimum_purchase_cents' => $minimumCents,
+            'minimum_purchase_label' => $minimumCents > 0 ? Money::rupiah($minimumCents) : 'Tanpa minimum',
+            'subtotal_cents' => $subtotalCents,
+            'shipping_cents' => $shippingCents,
+            'discount_cents' => $discountCents,
+            'discount_label' => '−'.Money::rupiah($discountCents),
+            'final_total_cents' => $finalTotalCents,
+            'final_total_label' => Money::rupiah($finalTotalCents),
+        ]);
     }
 
     public function store(Request $request): RedirectResponse

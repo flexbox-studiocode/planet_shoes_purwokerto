@@ -244,6 +244,7 @@ class MasterPromptHardeningTest extends TestCase
                 'proof' => UploadedFile::fake()->create('bukti.pdf', 100, 'application/pdf'),
                 'sender_name' => 'Budi Pengirim',
                 'sender_provider' => 'BRI',
+                'payer_whatsapp' => '6281234567890',
             ])
             ->assertSessionHasErrors('proof');
     }

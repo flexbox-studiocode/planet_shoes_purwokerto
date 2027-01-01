@@ -10,6 +10,7 @@ use App\Models\PaymentProof;
 use App\Services\Member\LoyaltyPointService;
 use App\Services\Orders\OrderCancellationService;
 use App\Services\Payment\PaymentService;
+use App\Support\WhatsAppNumber;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -99,6 +100,11 @@ class OrderStatusController extends Controller
             'proof' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'sender_name' => ['required', 'string', 'max:120'],
             'sender_provider' => ['required', 'string', 'max:120'],
+            'payer_whatsapp' => ['required', 'string', 'max:32', function (string $attribute, mixed $value, \Closure $fail) {
+                if (WhatsAppNumber::normalizeIndonesian((string) $value) === null) {
+                    $fail('Nomor WhatsApp tidak valid. Gunakan format Indonesia, contoh 6281234567890.');
+                }
+            }],
             'note' => ['nullable', 'string', 'max:500'],
         ], [
             'proof.image' => 'Bukti pembayaran harus berupa gambar JPG, JPEG, PNG, atau WebP.',
@@ -106,9 +112,12 @@ class OrderStatusController extends Controller
             'proof.max' => 'Ukuran bukti pembayaran maksimal 5 MB.',
             'sender_name.required' => 'Isi nama pemilik rekening atau e-wallet pengirim.',
             'sender_provider.required' => 'Isi nama bank atau e-wallet yang digunakan untuk membayar.',
+            'payer_whatsapp.required' => 'Isi nomor WhatsApp pembayar.',
+            'payer_whatsapp.max' => 'Nomor WhatsApp terlalu panjang.',
         ], [
             'sender_name' => 'nama pengirim',
             'sender_provider' => 'bank atau e-wallet pengirim',
+            'payer_whatsapp' => 'nomor WhatsApp pembayar',
         ]);
 
         $payment = $order->payments()->whereKey($data['payment_id'])->firstOrFail();
@@ -122,6 +131,7 @@ class OrderStatusController extends Controller
                 senderProvider: $data['sender_provider'],
                 note: $data['note'] ?? null,
                 customerId: $request->user('customer')?->id,
+                payerWhatsapp: WhatsAppNumber::normalizeIndonesian($data['payer_whatsapp']),
             );
         } catch (\DomainException $exception) {
             return back()->withErrors(['proof' => $exception->getMessage()]);
@@ -137,13 +147,21 @@ class OrderStatusController extends Controller
     {
         $this->authorizeOrderAccess($request, $order);
         abort_unless((int) $proof->order_id === (int) $order->id, 404);
+        abort_unless($proof->isPreviewable(), 404);
 
-        $disk = Storage::disk($proof->storage_disk ?: 'local');
+        $disk = Storage::disk($proof->diskName());
         abort_unless($disk->exists($proof->storage_path), 404);
 
-        return $disk->response($proof->storage_path, $proof->original_filename, [
-            'Content-Type' => $proof->mime_type,
+        // Trust the stored bytes: only an allow-listed raster image may be
+        // rendered inline, never a tampered database MIME or file body.
+        $actualMime = $disk->mimeType($proof->storage_path);
+        abort_unless(is_string($actualMime) && array_key_exists($actualMime, PaymentProof::PREVIEW_MIMES), 404);
+        $mime = $actualMime;
+
+        return $disk->response($proof->storage_path, 'bukti-pembayaran-'.$proof->id.'.'.PaymentProof::PREVIEW_MIMES[$mime], [
+            'Content-Type' => $mime,
             'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
         ]);
     }
 

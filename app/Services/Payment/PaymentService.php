@@ -14,8 +14,10 @@ use App\Services\Audit\AuditLogService;
 use App\Services\Inventory\InventoryService;
 use App\Services\Mail\OrderEmailNotifier;
 use App\Services\Member\LoyaltyPointService;
+use App\Services\Notifications\CustomerNotificationService;
 use App\Services\Shipping\BiteshipShipmentService;
 use App\Support\Money;
+use App\Support\WhatsAppNumber;
 use DomainException;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -293,6 +295,7 @@ class PaymentService
         string $senderProvider,
         ?string $note = null,
         ?int $customerId = null,
+        ?string $payerWhatsapp = null,
     ): PaymentProof {
         if (! $file->isValid()) {
             throw new DomainException('File bukti pembayaran tidak valid.');
@@ -323,7 +326,7 @@ class PaymentService
         );
 
         try {
-            return DB::transaction(function () use ($order, $payment, $storedPath, $safeOriginal, $mime, $file, $senderName, $senderProvider, $note, $customerId) {
+            return DB::transaction(function () use ($order, $payment, $storedPath, $safeOriginal, $mime, $file, $senderName, $senderProvider, $note, $customerId, $payerWhatsapp) {
                 $lockedOrder = Order::query()->lockForUpdate()->findOrFail($order->id);
                 $lockedPayment = Payment::query()->lockForUpdate()->findOrFail($payment->id);
 
@@ -355,6 +358,9 @@ class PaymentService
                     'customer_note' => $note ? Str::limit(trim($note), 500, '') : null,
                     'sender_name' => $senderName,
                     'sender_provider' => $senderProvider,
+                    'payer_whatsapp' => $payerWhatsapp !== null
+                        ? WhatsAppNumber::normalizeIndonesian($payerWhatsapp)
+                        : null,
                 ]);
 
                 $lockedPayment->update([
@@ -957,7 +963,7 @@ class PaymentService
             ]);
         }
 
-        app(\App\Services\Notifications\CustomerNotificationService::class)->notifyPaymentConfirmed($order);
+        app(CustomerNotificationService::class)->notifyPaymentConfirmed($order);
     }
 
     public function createShipmentAfterPayment(Order $order): void

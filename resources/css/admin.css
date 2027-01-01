@@ -1118,3 +1118,84 @@ html.is-webkit .admin-date-wrap[data-empty="true"]:not(:focus-within) .admin-dat
 .admin-logo-dropdown-mark img.is-cropped { object-fit: cover; object-position: left center; }
 .admin-logo-dropdown-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .admin-logo-dropdown-arrow { margin-left: auto; color: #97978b; }
+
+/* ---- Admin date-only picker (dd/mm/yyyy) ----------------------------- */
+.admin-date-picker {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  background: #fff;
+  padding: 0 8px 0 10px;
+}
+.admin-date-picker input[type="text"] {
+  border: 0;
+  background: transparent;
+  padding: 8px 0;
+  min-width: 0;
+  flex: 1;
+  outline: none;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .02em;
+}
+.admin-date-picker:focus-within { border-color: #111; box-shadow: 0 0 0 2px rgba(255,220,0,.35); }
+.admin-date-trigger,
+.admin-date-clear {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  line-height: 1;
+}
+.admin-date-trigger:hover,
+.admin-date-clear:hover { color: #111; background: #f4f4f1; }
+.admin-date-clear { font-size: 16px; }
+.admin-date-clear[hidden] { display: none; }
+
+dialog.admin-date-dialog {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 0;
+  width: min(340px, calc(100vw - 24px));
+  box-shadow: 0 24px 70px rgba(0,0,0,.22);
+  color: #111;
+  background: #fff;
+}
+dialog.admin-date-dialog::backdrop { background: rgba(17,17,17,.38); }
+.admin-date-dialog-shell { padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.admin-date-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.admin-date-dialog-head h2 { margin: 0; font-size: 15px; }
+.admin-date-icon-btn { border: 0; background: transparent; cursor: pointer; font-size: 14px; color: var(--muted); padding: 4px 6px; }
+.admin-date-icon-btn:hover { color: #111; }
+.admin-date-controls { display: flex; align-items: center; gap: 8px; }
+.admin-date-selects { display: flex; gap: 8px; flex: 1; }
+.admin-date-select { flex: 1; min-width: 0; border: 1px solid var(--line); padding: 7px 8px; background: #fff; font-size: 12px; }
+.admin-date-nav-btn { width: 32px; height: 32px; border: 1px solid var(--line); background: #fff; cursor: pointer; font-size: 16px; line-height: 1; }
+.admin-date-nav-btn:hover:not(:disabled) { background: #f4f4f1; }
+.admin-date-nav-btn:disabled { opacity: .35; cursor: not-allowed; }
+.admin-date-weekdays,
+.admin-date-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.admin-date-weekdays span { text-align: center; font-size: 10px; font-weight: 600; color: var(--muted); padding: 4px 0; }
+.admin-date-spacer { height: 32px; }
+.admin-date-day {
+  height: 32px;
+  border: 0;
+  background: transparent;
+  font-size: 12px;
+  cursor: pointer;
+  border-radius: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.admin-date-day:hover:not(:disabled) { background: #f4f4f1; }
+.admin-date-day.is-selected { background: #111; color: #fff; font-weight: 600; }
+.admin-date-day:disabled { opacity: .3; cursor: not-allowed; }
+.admin-date-preview { margin: 0; font-size: 11px; color: var(--muted); min-height: 16px; }
+.admin-date-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.admin-date-footer-actions { display: flex; gap: 6px; margin-left: auto; }
+.admin-date-footer .button { padding: 7px 10px; font-size: 11px; min-height: 34px; }

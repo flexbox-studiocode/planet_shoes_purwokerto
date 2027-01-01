@@ -90,18 +90,44 @@
           </select>
         @elseif($field['name'] === 'value' && $title === 'Voucher')
           {{-- Discount value input wrapped so prefix Rp / suffix % toggles with type --}}
-          <div class="value-wrap" data-voucher-value-wrap>
-            <span class="rupiah-prefix" data-voucher-prefix hidden aria-hidden="true">Rp</span>
-            <span class="rupiah-suffix" data-voucher-suffix hidden aria-hidden="true">%</span>
-            <input id="field-{{ $field['name'] }}" name="{{ $field['name'] }}" type="number" step="any"
-              value="{{ $value instanceof \DateTimeInterface ? $value->format('Y-m-d\TH:i') : $value }}" @required($field['required'] ?? false)>
+          @php
+            $voucherMode = old('type', $record->type ?? 'fixed') === 'percent' ? 'percent' : 'rupiah';
+            $voucherDisplay = $voucherMode === 'percent'
+              ? ($value === null || $value === '' ? '' : rtrim(rtrim(number_format((float) $value, 2, '.', ''), '0'), '.'))
+              : \App\Support\Money::rupiahInputValue($value);
+          @endphp
+          <div class="value-wrap rupiah-field {{ $voucherMode === 'percent' ? 'rupiah-field-suffix' : 'rupiah-field-prefix' }}" data-voucher-value-wrap>
+            <span class="rupiah-prefix" data-voucher-prefix @if($voucherMode === 'percent') hidden @endif aria-hidden="true">Rp</span>
+            <span class="rupiah-suffix" data-voucher-suffix @if($voucherMode !== 'percent') hidden @endif aria-hidden="true">%</span>
+            <input id="field-{{ $field['name'] }}" name="{{ $field['name'] }}" type="text" inputmode="{{ $voucherMode === 'percent' ? 'decimal' : 'numeric' }}" data-rupiah="1" data-rupiah-mode="{{ $voucherMode }}"
+              value="{{ $voucherDisplay }}" @required($field['required'] ?? false) autocomplete="off">
           </div>
           @if(isset($field['hint']))<p class="muted" data-voucher-hint>{{ $field['hint'] }}</p>@endif
         @else
           @if($field['name'] === 'minimum_purchase' && $title === 'Voucher')
-            <div class="value-wrap" data-rupiah-wrap>
+            <div class="value-wrap rupiah-field rupiah-field-prefix" data-rupiah-wrap>
               <span class="rupiah-prefix" aria-hidden="true">Rp</span>
-              <input id="field-{{ $field['name'] }}" name="{{ $field['name'] }}" type="number" step="any" value="{{ $value }}" placeholder="150000">
+              <input id="field-{{ $field['name'] }}" name="{{ $field['name'] }}" type="text" inputmode="numeric" data-rupiah="1"
+                value="{{ \App\Support\Money::rupiahInputValue($value) }}" placeholder="150.000" autocomplete="off">
+            </div>
+          @elseif(($field['type'] ?? '') === 'date' && $title === 'Voucher')
+            @php
+              $__dateRaw = is_object($value) && $value instanceof \DateTimeInterface ? $value->format('Y-m-d') : (string) ($value ?? '');
+              $__dateParsed = null;
+              if (preg_match('/^(\d{4})-(\d{2})-(\d{2})/', $__dateRaw, $m)) {
+                  $__dateParsed = $m[1].'-'.$m[2].'-'.$m[3];
+              } elseif (preg_match('/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/', trim($__dateRaw), $m)) {
+                  $__dateParsed = $m[3].'-'.str_pad($m[2], 2, '0', STR_PAD_LEFT).'-'.str_pad($m[1], 2, '0', STR_PAD_LEFT);
+              }
+              $__dateDisplay = $__dateParsed ? date('d/m/Y', strtotime($__dateParsed)) : '';
+            @endphp
+            <div class="admin-date-picker" data-admin-date-picker data-empty="{{ $__dateParsed ? 'false' : 'true' }}">
+              <input type="hidden" name="{{ $field['name'] }}" value="{{ $__dateParsed }}" data-admin-date-value data-nullable="true">
+              <input id="field-{{ $field['name'] }}" type="text" value="{{ $__dateDisplay }}" placeholder="dd/mm/yyyy" inputmode="numeric" maxlength="10" autocomplete="off" data-admin-date-display aria-label="{{ $field['label'] }}">
+              <button type="button" class="admin-date-trigger" data-admin-date-open aria-label="Buka kalender {{ $field['label'] }}">
+                <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12" rx="2"/><path d="M3 8.5h14M7 2.5v4M13 2.5v4"/></svg>
+              </button>
+              <button type="button" class="admin-date-clear" data-admin-date-clear aria-label="Kosongkan {{ $field['label'] }}" @if(! $__dateParsed) hidden @endif>×</button>
             </div>
           @else
             <input id="field-{{ $field['name'] }}" name="{{ $field['name'] }}" type="{{ $field['type'] ?? 'text' }}" @if(($field['type'] ?? '') === 'number') step="any" @endif value="{{ $value instanceof \DateTimeInterface ? $value->format('Y-m-d\TH:i') : $value }}" @required($field['required'] ?? false)>

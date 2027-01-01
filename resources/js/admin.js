@@ -1,7 +1,8 @@
 // Admin bulk-selection + reusable confirm modal.
 // Replaces native window.confirm() with one accessible <dialog> based modal.
 
-import { initRupiah } from './rupiah-input.js';
+import { initRupiah, setRupiahMode } from './rupiah-input.js';
+import { initAdminDatePickers } from './admin-date-picker.js';
 import { initProductEditor } from './admin-products.js';
 import { initNotifications } from './admin-notifications.js';
 import { initBrandLogoUpload } from './brand-logo-upload.js';
@@ -315,6 +316,7 @@ function initAll() {
   initProductEditor(document);
   initVoucherTypeToggle(document);
   initDateInputs(document);
+  initAdminDatePickers(document);
   initBrandLogoUpload(document);
   initInstantMaps(document);
 }
@@ -345,7 +347,7 @@ export function initVoucherTypeToggle(root = document) {
 
   const prefix = valueWrap.querySelector('[data-voucher-prefix]');
   const suffix = valueWrap.querySelector('[data-voucher-suffix]');
-  const valueInput = valueWrap.querySelector('input');
+  const valueInput = valueWrap.querySelector('input[data-rupiah]') || valueWrap.querySelector('input:not([type="hidden"])');
   const hint = root.querySelector('[data-voucher-hint]');
 
   const apply = () => {
@@ -356,6 +358,7 @@ export function initVoucherTypeToggle(root = document) {
       valueInput.setAttribute('max', isPercent ? '100' : '999999999');
       valueInput.setAttribute('step', isPercent ? '0.01' : '1');
       valueInput.placeholder = isPercent ? '15' : '25.000';
+      setRupiahMode(valueInput, isPercent ? 'percent' : 'rupiah');
     }
     if (hint) {
       hint.textContent = isPercent
