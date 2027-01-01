@@ -23,10 +23,10 @@
     <nav class="footer-policies" aria-label="Kebijakan Planet Shoes">
     <a href="/kebijakan-privasi">Kebijakan Privasi</a>
     <a href="/syarat-dan-ketentuan">Syarat dan Ketentuan</a>
-    <a href="/kebijakan-retur">Kebijakan Retur dan Refund</a>
-    <a href="/kebijakan-pengiriman">Kebijakan Pengiriman</a>
+    <a href="/kebijakan-retur">Informasi Return</a>
+    <a href="/kebijakan-pengiriman">Informasi Pengiriman</a>
     <a href="/kebijakan-cookie">Kebijakan Cookie</a>
-    <a href="/kebijakan-garansi">Kebijakan Garansi</a>
+    <a href="/kebijakan-garansi">Informasi Garansi</a>
     <button type="button" data-cookie-settings>Pengaturan Cookie</button>
     </nav>
     <div class="copyright">© 2026 Planet Shoes</div>

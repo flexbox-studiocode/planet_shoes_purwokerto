@@ -206,9 +206,9 @@
       <p>Ongkos kirim dihitung berdasarkan alamat dan layanan pengiriman pada halaman checkout. Pengajuan retur atau pengembalian dana diproses manual oleh admin melalui halaman pengaduan dan WhatsApp resmi.</p>
     </div>
     <dl>
-      <div><dt>Pengiriman</dt><dd><a class="text-link" href="/kebijakan-pengiriman">Kebijakan pengiriman</a></dd></div>
-      <div><dt>Retur &amp; refund</dt><dd><a class="text-link" href="/kebijakan-retur">Kebijakan retur</a></dd></div>
-      <div><dt>Garansi</dt><dd><a class="text-link" href="/kebijakan-garansi">Kebijakan garansi</a></dd></div>
+      <div><dt>Pengiriman</dt><dd><a class="text-link" href="/kebijakan-pengiriman">Informasi Pengiriman</a></dd></div>
+      <div><dt>Retur</dt><dd><a class="text-link" href="/kebijakan-retur">Informasi Return</a></dd></div>
+      <div><dt>Garansi</dt><dd><a class="text-link" href="/kebijakan-garansi">Informasi Garansi</a></dd></div>
       <div><dt>Bantuan admin</dt><dd><a class="text-link" href="/pengaduan?topik=refund">Ajukan pengaduan</a></dd></div>
     </dl>
   </div>

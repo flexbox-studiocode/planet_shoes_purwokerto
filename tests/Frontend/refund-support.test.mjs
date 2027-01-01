@@ -29,7 +29,7 @@ test('/pengaduan includes manual refund topic and WhatsApp reply guidance', asyn
   assert.match(res.body, /href="https:\/\/wa\.me\/628981103354"/);
 });
 
-test('/kontak and /kebijakan-retur direct refund requests to admin/pengaduan without separate refund menu', async () => {
+test('/kontak keeps refund support and /kebijakan-retur shows return instructions', async () => {
   const [contact, returns, footer, header] = await Promise.all([
     request('/kontak'),
     request('/kebijakan-retur'),
@@ -43,9 +43,10 @@ test('/kontak and /kebijakan-retur direct refund requests to admin/pengaduan wit
   assert.match(contact.body, /href="\/pengaduan\?topik=refund"/);
 
   assert.equal(returns.status, 200);
-  assert.match(returns.body, /tidak menyediakan menu refund terpisah/);
-  assert.match(returns.body, /href="\/pengaduan\?topik=refund"/);
-  assert.match(returns.body, /href="\/kontak"/);
+  assert.match(returns.body, /<h1>Informasi Return<\/h1>/);
+  assert.match(returns.body, /href="https:\/\/wa\.me\/628981103354"/);
+  assert.match(returns.body, /Return berlaku hanya dalam waktu 3 hari saja/);
+  assert.doesNotMatch(returns.body, /Pembatalan dan pengembalian dana/);
 
   assert.doesNotMatch(header, /href="\/refund"/i);
   assert.doesNotMatch(footer, /href="\/refund"/i);

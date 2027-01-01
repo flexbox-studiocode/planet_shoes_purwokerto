@@ -14,14 +14,15 @@ class PolicyTest extends TestCase
         foreach ([
             'privacy' => 'Kebijakan Privasi',
             'terms' => 'Syarat dan Ketentuan',
-            'returns' => 'Kebijakan Retur dan Refund',
-            'shipping' => 'Kebijakan Pengiriman',
+            'returns' => 'Informasi Return',
+            'shipping' => 'Informasi Pengiriman',
             'cookies' => 'Kebijakan Cookie',
-            'warranty' => 'Kebijakan Garansi',
+            'warranty' => 'Informasi Garansi',
         ] as $page => $title) {
             $this->get(route('policy.'.$page))
                 ->assertOk()
                 ->assertSee('<h1>'.$title.'</h1>', false)
+                ->assertSee('Versi '.config('policies.version'))
                 ->assertSee('id="cookie-banner"', false)
                 ->assertSee('data-cookie-settings', false)
                 ->assertSee('/kebijakan-privasi', false);
