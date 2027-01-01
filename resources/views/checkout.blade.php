@@ -1244,11 +1244,15 @@
   }
 
   async function requestRates({ auto = false } = {}) {
-    // Validate required destination regions unless this is a background refresh.
-    if (!auto) {
+    // Region selects are temporarily disabled while the saved address loads.
+    // Disabled fields would be omitted from FormData even if they have values.
+    if (auto) {
+      if (!destinationComplete()) return;
+    } else {
       const fields = ['province', 'city', 'district', 'village'];
       for (const field of fields) {
         const el = form.elements.namedItem(field);
+        if (el?.disabled) return;
         if (el && typeof el.reportValidity === 'function' && !el.reportValidity()) return;
       }
     }
@@ -1365,7 +1369,7 @@
   function destinationComplete() {
     return ['province', 'city', 'district', 'village'].every(name => {
       const el = form.elements.namedItem(name);
-      return el && String(el.value || '').trim() !== '';
+      return el && !el.disabled && String(el.value || '').trim() !== '';
     });
   }
 
