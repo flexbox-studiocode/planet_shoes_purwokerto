@@ -110,7 +110,7 @@
           <li><a href="/katalog">Jelajahi Semua Produk</a></li>
           <li><a href="/panduan-ukuran">Panduan Ukuran Sepatu</a></li>
           <li><a href="/cabang">Lokasi Cabang Purwokerto &amp; Purbalingga</a></li>
-          <li><a href="/kebijakan-pengiriman">Kebijakan Pengiriman</a></li>
+          <li><a href="/kebijakan-pengiriman">Informasi Pengiriman</a></li>
           <li><a href="/kebijakan-retur">Kebijakan Retur &amp; Refund</a></li>
           <li><a href="/pengaduan">Bantuan &amp; Pengaduan</a></li>
         </ul>

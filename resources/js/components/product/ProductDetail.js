@@ -373,9 +373,9 @@ export function renderProductDetail(container, product, options = {}) {
 
   const shippingLinksList = document.createElement('dl');
   for (const [label, text, href] of [
-    ['Pengiriman', 'Kebijakan pengiriman', '/kebijakan-pengiriman'],
-    ['Retur & refund', 'Kebijakan retur', '/kebijakan-retur'],
-    ['Garansi', 'Kebijakan garansi', '/kebijakan-garansi'],
+    ['Pengiriman', 'Informasi Pengiriman', '/kebijakan-pengiriman'],
+    ['Retur', 'Informasi Return', '/kebijakan-retur'],
+    ['Garansi', 'Informasi Garansi', '/kebijakan-garansi'],
     ['Bantuan admin', 'Ajukan pengaduan', '/pengaduan?topik=refund'],
   ]) {
     const row = document.createElement('div');

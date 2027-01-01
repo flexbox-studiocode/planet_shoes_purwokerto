@@ -1455,10 +1455,10 @@ class SeoManager
             'sizeguide' => 'Panduan Ukuran',
             'policies.privacy' => 'Kebijakan Privasi',
             'policies.terms' => 'Syarat dan Ketentuan',
-            'policies.returns' => 'Kebijakan Retur dan Refund',
-            'policies.shipping' => 'Kebijakan Pengiriman',
+            'policies.returns' => 'Informasi Return',
+            'policies.shipping' => 'Informasi Pengiriman',
             'policies.cookies' => 'Kebijakan Cookie',
-            'policies.warranty' => 'Kebijakan Garansi',
+            'policies.warranty' => 'Informasi Garansi',
             'events' => 'Event',
             'event' => 'Sunday 5K Run',
         ];
