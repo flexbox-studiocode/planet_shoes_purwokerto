@@ -80,6 +80,29 @@ final class StatusPresentation
     }
 
     /**
+     * Semantic tone for a shipment status group:
+     * waiting orange, processing blue, shipping purple, success green,
+     * failed red, cancelled grey.
+     */
+    public static function shipmentTone(string $group): string
+    {
+        return match ($group) {
+            'waiting' => 'orange',
+            'processing' => 'blue',
+            'shipping' => 'purple',
+            'success' => 'green',
+            'failed' => 'red',
+            'cancelled' => 'grey',
+            default => 'grey',
+        };
+    }
+
+    public static function adminShipmentBadge(string $group): string
+    {
+        return 'admin-badge '.self::shipmentTone($group);
+    }
+
+    /**
      * Storefront badge class, e.g. `section-one-badge section-one-badge-green`.
      */
     public static function storefrontOrderBadge(OrderStatus|string|null $status): string

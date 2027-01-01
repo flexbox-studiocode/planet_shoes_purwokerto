@@ -12,6 +12,7 @@ use App\Services\Shipping\BiteshipShipmentService;
 use App\Services\Shipping\InstantDeliveryProvider;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
@@ -65,21 +66,100 @@ class ShipmentController extends Controller
         $branchId = $this->scope->activeBranchId($request, $request->user());
         $user = $request->user();
 
-        $shipments = Shipment::query()
-            ->with(['order', 'branch', 'trackingHistories.actor', 'apiLogs'])
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:120'],
+            'type' => ['nullable', Rule::in(['regular', 'instant', 'failed'])],
+            'courier' => ['nullable', 'string', 'max:120'],
+            'status' => ['nullable', Rule::in(array_keys(Shipment::STATUS_GROUPS))],
+            'date_from' => ['nullable', 'date_format:Y-m-d'],
+            'date_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:date_from'],
+        ]);
+
+        // Every query in this page (list, stats, courier options) starts from
+        // the same branch-scoped base. Purbalingga never sees Instant rows.
+        $scoped = fn () => Shipment::query()
             ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
-            ->when($user?->isPurbalinggaAdmin(), fn ($q) => $q->where('provider', '!=', 'planet-shoes-instant'))
-            ->when($request->filled('type'), fn ($q) => match ($request->string('type')->value()) {
-                'instant' => $q->where('provider', 'planet-shoes-instant'),
-                'regular' => $q->where('provider', '!=', 'planet-shoes-instant'),
+            ->when($user?->isPurbalinggaAdmin(), fn ($q) => $q->where('provider', '!=', 'planet-shoes-instant'));
+
+        $shipments = $scoped()
+            ->with(['order.customer', 'branch', 'trackingHistories', 'apiLogs'])
+            ->when(filled($filters['q'] ?? null), function ($query) use ($filters) {
+                $term = '%'.trim($filters['q']).'%';
+                $query->where(function ($q) use ($term) {
+                    $q->where('tracking_number', 'like', $term)
+                        ->orWhere('waybill_id', 'like', $term)
+                        ->orWhere('courier_name', 'like', $term)
+                        ->orWhere('assigned_courier_name', 'like', $term)
+                        ->orWhere('assigned_courier_phone', 'like', $term)
+                        ->orWhereHas('order', fn ($order) => $order
+                            ->where('order_number', 'like', $term)
+                            ->orWhere('recipient_name', 'like', $term)
+                            ->orWhere('recipient_phone', 'like', $term)
+                            ->orWhereHas('customer', fn ($customer) => $customer->where('name', 'like', $term)));
+                });
+            })
+            ->when(filled($filters['type'] ?? null), fn ($q) => match ($filters['type']) {
+                'instant' => $q->where(function ($inner) {
+                    $inner->where('provider', 'planet-shoes-instant')
+                        ->orWhere('service', InstantDeliveryProvider::SERVICE);
+                }),
+                'regular' => $q->where('provider', '!=', 'planet-shoes-instant')
+                    ->where(fn ($inner) => $inner->whereNull('service')->orWhere('service', '!=', InstantDeliveryProvider::SERVICE)),
                 'failed' => $q->where('creation_status', Shipment::CREATION_FAILED),
                 default => $q,
             })
+            ->when(filled($filters['courier'] ?? null), function ($q) use ($filters) {
+                $courier = $filters['courier'];
+                $q->where(fn ($inner) => $inner
+                    ->where('courier_name', $courier)
+                    ->orWhere('provider', $courier)
+                    ->orWhere('courier_code', $courier));
+            })
+            ->when(filled($filters['status'] ?? null), fn ($q) => $q->inStatusGroup($filters['status']))
+            ->when(filled($filters['date_from'] ?? null), fn ($q) => $q->whereDate('updated_at', '>=', $filters['date_from']))
+            ->when(filled($filters['date_to'] ?? null), fn ($q) => $q->whereDate('updated_at', '<=', $filters['date_to']))
             ->latest('updated_at')
             ->paginate(25)
             ->withQueryString();
 
-        return view('admin.shipments.history', ['shipments' => $shipments]);
+        $stats = ['total' => $scoped()->count()];
+        foreach (array_keys(Shipment::STATUS_GROUPS) as $group) {
+            $stats[$group] = $scoped()->inStatusGroup($group)->count();
+        }
+
+        $courierOptions = $scoped()
+            ->get(['provider', 'courier_name', 'courier_code'])
+            ->flatMap(fn (Shipment $shipment) => array_filter([
+                $shipment->courier_name,
+                $shipment->provider,
+                $shipment->courier_code,
+            ]))
+            ->unique()
+            ->sort()
+            ->values();
+
+        return view('admin.shipments.history', [
+            'shipments' => $shipments,
+            'stats' => $stats,
+            'courierOptions' => $courierOptions,
+            'filters' => $filters,
+        ]);
+    }
+
+    public function historyShow(Request $request, Shipment $shipment): View
+    {
+        $this->scope->authorize($request->user(), $shipment->branch_id ?? $shipment->order?->branch_id);
+
+        if ($request->user()?->isPurbalinggaAdmin() && $shipment->isInstant()) {
+            abort(403, 'Admin Purbalingga tidak dapat mengakses pengiriman Instant Planet Shoes.');
+        }
+
+        $shipment->load(['order.customer', 'order.items', 'branch', 'trackingHistories.actor', 'apiLogs']);
+
+        return view('admin.shipments.history-show', [
+            'shipment' => $shipment,
+            'order' => $shipment->order,
+        ]);
     }
 
     /**

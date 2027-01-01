@@ -181,3 +181,49 @@
   .payment-proof-lightbox-layout{grid-template-columns:minmax(0,1fr)}
   .payment-proof-lightbox-body{height:min(46vh,26rem)}
 }
+
+/* ---- Shared semantic badge tones (shipments, complaints) -------------- */
+.admin-page .admin-badge.orange { background: #fff0dd; color: #9a4b00; }
+.admin-page .admin-badge.blue { background: #e7eef8; color: #1f4b7a; }
+.admin-page .admin-badge.purple { background: #efe7f8; color: #5b2a86; }
+.admin-page .admin-badge.red { background: #f8e7e6; color: #8a2722; }
+.admin-page .admin-badge.grey { background: #f0f0ee; color: #5a5a55; }
+
+/* ---- Shipment history ------------------------------------------------- */
+.shipment-stats { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.shipment-stats .shipment-stat-card.is-active { border-color: #ddca00; box-shadow: inset 0 0 0 1px #ddca00; }
+.shipment-stat-card h2 { display: flex; align-items: center; gap: 6px; }
+.shipment-stat-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: #9aa095; }
+.shipment-stat-dot.tone-orange { background: #d97706; }
+.shipment-stat-dot.tone-blue { background: #2563eb; }
+.shipment-stat-dot.tone-purple { background: #7c3aed; }
+.shipment-stat-dot.tone-green { background: #21824f; }
+.shipment-stat-dot.tone-red { background: #c0392b; }
+.shipment-history-filters { align-items: end; }
+.shipment-history-filters label { display: grid; gap: 4px; font-size: 11px; flex: 1 1 140px; }
+.shipment-history-filters > label:first-child { flex: 2 1 240px; }
+.shipment-history-table td { vertical-align: top; }
+.shipment-cell { display: grid; gap: 3px; min-width: 0; }
+.shipment-cell small { color: #697061; font-size: 10px; }
+.shipment-cell-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.shipment-error-text { color: #9a2929 !important; }
+.shipment-timeline p { margin: 4px 0 0; color: #4b5563; }
+.shipment-history-table .empty { text-align: center; padding: 24px; }
+@media (max-width: 1100px) {
+  .shipment-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .shipment-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .shipment-history-filters { display: grid; grid-template-columns: 1fr 1fr; }
+  .shipment-history-filters label, .shipment-history-filters > label:first-child { grid-column: 1 / -1; }
+  .shipment-history-panel .admin-table-scroll { overflow: visible; }
+  .shipment-history-table { display: block; min-width: 0; background: none; }
+  .shipment-history-table thead { display: none; }
+  .shipment-history-table tbody { display: grid; gap: 12px; }
+  .shipment-history-table tr { display: grid; gap: 8px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+  .shipment-history-table td { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px; padding: 0; border: 0; }
+  .shipment-history-table td::before { content: attr(data-label); font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; color: #697061; padding-top: 2px; }
+  .shipment-history-table .shipment-empty-row { display: block; }
+  .shipment-history-table .shipment-empty-row td { display: block; }
+  .shipment-history-table .shipment-empty-row td::before { content: none; }
+}
