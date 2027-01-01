@@ -11,7 +11,7 @@ $filterCount = collect(['category_id','brand_id','stock'])->filter(fn($key) => f
 <header class="seller-page-head">
   <h1>Produk</h1>
   @if($canEdit)
-    <a class="button primary" href="{{ route('admin.products.create') }}"><span aria-hidden="true">+</span> Tambah produk</a>
+    <a class="button primary" href="{{ route('admin.products.create') }}">@if($drafts->containsStrict(null))Lanjutkan draf @else<span aria-hidden="true">+</span> Tambah produk @endif</a>
   @endif
 </header>
 <section class="admin-list seller-product-list" data-bulk-scope data-bulk-endpoint="{{ route('admin.products.bulk-archive') }}" data-bulk-resource="produk">
@@ -78,6 +78,7 @@ $filterCount = collect(['category_id','brand_id','stock'])->filter(fn($key) => f
   <div class="seller-card-content">
     @if($description)<small>{{ $description }}</small>@endif
     @if($trash)<strong>{{ $product->name }}</strong>@else<a class="seller-product-name" href="{{ $productUrl }}"><strong>{{ $product->name }}</strong></a>@endif
+    @if($canEdit && $drafts->contains($product->id))<a class="seller-draft-link" href="{{ $productUrl }}">Lanjutkan draf</a>@endif
     @if($activeVariants->isEmpty())
       <p class="seller-card-stock">{{ $product->variants->isEmpty() ? 'Belum ada variasi' : 'Semua variasi nonaktif' }}</p>
     @else

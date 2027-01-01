@@ -25,6 +25,46 @@ class AdminSellerProductTest extends TestCase
         ]];
     }
 
+    public function test_draft_sync_keeps_photos_private_and_prevents_stale_writes(): void
+    {
+        $data = $this->payload();
+        $admin = auth()->user();
+        $key = $admin->id.':all:new';
+        $fileKey = str_repeat('a', 32);
+        $photo = UploadedFile::fake()->image('crop.jpg', 240, 240);
+        $bytes = $photo->get();
+        $draft = [
+            'initial' => '{}',
+            'fields' => ['name' => 'Sepatu baru', 'status' => 'active'],
+            'gallery' => ['main' => 0, 'photos' => [['file' => $fileKey, 'color' => 'Biru']]],
+        ];
+        $request = ['key' => $key, 'payload' => json_encode($draft)];
+        $headers = ['Accept' => 'application/json'];
+        $version = $this->post(route('admin.products.draft.store'), $request + ['files' => [$fileKey => $photo]], $headers)
+            ->assertOk()->json('version');
+        $this->assertDatabaseCount('products', 0);
+        $this->get(route('admin.products.index'))->assertSee('Lanjutkan draf');
+        $this->getJson(route('admin.products.draft'))->assertJsonPath('draft.fields.name', 'Sepatu baru');
+        $url = route('admin.products.draft.file', ['key' => $fileKey]);
+        $this->assertSame($bytes, $this->get($url)->assertOk()->getContent());
+        $draft['fields']['name'] = 'Sepatu baru 2';
+        $request['payload'] = json_encode($draft);
+        $updated = $this->post(route('admin.products.draft.store'), $request + ['version' => $version], $headers)
+            ->assertOk()->json('version');
+        $this->post(route('admin.products.draft.store'), $request + ['version' => $version], $headers)->assertConflict();
+        $this->deleteJson(route('admin.products.draft.destroy'), ['key' => $key, 'version' => $version])->assertConflict();
+
+        $other = User::create(['name' => 'QA 2', 'email' => 'qa-2@example.test', 'password' => 'test-password', 'role' => User::ROLE_ADMIN, 'is_active' => true]);
+        $this->actingAs($other)->getJson(route('admin.products.draft'))->assertJsonPath('draft', null);
+        $this->get($url)->assertNotFound();
+        $this->actingAs($admin)->post(route('admin.products.store'), $data + ['draft_version' => $version], $headers)
+            ->assertUnprocessable()->assertJsonValidationErrors('draft_version');
+        $this->assertDatabaseCount('products', 0);
+        $this->post(route('admin.products.store'), $data + ['draft_version' => $updated], $headers)->assertOk();
+        $this->assertDatabaseCount('product_editor_drafts', 0);
+        $this->assertDatabaseCount('product_editor_draft_files', 0);
+    }
+
     public function test_product_editor_can_retry_a_failed_photo_submission_without_redirecting(): void
     {
         Storage::fake('public');

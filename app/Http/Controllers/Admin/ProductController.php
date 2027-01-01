@@ -172,7 +172,15 @@ class ProductController extends Controller
             ->paginate(in_array($request->integer('per_page'), [20, 50, 100], true) ? $request->integer('per_page') : 20)
             ->withQueryString();
 
+        $drafts = $request->user()->canManage('manage-catalog')
+            ? DB::table('product_editor_drafts')->where('user_id', $request->user()->id)
+                ->where(fn ($q) => $q->where('branch_id', $branchId)->whereNull('product_id')
+                    ->orWhereIn('product_id', $products->pluck('id')))
+                ->pluck('product_id')
+            : collect();
+
         return view('admin.products.index', [
+            'drafts' => $drafts,
             'products' => $products,
             'counts' => $counts,
             'trashCount' => $trashCount,
@@ -279,6 +287,7 @@ class ProductController extends Controller
                     app(InventoryService::class)->adjust($variant, (int) $row['quantity'], InventoryMovementType::InitialStock, $request->user(), 'Stok awal produk');
                 }
                 app(ProductGallery::class)->save($product, $gallery, $paths);
+                $this->finishDraft($request, null, $product->branch_id);
 
                 return $product;
             });
@@ -367,6 +376,7 @@ class ProductController extends Controller
                     }
                 }
                 app(ProductGallery::class)->save($product, $gallery, $paths);
+                $this->finishDraft($request, $product->id, $product->branch_id);
             });
         } catch (\Throwable $exception) {
             Storage::disk('public')->delete($paths);
@@ -374,6 +384,22 @@ class ProductController extends Controller
         }
 
         return $this->savedProduct($request, $product, 'Produk berhasil diperbarui.');
+    }
+
+    private function finishDraft(Request $request, ?int $productId, ?int $branchId): void
+    {
+        if (! $request->filled('draft_version')) {
+            return;
+        }
+        $deleted = DB::table('product_editor_drafts')
+            ->where('user_id', $request->user()->id)
+            ->where('branch_id', $branchId)
+            ->where('product_id', $productId)
+            ->where('version', $request->input('draft_version'))
+            ->delete();
+        if (! $deleted) {
+            throw ValidationException::withMessages(['draft_version' => 'Draf sudah berubah. Muat ulang sebelum menyimpan.']);
+        }
     }
 
     private function savedProduct(Request $request, Product $product, string $message): RedirectResponse|JsonResponse

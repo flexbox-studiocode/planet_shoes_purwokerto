@@ -384,8 +384,9 @@ export function initProductEditor(root = document) {
   }
   const gallery = initProductGallery(editor, showPreviewImage, syncChanges, attachColor);
   syncPreview();
-  const draft = productDraftStore(form.dataset.draftKey);
+  const draft = productDraftStore(form);
   const discard = editor.querySelector('[data-discard-draft]');
+  const reloadDraft = editor.querySelector('[data-reload-draft]');
   const feedbackBar = saveSummary.parentElement;
   const snapshot = () => ({ fields: draftFields(new FormData(form)), gallery: gallery.snapshot() });
   const initial = JSON.stringify(snapshot());
@@ -395,7 +396,8 @@ export function initProductEditor(root = document) {
   const report = (message, canDiscard = hasDraft) => {
     feedbackBar.hidden = !message;
     saveSummary.textContent = message;
-    discard.hidden = !canDiscard;
+    discard.hidden = !canDiscard || draft.conflict;
+    reloadDraft.hidden = !draft.conflict;
   };
   const write = async () => {
     clearTimeout(timer);
@@ -408,9 +410,11 @@ export function initProductEditor(root = document) {
       else await draft.clear();
       if (version !== revision) return;
       hasDraft = changed;
-      if (!saving) report(changed ? 'Draf tersimpan di browser ini' : '');
+      if (!saving) report(changed ? 'Draf tersinkron · Bisa dilanjutkan di perangkat lain' : '');
     } catch {
-      if (version === revision) report('Draf lokal gagal disimpan. Simpan produk sebelum menutup halaman.');
+      if (version !== revision) return;
+      hasDraft = changed;
+      report(draft.conflict ? 'Draf berubah di perangkat lain.' : 'Belum tersinkron. Coba lagi saat koneksi pulih.');
     }
   };
   function restore(data) {
@@ -456,7 +460,8 @@ export function initProductEditor(root = document) {
       return;
     }
     restore(data);
-    report('Draf dipulihkan dari browser ini');
+    report(data.conflict ? 'Draf berubah di perangkat lain.' :
+      data.offline ? 'Draf lokal dipulihkan. Belum tersinkron.' : 'Draf dipulihkan · Tersinkron');
   }).catch(() => report('Draf lokal tidak dapat dibuka.')).finally(() => {
     editor.inert = false;
     trackChanges = immediate => {
@@ -465,18 +470,34 @@ export function initProductEditor(root = document) {
       revision++;
       report('Menyimpan draf…');
       if (immediate) write();
-      else timer = setTimeout(write, 200);
+      else timer = setTimeout(write, 500);
     };
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && timer) write();
   });
   window.addEventListener('pagehide', () => { if (timer) write(); });
+  window.addEventListener('online', () => { if (hasDraft && !draft.conflict && !saving) write(); });
+  reloadDraft.addEventListener('click', async () => {
+    try {
+      await window.openAdminConfirm({
+        title: 'Muat draf terbaru?',
+        message: 'Perubahan yang belum tersinkron di perangkat ini akan diganti dengan draf dari server.',
+        confirmLabel: 'Muat draf',
+        triggerEl: reloadDraft,
+      });
+      clearTimeout(timer);
+      await draft.forget();
+      window.location.reload();
+    } catch {
+      return;
+    }
+  });
   discard.addEventListener('click', async () => {
     try {
       await window.openAdminConfirm({
-        title: 'Buang draf lokal?',
-        message: 'Isian dan foto yang belum disimpan akan dihapus dari browser ini.',
+        title: 'Buang draf?',
+        message: 'Isian dan foto yang belum disimpan akan dihapus dari semua perangkat.',
         confirmLabel: 'Buang draf',
         triggerEl: discard,
       });
@@ -488,7 +509,7 @@ export function initProductEditor(root = document) {
       await draft.clear();
       window.location.reload();
     } catch {
-      report('Draf gagal dihapus. Coba lagi.');
+      report(draft.conflict ? 'Draf berubah di perangkat lain.' : 'Draf gagal dihapus. Coba lagi.');
     }
   });
   const errors = editor.querySelector('[data-product-errors]');
@@ -546,8 +567,15 @@ export function initProductEditor(root = document) {
     if (saving) return;
     saving = true;
     await ready;
-    if (timer) write();
+    if (timer) await write();
+    await draft.pending;
+    if (draft.conflict) {
+      report('Draf berubah di perangkat lain. Muat draf terbaru sebelum menyimpan.');
+      saving = false;
+      return;
+    }
     const data = new FormData(form);
+    if (draft.version) data.set('draft_version', draft.version);
     save.disabled = true;
     save.textContent = 'Menyimpan…';
     saveError.hidden = true;
@@ -575,7 +603,7 @@ export function initProductEditor(root = document) {
         const { redirect } = await response.json();
         if (!redirect?.startsWith('/admin/products/')) throw new Error();
         clearTimeout(timer);
-        await draft.clear().catch(() => {});
+        await draft.forget().catch(() => {});
         window.location.assign(redirect);
         return;
       } else {
@@ -587,7 +615,7 @@ export function initProductEditor(root = document) {
       saveError.hidden = false;
     } finally {
       saving = false;
-      if (!saveError.hidden && hasDraft) report('Draf tetap ada di browser ini');
+      if (!saveError.hidden && hasDraft) report('Draf tetap tersedia');
       save.disabled = false;
       editor.querySelector('.admin-columns').inert = false;
       syncPublication();
