@@ -38,6 +38,8 @@ class PaymentController extends Controller
                 'order.customer',
                 'branch',
                 'proofs.reviewer',
+                'proofs.order',
+                'proofs.payment',
                 'reconciler',
                 'notifications' => fn ($query) => $query->where('signature_valid', true)->whereNotNull('processed_at'),
             ])

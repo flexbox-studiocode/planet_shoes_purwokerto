@@ -38,6 +38,7 @@ class PaymentProof extends Model
         'customer_note',
         'sender_name',
         'sender_provider',
+        'payer_whatsapp',
     ];
 
     protected function casts(): array
@@ -71,6 +72,20 @@ class PaymentProof extends Model
     public function statusLabel(): string
     {
         return self::STATUS_LABELS[$this->status] ?? $this->status;
+    }
+
+    /**
+     * Click-to-chat link for the payer's WhatsApp number. The message includes
+     * the order and payment references so admin context is never ambiguous.
+     * Opening the link still requires the admin to send the message manually.
+     */
+    public function payerWhatsAppUrl(): ?string
+    {
+        $orderNumber = $this->order?->order_number ?: '-';
+        $reference = $this->payment?->provider_reference ?: '-';
+        $message = "Halo, ini admin Planet Shoes. Kami menghubungi terkait pesanan {$orderNumber} dengan referensi pembayaran {$reference}. Mohon konfirmasi pembayaran Anda.";
+
+        return \App\Support\WhatsAppNumber::link($this->payer_whatsapp, $message);
     }
 
     public function scopeForBranch(Builder $query, Branch|int|null $branch): void

@@ -103,6 +103,13 @@
           </p>
           @if($proof->sender_name)<p><strong>Nama pengirim:</strong> {{ $proof->sender_name }}</p>@endif
           @if($proof->sender_provider)<p><strong>Bank atau e-wallet pengirim:</strong> {{ $proof->sender_provider }}</p>@endif
+          @if($proof->payer_whatsapp)
+            <p><strong>WhatsApp pembayar:</strong> {{ $proof->payer_whatsapp }}
+              @if($proof->payerWhatsAppUrl())
+                · <a class="button" href="{{ $proof->payerWhatsAppUrl() }}" target="_blank" rel="noopener noreferrer">Hubungi via WhatsApp</a>
+              @endif
+            </p>
+          @endif
           @if($proof->customer_note)<p><strong>Catatan pelanggan:</strong> {{ $proof->customer_note }}</p>@endif
           @if($proof->rejection_reason)<p class="admin-errors">Alasan penolakan: {{ $proof->rejection_reason }}</p>@endif
         </article>

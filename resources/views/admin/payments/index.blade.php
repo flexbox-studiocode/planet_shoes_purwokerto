@@ -129,6 +129,12 @@
                     <a href="{{ route('admin.payments.proofs.show', [$payment, $proof]) }}">{{ $proof->original_filename }}</a>
                     — <strong>{{ $proof->statusLabel() }}</strong>
                     <small>({{ $proof->created_at?->format('d/m H:i') }})</small>
+                    @if($proof->payer_whatsapp)
+                      <small style="display:block;">WA pembayar: {{ $proof->payer_whatsapp }}</small>
+                      @if($proof->payerWhatsAppUrl())
+                        <a class="text-button" href="{{ $proof->payerWhatsAppUrl() }}" target="_blank" rel="noopener noreferrer">Hubungi via WhatsApp</a>
+                      @endif
+                    @endif
                     @if($proof->rejection_reason)<small style="color:#b91c1c;">· {{ $proof->rejection_reason }}</small>@endif
                   </li>
                 @endforeach

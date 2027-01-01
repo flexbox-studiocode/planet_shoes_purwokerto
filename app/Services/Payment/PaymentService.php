@@ -293,6 +293,7 @@ class PaymentService
         string $senderProvider,
         ?string $note = null,
         ?int $customerId = null,
+        ?string $payerWhatsapp = null,
     ): PaymentProof {
         if (! $file->isValid()) {
             throw new DomainException('File bukti pembayaran tidak valid.');
@@ -323,7 +324,7 @@ class PaymentService
         );
 
         try {
-            return DB::transaction(function () use ($order, $payment, $storedPath, $safeOriginal, $mime, $file, $senderName, $senderProvider, $note, $customerId) {
+            return DB::transaction(function () use ($order, $payment, $storedPath, $safeOriginal, $mime, $file, $senderName, $senderProvider, $note, $customerId, $payerWhatsapp) {
                 $lockedOrder = Order::query()->lockForUpdate()->findOrFail($order->id);
                 $lockedPayment = Payment::query()->lockForUpdate()->findOrFail($payment->id);
 
@@ -355,6 +356,9 @@ class PaymentService
                     'customer_note' => $note ? Str::limit(trim($note), 500, '') : null,
                     'sender_name' => $senderName,
                     'sender_provider' => $senderProvider,
+                    'payer_whatsapp' => $payerWhatsapp !== null
+                        ? \App\Support\WhatsAppNumber::normalizeIndonesian($payerWhatsapp)
+                        : null,
                 ]);
 
                 $lockedPayment->update([

@@ -234,6 +234,7 @@ class ManualPaymentWorkflowTest extends TestCase
             'payment_id' => $payment->id,
             'proof' => $proofFile,
             'sender_name' => '   ',
+            'payer_whatsapp' => '6281234567890',
         ])->assertSessionHasErrors(['sender_name', 'sender_provider']);
         $this->assertSame(0, $payment->proofs()->count());
         $this->assertSame(PaymentStatus::Pending, $payment->fresh()->status);
@@ -244,6 +245,7 @@ class ManualPaymentWorkflowTest extends TestCase
             'proof' => $proofFile,
             'sender_name' => ' Budi Pengirim ',
             'sender_provider' => 'GoPay',
+            'payer_whatsapp' => '081234567890',
             'note' => 'Sudah bayar via GoPay',
         ])->assertRedirect()->assertSessionHasNoErrors();
 
@@ -256,6 +258,7 @@ class ManualPaymentWorkflowTest extends TestCase
             'status' => PaymentProof::STATUS_SUBMITTED,
             'sender_name' => 'Budi Pengirim',
             'sender_provider' => 'GoPay',
+            'payer_whatsapp' => '6281234567890',
         ]);
         Storage::disk('local')->assertExists($payment->proof_path);
 
@@ -273,6 +276,8 @@ class ManualPaymentWorkflowTest extends TestCase
             ->assertSee('bukti-qris.jpg')
             ->assertSee('Budi Pengirim')
             ->assertSee('GoPay')
+            ->assertSee('Hubungi via WhatsApp')
+            ->assertSee('6281234567890')
             ->assertSee('Tindakan verifikasi');
 
         $paymentDate = $payment->created_at->format('Y-m-d');
@@ -347,6 +352,7 @@ class ManualPaymentWorkflowTest extends TestCase
             'proof' => $firstFile,
             'sender_name' => 'Budi Pengirim',
             'sender_provider' => 'BCA',
+            'payer_whatsapp' => '6281234567890',
         ]);
 
         $proof1 = PaymentProof::query()->where('payment_id', $payment1->id)->firstOrFail();
@@ -378,6 +384,7 @@ class ManualPaymentWorkflowTest extends TestCase
             'proof' => $secondFile,
             'sender_name' => 'Budi Pengirim',
             'sender_provider' => 'BNI',
+            'payer_whatsapp' => '6281234567890',
         ]);
 
         // Both historical proofs remain intact on disk & in DB!
@@ -405,6 +412,7 @@ class ManualPaymentWorkflowTest extends TestCase
             'proof' => UploadedFile::fake()->image('review.jpg'),
             'sender_name' => 'Budi Pengirim',
             'sender_provider' => 'GoPay',
+            'payer_whatsapp' => '081234567890',
         ]);
 
         // At hour 6: reminder 6h sent to unpaid only.
@@ -514,6 +522,7 @@ class ManualPaymentWorkflowTest extends TestCase
             'proof' => UploadedFile::fake()->image('pbg-proof.png'),
             'sender_name' => 'Budi Pengirim',
             'sender_provider' => 'GoPay',
+            'payer_whatsapp' => '081234567890',
         ]);
         $proof = PaymentProof::query()->where('payment_id', $payment->id)->firstOrFail();
 
