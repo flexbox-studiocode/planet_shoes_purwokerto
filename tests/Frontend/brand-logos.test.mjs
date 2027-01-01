@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { additionalBrandLogos } from '../../resources/js/brand-logos.js';
 import { brandNames } from '../../resources/js/taxonomy.js';
 
-test('additional logos belong to known brands and match their recorded original downloads', async () => {
+test('additional logos belong to known brands and match their recorded asset hashes', async () => {
   const records = JSON.parse(await readFile(new URL('../Fixtures/brand-logo-sources.json', import.meta.url), 'utf8'));
   assert.equal(Object.keys(additionalBrandLogos).length, records.length);
   for (const record of records) {

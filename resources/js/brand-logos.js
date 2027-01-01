@@ -8,7 +8,7 @@ export const baseBrandLogos = Object.freeze({
   'Puma': '518416afb5191f1f.png',
 });
 
-// Original logo files from documented brand/retailer sources.
+// Logo files from documented brand and retailer sources.
 export const additionalBrandLogos = {
   "Gumi": "9719af1311a4bfce.webp",
   "Ardiles": "5ee106dad4a0b04a.webp",
@@ -31,6 +31,10 @@ export const additionalBrandLogos = {
   "Yonex": "9c996ccfc8533712.svg",
   "KANKY": "0a6b40b3f433181b.webp",
   "Eagle": "f5fbd433c0226e51.svg",
+  "Recoir": "6d5e623530d5fef3.webp",
+  "SAIFEINU": "751e4feaf6a21911.webp",
+  "Vpan": "ef47f738b6627905.webp",
+  "Desle": "e32165d4c1c75217.webp",
   "Mikasa": "6dceadd8ca83ffe4.svg"
 };
 
@@ -42,6 +46,10 @@ export const brandLogoDimensions = Object.freeze({
   'KANKY': [256, 85],
   'Eagle': [410, 320],
   'Mikasa': [500, 140],
+  'Recoir': [221, 100],
+  'SAIFEINU': [224, 35],
+  'Vpan': [220, 73],
+  'Desle': [211, 100],
 });
 
 // Retailer originals are wide banners; show only the left logo region.
@@ -53,7 +61,6 @@ export const brandWordmarkStyles = Object.freeze({
   'Air Pro': { variant: 'monogram', mark: 'AP' },
   'ASIS': { variant: 'track' },
   'Ayres': { variant: 'slash' },
-  'Desle': { variant: 'stamp' },
   'Diego': { variant: 'slash' },
   'FOX': { variant: 'stamp' },
   'Gavrill': { variant: 'track' },
@@ -62,13 +69,10 @@ export const brandWordmarkStyles = Object.freeze({
   'Pinto': { variant: 'slash' },
   'PS': { variant: 'monogram', mark: 'PS' },
   'PS Apparel': { variant: 'monogram', mark: 'PS' },
-  'Recoir': { variant: 'track' },
   'Reush': { variant: 'slash' },
-  'SAIFEINU': { variant: 'track' },
   'Speed': { variant: 'slash' },
   'TKB': { variant: 'monogram', mark: 'TK' },
   'Volt Alva': { variant: 'monogram', mark: 'VA' },
-  'Vpan': { variant: 'stamp' },
   'WHITAKER': { variant: 'track' },
 });
 

@@ -18,6 +18,12 @@
 .brand-choice-mark { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9px; background: #f3f3ec; font-size: 10px; color: #707064; font-weight: 700; overflow: hidden; }
 .brand-choice-mark--logo { background: #fff; border: 1px solid #ecece4; padding: 4px; }
 .brand-choice-mark--cropped { padding: 0; }
+.brand-choice-mark--wordmark { width: 58px; background: #fafaf5; border: 1px solid #ecece4; }
+.brand-choice-mark--wordmark .brand-wordmark[data-wordmark-style] { max-width: 100%; padding: 3px; border: 0; background: transparent; font-size: 8px; letter-spacing: 0; }
+.brand-choice-mark--wordmark .brand-wordmark[data-wordmark-style="slash"] { padding-bottom: 6px; }
+.brand-choice-mark--wordmark .brand-wordmark[data-wordmark-style="slash"]::after { inset: auto 5px 2px; height: 2px; }
+.brand-choice-mark--wordmark .brand-wordmark-badge { display: none; }
+.brand-choice-mark--wordmark .brand-wordmark[data-wordmark-style="monogram"] .brand-wordmark-text { font-size: 7px; letter-spacing: 0; }
 .brand-choice-logo { width: 100%; height: 100%; object-fit: contain; display: block; }
 .brand-choice-logo--cropped { width: 100%; height: 100%; object-fit: cover; object-position: left center; }
 .brand-choice-logo--dark { filter: brightness(0); }

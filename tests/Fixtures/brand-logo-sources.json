@@ -152,5 +152,37 @@
     "source": "https://mikasasports.com/",
     "url": "https://mikasasports.com/wp-content/uploads/2020/12/mikasa-logo-white-500x140-1.svg",
     "sha256": "6dceadd8ca83ffe4605056e3bd973507a938e991bad4e14c0688e388ed009a70"
+  },
+  {
+    "name": "Recoir",
+    "file": "6d5e623530d5fef3.webp",
+    "source": "https://www.raysportindo.com/categories/30156/recoir",
+    "url": "https://d2kchovjbwl1tk.cloudfront.net/vendors/11465/assets/image/1742543996980-Recoir.jpg",
+    "sha256": "6d5e623530d5fef3e5165a67d1929e790c2efbbf10e1ca4e8ad27e0abbc73f6d",
+    "transform": "Cropped white margins and resized for storefront display."
+  },
+  {
+    "name": "SAIFEINU",
+    "file": "751e4feaf6a21911.webp",
+    "source": "https://uspto.report/TM/90824860",
+    "url": "https://tmng-al.uspto.gov/resting2/api/img/90824860/large",
+    "sha256": "751e4feaf6a2191175452b077759266d202b5346b1b52c2e9efdf2779efb12a3",
+    "transform": "Cropped white margins and resized for storefront display."
+  },
+  {
+    "name": "Vpan",
+    "file": "ef47f738b6627905.webp",
+    "source": "https://linktr.ee/vpanindonesiaofficial",
+    "url": "https://ugc.production.linktr.ee/814be993-7225-4362-9406-cd084fff89f4_Artboard-38-1.png",
+    "sha256": "ef47f738b6627905721e932d51888e26435a623d776c9f75becfbd668efa2e66",
+    "transform": "Cropped transparent margins and resized for storefront display."
+  },
+  {
+    "name": "Desle",
+    "file": "e32165d4c1c75217.webp",
+    "source": "https://desleshoes.co.id/tentang-kami",
+    "url": "https://assets.zyrosite.com/AR0bzyEKRJUlX37P/logo-web-mxB70xewOOSL0Dpd.png",
+    "sha256": "e32165d4c1c752172633ca911ac04be74e3678c0905ac8e4ca6eb64a15d829e9",
+    "transform": "Cropped white margins and resized for storefront display."
   }
 ]
