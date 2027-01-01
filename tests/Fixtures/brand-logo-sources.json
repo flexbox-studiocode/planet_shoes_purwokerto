@@ -184,5 +184,84 @@
     "url": "https://assets.zyrosite.com/AR0bzyEKRJUlX37P/logo-web-mxB70xewOOSL0Dpd.png",
     "sha256": "e32165d4c1c752172633ca911ac04be74e3678c0905ac8e4ca6eb64a15d829e9",
     "transform": "Cropped white margins and resized for storefront display."
+  },
+  {
+    "name": "Ayres",
+    "file": "21c3c7e75ce77426.webp",
+    "source": "https://ayreslab.id/",
+    "url": "https://ayreslab.id/gambar/new%20logo.png",
+    "sha256": "21c3c7e75ce77426f7847cbbe6d23d0aa947bf1fc9c40046803d8ac6e2b72ea1",
+    "transform": "Trimmed transparent margins and used the original silhouette in dark ink on light storefront tiles."
+  },
+  {
+    "name": "Diego",
+    "file": "f0c71b7a40cc7590.webp",
+    "source": "https://shopee.co.id/Gloves-Keeper-Diogo-Bola-Dewasa-Sarung-Tangan-Bola-Sarung-Tangan-Kiper-BOCA-SR-25-i.110790672.29772947998",
+    "url": "https://down-id.img.susercontent.com/file/id-11134207-8224x-mk37crydabyg70",
+    "sha256": "f0c71b7a40cc75907a7ceeff556de12af06390be9595e8545f0dd8306cc95a78",
+    "transform": "Isolated the distributor artwork’s standalone red DIOGO wordmark. The catalogue spells the brand Diego.",
+    "corroboration": "https://shopee.co.id/Ready-stock-CVC-Sarung-Tangan-Kiper-Glove-Tulang-Savoia-DIEGO-DIOGO-Original-%E2%9D%87-Paling-Popular-i.172498215.19384513692"
+  },
+  {
+    "name": "Gavrill",
+    "file": "14963e48004384fd.webp",
+    "source": "https://sandangsport.myolsera.com/catalog/kaos-kaki-gavrill/kk-gavrill-sock-crew-34-hitam-dan-putih/102480613",
+    "url": "https://d1d8o7q9jg8pjk.cloudfront.net/p/lg_68f49d479071a.jpg",
+    "sha256": "14963e48004384fd46fc24426cfa3e8a05abe7f9b0801416987662832f8604e5",
+    "transform": "Isolated the printed GVRL wordmark from the sleeve artwork and converted to dark ink on transparency."
+  },
+  {
+    "name": "PGS",
+    "file": "0dcff0bdc6b586c9.webp",
+    "source": "https://about.me/pgspro",
+    "url": "https://aboutme.b-cdn.net/background/users/p/g/s/pgspro_1734327094_81.jpg",
+    "sha256": "0dcff0bdc6b586c955d4d7373bab4208b2021d66af66587e475750682b108b16",
+    "transform": "Trimmed to the profile emblem and converted its original white silhouette to dark ink.",
+    "corroboration": "https://www.blibli.com/p/sarung-tangan-kiper-goalkeeper-glove-pgs-pro-original-all-series/is--JER-70029-00043-00003"
+  },
+  {
+    "name": "Pinto",
+    "file": "fb7890aa053a59ea.webp",
+    "source": "https://shopee.com.my/Pinto-Clube-Goalkeeper-Gloves-Fingersave-Glove-Keeper-Pinto-Black-Men%27s-Futsal-Football-Original-i.274978069.26922593847",
+    "url": "https://down-my.img.susercontent.com/file/id-11134207-7rasm-m4l91504gqy6e3",
+    "sha256": "fb7890aa053a59ea82b16d74c8095cf0186f51d5023e9b411b3ab0436c835a75",
+    "transform": "Isolated the printed PINTO wordmark and converted to dark ink on transparency.",
+    "corroboration": "https://shopee.co.id/Sarung-Tangan-Kiper-Glove-Tulang-Clube-PINTO-Original-i.5170957.11269901805"
+  },
+  {
+    "name": "Speed",
+    "file": "20a43218a8ec2317.webp",
+    "source": "https://shopee.co.id/SPEED-Basic-Hi-Hitam-Putih-Sepatu-Pria-Wanita-33-43-i.71165866.11365100803",
+    "url": "https://down-id.img.susercontent.com/file/id-11134207-7rasf-m3hceb36zavucb",
+    "sha256": "20a43218a8ec23170329c3e55d1babe2fa02008a5281c2e4dc1893e6a226d910",
+    "transform": "Isolated the standalone SPEED wordmark from the official store artwork.",
+    "corroboration": "https://www.fashyas.com/ID/Semarang/107748251404235/Speed-Action-Sport"
+  },
+  {
+    "name": "TKB",
+    "file": "009d4d0dffa29610.webp",
+    "source": "https://linktr.ee/tkbsport.fashion",
+    "url": "https://ugc.production.linktr.ee/8ce9c9d1-7084-4972-87bb-5dd911b13826_HG-HITAM-1.jpeg",
+    "sha256": "009d4d0dffa2961052bea13de66b032c143a013b585deed7887f112461707f17",
+    "transform": "Removed the black background and used the profile mark’s silhouette in dark ink.",
+    "corroboration": "https://www.behance.net/gallery/158329835/TKB-FORSTE-20-WICKED-Evo-Reverse"
+  },
+  {
+    "name": "Volt Alva",
+    "file": "f649607e165ae363.webp",
+    "source": "https://ojansportindonesia.myolsera.com/catalog/sarung-tangan/vlav01rf-volt-alva-roll-finger-whiteblackblue/94857608",
+    "url": "https://d1d8o7q9jg8pjk.cloudfront.net/p/lg_684e8a15413e5.jpeg",
+    "sha256": "f649607e165ae36380b267e05aeb20104ac3e076caaceb27ee6b5dc09c0c5ae9",
+    "transform": "Isolated the standalone Volt emblem from the Alva artwork and converted to dark ink.",
+    "corroboration": "https://sambernyawa.com/luar-lapangan/mantan-kiper-persis-lahirkan-aparel-sarung-tangan-ternama-siap-berbagi-ilmu-bersama-pengguna-volt-glove/"
+  },
+  {
+    "name": "WHITAKER",
+    "file": "23b93008d287030d.webp",
+    "source": "https://www.whittaker.id/awakenthewarriorwithin/",
+    "url": "https://www.whittaker.id/wp-content/uploads/2025/01/LOGO-LANDSCAPE-WHITTAKER-PUTIH-1024x284.png",
+    "sha256": "23b93008d287030d12707267ca123e6ae1a5156758280dbf66210fc602a56826",
+    "transform": "Isolated the official Whittaker emblem from the landscape lockup and used its original silhouette in dark ink. The catalogue uses WHITAKER.",
+    "corroboration": "https://sandangsport.myolsera.com/catalog/baju-olahraga-whittaker/whittaker-elite-polo-1119/125644779"
   }
 ]

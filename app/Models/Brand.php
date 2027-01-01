@@ -50,6 +50,15 @@ class Brand extends Model
         'Vpan' => 'ef47f738b6627905.webp',
         'Desle' => 'e32165d4c1c75217.webp',
         'Mikasa' => '6dceadd8ca83ffe4.svg',
+        'Ayres' => '21c3c7e75ce77426.webp',
+        'Diego' => 'f0c71b7a40cc7590.webp',
+        'Gavrill' => '14963e48004384fd.webp',
+        'PGS' => '0dcff0bdc6b586c9.webp',
+        'Pinto' => 'fb7890aa053a59ea.webp',
+        'Speed' => '20a43218a8ec2317.webp',
+        'TKB' => '009d4d0dffa29610.webp',
+        'Volt Alva' => 'f649607e165ae363.webp',
+        'WHITAKER' => '23b93008d287030d.webp',
     ];
 
     /**

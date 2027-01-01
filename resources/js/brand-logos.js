@@ -35,7 +35,16 @@ export const additionalBrandLogos = {
   "SAIFEINU": "751e4feaf6a21911.webp",
   "Vpan": "ef47f738b6627905.webp",
   "Desle": "e32165d4c1c75217.webp",
-  "Mikasa": "6dceadd8ca83ffe4.svg"
+  "Mikasa": "6dceadd8ca83ffe4.svg",
+  "Ayres": "21c3c7e75ce77426.webp",
+  "Diego": "f0c71b7a40cc7590.webp",
+  "Gavrill": "14963e48004384fd.webp",
+  "PGS": "0dcff0bdc6b586c9.webp",
+  "Pinto": "fb7890aa053a59ea.webp",
+  "Speed": "20a43218a8ec2317.webp",
+  "TKB": "009d4d0dffa29610.webp",
+  "Volt Alva": "f649607e165ae363.webp",
+  "WHITAKER": "23b93008d287030d.webp",
 };
 
 // Natural dimensions for uncropped brand logos so images avoid unsized-image warnings.
@@ -50,6 +59,15 @@ export const brandLogoDimensions = Object.freeze({
   'SAIFEINU': [224, 35],
   'Vpan': [220, 73],
   'Desle': [211, 100],
+  'Ayres': [240, 45],
+  'Diego': [176, 24],
+  'Gavrill': [133, 51],
+  'PGS': [176, 128],
+  'Pinto': [66, 14],
+  'Speed': [206, 41],
+  'TKB': [136, 128],
+  'Volt Alva': [45, 44],
+  'WHITAKER': [181, 128],
 });
 
 // Retailer originals are wide banners; show only the left logo region.
@@ -60,20 +78,11 @@ export const brandWordmarkStyles = Object.freeze({
   'ACME': { variant: 'stamp' },
   'Air Pro': { variant: 'monogram', mark: 'AP' },
   'ASIS': { variant: 'track' },
-  'Ayres': { variant: 'slash' },
-  'Diego': { variant: 'slash' },
   'FOX': { variant: 'stamp' },
-  'Gavrill': { variant: 'track' },
   'GG': { variant: 'monogram', mark: 'GG' },
-  'PGS': { variant: 'monogram', mark: 'PG' },
-  'Pinto': { variant: 'slash' },
   'PS': { variant: 'monogram', mark: 'PS' },
   'PS Apparel': { variant: 'monogram', mark: 'PS' },
   'Reush': { variant: 'slash' },
-  'Speed': { variant: 'slash' },
-  'TKB': { variant: 'monogram', mark: 'TK' },
-  'Volt Alva': { variant: 'monogram', mark: 'VA' },
-  'WHITAKER': { variant: 'track' },
 });
 
 function deriveMonogram(name) {
