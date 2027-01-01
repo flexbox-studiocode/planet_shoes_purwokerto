@@ -386,6 +386,11 @@
 .seller-amount { position: relative; display: block; width: 100%; }
 .seller-amount > span { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #616161; font-size: 13px; font-weight: 600; pointer-events: none; }
 .seller-editor .seller-amount input { padding-left: 36px; font-variant-numeric: tabular-nums; }
+.admin-page .admin-main #product-variants .seller-amount > input { padding-left: 38px; min-width: 0; }
+.admin-page .admin-main #product-variants .rupiah-input-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; padding: 0 12px; border: 1px solid #d8ddd4; border-radius: 8px; background: #fff; }
+.admin-page .admin-main #product-variants .rupiah-input-wrap > input { min-width: 0; flex: 1; border: 0; border-radius: 0; padding: 10px 0; background: transparent; box-shadow: none; }
+.admin-page .admin-main #product-variants .rupiah-prefix { flex: none; }
+.admin-page .admin-main #product-variants .rupiah-input-wrap:focus-within { outline: 2px solid #827500; outline-offset: 2px; }
 .seller-bulk-result { grid-column: 1/-1; display: flex; align-items: center; gap: 12px; font-size: 12px; color: #555; line-height: 1.6; }
 .seller-bulk-result button { color: #171717; font-weight: 600; }
 .seller-editor .seller-bulk-values > button { background: #202020; color: white; border-color: #202020; }
