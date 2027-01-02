@@ -33,7 +33,7 @@ export function initChatbot() {
 
   // Keep the mobile launcher in the reading flow, outside cards and switches.
   const trail = document.querySelector(
-    ':is(.catalog-page, [data-page="cart"] main, [data-page="product"] main) > .breadcrumbs',
+    ':is(.catalog-page, [data-page="product"] main) > .breadcrumbs',
   );
   if (trail) {
     const anchor = document.createComment('chat launcher');
@@ -49,6 +49,30 @@ export function initChatbot() {
 
   const panel = widget.querySelector('#chatbot-panel');
   const toggleBtn = widget.querySelector('[data-chatbot-toggle]');
+  const cart = document.getElementById('cart-page');
+  if (cart && toggleBtn) {
+    let frame;
+    const updateCartOverlap = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = null;
+        if (panel && !panel.hidden) return;
+        const launcher = toggleBtn.getBoundingClientRect();
+        const overlaps = [...cart.querySelectorAll('.cart-summary, .cart-reminder')].some(section => {
+          const bounds = section.getBoundingClientRect();
+          return launcher.right > bounds.left && launcher.left < bounds.right
+            && launcher.bottom > bounds.top && launcher.top < bounds.bottom;
+        });
+        widget.classList.toggle('is-overlapping-cart', overlaps);
+      });
+    };
+    window.addEventListener('scroll', updateCartOverlap, { passive: true });
+    window.addEventListener('resize', updateCartOverlap);
+    const layout = new ResizeObserver(updateCartOverlap);
+    layout.observe(cart);
+    layout.observe(widget);
+    updateCartOverlap();
+  }
   const toggleSr = widget.querySelector('[data-chatbot-toggle-sr]');
   const openBtn = widget.querySelector('[data-chatbot-open]');
   const closeBtn = widget.querySelector('[data-chatbot-close]');

@@ -606,6 +606,8 @@
 body:has(#branch-dialog[open]) .chatbot-widget,
 body:has(#cookie-banner:not([hidden])) .chatbot-widget,
 body:has(#cookie-dialog[open]) .chatbot-widget,
+body:has(:is(.account-popover, .notif-popover):not([hidden])) .chatbot-widget,
+.chatbot-widget.is-overlapping-cart:has(.chatbot-panel[hidden]),
 body:has(dialog[open]) .chatbot-widget {
   opacity: 0;
   visibility: hidden;

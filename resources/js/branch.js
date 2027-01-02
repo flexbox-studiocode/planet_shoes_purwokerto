@@ -2,6 +2,7 @@ import { showBranchNotice } from './branch-notice.js';
 
 export const BRANCH_STORAGE_KEY = 'planet_shoes_preferred_branch';
 export const BRANCH_SWITCH_NOTICE_KEY = 'planet_shoes_branch_switched_notice';
+const BRANCH_SWITCH_SYNC_KEY = 'planet_shoes_branch_switch_sync';
 export const DEFAULT_BRANCH_ID = 'purwokerto';
 export const BRANCH_REQUEST_TIMEOUT_MS = 15000;
 
@@ -182,11 +183,19 @@ export function initBranchSelection({ closeOverlays } = {}) {
   if (!dialog) return;
 
   const serverBranch = document.documentElement.dataset.serverBranch;
+  const branchParams = new URLSearchParams(location.search);
+  const hasBranchQuery = branchParams.has('cabang') || branchParams.has('branch');
   const preferred = readPreferredBranch();
+  // Rendering a branch must not broadcast a new preference to other tabs.
   let currentBranch = preferred && isValidBranchId(serverBranch) ? serverBranch : preferred;
-  if (currentBranch && currentBranch !== preferred) savePreferredBranch(currentBranch);
   let lastFocused = null;
   let switching = false;
+
+  function followBranchSwitch(branchId) {
+    const destination = new URL(location.href);
+    destination.searchParams.set('cabang', branchId);
+    location.replace(destination.href);
+  }
 
   function replayAnimClass(el, className) {
     if (!el) return;
@@ -411,7 +420,13 @@ export function initBranchSelection({ closeOverlays } = {}) {
 
     function navigate(destination, message) {
       destination.hash = location.hash;
-      savePreferredBranch(branchId);
+      const saved = savePreferredBranch(branchId);
+      if (saved.persisted) {
+        try {
+          // An explicit switch can target the value already saved in the browser.
+          localStorage.setItem(BRANCH_SWITCH_SYNC_KEY, String(Date.now()));
+        } catch { /* Storage is optional. */ }
+      }
       try {
         sessionStorage.setItem(BRANCH_SWITCH_NOTICE_KEY, JSON.stringify({
           slug: branchId,
@@ -563,11 +578,13 @@ export function initBranchSelection({ closeOverlays } = {}) {
   }
 
   window.addEventListener('storage', event => {
-    if (switching || (event.key !== null && event.key !== BRANCH_STORAGE_KEY)) return;
+    const preferenceKey = serverBranch ? BRANCH_SWITCH_SYNC_KEY : BRANCH_STORAGE_KEY;
+    if (switching || (event.key !== null && event.key !== preferenceKey)) return;
+    if (serverBranch && event.key === preferenceKey && event.newValue === null) return;
     const previousBranch = currentBranch;
     currentBranch = readPreferredBranch();
     if (currentBranch && serverBranch && currentBranch !== serverBranch) {
-      location.reload();
+      followBranchSwitch(currentBranch);
       return;
     }
     syncBranchUi(currentBranch, { animate: true, previousBranch });
@@ -582,11 +599,16 @@ export function initBranchSelection({ closeOverlays } = {}) {
     if (!document.querySelector('dialog[open]')) {
       document.documentElement.classList.remove('has-modal-open');
     }
-    currentBranch = readPreferredBranch();
-    if (serverBranch && (wasSwitching || (currentBranch && currentBranch !== serverBranch))) {
+    const stored = readPreferredBranch();
+    if (serverBranch && stored && stored !== serverBranch && (wasSwitching || !hasBranchQuery)) {
+      followBranchSwitch(stored);
+      return;
+    }
+    if (serverBranch && wasSwitching) {
       location.reload();
       return;
     }
+    currentBranch = stored && isValidBranchId(serverBranch) ? serverBranch : stored;
     syncBranchUi(currentBranch);
     requireBranch();
   });
