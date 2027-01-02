@@ -1,12 +1,21 @@
 # Delete and permission matrix
 
-This branch does not add cross-module delete endpoints or bulk-delete behavior. Existing module-specific controllers, authorization, foreign-key constraints, archive/soft-delete behavior, and audit workflows remain authoritative; this document is not approval for hard deletes.
+Every destructive endpoint requires server-side authentication, role verification, branch validation, explicit confirmation, dependency checks, and audit logging.
 
-| Data class | Safe default | Status in this change |
+| Data class | Allowed actions in Control Center | Protection / Guard |
 |---|---|---|
-| Orders, verified payments, shipment/tracking history, inventory movements, audit logs | Preserve history; use status transitions or correction workflows | No new delete path |
-| Products, categories, brands, content, promotions | Existing module archive/dependency rules | No new cross-module delete path |
-| Customers, complaints, returns, memberships | Preserve transaction/conversation history and privacy controls | No new delete path |
-| Backups | Existing authorized archive deletion/audit behavior | Unchanged |
+| Orders, payments, shipments, tracking history, inventory movements, audit logs | Read-only (no delete endpoint) | Rejected by strict module allowlist (`422`) |
+| Customers | `activate`, `suspend` | No hard delete; transaction history preserved |
+| Products | `activate`, `archive`, `trash`, `restore`, `force_delete` | `force_delete` skips items with `order_items`; branch-scoped; storage cleaned |
+| Categories | `activate`, `archive`, `delete` | `delete` skips items referenced by products or subcategories |
+| Brands | `activate`, `archive`, `delete` | `delete` skips items referenced by products |
+| Promotions | `activate`, `archive`, `delete` | `delete` skips items referenced by `promotion_usages` |
+| Events | `publish`, `archive`, `delete` | Branch-scoped; removes public event images on delete |
+| Banners | `activate`, `archive`, `delete` | Branch-scoped; removes public banner image on delete |
+| Backups | `delete_archive` | Uses `Backup::canDeleteArchive()`; removes ZIP only, retains immutable audit record |
 
-Any future delete/bulk action needs per-item authorization, branch validation, dependency preview, transaction-aware behavior, and an audit record. A generic Control Center link does not grant authorization.
+## Authorization
+
+- `GET /admin/control-center` and `POST /admin/control-center/bulk-action` require both `admin:manage-settings` middleware and `User::isSuperAdmin()` controller guard.
+- Branch admins (PUR/PBG) and operational roles (product/order/service/staff) receive `403`.
+- When Super Admin selects a specific branch via `cabang`, bulk actions targeting another branch's records are safely skipped without mutating data.

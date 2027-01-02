@@ -1,7 +1,15 @@
-# Security review status
+# Security review
 
-No production data or live service was accessed. This change preserves the existing private-storage download path, media path jail, MIME/extension validation, SHA-256 manifest, and server-side authorization patterns.
+No production data or live service was accessed.
 
-New authorization checks: Control Center requires both Super Admin identity and `manage-settings`; its sidebar entry has a separate Super Admin-only guard. Backup export dispatch remains guarded by existing module permissions and branch-aware preview logic.
+## Verified controls
 
-Not completed: a full security review of every backup/import/delete endpoint or the requested cross-module IDOR, mass-assignment, CSRF, XSS, dependency, and bulk-action matrix. No generic destructive endpoints were added.
+- **Super Admin Control Center:** `GET /admin/control-center` and `POST /admin/control-center/bulk-action` enforce both `admin:manage-settings` middleware and `User::isSuperAdmin()` inside `ControlCenterController`. Branch admins (PUR/PBG) and operational roles receive `403`.
+- **Cross-branch enforcement:** Bulk actions enforce the active `BranchScope`; targeting another branch's records safely skips them without mutating data.
+- **Protected histories & dependency guards:** Orders, payments, shipments, tracking history, inventory movements, and audit logs are blocked by the strict module allowlist (`422`). Customers only allow `activate`/`suspend` (`422` for delete). Products with `order_items`, categories/brands with products, and promotions with `promotion_usages` are skipped on delete.
+- **Confirmation & rate limiting:** Destructive bulk actions require `confirmed=1` (`422` otherwise) and are throttled (`throttle:30,1,control-center-bulk`).
+- **Audit trail:** Every item mutation records an `AuditLog` entry (`source = control_center`); each batch records a `SystemActivityLog` summary.
+- **Backup archive safety:** Private storage download path, media path jail, symlink rejection, MIME/extension validation, SHA-256 manifest, and credential exclusion remain enforced.
+- **Dependency audits:** `composer audit --no-interaction` reported **0 advisories**; `npm audit --audit-level=high` reported **0 vulnerabilities**.
+- **Queue error handling:** `RunBackupExportJob` and `RunBackupImportJob` both implement `failed()` logging sanitized exception metadata to `system_activity_logs`.
+- **Cache invalidation:** Storefront chrome and catalog listing caches invalidate on model mutations (`Product`, `ProductVariant`, `ProductImage`, `Inventory`, `Review`, `Category`, `Brand`, `Banner`).
