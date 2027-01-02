@@ -78,7 +78,7 @@
           <p class="admin-note" style="margin:0;">
             Koordinat: <code>{{ number_format((float) $destLat, 6, '.', '') }}, {{ number_format((float) $destLng, 6, '.', '') }}</code>
             @if($distKm !== null) · Jarak {{ number_format((float) $distKm, 1, ',', '.') }} km dari {{ $branch->name }} @endif
-            · <a href="https://www.google.com/maps/search/?api=1&query={{ urlencode($destLat.','.$destLng) }}" target="_blank" rel="noopener noreferrer">Buka di Google Maps ↗</a>
+            · <a href="https://www.google.com/maps/search/?api=1&query={{ urlencode($destLat.','.$destLng) }}" target="_blank" rel="noopener noreferrer">Buka di Google Maps →</a>
           </p>
         @endif
       </article>
@@ -94,7 +94,7 @@
           </div>
           <div class="instant-proof-box">
             <img src="{{ route('admin.instant.proof', $order) }}" alt="Bukti serah terima pesanan {{ $order->order_number }}">
-            <a class="button" style="width:fit-content;" href="{{ route('admin.instant.proof', $order) }}" target="_blank" rel="noopener">Buka ukuran penuh ↗</a>
+            <a class="button" style="width:fit-content;" href="{{ route('admin.instant.proof', $order) }}" target="_blank" rel="noopener">Buka ukuran penuh →</a>
           </div>
         </article>
       @endif

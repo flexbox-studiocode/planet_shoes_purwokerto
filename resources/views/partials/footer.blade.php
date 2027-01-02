@@ -9,7 +9,7 @@
           <span class="store-map-preview" data-map-branch="{{ $activeBranch?->slug ?? 'purwokerto' }}" aria-hidden="true"></span>
           <strong data-map-name>{{ $activeBranch?->name ?? 'Planet Shoes' }}</strong>
           <span data-map-address>{{ $activeBranch?->address ?? 'Purwokerto & Purbalingga' }}</span>
-          <span class="store-map-action">Buka Google Maps ↗</span>
+          <span class="store-map-action">Buka Google Maps <svg class="inline-arrow-icon" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M6 4.5h5.5V10"/></svg></span>
         </a>
         <p class="footer-contact">
           <a href="https://wa.me/628981103354" target="_blank" rel="noopener noreferrer">WhatsApp 0898 1103 354</a><br>

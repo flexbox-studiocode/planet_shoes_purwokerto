@@ -11,7 +11,7 @@
 </script>
 <main id="main" tabindex="-1">
     <nav class="mobile-shopping-start wrap" aria-label="Mulai belanja">
-      <div class="mobile-shopping-heading"><div><p>PILIH SESUAI AKTIVITASMU</p><h2>Mau cari apa?</h2></div><a href="/katalog">Semua produk <span aria-hidden="true">↗</span></a></div>
+      <div class="mobile-shopping-heading"><div><p>PILIH SESUAI AKTIVITASMU</p><h2>Mau cari apa?</h2></div><a href="/katalog">Semua produk <svg class="inline-arrow-icon" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M6 4.5h5.5V10"/></svg></a></div>
       <div class="mobile-shopping-categories">
         <a href="/katalog?category=Sepatu%20Running"><span class="mobile-shopping-media"><img class="is-loaded" src="/assets/d29a61c785f8acb7.webp" data-asset="d29a61c785f8acb7.png" alt="" width="160" height="141" decoding="async"></span><span class="mobile-shopping-label">Running</span></a>
         <a href="/katalog?category=Sepatu%20Futsal"><span class="mobile-shopping-media"><img class="is-loaded" src="/assets/c5e751cc96e980dd.webp" data-asset="c5e751cc96e980dd.png" alt="" width="160" height="141" decoding="async"></span><span class="mobile-shopping-label">Futsal</span></a>

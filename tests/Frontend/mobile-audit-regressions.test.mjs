@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -56,4 +56,26 @@ test('chatbot launcher stays fixed bottom-right on catalog and product pages and
   assert.doesNotMatch(chatbotJs, /trail\.append\(widget\)/);
   assert.doesNotMatch(aiChatbotCss, /:is\(\.breadcrumbs,\s*\.account-hub-breadcrumb\)\s*>\s*\.chatbot-widget/);
   assert.match(aiChatbotCss, /body:has\(#delete-account-modal:not\(\[hidden\]\)\)\s*\.chatbot-widget/);
+});
+
+test('no Blade view or storefront JS emits raw U+2197 arrow that iOS renders as Apple Color Emoji', async () => {
+  async function walk(dir, ext) {
+    const entries = await readdir(dir, { withFileTypes: true });
+    const files = [];
+    for (const entry of entries) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) files.push(...await walk(full, ext));
+      else if (entry.name.endsWith(ext)) files.push(full);
+    }
+    return files;
+  }
+  const files = [
+    ...await walk(path.join(root, 'resources/views'), '.blade.php'),
+    ...await walk(path.join(root, 'resources/js'), '.js'),
+  ];
+  assert.ok(files.length > 50);
+  for (const file of files) {
+    const content = await readFile(file, 'utf8');
+    assert.doesNotMatch(content, /\u2197/, `${path.relative(root, file)} must use inline SVG or → instead of U+2197 (↗) to avoid iOS emoji fallback`);
+  }
 });

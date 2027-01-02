@@ -95,7 +95,7 @@ export function createCartSummary(totals, options = {}) {
     waBtn.href = 'https://wa.me/628981103354';
     waBtn.target = '_blank';
     waBtn.rel = 'noopener noreferrer';
-    waBtn.textContent = 'Tanya produk ke toko ↗';
+    waBtn.textContent = 'Tanya produk ke toko →';
 
     const note = document.createElement('p');
     note.className = 'muted';

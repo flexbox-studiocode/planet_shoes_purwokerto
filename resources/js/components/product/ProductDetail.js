@@ -240,7 +240,7 @@ export function renderProductDetail(container, product, options = {}) {
 
   const helpLine = document.createElement('p');
   helpLine.className = 'detail-service-row';
-  helpLine.innerHTML = HELP_ICON + '<img class="section-six-service-icon is-loaded" src="/assets/676de284f18e522e.svg" alt="" width="22" height="22"><span>Perlu bantuan memilih ukuran?<br><a class="text-link" href="https://wa.me/628981103354" target="_blank" rel="noopener noreferrer">Hubungi layanan pelanggan ↗</a></span>';
+  helpLine.innerHTML = HELP_ICON + '<img class="section-six-service-icon is-loaded" src="/assets/676de284f18e522e.svg" alt="" width="22" height="22"><span>Perlu bantuan memilih ukuran?<br><a class="text-link" href="https://wa.me/628981103354" target="_blank" rel="noopener noreferrer">Hubungi layanan pelanggan <svg class="inline-arrow-icon" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M6 4.5h5.5V10"/></svg></a></span>';
 
   serviceBox.append(shippingLine, helpLine);
   info.append(serviceBox);

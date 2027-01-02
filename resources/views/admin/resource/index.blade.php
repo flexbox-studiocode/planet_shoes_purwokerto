@@ -86,7 +86,7 @@
       $isArchived = is_bool($record->is_active ?? null) && ! $record->is_active;
     @endphp
     <a class="admin-edit-action" href="{{ route($routeName.'.edit',$record) }}">Ubah</a>
-    @if(! $isArchived && ! $isBranch && ! $isPromotion)<a href="{{ route($routeName.'.preview', $record) }}" target="_blank" rel="noopener">Lihat di toko ↗</a>@endif
+    @if(! $isArchived && ! $isBranch && ! $isPromotion)<a href="{{ route($routeName.'.preview', $record) }}" target="_blank" rel="noopener">Lihat di toko →</a>@endif
     @if($isArchived && ! $isBranch && ! $isPromotion)
       <form method="post" action="{{ route($routeName.'.restore', $record) }}" class="inline-delete" data-confirm="Pulihkan {{ strtolower($title) }} ini?" data-confirm-message="Data akan kembali aktif dan tampil di website." data-confirm-label="Ya, Pulihkan">@csrf<button type="submit">Pulihkan</button></form>
     @endif

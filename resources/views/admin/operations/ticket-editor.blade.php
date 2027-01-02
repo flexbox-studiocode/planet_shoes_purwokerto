@@ -12,7 +12,7 @@
   </div>
   <div class="admin-actions">
     @if($whatsappReplyUrl)
-      <a class="button complaint-wa-button" href="{{ $whatsappReplyUrl }}" target="_blank" rel="noopener noreferrer">Hubungi via WhatsApp ↗</a>
+      <a class="button complaint-wa-button" href="{{ $whatsappReplyUrl }}" target="_blank" rel="noopener noreferrer">Hubungi via WhatsApp →</a>
     @endif
     <a class="button" href="{{ route('admin.complaints.index') }}">Kembali</a>
   </div>
@@ -82,7 +82,7 @@
         <div class="admin-form-actions">
           <button type="submit" class="button primary">Kirim</button>
           @if($whatsappReplyUrl)
-            <a class="button complaint-wa-button" href="{{ $whatsappReplyUrl }}" target="_blank" rel="noopener noreferrer">Balas via WhatsApp ↗</a>
+            <a class="button complaint-wa-button" href="{{ $whatsappReplyUrl }}" target="_blank" rel="noopener noreferrer">Balas via WhatsApp →</a>
           @endif
         </div>
         @unless($whatsappReplyUrl)
@@ -110,7 +110,7 @@
       </dl>
       @if($whatsappReplyUrl)
         <div class="admin-form-actions">
-          <a class="button primary complaint-wa-button" href="{{ $whatsappReplyUrl }}" target="_blank" rel="noopener noreferrer">Balas via WhatsApp ↗</a>
+          <a class="button primary complaint-wa-button" href="{{ $whatsappReplyUrl }}" target="_blank" rel="noopener noreferrer">Balas via WhatsApp →</a>
         </div>
         <p class="admin-note">Membuka WhatsApp, bukan mengirim pesan otomatis. Admin tetap perlu menekan kirim di aplikasi WhatsApp.</p>
       @else
