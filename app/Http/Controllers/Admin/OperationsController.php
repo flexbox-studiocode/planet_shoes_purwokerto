@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Admin\Concerns\HandlesBulkArchive;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
-use App\Models\Backup;
 use App\Models\Banner;
 use App\Models\Branch;
 use App\Models\Customer;
@@ -30,62 +29,13 @@ use App\Services\Payment\PaymentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
 class OperationsController extends Controller
 {
     use HandlesBulkArchive;
-
-    public function controlCenter(Request $request, BranchScope $scope): View
-    {
-        $user = $request->user();
-        abort_unless($user?->isSuperAdmin() && $user->canManage('manage-settings'), 403);
-
-        $branchId = $scope->activeBranchId($request, $user);
-        $count = function (string $table) use ($branchId): int {
-            if (! Schema::hasTable($table)) {
-                return 0;
-            }
-
-            return (int) DB::table($table)
-                ->when($branchId !== null && Schema::hasColumn($table, 'branch_id'), fn ($query) => $query->where('branch_id', $branchId))
-                ->count();
-        };
-
-        $sections = collect(config('admin_navigation'))
-            ->map(fn (array $section) => [
-                'label' => $section['label'],
-                'items' => collect($section['items'])
-                    ->filter(fn (array $item) => ($item['route'] ?? null) !== 'admin.control-center' && $user->canManage($item['ability']))
-                    ->values()
-                    ->all(),
-            ])
-            ->filter(fn (array $section) => $section['items'] !== [])
-            ->values()
-            ->all();
-
-        $branches = Branch::query()->ordered()->get(['id', 'name', 'slug']);
-        $latestBackup = Backup::query()->forBranch($branchId)->where('type', Backup::TYPE_EXPORT)->latest('id')->first();
-
-        return view('admin.control-center.index', [
-            'branches' => $branches,
-            'activeBranchId' => $branchId,
-            'sections' => $sections,
-            'stats' => [
-                'products' => $count('products'),
-                'orders' => $count('orders'),
-                'payments' => $count('payments'),
-                'inventory' => $count('inventories'),
-                'customers' => $count('customers'),
-                'backups' => Backup::query()->forBranch($branchId)->count(),
-            ],
-            'latestBackup' => $latestBackup,
-        ]);
-    }
 
     public function customers(Request $request): View
     {
