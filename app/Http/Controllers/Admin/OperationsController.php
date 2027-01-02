@@ -9,15 +9,14 @@ use App\Models\Banner;
 use App\Models\Branch;
 use App\Models\Customer;
 use App\Models\Event;
-use App\Models\InventoryMovement;
 use App\Models\LoyaltyPointsEntry;
 use App\Models\LoyaltySetting;
 use App\Models\MemberBenefitClaim;
 use App\Models\MemberBenefitProgram;
-use App\Models\OrderStatusHistory;
 use App\Models\PaymentNotification;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\SystemActivityLog;
 use App\Models\User;
 use App\Services\Admin\BulkArchiveService;
 use App\Services\Audit\AuditLogService;
@@ -580,25 +579,44 @@ class OperationsController extends Controller
     public function activity(Request $request, BranchScope $scope): View
     {
         $branchId = $scope->activeBranchId($request, $request->user());
+        abort_unless($request->user()->canManage('view-order-logs'), 403);
 
-        $rows = OrderStatusHistory::with(['actor', 'order'])
-            ->whereHas('order', fn ($q) => $q->when($branchId !== null, fn ($inner) => $inner->where('branch_id', $branchId)))
-            ->latest()->limit(100)->get()->map(fn ($row) => [
-                'time' => $row->created_at, 'actor' => $row->actor?->name ?? 'Sistem', 'module' => 'Pesanan', 'action' => $row->to_status, 'object' => $row->order?->order_number,
-            ]);
-        if ($request->user()->canManage('view-logs')) {
-            $rows = $rows
-                ->concat(AuditLog::query()->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))->latest('created_at')->limit(100)->get()->map(fn ($row) => [
-                    'time' => $row->created_at, 'actor' => $row->actor_name ?? 'Sistem', 'module' => 'Audit', 'action' => $row->action, 'object' => $row->auditable_type ? class_basename($row->auditable_type).' #'.$row->auditable_id : '—',
-                ]))
-                ->concat(InventoryMovement::with(['actor', 'variant'])->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))->latest()->limit(100)->get()->map(fn ($row) => [
-                    'time' => $row->created_at, 'actor' => $row->actor?->name ?? 'Sistem', 'module' => 'Stok', 'action' => $row->movement_type.' ('.$row->quantity_delta.')', 'object' => $row->variant?->sku,
-                ]))
-                ->concat(PaymentNotification::with('payment')->when($branchId !== null, fn ($q) => $q->whereHas('payment', fn ($p) => $p->where('branch_id', $branchId)))->latest()->limit(100)->get()->map(fn ($row) => [
-                    'time' => $row->created_at, 'actor' => 'Sistem pembayaran', 'module' => 'Pembayaran', 'action' => $row->processing_status, 'object' => $row->payment?->provider_reference,
-                ]));
-        }
+        $tab = $request->string('tab')->toString() === 'system' ? 'system' : 'admin';
 
-        return view('admin.operations.activity', ['rows' => $rows->sortByDesc('time')->take(150), 'module' => $request->user()->canManage('view-logs') ? 'Audit terpusat, pesanan, stok, notifikasi pembayaran' : 'Pesanan']);
+        $adminLogs = AuditLog::query()
+            ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
+            ->when($request->filled('q'), function ($q) use ($request) {
+                $term = '%'.$request->string('q')->trim().'%';
+                $q->where(function ($inner) use ($term) {
+                    $inner->where('actor_name', 'like', $term)
+                        ->orWhere('action', 'like', $term)
+                        ->orWhere('auditable_type', 'like', $term);
+                });
+            })
+            ->when($request->filled('action'), fn ($q) => $q->where('action', 'like', '%'.$request->string('action').'%'))
+            ->latest('created_at')
+            ->paginate(25, ['*'], 'admin_page')
+            ->withQueryString();
+
+        $systemLogs = SystemActivityLog::query()
+            ->when($request->filled('q'), function ($q) use ($request) {
+                $term = '%'.$request->string('q')->trim().'%';
+                $q->where(function ($inner) use ($term) {
+                    $inner->where('component', 'like', $term)
+                        ->orWhere('event', 'like', $term)
+                        ->orWhere('message', 'like', $term);
+                });
+            })
+            ->when($request->filled('severity'), fn ($q) => $q->where('severity', $request->string('severity')))
+            ->latest('occurred_at')
+            ->paginate(25, ['*'], 'system_page')
+            ->withQueryString();
+
+        return view('admin.operations.activity', [
+            'tab' => $tab,
+            'adminLogs' => $adminLogs,
+            'systemLogs' => $systemLogs,
+            'module' => 'Audit aktivitas aplikasi',
+        ]);
     }
 }
