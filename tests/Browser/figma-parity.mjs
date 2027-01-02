@@ -69,7 +69,7 @@ try {
       assert.equal(await slider.isVisible(), false);
       assert.equal(await rail.locator('a:visible').count(), 10);
       await page.locator('.category-directory-link').waitFor();
-      await page.locator('.hero-mobile-cta').click();
+      await page.locator('[data-hero-branch-link]').click();
       await page.locator('#mobile-nav-dialog[open] [data-mobile-menu-branch-label]').waitFor();
       assert.equal(await page.locator('[data-mobile-menu-branch-label]').evaluate(el => el.closest('details').open), true);
       await page.keyboard.press('Escape');

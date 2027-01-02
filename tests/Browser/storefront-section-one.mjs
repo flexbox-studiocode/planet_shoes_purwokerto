@@ -85,7 +85,7 @@ for (const [engine, launcher] of Object.entries(engines)) {
   await page.locator('#product-grid .product-card').first().waitFor();
   await capture(page, '01-home', engine, 1200);
   await page.locator('[data-hero-next]').click();
-  assert(await page.locator('.hero-slide.hero').isVisible());
+  assert(await page.locator('[data-hero-slide][aria-label="2 dari 7"]').isVisible());
   await page.locator('[data-hero-prev]').click();
   if (process.env.STOREFRONT_QA_HOME_ONLY === '1') {
     await auditWidths(page, 'home', engine);

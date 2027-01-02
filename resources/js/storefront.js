@@ -450,7 +450,7 @@ document.addEventListener('click', event => {
 document.addEventListener('click', event => {
   const sizeGuideTrigger = event.target.closest('[data-size-guide]');
   if (sizeGuideTrigger) openDialog(byId('size-dialog'), sizeGuideTrigger);
-  const branchHero = event.target.closest('.hero-mobile-cta');
+  const branchHero = event.target.closest('[data-hero-branch-link]');
   if (branchHero && mobileMenu && matchMedia('(max-width: 760px)').matches) {
     const branchLabel = mobileMenu.querySelector('[data-mobile-menu-branch-label]');
     if (branchLabel) {

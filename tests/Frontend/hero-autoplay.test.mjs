@@ -49,7 +49,7 @@ class FakeElement extends FakeEventTarget {
   }
 }
 
-function setupHeroEnv(t, { reducedMotion = false, originalHome = true } = {}) {
+function setupHeroEnv(t, { reducedMotion = false } = {}) {
   const saved = {
     document: globalThis.document,
     matchMedia: globalThis.matchMedia,
@@ -62,8 +62,8 @@ function setupHeroEnv(t, { reducedMotion = false, originalHome = true } = {}) {
 
   const windowTarget = new FakeEventTarget();
   const docTarget = new FakeEventTarget();
-  const slide0 = new FakeElement(['hero-slide', 'hero-collection'], { title: 'Koleksi sepatu hitam' });
-  const slide1 = new FakeElement(['hero', 'hero-slide'], { title: 'Dua cabang, satu tujuan' });
+  const slide0 = new FakeElement(['hero-slide', 'home-banner-slide'], { title: 'Planet Shoes' });
+  const slide1 = new FakeElement(['hero-slide', 'home-banner-slide'], { title: 'Gratis ongkir' });
   const slides = [slide0, slide1];
   const prevBtn = new FakeElement(['hero-arrow', 'hero-prev']);
   const nextBtn = new FakeElement(['hero-arrow', 'hero-next']);
@@ -94,15 +94,10 @@ function setupHeroEnv(t, { reducedMotion = false, originalHome = true } = {}) {
 
   const reducedQuery = new FakeEventTarget();
   reducedQuery.matches = reducedMotion;
-  const homeQuery = new FakeEventTarget();
-  homeQuery.matches = originalHome;
 
   globalThis.Element = FakeElement;
   globalThis.document = doc;
-  globalThis.matchMedia = query => {
-    if (query.includes('prefers-reduced-motion')) return reducedQuery;
-    return homeQuery;
-  };
+  globalThis.matchMedia = () => reducedQuery;
   globalThis.addEventListener = (type, fn) => windowTarget.addEventListener(type, fn);
   globalThis.removeEventListener = (type, fn) => windowTarget.removeEventListener(type, fn);
 
@@ -132,7 +127,6 @@ function setupHeroEnv(t, { reducedMotion = false, originalHome = true } = {}) {
     doc,
     windowTarget,
     reducedQuery,
-    homeQuery,
     activeIndex,
   };
 }
@@ -145,24 +139,24 @@ test('hero carousel auto-advances every 3 seconds and uses aria-live="off" for a
   const env = setupHeroEnv(t);
   env.init();
 
-  assert.equal(env.activeIndex(), 1);
+  assert.equal(env.activeIndex(), 0);
   assert.equal(env.statusEl.getAttribute('aria-live'), 'polite');
 
   t.mock.timers.tick(2999);
-  assert.equal(env.activeIndex(), 1);
+  assert.equal(env.activeIndex(), 0);
 
   t.mock.timers.tick(1);
+  assert.equal(env.activeIndex(), 1);
+  assert.equal(env.statusEl.getAttribute('aria-live'), 'off');
+  assert.match(env.statusEl.textContent, /2 dari 2: Gratis ongkir/);
+
+  t.mock.timers.tick(3000);
   assert.equal(env.activeIndex(), 0);
   assert.equal(env.statusEl.getAttribute('aria-live'), 'off');
-  assert.match(env.statusEl.textContent, /1 dari 2: Koleksi sepatu hitam/);
+  assert.match(env.statusEl.textContent, /1 dari 2: Planet Shoes/);
 
   t.mock.timers.tick(3000);
   assert.equal(env.activeIndex(), 1);
-  assert.equal(env.statusEl.getAttribute('aria-live'), 'off');
-  assert.match(env.statusEl.textContent, /2 dari 2: Dua cabang, satu tujuan/);
-
-  t.mock.timers.tick(3000);
-  assert.equal(env.activeIndex(), 0);
   assert.equal(env.statusEl.getAttribute('aria-live'), 'off');
 });
 
@@ -170,95 +164,95 @@ test('manual next and prev clicks announce politely and reset the 3-second inter
   const env = setupHeroEnv(t);
   env.init();
 
-  assert.equal(env.activeIndex(), 1);
+  assert.equal(env.activeIndex(), 0);
 
   t.mock.timers.tick(2000);
   env.nextBtn.dispatch('click');
-  assert.equal(env.activeIndex(), 0);
+  assert.equal(env.activeIndex(), 1);
   assert.equal(env.statusEl.getAttribute('aria-live'), 'polite');
 
   t.mock.timers.tick(2000);
-  assert.equal(env.activeIndex(), 0);
+  assert.equal(env.activeIndex(), 1);
 
   t.mock.timers.tick(1000);
-  assert.equal(env.activeIndex(), 1);
+  assert.equal(env.activeIndex(), 0);
   assert.equal(env.statusEl.getAttribute('aria-live'), 'off');
 
   env.prevBtn.dispatch('click');
-  assert.equal(env.activeIndex(), 0);
+  assert.equal(env.activeIndex(), 1);
   assert.equal(env.statusEl.getAttribute('aria-live'), 'polite');
 
   t.mock.timers.tick(2000);
-  assert.equal(env.activeIndex(), 0);
+  assert.equal(env.activeIndex(), 1);
 
   t.mock.timers.tick(1000);
-  assert.equal(env.activeIndex(), 1);
+  assert.equal(env.activeIndex(), 0);
 });
 
 test('autoplay pauses when document is hidden and resumes when visible again', t => {
   const env = setupHeroEnv(t);
   env.init();
 
-  assert.equal(env.activeIndex(), 1);
+  assert.equal(env.activeIndex(), 0);
   env.doc.hidden = true;
   env.doc.dispatch('visibilitychange');
 
   t.mock.timers.tick(6000);
-  assert.equal(env.activeIndex(), 1);
+  assert.equal(env.activeIndex(), 0);
 
   env.doc.hidden = false;
   env.doc.dispatch('visibilitychange');
 
   t.mock.timers.tick(3000);
-  assert.equal(env.activeIndex(), 0);
+  assert.equal(env.activeIndex(), 1);
 });
 
 test('autoplay respects prefers-reduced-motion and toggles on preference change', t => {
   const env = setupHeroEnv(t, { reducedMotion: true });
   env.init();
 
-  assert.equal(env.activeIndex(), 1);
+  assert.equal(env.activeIndex(), 0);
   t.mock.timers.tick(6000);
-  assert.equal(env.activeIndex(), 1);
+  assert.equal(env.activeIndex(), 0);
 
   env.reducedQuery.matches = false;
   env.reducedQuery.dispatch('change');
 
   t.mock.timers.tick(3000);
-  assert.equal(env.activeIndex(), 0);
+  assert.equal(env.activeIndex(), 1);
 
   env.reducedQuery.matches = true;
   env.reducedQuery.dispatch('change');
 
   t.mock.timers.tick(6000);
-  assert.equal(env.activeIndex(), 0);
+  assert.equal(env.activeIndex(), 1);
 });
 
 test('autoplay stops on pagehide and resumes on pageshow', t => {
   const env = setupHeroEnv(t);
   env.init();
 
-  assert.equal(env.activeIndex(), 1);
+  assert.equal(env.activeIndex(), 0);
   env.windowTarget.dispatch('pagehide');
 
   t.mock.timers.tick(6000);
-  assert.equal(env.activeIndex(), 1);
+  assert.equal(env.activeIndex(), 0);
 
   env.windowTarget.dispatch('pageshow');
 
   t.mock.timers.tick(3000);
-  assert.equal(env.activeIndex(), 0);
+  assert.equal(env.activeIndex(), 1);
 });
 
 test('returned stop() cleans up the autoplay interval', t => {
   const env = setupHeroEnv(t);
   const controller = env.init();
 
-  assert.equal(env.activeIndex(), 1);
+  assert.equal(env.activeIndex(), 0);
   controller.stop();
 
   t.mock.timers.tick(9000);
-  assert.equal(env.activeIndex(), 1);
+  assert.equal(env.activeIndex(), 0);
 });
 
 test('initSlideCarousel supports generic slides, dot indicators, counter, and autoplay', t => {

@@ -161,8 +161,9 @@ test('robots.txt, sitemap.xml, redirects, 404, and SSR crawlable links work as s
   }
 
   const homeHtml = (await request('/', 'GET', prodOptions)).body;
-  assert.match(homeHtml, /<link rel="preload" as="image" href="\/assets\/6f5515a5e2a7de21\.webp"/);
-  assert.match(homeHtml, /<picture class="hero-art">/);
+  assert.match(homeHtml, /<link rel="preload" as="image" href="\/assets\/0b7cccd73f176122\.webp"/);
+  assert.match(homeHtml, /<link rel="preload" as="image" href="\/assets\/28666f20069ebe6b\.webp" media="\(max-width: 760px\)"/);
+  assert.match(homeHtml, /<picture class="home-banner-art">/);
 
   for (const assetUrl of ['/favicon.ico', '/assets/favicon-32.png', '/assets/apple-touch-icon.png', '/assets/og-planet-shoes.jpg']) {
     const assetRes = await request(assetUrl, 'HEAD', prodOptions);
@@ -170,8 +171,8 @@ test('robots.txt, sitemap.xml, redirects, 404, and SSR crawlable links work as s
   }
 
   const manifestText = await readFile(path.join(root, 'resources/views/home.blade.php'), 'utf8');
-  assert.ok(manifestText.includes('6f5515a5e2a7de21.webp'));
-  assert.ok((await stat(path.join(root, 'public/assets/6f5515a5e2a7de21.webp'))).size > 0);
+  assert.ok(manifestText.includes('0b7cccd73f176122.webp'));
+  assert.ok((await stat(path.join(root, 'public/assets/0b7cccd73f176122.webp'))).size > 0);
 });
 
 

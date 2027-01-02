@@ -47,10 +47,10 @@ test('preview server applies Brotli/Gzip compression for text assets while never
   const cssText = zlib.gunzipSync(cssRes.body).toString('utf8');
   assert.ok(cssText.length > 1000 && !cssText.includes('/*'));
 
-  const hero1280 = await request('/assets/6f5515a5e2a7de21-1280.webp', 'HEAD');
-  assert.equal(hero1280.status, 200);
-  assert.equal(hero1280.headers['content-type'], 'image/webp');
-  assert.equal(hero1280.headers['cache-control'], 'public, max-age=86400');
+  const heroBanner = await request('/assets/0b7cccd73f176122.webp', 'HEAD');
+  assert.equal(heroBanner.status, 200);
+  assert.equal(heroBanner.headers['content-type'], 'image/webp');
+  assert.equal(heroBanner.headers['cache-control'], 'public, max-age=86400');
 });
 
 test('storefront self-hosts the existing fonts without a third-party stylesheet request', async () => {
@@ -96,12 +96,11 @@ test('JavaScript entrypoint removes unused Alpine runtime and code-splits route/
 
 test('hero responsive srcset and key WebP payloads meet performance budgets', async () => {
   const homeBlade = await readFile(path.join(root, 'resources/views/home.blade.php'), 'utf8');
-  assert.match(homeBlade, /6f5515a5e2a7de21-1280\.webp 1280w,\s*\/assets\/6f5515a5e2a7de21\.webp 1920w/);
+  assert.match(homeBlade, /<source media="\(max-width: 760px\)" srcset="\/assets\/28666f20069ebe6b\.webp"/);
 
   const budgets = [
-    ['6f5515a5e2a7de21.webp', 145 * 1024],
-    ['6f5515a5e2a7de21-1280.webp', 95 * 1024],
-    ['3a00c57e38c5087c.webp', 42 * 1024],
+    ['0b7cccd73f176122.webp', 100 * 1024],
+    ['28666f20069ebe6b.webp', 46 * 1024],
     ['b7915770d5f246e6.webp', 60 * 1024],
     ['551d40425f15fd56.webp', 15 * 1024],
     ['0eb47fd59dd6e384.webp', 36 * 1024],

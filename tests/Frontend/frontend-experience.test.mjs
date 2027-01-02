@@ -185,22 +185,14 @@ test('mobile quick category strip renders 4 visual sneaker tiles without 01-04 n
   assert.doesNotMatch(mobileCss, /transition\s*:\s*all\b/i);
 });
 
-test('hero carousel arrows stay centered at middle-left and middle-right with centered SVG discs', async () => {
-  const [interactionsCss, mobileCss] = await Promise.all([
-    readFile(path.join(root, 'resources/css/interactions.css'), 'utf8'),
-    readFile(path.join(root, 'resources/css/mobile-refinement.css'), 'utf8'),
+test('home banner arrows and counter sit below the artwork with 44px controls', async () => {
+  const [homeBlade, homeCss] = await Promise.all([
+    readFile(path.join(root, 'resources/views/home.blade.php'), 'utf8'),
+    readFile(path.join(root, 'resources/css/home.css'), 'utf8'),
   ]);
-  assert.match(interactionsCss, /\.hero-arrow\{[^}]*top:50%;transform:translateY\(-50%\)/);
-  assert.match(interactionsCss, /\.hero-arrow-disc\{[^}]*left:50%;top:50%;[^}]*transform:translate\(-50%,-50%\)/);
-  assert.doesNotMatch(interactionsCss, /\.hero-arrow-disc\{[^}]*(?:left|top):-/);
-  assert.doesNotMatch(interactionsCss, /\.hero-arrow\{[^}]*top:12px/);
-  assert.doesNotMatch(interactionsCss, /\.hero-prev\{[^}]*right:54px/);
-
-  assert.match(mobileCss, /\[data-page="home"\] \.hero-arrow-disc\s*\{\s*width:\s*100%;\s*height:\s*100%;\s*\}/);
-  assert.match(mobileCss, /\[data-page="home"\] \.hero-prev\s*\{\s*left:\s*6px;\s*right:\s*auto;\s*\}/);
-  assert.match(mobileCss, /\[data-page="home"\] \.hero-next\s*\{\s*right:\s*6px;\s*left:\s*auto;\s*\}/);
-  assert.doesNotMatch(mobileCss, /\[data-page="home"\] \.hero-arrow\s*\{[^}]*top:\s*10px/);
-  assert.doesNotMatch(mobileCss, /\[data-page="home"\] \.hero-prev\s*\{[^}]*right:\s*60px/);
+  assert.match(homeBlade, /<\/picture>[\s\S]*?<div class="home-banner-controls" data-hero-controls>/);
+  assert.match(homeBlade, /data-hero-prev[\s\S]*?data-hero-counter[\s\S]*?data-hero-next/);
+  assert.match(homeCss, /\.home-banner-controls \.hero-arrow\s*\{[^}]*position: static;[^}]*width: 44px;[^}]*height: 44px;/);
 });
 
 test('storefront product names use bold font weight (700) across cards, PDP, cart, and chatbot', async () => {
