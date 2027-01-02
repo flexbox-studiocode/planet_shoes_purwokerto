@@ -358,6 +358,11 @@ class HomeController extends Controller
 
         return $query->get()->append('storefront_image')->each(function (Product $product) use ($seo, $branchSlug) {
             $product->setAttribute('storefront_url', $seo->productPath($product->slug, $branchSlug));
+            $product->makeHidden(['description', 'meta_title', 'meta_description', 'deleted_at', 'updated_at', 'images']);
+            foreach ($product->variants as $variant) {
+                $variant->makeHidden(['product_id', 'branch_id', 'weight_grams', 'created_at', 'updated_at']);
+                $variant->inventory?->makeHidden(['id', 'product_variant_id', 'branch_id', 'quantity_reserved', 'created_at', 'updated_at']);
+            }
         });
     }
 
