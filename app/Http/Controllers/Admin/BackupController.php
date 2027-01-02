@@ -66,7 +66,10 @@ class BackupController extends Controller
         $lastBackup = (clone $statsBase)->latest('id')->first();
 
         // Module list with real counts per actor permission & branch scope.
-        $modules = $activeTab === 'export' ? $this->summary->moduleCounts($user, $effectiveBranchId) : [];
+        // Needed on both Dashboard (summary grid) and Export tab (JS tab switching).
+        $modules = in_array($activeTab, ['dashboard', 'export'], true)
+            ? $this->summary->moduleCounts($user, $effectiveBranchId)
+            : [];
         $groups = BackupModuleRegistry::groups();
         $groupedModules = collect($modules)->groupBy('group');
 

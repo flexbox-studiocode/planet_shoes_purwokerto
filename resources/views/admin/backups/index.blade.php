@@ -584,12 +584,26 @@
   };
   root.querySelectorAll('[data-tab-link]').forEach((a) => {
     a.addEventListener('click', (e) => {
+      const target = a.getAttribute('data-tab-link');
+      const panel = root.querySelector(`[data-tab-panel="${target}"]`);
+      const needsServerLoad = (target === 'export' && !root.querySelector('[data-module-checkbox]'));
+      if (!panel || needsServerLoad) return;
       e.preventDefault();
-      switchTab(a.getAttribute('data-tab-link'));
+      switchTab(target);
     });
   });
   root.querySelectorAll('[data-switch-tab]').forEach((btn) => {
-    btn.addEventListener('click', () => switchTab(btn.getAttribute('data-switch-tab')));
+    btn.addEventListener('click', () => {
+      const target = btn.getAttribute('data-switch-tab');
+      const needsServerLoad = (target === 'export' && !root.querySelector('[data-module-checkbox]'));
+      if (needsServerLoad) {
+        const url = new URL(location.href);
+        url.searchParams.set('tab', target);
+        location.href = url.toString();
+        return;
+      }
+      switchTab(target);
+    });
   });
 
   // Module selection helpers

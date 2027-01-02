@@ -50,6 +50,10 @@ use ZipArchive;
  */
 class BackupExportService
 {
+    private static ?\WeakReference $listenerDispatcher = null;
+
+    private static ?self $activeInstance = null;
+
     private bool $measureQueries = false;
 
     private int $queryCount = 0;
@@ -65,10 +69,22 @@ class BackupExportService
         private readonly AuditLogService $audit,
         private readonly SystemActivityLogService $systemLog,
     ) {
-        DB::listen(function ($event): void {
-            if ($this->measureQueries) {
-                $this->queryCount++;
-                $this->queryDurationMs += (float) $event->time;
+        $this->ensureQueryListener();
+    }
+
+    private function ensureQueryListener(): void
+    {
+        $dispatcher = DB::connection()->getEventDispatcher();
+        if ($dispatcher === null || self::$listenerDispatcher?->get() === $dispatcher) {
+            return;
+        }
+
+        self::$listenerDispatcher = \WeakReference::create($dispatcher);
+        DB::listen(static function ($event): void {
+            $instance = self::$activeInstance;
+            if ($instance !== null && $instance->measureQueries) {
+                $instance->queryCount++;
+                $instance->queryDurationMs += (float) $event->time;
             }
         });
     }
@@ -144,9 +160,11 @@ class BackupExportService
     public function runExport(Backup $backup, User $actor): Backup
     {
         $startedAt = microtime(true);
+        $this->ensureQueryListener();
         $this->queryCount = 0;
         $this->queryDurationMs = 0.0;
         $this->measureQueries = true;
+        self::$activeInstance = $this;
         $this->jsonTempFiles = [];
         $this->media->resetExportInspectionCache();
         $diskName = $backup->storage_disk ?: 'local';
@@ -193,6 +211,7 @@ class BackupExportService
             $expectedRecords = max(0, (int) ($backup->summary['total_records'] ?? 0));
             $expectedFiles = max(0, (int) ($backup->summary['total_files'] ?? 0));
             $onMediaAdded = function (int $bytes) use (
+                &$processedRecords,
                 &$processedFiles,
                 &$processedMediaBytes,
                 $progressBatch,
@@ -208,7 +227,7 @@ class BackupExportService
                 }
 
                 $ratio = ($expectedRecords + $expectedFiles) > 0
-                    ? (($backup->processed_records + $processedFiles) / ($expectedRecords + $expectedFiles))
+                    ? (($processedRecords + $processedFiles) / ($expectedRecords + $expectedFiles))
                     : 0.1;
                 $backup->update([
                     'progress' => min(94, max(5, (int) round(10 + 80 * $ratio))),
@@ -407,6 +426,7 @@ class BackupExportService
                 ],
             ]);
             $this->measureQueries = false;
+            self::$activeInstance = null;
             $this->media->resetExportInspectionCache();
 
             $this->audit->record(
@@ -437,6 +457,7 @@ class BackupExportService
             return $backup->fresh();
         } catch (Throwable $e) {
             $this->measureQueries = false;
+            self::$activeInstance = null;
             $this->media->resetExportInspectionCache();
             $this->cleanupJsonTempFiles();
             if ($tmpFile !== null && is_file($tmpFile)) {
