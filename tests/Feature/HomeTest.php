@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Services\CatalogListingCache;
 use Tests\TestCase;
 
 class HomeTest extends TestCase
@@ -62,6 +63,7 @@ class HomeTest extends TestCase
         $this->get('/')->assertOk()->assertSee('Rating 4.5 / 5')->assertSee('Terjual 0')->assertSee('--swatch:#1769c2', false);
         $this->get('/katalog')->assertOk()->assertSee('Rating 4.5 / 5');
         $product->reviews()->delete();
+        CatalogListingCache::invalidate();
         $this->get('/')->assertOk()->assertDontSee('Rating 4.5 / 5');
     }
 

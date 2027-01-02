@@ -37,6 +37,13 @@ class HomeController extends Controller
         private readonly CatalogListingCache $listingCache,
     ) {}
 
+    public static function invalidateChromeCache(): void
+    {
+        $next = ((int) Cache::get('storefront:chrome-gen:v1', 1)) + 1;
+        Cache::forever('storefront:chrome-gen:v1', $next);
+        Cache::forget('storefront:active-brand-names:v1');
+    }
+
     public function __invoke(Request $request, SeoManager $seo): Response
     {
         $branch = $this->branches->current();
@@ -44,7 +51,8 @@ class HomeController extends Controller
         $homeSummary = $this->listingCache->forHomeSummary($branch, $seo);
         $catalogProducts = $homeSummary['items'];
 
-        $homeChrome = Cache::remember('storefront:home-chrome:v1:'.($branch?->id ?? 'all'), 60, fn (): array => [
+        $chromeGen = (int) Cache::get('storefront:chrome-gen:v1', 1);
+        $homeChrome = Cache::remember('storefront:home-chrome:v1:'.$chromeGen.':'.($branch?->id ?? 'all'), 60, fn (): array => [
             'banners' => $this->scopedBanners(),
             'homeCategories' => Category::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->limit(10)->get(),
             'homeBrands' => Brand::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->limit(12)->get(),
