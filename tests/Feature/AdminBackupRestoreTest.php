@@ -792,6 +792,26 @@ class AdminBackupRestoreTest extends TestCase
         }
     }
 
+    public function test_super_admin_bulk_archive_deletion_preserves_history_and_audit(): void
+    {
+        $this->seedFullDataset();
+        $exporter = app(BackupExportService::class);
+        $first = $exporter->runExport($exporter->createExportRecord($this->superAdmin, ['brands']), $this->superAdmin);
+        $second = $exporter->runExport($exporter->createExportRecord($this->superAdmin, ['brands']), $this->superAdmin);
+
+        $this->actingAs($this->superAdmin)
+            ->delete(route('admin.backups.bulk-destroy'), ['ids' => [$first->id, $second->id]])
+            ->assertRedirect();
+
+        foreach ([$first, $second] as $backup) {
+            $backup->refresh();
+            $this->assertNull($backup->storage_path);
+            $this->assertNotNull($backup->deleted_archive_at);
+        }
+
+        $this->assertGreaterThanOrEqual(2, AuditLog::query()->where('action', 'backup.archive_deleted')->count());
+    }
+
     public function test_signed_download_and_archive_deletion_preserves_audit_trail(): void
     {
         $this->seedFullDataset();
