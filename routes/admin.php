@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AiConversationController;
 use App\Http\Controllers\Admin\AiKnowledgeController;
 use App\Http\Controllers\Admin\AuthController;
+use App\Http\Controllers\Admin\BackupController;
 use App\Http\Controllers\Admin\BannerController;
 use App\Http\Controllers\Admin\BranchController;
 use App\Http\Controllers\Admin\BrandController;
@@ -230,6 +231,41 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('conversations', [AiConversationController::class, 'index'])->name('conversations.index');
             Route::get('conversations/{conversation}', [AiConversationController::class, 'show'])->name('conversations.show');
             Route::delete('conversations/{conversation}', [AiConversationController::class, 'destroy'])->name('conversations.destroy');
+        });
+        Route::middleware('admin:view-backups')->prefix('backups')->name('backups.')->group(function () {
+            Route::get('/', [BackupController::class, 'index'])->name('index');
+            Route::get('/{backup}', [BackupController::class, 'show'])->whereNumber('backup')->name('show');
+            Route::get('/{backup}/status', [BackupController::class, 'status'])->whereNumber('backup')->name('status');
+            Route::post('/preview-export', [BackupController::class, 'previewExport'])
+                ->middleware(['admin:export-backups', 'throttle:30,1,backup-preview'])
+                ->name('preview-export');
+            Route::post('/export', [BackupController::class, 'export'])
+                ->middleware(['admin:export-backups', 'throttle:10,1,backup-export'])
+                ->name('export');
+            Route::post('/imports/upload', [BackupController::class, 'uploadImport'])
+                ->middleware(['admin:import-backups', 'throttle:10,1,backup-upload'])
+                ->name('imports.upload');
+            Route::get('/imports/{staging}', [BackupController::class, 'previewImport'])
+                ->middleware('admin:import-backups')
+                ->name('imports.preview');
+            Route::post('/imports/{staging}/run', [BackupController::class, 'runImport'])
+                ->middleware(['admin:restore-backups', 'throttle:5,1,backup-import'])
+                ->name('imports.run');
+            Route::post('/imports/{staging}/cancel', [BackupController::class, 'cancelImport'])
+                ->middleware('admin:import-backups')
+                ->name('imports.cancel');
+            Route::get('/{backup}/download', [BackupController::class, 'download'])
+                ->whereNumber('backup')
+                ->middleware(['admin:download-backups', 'throttle:20,1,backup-download'])
+                ->name('download');
+            Route::get('/{backup}/download-signed', [BackupController::class, 'download'])
+                ->whereNumber('backup')
+                ->middleware(['signed', 'admin:download-backups', 'throttle:20,1,backup-download-signed'])
+                ->name('download-signed');
+            Route::delete('/{backup}', [BackupController::class, 'destroy'])
+                ->whereNumber('backup')
+                ->middleware('admin:delete-backups')
+                ->name('destroy');
         });
         Route::resource('branches', BranchController::class)->except(['show'])->middleware('admin:manage-branches');
         Route::get('settings/activity', [OperationsController::class, 'activity'])->middleware('admin:view-order-logs')->name('settings.activity');
