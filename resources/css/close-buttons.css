@@ -48,6 +48,6 @@ button:is(
   filter: brightness(0) invert(1);
 }
 
-.chatbot-fab[aria-expanded="true"]:active {
-  transform: none;
+button.chatbot-fab[aria-expanded="true"]:not(:disabled):active {
+  scale: none;
 }

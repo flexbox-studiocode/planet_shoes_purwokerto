@@ -7,15 +7,24 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const read = file => readFile(path.join(root, file), 'utf8');
 
-test('storefront chatbot popup keeps fixed bottom-right placement, compact panel and safe-area offsets', async () => {
-  const css = await read('resources/css/ai-chatbot.css');
-  assert.match(css, /\.chatbot-widget\s*\{[^}]*position:\s*fixed/);
-  assert.match(css, /\.chatbot-widget\s*\{[^}]*right:\s*24px/);
-  assert.match(css, /\.chatbot-widget\s*\{[^}]*bottom:\s*calc\(24px \+ env\(safe-area-inset-bottom/);
+test('storefront chatbot popup uses one fixed bottom-right anchor across viewport and panel states', async () => {
+  const [css, closeCss, blade] = await Promise.all([
+    read('resources/css/ai-chatbot.css'),
+    read('resources/css/close-buttons.css'),
+    read('resources/views/partials/chatbot.blade.php'),
+  ]);
+  const widgetRules = [...css.matchAll(/\.chatbot-widget(?:\.[\w-]+|:has\([^{}]*\))?\s*\{([^}]+)\}/g)];
+  const anchoredRules = widgetRules.filter(([, declarations]) => /\b(?:left|right|top|bottom|inset):/.test(declarations));
+  assert.equal(anchoredRules.length, 1);
+  const [, anchor] = anchoredRules[0];
+  assert.match(anchor, /position:\s*fixed/);
+  assert.match(anchor, /right:\s*calc\(16px \+ env\(safe-area-inset-right/);
+  assert.match(anchor, /bottom:\s*calc\(16px \+ env\(safe-area-inset-bottom/);
+  assert.match(anchor, /align-items:\s*flex-end/);
+  assert.match(closeCss, /button\.chatbot-fab\[aria-expanded="true"\]:not\(:disabled\):active\s*\{[^}]*scale:\s*none/);
+  assert.match(blade, /class="chatbot-launcher-row">[\s\S]*?data-chatbot-bubble[\s\S]*?<button[^>]*data-chatbot-toggle/);
   assert.match(css, /\.chatbot-panel\s*\{[^}]*width:\s*min\(400px/);
   assert.match(css, /\.chatbot-panel\s*\{[^}]*height:\s*min\(600px/);
-  // Mobile: near fullscreen with 16px horizontal offset.
-  assert.match(css, /@media \(max-width: 760px\)[\s\S]*?\.chatbot-widget\s*\{[^}]*right:\s*16px/);
   assert.match(css, /@media \(max-width: 760px\)[\s\S]*?\.chatbot-panel\s*\{[^}]*height:\s*min\(620px/);
 });
 

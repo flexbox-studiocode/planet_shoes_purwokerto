@@ -1,8 +1,9 @@
 /* Floating AI chatbot mini pop-up + expand to /asisten-ai */
 .chatbot-widget {
+  --chatbot-available-width: calc(100vw - 32px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
   position: fixed;
-  right: 24px;
-  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  right: calc(16px + env(safe-area-inset-right, 0px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   z-index: 40;
   display: flex;
   flex-direction: column;
@@ -16,7 +17,7 @@
   gap: 10px;
 }
 .chatbot-panel {
-  width: min(400px, calc(100vw - 48px));
+  width: min(400px, var(--chatbot-available-width));
   height: min(600px, calc(100dvh - 216px));
   background: #fff;
   border: 1px solid #171717;
@@ -446,14 +447,10 @@
   justify-content: center;
   text-decoration: none;
   box-shadow: 0 12px 28px rgba(17, 17, 17, 0.28);
-  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease;
+  transition: box-shadow 180ms ease;
 }
 .chatbot-fab:hover {
-  transform: translateY(-2px) scale(1.04);
   box-shadow: 0 16px 34px rgba(17, 17, 17, 0.34);
-}
-.chatbot-fab:active {
-  transform: scale(0.92);
 }
 .chatbot-fab-icon {
   position: absolute;
@@ -553,16 +550,11 @@
 }
 
 @media (max-width: 760px) {
-  .chatbot-widget {
-    right: 16px;
-    bottom: calc(80px + env(safe-area-inset-bottom, 0px));
-  }
   .chatbot-widget:has(.chatbot-panel:not([hidden])) {
-    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
     z-index: 50;
   }
   .chatbot-panel {
-    width: calc(100vw - 32px);
+    width: var(--chatbot-available-width);
     /* Allow for the two-row header, launcher, gap and safe area. */
     height: min(620px, calc(100dvh - 256px - env(safe-area-inset-bottom, 0px)));
   }
@@ -572,13 +564,6 @@
   .chatbot-fab {
     width: 54px;
     height: 54px;
-  }
-}
-@media (max-width: 980px) {
-  body:has(#cookie-banner:not([hidden])) .chatbot-widget {
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
   }
 }
 
@@ -606,7 +591,7 @@ body[data-page="checkout-login"] .chatbot-widget {
   display: none;
 }
 
-/* Only show the expanded greeting bubble when the right viewport gutter fits cleanly. */
+/* Show the greeting alongside the launcher when there is enough room. */
 @media (max-width: 1539px) {
   .chatbot-launcher-bubble {
     display: none;
@@ -614,10 +599,6 @@ body[data-page="checkout-login"] .chatbot-widget {
 }
 
 @media (min-width: 761px) and (max-width: 1360px) {
-  .chatbot-widget {
-    right: 8px;
-    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
-  }
   .chatbot-fab {
     width: 42px;
     height: 42px;
@@ -631,8 +612,6 @@ body[data-page="checkout-login"] .chatbot-widget {
 /* Landscape / short-height viewports: keep FAB compact and open panel usable. */
 @media (max-height: 540px) {
   .chatbot-widget {
-    right: 8px;
-    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
     gap: 0;
   }
   .chatbot-launcher-bubble {
@@ -651,8 +630,6 @@ body[data-page="checkout-login"] .chatbot-widget {
   }
   .chatbot-widget:has(.chatbot-panel:not([hidden])),
   .chatbot-widget.is-open {
-    right: 12px;
-    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
     z-index: 60;
   }
   .chatbot-widget:has(.chatbot-panel:not([hidden])) .chatbot-launcher-row,
@@ -660,7 +637,7 @@ body[data-page="checkout-login"] .chatbot-widget {
     display: none;
   }
   .chatbot-panel {
-    width: min(420px, calc(100vw - 24px));
+    width: min(420px, var(--chatbot-available-width));
     height: calc(100dvh - 24px);
     /* The launcher is hidden here. Keep the header clear above the panel. */
     max-height: max(200px, calc(100dvh - 130px - env(safe-area-inset-bottom, 0px)));
