@@ -939,3 +939,5 @@ html:has(.branch-transition-overlay[open]){overflow:hidden;background:#101010}
 .catalog-page-btn:disabled:not(.is-active){opacity:.42;cursor:not-allowed}
 .catalog-page-ellipsis{padding:0 4px;color:var(--muted);font-weight:600}
 .catalog-page-summary{width:100%;text-align:center;margin-top:4px;font-size:12px;color:var(--muted)}
+.home-products-more{display:flex;justify-content:center;margin-top:16px}
+.home-products-more[hidden]{display:none}

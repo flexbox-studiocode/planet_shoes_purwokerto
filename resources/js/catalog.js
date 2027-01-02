@@ -260,12 +260,29 @@ export function cartTotals(cart, catalog = products) {
   }, { quantity: 0, retail: 0, subtotal: 0, discount: 0 });
 }
 
+export function matchesCategoryFilter(productCategory, filterCategory) {
+  if (!filterCategory) return true;
+  const prod = String(productCategory || '').trim().toLowerCase();
+  const filt = String(filterCategory || '').trim().toLowerCase();
+  if (!prod) return false;
+  if (prod === filt) return true;
+  if (filt === 'lifestyle') return prod.includes('lifestyle');
+  if (filt === 'running') return prod.includes('running') || prod.includes('trail');
+  if (filt === 'aksesoris') return prod.includes('aksesoris') || prod.includes('kaos kaki') || prod.includes('tas') || prod.includes('sarung') || prod.includes('deker') || prod.includes('insole') || prod.includes('tali') || prod.includes('perawatan') || prod === 'bola' || prod.startsWith('bola ');
+  if (filt === 'sepak bola') return prod.includes('sepatu bola') || prod.includes('sepak bola');
+  if (filt === 'futsal') return prod.includes('futsal');
+  if (filt === 'mini soccer') return prod.includes('minisoccer') || prod.includes('mini soccer');
+  if (filt === 'voli') return prod.includes('voli') || prod.includes('voly');
+  if (filt === 'basket') return prod.includes('basket');
+  return false;
+}
+
 export function filterProducts({ category = '', brand = '', query = '', minimum = 0, maximum = Infinity, size = '', color = '', sort = 'featured' } = {}, catalog = products) {
   const words = query.toLocaleLowerCase('id').trim().split(/\s+/).filter(Boolean);
   const result = catalog.filter(product => {
     const colorNames = (product.colorOptions || []).map(option => option.name);
     const keywords = `${product.name} ${product.brand} ${product.category} ${product.keywords || ''} ${colorNames.join(' ')}`.toLocaleLowerCase('id');
-    return (!category || product.category === category)
+    return matchesCategoryFilter(product.category, category)
       && (!brand || product.brand === brand)
       && words.every(word => keywords.includes(word))
       && product.price >= minimum && product.price <= maximum

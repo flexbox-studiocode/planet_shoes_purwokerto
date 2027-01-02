@@ -235,6 +235,7 @@ export async function renderPreview(view, depth = 0, context = {}) {
     .replace(/\{\{ route\('branch\.switch', \['branch' => '(purwokerto|purbalingga)'\]\) \}\}/g, '/cabang#$1')
     .replace(/\{\{ \$activeBranch\?->\w+ \?\? '([^']*)' \}\}/g, '$1')
     .replace(/@json\(\$catalogProducts\)/g, '[]')
+    .replace(/@json\(\$homeCatalogTotal\s*\?\?\s*0\)/g, '0')
     .replace(/@json\(\['brandNames' => \$homeBrands->pluck\('name'\)->all\(\), 'categories' => \$homeCategories->pluck\('name', 'slug'\)->all\(\)\]\)/g, '{"brandNames":[],"categories":{}}')
     .replace(/@json\(\$events\)/g, '[]')
     .replace(/@json\(\$hasManagedEvents\)/g, 'false')

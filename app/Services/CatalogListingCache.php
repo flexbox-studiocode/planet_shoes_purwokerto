@@ -48,7 +48,7 @@ class CatalogListingCache
         $branchId = $branch?->id;
         $branchSlug = $seo->canonicalBranchSlug($branch);
         $fingerprint = $this->fingerprint($branchId);
-        $cacheKey = 'catalog:listing:v2:'.($branchId ?? 'all').':'.($branchSlug ?? 'default').':'.$fingerprint;
+        $cacheKey = 'catalog:listing:v3:'.($branchId ?? 'all').':'.($branchSlug ?? 'default').':'.$fingerprint;
 
         $rows = Cache::remember($cacheKey, self::CACHE_TTL_SECONDS, function () use ($branchId, $branchSlug, $seo): array {
             return $this->buildListingRows($branchId, $branchSlug, $seo);
@@ -116,22 +116,74 @@ class CatalogListingCache
         return collect(array_values($selected));
     }
 
+    /**
+     * Paginate & filter cached branch catalog for the homepage "Temukan langkahmu." section.
+     *
+     * @param  Collection<int, Fluent<string, mixed>>  $all
+     * @return array{items: list<array<string, mixed>>, total: int, page: int, per_page: int, total_pages: int}
+     */
+    public function paginateForHome(Collection $all, string $category = '', string $sort = 'featured', int $page = 1, int $perPage = 8): array
+    {
+        $category = trim($category);
+        $perPage = max(1, min(24, $perPage));
+
+        $filtered = $category === ''
+            ? $all
+            : $all->filter(static function (Fluent $item) use ($category): bool {
+                $itemCat = (string) ($item->category?->name ?? '');
+                if (strcasecmp($itemCat, $category) === 0) {
+                    return true;
+                }
+
+                return self::matchesHomeTab(strtolower($itemCat), $category);
+            });
+
+        $sorted = match ($sort) {
+            'low' => $filtered->sortBy(static fn (Fluent $item): array => [(bool) $item->soldOut ? 1 : 0, (float) $item->price])->values(),
+            'high' => $filtered->sortBy(static fn (Fluent $item): array => [(bool) $item->soldOut ? 1 : 0, -((float) $item->price)])->values(),
+            'newest' => $filtered->sortByDesc('created_at')->values(),
+            default => $filtered->values(),
+        };
+
+        $total = $sorted->count();
+        $totalPages = max(1, (int) ceil($total / $perPage));
+        $page = max(1, min($page, $totalPages));
+        $slice = $sorted->slice(($page - 1) * $perPage, $perPage)->values();
+
+        return [
+            'items' => $slice->map(static fn (Fluent $item): array => $item->toArray())->all(),
+            'total' => $total,
+            'page' => $page,
+            'per_page' => $perPage,
+            'total_pages' => $totalPages,
+        ];
+    }
+
     private static function matchesHomeTab(string $categoryLower, string $tab): bool
     {
         if ($categoryLower === '') {
             return false;
         }
 
-        return match ($tab) {
-            'Lifestyle' => str_contains($categoryLower, 'lifestyle'),
-            'Running' => str_contains($categoryLower, 'running') || str_contains($categoryLower, 'trail'),
-            'Aksesoris' => str_contains($categoryLower, 'aksesoris') || str_contains($categoryLower, 'kaos kaki') || str_contains($categoryLower, 'tas') || str_contains($categoryLower, 'sarung') || str_contains($categoryLower, 'bola'),
-            'Sepak Bola' => str_contains($categoryLower, 'sepatu bola') || str_contains($categoryLower, 'sepak bola'),
-            'Futsal' => str_contains($categoryLower, 'futsal'),
-            'Mini Soccer' => str_contains($categoryLower, 'minisoccer') || str_contains($categoryLower, 'mini soccer'),
-            'Voli' => str_contains($categoryLower, 'voli') || str_contains($categoryLower, 'voly'),
-            'Basket' => str_contains($categoryLower, 'basket'),
-            default => str_contains($categoryLower, strtolower($tab)),
+        return match (strtolower(trim($tab))) {
+            'lifestyle' => str_contains($categoryLower, 'lifestyle'),
+            'running' => str_contains($categoryLower, 'running') || str_contains($categoryLower, 'trail'),
+            'aksesoris' => str_contains($categoryLower, 'aksesoris')
+                || str_contains($categoryLower, 'kaos kaki')
+                || str_contains($categoryLower, 'tas')
+                || str_contains($categoryLower, 'sarung')
+                || str_contains($categoryLower, 'deker')
+                || str_contains($categoryLower, 'insole')
+                || str_contains($categoryLower, 'tali')
+                || str_contains($categoryLower, 'perawatan')
+                || $categoryLower === 'bola'
+                || str_starts_with($categoryLower, 'bola '),
+            'sepak bola' => str_contains($categoryLower, 'sepatu bola') || str_contains($categoryLower, 'sepak bola'),
+            'futsal' => str_contains($categoryLower, 'futsal'),
+            'mini soccer' => str_contains($categoryLower, 'minisoccer') || str_contains($categoryLower, 'mini soccer'),
+            'voli' => str_contains($categoryLower, 'voli') || str_contains($categoryLower, 'voly'),
+            'basket' => str_contains($categoryLower, 'basket'),
+            default => str_contains($categoryLower, strtolower(trim($tab))),
         };
     }
 
@@ -385,6 +437,23 @@ class CatalogListingCache
                 'rating_average' => isset($ratingByProduct[$pid]) ? round((float) $ratingByProduct[$pid], 2) : null,
             ];
         }
+
+        usort($out, static function (array $a, array $b): int {
+            $featCmp = ((int) $b['is_featured']) <=> ((int) $a['is_featured']);
+            if ($featCmp !== 0) {
+                return $featCmp;
+            }
+            $stockCmp = ((int) $a['soldOut']) <=> ((int) $b['soldOut']);
+            if ($stockCmp !== 0) {
+                return $stockCmp;
+            }
+            $dateCmp = strcmp((string) $b['created_at'], (string) $a['created_at']);
+            if ($dateCmp !== 0) {
+                return $dateCmp;
+            }
+
+            return ((int) $b['id']) <=> ((int) $a['id']);
+        });
 
         return $out;
     }
