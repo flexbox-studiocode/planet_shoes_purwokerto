@@ -518,9 +518,7 @@
         </table>
       </div>
 
-      @if($backups->hasPages())
-        <div style="margin-top:12px">{{ $backups->links() }}</div>
-      @endif
+      @include('admin.partials.pagination', ['records' => $backups])
     </div>
   </section>
 </div>

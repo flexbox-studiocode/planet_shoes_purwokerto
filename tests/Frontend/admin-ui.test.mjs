@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -56,4 +56,23 @@ test('admin confirm modal accepts explicit triggerEl to restore focus reliably i
   assert.match(adminJs, /triggerEl\s*=\s*null/);
   assert.match(adminJs, /triggerEl:\s*actionBtn/);
   assert.match(adminJs, /triggerEl:\s*event\.submitter/);
+});
+
+test('no admin Blade view uses raw Laravel ->links() Tailwind pagination without Tailwind CSS', async () => {
+  async function walk(dir) {
+    const entries = await readdir(dir, { withFileTypes: true });
+    const files = [];
+    for (const entry of entries) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) files.push(...await walk(full));
+      else if (entry.name.endsWith('.blade.php')) files.push(full);
+    }
+    return files;
+  }
+  const bladeFiles = await walk(path.join(root, 'resources/views/admin'));
+  assert.ok(bladeFiles.length > 20);
+  for (const file of bladeFiles) {
+    const content = await readFile(file, 'utf8');
+    assert.doesNotMatch(content, /->links\s*\(/, `${path.relative(root, file)} must use @include('admin.partials.pagination', ...) instead of raw ->links()`);
+  }
 });

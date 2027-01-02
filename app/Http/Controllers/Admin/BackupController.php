@@ -101,7 +101,7 @@ class BackupController extends Controller
             $historyQuery->whereDate('created_at', '<=', (string) $request->string('date_to'));
         }
 
-        $backups = $historyQuery->paginate(15)->withQueryString();
+        $backups = $historyQuery->paginate(15)->appends(array_merge($request->except('page'), ['tab' => 'history']));
 
         // Pending validated stagings for this actor.
         $stagings = BackupImportStaging::query()

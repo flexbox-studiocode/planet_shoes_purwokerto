@@ -90,7 +90,7 @@
       </tbody>
     </table>
   </div>
-  {{ $members->links() }}
+  @include('admin.partials.pagination', ['records' => $members])
 </section>
 
 <section class="admin-list">
@@ -125,7 +125,7 @@
       </tbody>
     </table>
   </div>
-  {{ $applications->links() }}
+  @include('admin.partials.pagination', ['records' => $applications])
 </section>
 
 <section class="admin-list">
