@@ -6,7 +6,7 @@
   }
   $price = (float) $product->starting_price;
   $oldPrice = (float) $product->starting_compare_at_price;
-  $activeVariants = $product->variants->where('is_active', '!=', false)->values();
+  $activeVariants = $product->variants->where('is_active', '!=', false)->sortBy('sort_order')->values();
   $colors = $activeVariants
       ->map(fn ($v) => ['name' => trim((string) $v->color), 'hex' => $v->color_hex])
       ->filter(fn ($c) => $c['name'] !== '')

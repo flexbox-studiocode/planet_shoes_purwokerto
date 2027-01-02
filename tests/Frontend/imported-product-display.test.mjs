@@ -3,6 +3,13 @@ import assert from 'node:assert/strict';
 import { normalizeProduct } from '../../resources/js/catalog.js';
 import { swatchBackground, createProductDescription } from '../../resources/js/components/product/ProductDescription.js';
 
+test('imported variants respect their saved size and color order without mutating the source', () => {
+  const source = [{size: '35', color: 'Biru', sort_order: 2}, {size: '33', color: 'Biru', sort_order: 0}, {size: '34', color: 'Biru', sort_order: 1}];
+  const product = normalizeProduct({id: 31, variants: source});
+  assert.deepEqual(product.sizes, ['33', '34', '35']);
+  assert.deepEqual(source.map(v => v.size), ['35', '33', '34']);
+});
+
 test('imported multicolor variants keep both colors and never guess black for unknown names', () => {
   const product = normalizeProduct({id: 31, variants: [
     {color: 'BIRU TUA/TOSCA', color_hex: '#172753', color_swatches: ['#172753', '#2fb8ac']},

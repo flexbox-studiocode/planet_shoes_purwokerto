@@ -124,7 +124,10 @@ function resolveSizeStock(raw, variants, sizes, soldOut) {
 
 export function normalizeProduct(raw) {
   if (!raw || typeof raw !== 'object') return null;
-  const variants = Array.isArray(raw.variants) ? raw.variants.filter(v => v && v.is_active !== false) : [];
+  const variants = Array.isArray(raw.variants)
+    ? raw.variants.filter(v => v && v.is_active !== false)
+      .sort((a, b) => (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0))
+    : [];
   const firstVariant = variants.reduce((lowest, variant) => !lowest || Number(variant.price) < Number(lowest.price) ? variant : lowest, null);
   const price = toPriceNumber(raw.price ?? raw.starting_price ?? firstVariant?.price);
   const oldPrice = toPriceNumber(raw.oldPrice ?? raw.starting_compare_at_price ?? firstVariant?.compare_at_price);
