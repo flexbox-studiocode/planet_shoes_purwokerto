@@ -1,0 +1,53 @@
+.photo-dialog-close {
+  border: 1px solid #fecaca;
+  border-radius: 50%;
+  background-color: #fef2f2;
+  color: #b91c1c;
+  font-size: 22px;
+  line-height: 1;
+}
+
+button:is(
+  .photo-dialog-close, .dialog-close-red, .login-dialog-close, .buy-now-close,
+  .section-six-drawer-close, .header-search-close, [id="brand-menu-clear"], .cookie-close,
+  .ps-map-close-btn, [data-dp-cancel], .ps-date-clear-btn, .ps-notif-toast-close,
+  .member-qris-modal-close, [data-qris-zoom-close], [data-ticket-dialog-close],
+  .chatbot-panel-close-red, .chatbot-launcher-dismiss, .chatbot-fab[aria-expanded="true"]
+):not(:disabled) {
+  cursor: pointer;
+  touch-action: manipulation;
+
+  &:focus-visible {
+    outline: 2px solid #b91c1c;
+    outline-offset: 2px;
+  }
+
+  &:is(:hover, :focus-visible) {
+    background-color: #fef2f2;
+    border-color: #dc2626;
+    color: #991b1b;
+  }
+
+  &:active {
+    background-color: #b91c1c;
+    border-color: #b91c1c;
+    color: #fff;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, scale 100ms ease;
+
+    &:active {
+      scale: .92;
+      transition-duration: 0s, 0s, 0s, 100ms;
+    }
+  }
+}
+
+.section-six-drawer-close:active > img {
+  filter: brightness(0) invert(1);
+}
+
+.chatbot-fab[aria-expanded="true"]:active {
+  transform: none;
+}

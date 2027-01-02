@@ -49,7 +49,7 @@
     <a class="button dialog-btn-yellow" href="https://wa.me/628981103354" target="_blank" rel="noopener noreferrer">Tanya ukuran ke toko</a>
   </div>
 </dialog>
-<dialog id="photo-dialog" aria-labelledby="photo-title"><div class="dialog-head"><h2 id="photo-title">Foto produk</h2><form method="dialog"><button class="icon-button" aria-label="Tutup foto">&times;</button></form></div><div id="photo-preview"></div></dialog>
+<dialog id="photo-dialog" aria-labelledby="photo-title"><div class="dialog-head"><h2 id="photo-title">Foto produk</h2><form method="dialog"><button class="icon-button photo-dialog-close" aria-label="Tutup foto">&times;</button></form></div><div id="photo-preview"></div></dialog>
 <dialog id="login-required-dialog" class="info-dialog login-required-dialog" aria-labelledby="login-required-title" aria-describedby="login-required-desc">
   <form method="dialog" class="login-dialog-close-form">
     <button class="icon-button login-dialog-close" aria-label="Tutup">
