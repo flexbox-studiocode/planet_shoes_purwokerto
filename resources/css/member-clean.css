@@ -350,6 +350,24 @@
   display: none;
 }
 
+@media (max-width: 940px) {
+  .site-header > .header-inner {
+    position: relative;
+  }
+
+  .notif-menu-dropdown {
+    position: static;
+  }
+
+  .notif-popover {
+    top: 100%;
+    inset-inline: 0;
+    margin-inline: auto;
+    width: min(360px, 100%);
+    max-height: min(460px, calc(100dvh - 90px));
+  }
+}
+
 .notif-popover-head {
   display: flex;
   align-items: center;
@@ -449,6 +467,7 @@
 .notif-item-copy {
   min-width: 0;
   flex: 1;
+  overflow-wrap: anywhere;
 }
 
 .notif-item-top {
