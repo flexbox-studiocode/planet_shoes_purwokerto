@@ -63,6 +63,22 @@ class BranchScope
             return $user->branch_id !== null ? (int) $user->branch_id : 0;
         }
 
+        $requested = trim((string) $request->query('cabang', $request->query('branch', '')));
+        if ($requested !== '') {
+            if (in_array(strtolower($requested), ['all', 'semua', 'all-branches'], true)) {
+                $request->session()->forget(self::ADMIN_SESSION_KEY);
+
+                return null;
+            }
+
+            $branch = $this->context->find($requested);
+            if ($branch) {
+                $request->session()->put(self::ADMIN_SESSION_KEY, $branch->slug);
+
+                return (int) $branch->id;
+            }
+        }
+
         $slug = $request->session()->get(self::ADMIN_SESSION_KEY);
 
         if (is_string($slug) && $slug !== '') {
