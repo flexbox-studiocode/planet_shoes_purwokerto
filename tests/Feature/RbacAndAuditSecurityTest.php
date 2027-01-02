@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AuditLog;
 use App\Models\Branch;
 use App\Models\User;
+use App\Services\Audit\SystemActivityLogService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -119,6 +120,25 @@ class RbacAndAuditSecurityTest extends TestCase
 
         $this->assertFalse($created->fresh()->is_active);
         $this->assertGreaterThanOrEqual(1, AuditLog::query()->where('action', 'admin.role_updated')->count());
+    }
+
+    public function test_system_activity_log_is_redacted_and_append_only(): void
+    {
+        $log = app(SystemActivityLogService::class)->record(
+            severity: 'warning',
+            component: 'backup',
+            event: 'backup.failed',
+            message: 'Export gagal',
+            result: 'failed',
+            executionId: 'PS-BKP-TEST',
+            context: ['api_key' => 'secret-value', 'filename' => 'backup.zip'],
+        );
+
+        $this->assertSame('[redacted]', $log->context['api_key']);
+        $this->assertSame('backup.zip', $log->context['filename']);
+
+        $this->expectException(\LogicException::class);
+        $log->update(['message' => 'diubah']);
     }
 
     public function test_dashboard_and_reports_render_with_new_metrics_for_all_roles(): void

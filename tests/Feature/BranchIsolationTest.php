@@ -520,6 +520,25 @@ class BranchIsolationTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_super_admin_branch_query_filter_scopes_products(): void
+    {
+        $this->product($this->purwokerto, 'sepatu-pur');
+        $this->product($this->purbalingga, 'sepatu-pbg');
+        $superAdmin = $this->admin(User::ROLE_ADMIN, null);
+
+        $this->actingAs($superAdmin)
+            ->get(route('admin.products.index', ['cabang' => 'purbalingga']))
+            ->assertOk()
+            ->assertSee('Sepatu PBG sepatu-pbg')
+            ->assertDontSee('Sepatu PUR sepatu-pur');
+
+        $this->actingAs($superAdmin)
+            ->get(route('admin.products.index', ['cabang' => 'all']))
+            ->assertOk()
+            ->assertSee('Sepatu PUR sepatu-pur')
+            ->assertSee('Sepatu PBG sepatu-pbg');
+    }
+
     public function test_super_admin_branch_switcher_scopes_queries(): void
     {
         $this->product($this->purwokerto, 'sepatu-pur');
