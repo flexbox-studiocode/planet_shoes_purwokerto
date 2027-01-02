@@ -1,6 +1,7 @@
 import { createProductImageGallery } from './ProductImageGallery.js';
 import { createProductVariantSelector } from './ProductVariantSelector.js';
 import { createProductQuantitySelector } from './ProductQuantitySelector.js';
+import { createProductDescription } from './ProductDescription.js';
 
 function defaultFormatPrice(value) {
   return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(value);
@@ -290,8 +291,7 @@ export function renderProductDetail(container, product, options = {}) {
   const aboutCol = document.createElement('div');
   const aboutHeading = document.createElement('h2');
   aboutHeading.textContent = 'Tentang produk';
-  const aboutBody = document.createElement('p');
-  aboutBody.textContent = product.description || 'Informasi produk tersedia melalui layanan pelanggan Planet Shoes.';
+  const aboutBody = createProductDescription(product);
   aboutCol.append(aboutHeading, aboutBody);
 
   const specList = document.createElement('dl');

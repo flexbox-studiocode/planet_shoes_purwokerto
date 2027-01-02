@@ -1,3 +1,5 @@
+import { swatchBackground } from './ProductDescription.js';
+
 /**
  * Reusable Product Variant Selector (color swatches, size grid, stock line, size guide trigger).
  */
@@ -41,7 +43,8 @@ export function createProductVariantSelector(product, options = {}) {
         swatchBtn.setAttribute('aria-pressed', String(color === selectedColor));
         swatchBtn.title = color.name;
         const dot = document.createElement('span');
-        dot.style.setProperty('--swatch', color.hex);
+        dot.setAttribute('aria-hidden', 'true');
+        dot.style.setProperty('--swatch', swatchBackground(color));
         swatchBtn.append(dot, color.name);
         swatchBtn.addEventListener('click', () => {
           selectedColor = color;
