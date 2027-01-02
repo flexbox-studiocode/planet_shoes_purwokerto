@@ -81,20 +81,81 @@
   </div>
   <p class="admin-note">URL webhook yang harus diisi di portal DOIT.id: <code>{{ route('webhooks.payment', ['provider' => 'doit']) }}</code> (metode POST, HTTPS, tanpa login).</p>
 </section>
-<section class="admin-form">
-  <h2>Pengiriman</h2>
-  <p class="admin-integration-status"><strong>Agregator / kurir</strong> <span class="admin-badge {{ $courierConnected ? 'yellow' : '' }}">{{ $courierConnected ? 'Dikonfigurasi' : 'Belum terhubung' }}</span></p>
-  <label>Provider<input readonly value="{{ $shippingLabel }}"></label>
-  <label>Alamat pengirim<textarea readonly>{{ implode(', ',array_filter($origin)) ?: 'Belum dikonfigurasi' }}</textarea></label>
-  <label>Layanan<input readonly value="{{ $courierConnected ? 'Mengikuti konfigurasi provider' : 'Belum tersedia' }}"></label>
-  <p class="admin-integration-status"><strong>Instant Planet Shoes</strong> <span class="admin-badge {{ $instantBranch ? 'yellow' : '' }}">{{ $instantBranch ? 'Aktif · '.$instantBranch->instant_delivery_radius_km.' km' : ($instantEnabled ? 'Nonaktif (data cabang belum lengkap)' : 'Nonaktif') }}</span></p>
-  @if($instantBranch)
-    <label>Cabang asal<input readonly value="{{ $instantBranch->name }} ({{ $instantBranch->latitude }}, {{ $instantBranch->longitude }})"></label>
-    <p class="admin-note">Gratis ongkir dalam radius {{ $instantBranch->instant_delivery_radius_km }} km dari cabang, dihitung dengan jarak Haversine.</p>
-  @else
-    <p class="admin-note">Aktifkan koordinat cabang Purwokerto dan tanda <em>instant_delivery_enabled</em> pada menu Cabang untuk menyalakan Instant Planet Shoes.</p>
-  @endif
-  <p class="admin-note">Tarif, estimasi, dan resi otomatis mengikuti layanan yang telah terintegrasi. Resi manual tersedia pada pesanan yang memenuhi syarat.</p>
+<section class="admin-panel">
+  <h2>Pengiriman per Cabang</h2>
+  <p class="admin-integration-status">
+    <strong>Agregator / kurir: {{ $shippingLabel }}</strong>
+    <span class="admin-badge {{ $courierConnected ? 'yellow' : '' }}">{{ $courierConnected ? 'Provider siap' : 'Provider belum terhubung' }}</span>
+  </p>
+  <p class="admin-note">Pesanan otomatis mengikuti cabang pembelian pelanggan: pesanan dari <strong>Purwokerto</strong> memotong stok dan dikirim dari alamat Purwokerto; pesanan dari <strong>Purbalingga</strong> memotong stok dan dikirim dari alamat Purbalingga.</p>
+  @foreach($shippingBranches as $index => $branch)
+    @php
+      $bagName = 'shipping_'.$branch->slug;
+      $branchErrors = $errors->getBag($bagName);
+      $hasErrors = $branchErrors->any();
+      $isPurwokerto = $branch->slug === \App\Models\Branch::PURWOKERTO;
+      $postalCode = $branch->postalCode();
+      $coordsReady = $branch->latitude !== null && $branch->longitude !== null;
+      $branchReady = $courierConnected && $coordsReady && filled($branch->address);
+      $branchInstantActive = $isPurwokerto && $branch->instant_delivery_enabled && $coordsReady;
+    @endphp
+    <form method="post" action="{{ route('admin.settings.integrations.shipping.update', $branch) }}" class="admin-form" aria-label="Pengiriman {{ $branch->name }}">
+      @csrf
+      @method('put')
+      <p class="admin-integration-status">
+        <strong>{{ $index + 1 }}. Cabang {{ $branch->slug === 'purwokerto' ? 'Purwokerto' : 'Purbalingga' }} ({{ $branch->code() }})</strong>
+        <span class="admin-badge {{ $branchReady ? 'yellow' : '' }}">{{ $branchReady ? 'Dikonfigurasi' : ($courierConnected ? 'Data belum lengkap' : 'Belum terhubung') }}</span>
+      </p>
+      @if($hasErrors)
+        <div class="admin-errors" role="alert">
+          @foreach($branchErrors->all() as $error)
+            <p>{{ $error }}</p>
+          @endforeach
+        </div>
+      @endif
+      <div class="admin-grid">
+        <label>Provider<input readonly value="{{ $shippingLabel }}"></label>
+        <label>Layanan<input readonly value="{{ $courierConnected ? 'Mengikuti konfigurasi provider' : 'Belum tersedia' }}"></label>
+      </div>
+      <div class="admin-grid">
+        <label>Nama pengirim / cabang<input name="name" required maxlength="255" value="{{ $hasErrors ? old('name', $branch->name) : $branch->name }}"></label>
+        <label>Telepon pengirim<input name="phone" maxlength="32" value="{{ $hasErrors ? old('phone', $branch->phone) : $branch->phone }}" placeholder="08xxxxxxxxxx"></label>
+      </div>
+      <label>Alamat pengirim<textarea name="address" maxlength="255" placeholder="Jl. ... Kota/Kabupaten, Provinsi 53114">{{ $hasErrors ? old('address', $branch->address) : $branch->address }}</textarea></label>
+      <p class="admin-note {{ $postalCode ? '' : 'warning' }}">
+        @if($postalCode)
+          Kode pos terdeteksi dari alamat: <strong>{{ $postalCode }}</strong>.
+        @else
+          Kode pos 5 digit belum terdeteksi pada alamat. Sertakan kode pos 5 digit agar tarif dan pickup kurir akurat.
+        @endif
+      </p>
+      <div class="admin-grid">
+        <label>Latitude asal<input name="latitude" type="number" step="any" min="-90" max="90" value="{{ $hasErrors ? old('latitude', $branch->latitude) : $branch->latitude }}" placeholder="-7.4168"></label>
+        <label>Longitude asal<input name="longitude" type="number" step="any" min="-180" max="180" value="{{ $hasErrors ? old('longitude', $branch->longitude) : $branch->longitude }}" placeholder="109.2430"></label>
+      </div>
+      <p class="admin-integration-status">
+        <strong>Instant Planet Shoes</strong>
+        @if($isPurwokerto)
+          <span class="admin-badge {{ $branchInstantActive ? 'yellow' : '' }}">{{ $branchInstantActive ? 'Aktif · '.$branch->instant_delivery_radius_km.' km' : 'Nonaktif' }}</span>
+        @else
+          <span class="admin-badge">Khusus Purwokerto</span>
+        @endif
+      </p>
+      @if($isPurwokerto)
+        <div class="admin-grid">
+          <label class="check"><input type="checkbox" name="instant_delivery_enabled" value="1" @checked($hasErrors ? old('instant_delivery_enabled') : $branch->instant_delivery_enabled)> Aktifkan pengiriman instan</label>
+          <label>Radius gratis ongkir (km)<input name="instant_delivery_radius_km" type="number" min="1" max="15" value="{{ $hasErrors ? old('instant_delivery_radius_km', $branch->instant_delivery_radius_km ?: 15) : ($branch->instant_delivery_radius_km ?: 15) }}"></label>
+        </div>
+        <p class="admin-note">Gratis ongkir dalam radius maksimal 15 km dari koordinat cabang Purwokerto, dihitung dengan jarak Haversine.</p>
+      @else
+        <p class="admin-note">Instant Planet Shoes saat ini khusus cabang Purwokerto. Pesanan cabang Purbalingga menggunakan kurir reguler ({{ $shippingLabel }}) yang dikirim dari alamat cabang Purbalingga.</p>
+      @endif
+      <div class="admin-form-actions">
+        <button class="button primary" type="submit">Simpan Pengiriman {{ $branch->slug === 'purwokerto' ? 'Purwokerto' : 'Purbalingga' }}</button>
+      </div>
+    </form>
+  @endforeach
+  <p class="admin-note">Tarif, estimasi, dan resi otomatis mengikuti layanan yang telah terintegrasi. Untuk jam operasional, WhatsApp, dan tautan Maps cabang, buka <a href="{{ route('admin.branches.index') }}">Kelola Cabang</a>.</p>
 </section>
 </div>
 @endsection

@@ -658,7 +658,7 @@ class BiteshipShipmentService
             'shipper_contact_name' => $shipperName,
             'shipper_contact_phone' => $shipperPhone,
             'shipper_contact_email' => config('shipping.biteship.shipper_email', config('mail.from.address')),
-            'shipper_organization' => config('shipping.biteship.shipper_organization', $shipperName),
+            'shipper_organization' => $origin['name'] ?: config('shipping.biteship.shipper_organization', $shipperName),
             'origin_contact_name' => $shipperName,
             'origin_contact_phone' => $shipperPhone,
             'origin_address' => trim((string) $shipperAddress),
