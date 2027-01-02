@@ -28,11 +28,13 @@ for (const engine of [chromium, firefox, webkit]) {
           initAccountHub();
         </script>` });
       }
-      if (!['/account-hub.js', '/language.js'].includes(url.pathname)) return route.abort();
+      const profileModules = ['/account-hub.js', '/language.js', '/date-picker.js', '/map-picker.js', '/map-adapter.js'];
+      if (!profileModules.includes(url.pathname)) return route.abort();
       const body = await readFile(new URL('../../resources/js' + url.pathname, import.meta.url));
       return route.fulfill({ contentType: 'text/javascript', body });
     });
     await page.goto(origin);
+    await page.locator('[data-account-hub][data-hub-ready="true"]').waitFor();
     const email = page.locator('#profile-email');
     const password = page.locator('[name="current_password"]');
     await email.fill('edited@example.test');
