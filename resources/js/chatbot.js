@@ -178,7 +178,10 @@ export function initChatbot() {
       }
       dismissBubble();
       loadHistory();
-      if (aiEnabled && !restoring) input?.focus({ preventScroll: true });
+      if (aiEnabled && !restoring) {
+        const focusTarget = window.matchMedia?.('(pointer: coarse)').matches ? closeBtn : input;
+        focusTarget?.focus({ preventScroll: true });
+      }
       if (messagesEl) messagesEl.scrollTop = messagesEl.scrollHeight;
       return;
     }

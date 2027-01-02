@@ -59,20 +59,22 @@ for (const viewport of viewports) {
     const panel = page.locator('#chatbot-panel');
     assert.ok(await panel.isHidden(), 'panel must be hidden until opened');
 
-    // Launcher is pinned bottom-right within the viewport at every width.
-    const box = await widget.boundingBox();
-    assert.ok(box, 'widget has a bounding box');
-    assert.ok(box.x + box.width <= viewport.width + 1, 'launcher stays inside the viewport horizontally');
-    assert.ok(box.y + box.height <= viewport.height + 1, 'launcher stays inside the viewport vertically');
-    assert.ok(box.x > viewport.width / 2, 'launcher is on the right half');
-    assert.ok(box.y > viewport.height / 2, 'launcher is on the bottom half');
+    const launcher = widget.locator('[data-chatbot-toggle]');
+    const position = await launcher.boundingBox();
+    assert.ok(position, 'launcher has a bounding box');
+    assert.equal(await widget.evaluate(el => getComputedStyle(el).right), '16px');
+    assert.ok(Math.abs(viewport.height - position.y - position.height - 16) < 1, 'launcher is 16px from the bottom edge');
+    await page.evaluate(() => window.scrollTo(0, 350));
+    assert.deepEqual(await launcher.boundingBox(), position, 'scrolling preserves the launcher position');
 
     // Open the popup: welcome message and quick prompts render.
     // The greeting chip is hidden on mobile, the FAB is always available.
-    await widget.locator('[data-chatbot-toggle]').click();
+    await launcher.click();
     await panel.waitFor({ state: 'visible' });
     await panel.evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)));
     const panelBox = await panel.boundingBox();
+    assert.ok(Math.abs(panelBox.x + panelBox.width - position.x - position.width) < 1, 'panel aligns with the launcher on the right');
+    assert.deepEqual(await launcher.boundingBox(), position, 'opening the panel preserves the launcher position');
     assert.ok(panelBox.width <= viewport.width, 'panel never overflows the viewport');
     assert.ok(panelBox.height <= viewport.height, 'panel never overflows the viewport');
     if (viewport.width >= 760) {
@@ -95,6 +97,7 @@ for (const viewport of viewports) {
     // Focus trap-free escape close and keyboard access to the launcher.
     await page.keyboard.press('Escape');
     await panel.waitFor({ state: 'hidden' });
+    assert.deepEqual(await launcher.boundingBox(), position, 'closing the panel preserves the launcher position');
 
     // No horizontal page overflow at any width.
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
