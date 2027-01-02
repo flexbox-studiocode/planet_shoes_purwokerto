@@ -306,13 +306,12 @@
               Sistem akan membuat arsip ZIP berisi seluruh JSON data relasional, metadata manifest ber-checksum SHA-256,
               serta file media terkait di penyimpanan privat.
             </p>
-            <div id="export-modal-progress" hidden>
-              <div class="backup-progress"><span style="width:65%"></span></div>
-              <p style="font-size:12px;color:#666;margin-top:6px">Membangun arsip ZIP dan menghitung checksum…</p>
+            <div id="export-modal-progress" hidden role="status">
+              <p style="font-size:12px;color:#666;margin-top:6px">Mengirim pekerjaan ekspor. Status dan progres backend dapat dipantau pada halaman detail backup.</p>
             </div>
             <div class="backup-modal-actions">
               <button type="button" class="button" id="btn-cancel-export-modal">Batal</button>
-              <button type="submit" class="button primary" id="btn-confirm-export">Ya, Buat Backup Sekarang</button>
+              <button type="submit" class="button primary" id="btn-confirm-export">Ya, Buat Arsip Backup</button>
             </div>
           </div>
         </div>

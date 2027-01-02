@@ -21,13 +21,43 @@ class BackupMediaService
 {
     public const ALLOWED_DISKS = ['public', 'local'];
 
+    /** @var array<string, array{size: int, modified: int, metadata: array<string, mixed>}> */
+    private array $exportInspectionCache = [];
+
+    private ?\Closure $progressCallback = null;
+
+    private int $checksumDurationMs = 0;
+
+    private int $checksumBytes = 0;
+
+    public function setProgressCallback(?\Closure $callback): void
+    {
+        $this->progressCallback = $callback;
+    }
+
+    public function resetExportInspectionCache(): void
+    {
+        $this->exportInspectionCache = [];
+        $this->progressCallback = null;
+        $this->checksumDurationMs = 0;
+        $this->checksumBytes = 0;
+    }
+
+    public function checksumMetrics(): array
+    {
+        return [
+            'duration_ms' => $this->checksumDurationMs,
+            'bytes' => $this->checksumBytes,
+        ];
+    }
+
     /**
      * Validate a relative storage path and return its canonical absolute path
      * if it safely resides within the disk root without traversing symlinks.
      *
-     * @return array{real_path: string, relative_path: string, disk: string, size: int, mime: string, sha256: string}|null
+     * @return array{real_path: string, relative_path: string, disk: string, size: int, mime: string, sha256: ?string}|null
      */
-    public function inspectStorageFile(string $disk, ?string $rawPath): ?array
+    public function inspectStorageFile(string $disk, ?string $rawPath, bool $withChecksum = true, bool $verifyMime = true): ?array
     {
         if (! in_array($disk, self::ALLOWED_DISKS, true)) {
             return null;
@@ -85,15 +115,24 @@ class BackupMediaService
             return null;
         }
 
-        $mime = $this->detectMime($realPath);
-        $allowedMimes = config('backup.allowed_media_mimes', []);
-        if (! in_array($mime, $allowedMimes, true)) {
-            return null;
+        $mime = 'application/octet-stream';
+        if ($verifyMime || $withChecksum) {
+            $mime = $this->detectMime($realPath);
+            $allowedMimes = config('backup.allowed_media_mimes', []);
+            if (! in_array($mime, $allowedMimes, true)) {
+                return null;
+            }
         }
 
-        $sha256 = hash_file('sha256', $realPath);
-        if ($sha256 === false) {
-            return null;
+        $sha256 = null;
+        if ($withChecksum) {
+            $checksumStarted = microtime(true);
+            $sha256 = hash_file('sha256', $realPath);
+            $this->checksumDurationMs += (int) round((microtime(true) - $checksumStarted) * 1000);
+            if ($sha256 === false) {
+                return null;
+            }
+            $this->checksumBytes += (int) $size;
         }
 
         return [
@@ -175,18 +214,44 @@ class BackupMediaService
         $effectiveVisibility = ($disk === 'local' || $visibility === 'private') ? 'private' : 'public';
         $effectiveDisk = $effectiveVisibility === 'private' ? 'local' : $disk;
 
-        $inspected = $this->inspectStorageFile($effectiveDisk, $rawPath);
+        $relativePath = $this->normalizeRelativePath($rawPath);
+        if ($relativePath === null || ! in_array($effectiveDisk, self::ALLOWED_DISKS, true)) {
+            return null;
+        }
+
+        $cacheKey = $effectiveDisk.':'.$relativePath;
+        $storage = Storage::disk($effectiveDisk);
+        $candidate = $storage->path($relativePath);
+        if (is_link($candidate)) {
+            return null;
+        }
+        $stat = @stat($candidate);
+        $modified = is_array($stat) ? (int) $stat['mtime'] : 0;
+        $size = is_array($stat) ? (int) $stat['size'] : 0;
+        $cached = $this->exportInspectionCache[$cacheKey] ?? null;
+        $cachedPathStillSafe = $cached
+            && $this->isSafeCachedPath($storage->path(''), $candidate, $cached['metadata']['real_path']);
+        $inspected = $cachedPathStillSafe && $cached['modified'] === $modified && $cached['size'] === $size
+            ? $cached['metadata']
+            : $this->inspectStorageFile($effectiveDisk, $relativePath);
         if ($inspected === null) {
             return null;
         }
 
+        $this->exportInspectionCache[$cacheKey] = [
+            'size' => $size,
+            'modified' => $modified,
+            'metadata' => $inspected,
+        ];
         $zipPath = $this->archiveEntryPath($moduleFolder, $effectiveVisibility, $effectiveDisk, $inspected['relative_path']);
 
         if (! isset($seenEntries[$zipPath])) {
             if (! $zip->addFile($inspected['real_path'], $zipPath)) {
                 return null;
             }
+            $zip->setCompressionName($zipPath, ZipArchive::CM_STORE);
             $seenEntries[$zipPath] = true;
+            ($this->progressCallback)?->__invoke((int) $inspected['size']);
         }
 
         return [
@@ -278,5 +343,25 @@ class BackupMediaService
         $mime = $finfo->file($realPath);
 
         return is_string($mime) ? $mime : 'application/octet-stream';
+    }
+
+    private function isSafeCachedPath(string $diskRoot, string $candidate, string $expectedRealPath): bool
+    {
+        $root = realpath($diskRoot);
+        $real = realpath($candidate);
+        if ($root === false || $real === false || is_link($candidate) || $real !== $expectedRealPath
+            || ! str_starts_with($real, $root.DIRECTORY_SEPARATOR)) {
+            return false;
+        }
+
+        $parent = dirname($candidate);
+        while ($parent !== $root && str_starts_with($parent, $root.DIRECTORY_SEPARATOR)) {
+            if (is_link($parent)) {
+                return false;
+            }
+            $parent = dirname($parent);
+        }
+
+        return true;
     }
 }

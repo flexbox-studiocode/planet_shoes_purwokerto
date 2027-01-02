@@ -4,8 +4,7 @@
 #   app       — nginx + PHP 8.4 FPM (public HTTP 8080). Domain via Coolify/Traefik.
 #   mysql     — MySQL 8.4, internal only (no host port). Persistent volume.
 #   worker    — same app image, runs `php artisan queue:work` (QUEUE_CONNECTION=database).
-#               Source currently dispatches synchronously; worker is kept for
-#               future jobs and to drain the database queue if one is produced.
+#               Backup exports/imports are sent to the dedicated `backups` queue.
 #   scheduler — same app image, runs `php artisan schedule:work` (single instance).
 #
 # Coolify variables are supplied at deploy time — never this file. See
@@ -35,6 +34,9 @@ services:
       SESSION_DRIVER: ${SESSION_DRIVER:-database}
       CACHE_STORE: ${CACHE_STORE:-database}
       QUEUE_CONNECTION: ${QUEUE_CONNECTION:-database}
+      BACKUP_USE_QUEUE: ${BACKUP_USE_QUEUE:-true}
+      BACKUP_QUEUE_NAME: ${BACKUP_QUEUE_NAME:-backups}
+      DB_QUEUE_RETRY_AFTER: ${DB_QUEUE_RETRY_AFTER:-3720}
       FILESYSTEM_DISK: ${FILESYSTEM_DISK:-local}
     volumes:
       - app-storage:/var/www/html/storage
@@ -84,7 +86,7 @@ services:
       context: .
       dockerfile: deploy/staging/Dockerfile
     restart: unless-stopped
-    command: ["php", "artisan", "queue:work", "--tries=3", "--timeout=120", "--sleep=3"]
+    command: ["php", "artisan", "queue:work", "--queue=backups,default", "--tries=2", "--timeout=3600", "--sleep=3"]
     environment: *app-env
     volumes:
       - app-storage:/var/www/html/storage

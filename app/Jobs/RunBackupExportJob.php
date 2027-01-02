@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Models\Backup;
 use App\Models\User;
+use App\Services\Audit\SystemActivityLogService;
 use App\Services\Backup\BackupExportService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -14,8 +15,6 @@ use Illuminate\Queue\SerializesModels;
 class RunBackupExportJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
-
-    public int $tries = 1;
 
     public int $timeout = 3600;
 
@@ -38,5 +37,31 @@ class RunBackupExportJob implements ShouldQueue
         }
 
         $exporter->runExport($backup, $actor);
+    }
+
+    public function failed(\Throwable $exception): void
+    {
+        $backup = Backup::query()->find($this->backupId);
+        if (! $backup || in_array($backup->status, [Backup::STATUS_COMPLETED, Backup::STATUS_CANCELLED], true)) {
+            return;
+        }
+
+        $message = 'Pekerjaan ekspor gagal setelah percobaan ulang. Periksa log teknis untuk detail.';
+        $backup->update([
+            'status' => Backup::STATUS_FAILED,
+            'current_step' => 'Ekspor gagal di queue worker',
+            'error_message' => $message,
+        ]);
+
+        app(SystemActivityLogService::class)->record(
+            severity: 'error',
+            component: 'backup.queue',
+            event: 'backup.export_job_failed',
+            message: $message,
+            result: 'failed',
+            executionId: $backup->backup_uid,
+            related: $backup,
+            context: ['exception_class' => $exception::class],
+        );
     }
 }

@@ -48,6 +48,7 @@ use App\Services\Backup\BackupImportService;
 use App\Services\Inventory\InventoryService;
 use App\Services\Shipping\InstantDeliveryProvider;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
@@ -527,6 +528,11 @@ class AdminBackupRestoreTest extends TestCase
         $this->assertGreaterThan(0, $backup->total_records);
         $this->assertGreaterThanOrEqual(8, $backup->total_files);
         $this->assertNotEmpty($backup->checksum_sha256);
+        $this->assertGreaterThan(0, $backup->report['performance']['total_ms']);
+        $this->assertGreaterThan(0, $backup->report['performance']['database_query_count']);
+        $this->assertArrayHasKey('database_query_ms', $backup->report['performance']);
+        $this->assertArrayHasKey('zip_finalize_ms', $backup->report['performance']);
+        $this->assertArrayHasKey('peak_memory_bytes', $backup->report['performance']);
 
         // Verify ZIP structure, checksums, media entries, and NO secret leakage.
         $zipPath = Storage::disk('local')->path($backup->storage_path);
@@ -628,6 +634,56 @@ class AdminBackupRestoreTest extends TestCase
         $this->assertSame(2, $data['modules']['products']['primary_count']);
         $this->assertSame(2, $data['modules']['stock']['primary_count']);
         $this->assertContains('categories', $data['resolved_modules']);
+    }
+
+    public function test_backup_export_is_processed_by_database_queue_worker(): void
+    {
+        config([
+            'backup.use_queue' => true,
+            'backup.queue_name' => 'backups',
+            'queue.default' => 'database',
+        ]);
+
+        Category::create(['name' => 'Queued category', 'slug' => 'queued-category', 'is_active' => true]);
+
+        $response = $this->actingAs($this->superAdmin)->post(route('admin.backups.export'), [
+            'modules' => ['categories'],
+            'dependency_mode' => 'include',
+            'filter_mode' => 'all',
+        ]);
+
+        $backup = Backup::query()->latest('id')->firstOrFail();
+        $this->assertSame(Backup::STATUS_PENDING, $backup->status);
+        $this->assertDatabaseHas('jobs', ['queue' => 'backups']);
+
+        Artisan::call('queue:work', [
+            '--once' => true,
+            '--queue' => 'backups',
+            '--tries' => 1,
+            '--timeout' => 120,
+        ]);
+
+        $this->assertSame(Backup::STATUS_COMPLETED, $backup->fresh()->status);
+        $this->assertDatabaseCount('jobs', 0);
+        $this->assertTrue(Storage::disk('local')->exists($backup->fresh()->storage_path));
+        $response->assertRedirect(route('admin.backups.show', $backup));
+    }
+
+    public function test_super_admin_control_center_is_visible_only_to_super_admin(): void
+    {
+        $this->actingAs($this->superAdmin)
+            ->get(route('admin.control-center'))
+            ->assertOk()
+            ->assertSee('Super Admin Control Center')
+            ->assertSee('Planet Shoes Purwokerto');
+
+        $this->actingAs($this->purAdmin)
+            ->get(route('admin.control-center'))
+            ->assertForbidden();
+
+        $this->actingAs($this->purAdmin)
+            ->get(route('admin.dashboard'))
+            ->assertDontSee('Super Admin Control Center');
     }
 
     public function test_round_trip_import_restores_records_media_and_prevents_duplicates_on_reimport(): void

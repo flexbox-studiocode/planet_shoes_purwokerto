@@ -27,12 +27,22 @@
     <div class="backup-card">
       <div class="backup-card-head">
         <div>
-          <h2>Proses Sedang Berjalan</h2>
+          <h2 id="live-heading">{{ $backup->status === 'pending' ? 'Dalam Antrean' : 'Proses Sedang Berjalan' }}</h2>
           <p id="live-step">{{ $backup->current_step ?? 'Memproses…' }}</p>
         </div>
         <span class="backup-status is-processing" id="live-status">{{ $backup->statusLabel() }}</span>
       </div>
       <div class="backup-progress"><span id="live-bar" style="width:{{ (int) $backup->progress }}%"></span></div>
+      <div class="backup-breakdown-list" style="margin-top:12px">
+        <div class="backup-breakdown-card">
+          <dl>
+            <dt>Record diproses</dt><dd id="live-records">{{ number_format($backup->processed_records, 0, ',', '.') }} / {{ number_format((int) ($backup->summary['total_records'] ?? 0), 0, ',', '.') }}</dd>
+            <dt>Media diproses</dt><dd id="live-files">{{ number_format($backup->processed_files, 0, ',', '.') }} / {{ number_format((int) ($backup->summary['total_files'] ?? 0), 0, ',', '.') }}</dd>
+            <dt>Arsip sementara</dt><dd id="live-size">{{ \App\Models\Backup::formatBytes((int) $backup->temp_archive_size) }}</dd>
+            <dt>Dimulai</dt><dd id="live-started">{{ $backup->started_at?->timezone('Asia/Jakarta')->format('d M Y H:i:s') ?? 'Menunggu worker' }}</dd>
+          </dl>
+        </div>
+      </div>
     </div>
   @endif
 
@@ -228,9 +238,19 @@
       const bar = document.getElementById('live-bar');
       const step = document.getElementById('live-step');
       const status = document.getElementById('live-status');
+      const heading = document.getElementById('live-heading');
+      const records = document.getElementById('live-records');
+      const files = document.getElementById('live-files');
+      const size = document.getElementById('live-size');
+      const started = document.getElementById('live-started');
       if (bar) bar.style.width = `${data.progress}%`;
       if (step) step.textContent = data.current_step || '';
       if (status) status.textContent = data.status_label || '';
+      if (heading) heading.textContent = data.status === 'pending' ? 'Dalam Antrean' : 'Proses Sedang Berjalan';
+      if (records) records.textContent = `${Number(data.processed_records || 0).toLocaleString('id-ID')} / ${Number(data.estimated_total_records || 0).toLocaleString('id-ID')}`;
+      if (files) files.textContent = `${Number(data.processed_files || 0).toLocaleString('id-ID')} / ${Number(data.total_files || 0).toLocaleString('id-ID')}`;
+      if (size) size.textContent = data.temp_archive_size_human || '0 B';
+      if (started && data.started_at) started.textContent = new Date(data.started_at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' });
       if (['completed', 'failed', 'cancelled'].includes(data.status)) {
         location.reload();
         return;

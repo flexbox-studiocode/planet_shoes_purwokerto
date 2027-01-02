@@ -16,6 +16,9 @@
   $sections = collect(config('admin_navigation'))->map(function ($section) use ($user) {
       $section['items'] = collect($section['items'])->filter(fn ($item) => !isset($item['only']) || request()->routeIs($item['only']))
         ->map(function ($item) use ($user) {
+            if (($item['super_admin_only'] ?? false) && ! $user?->isSuperAdmin()) {
+                return null;
+            }
             if ($user?->canManage($item['ability'])) {
                 return $item;
             }

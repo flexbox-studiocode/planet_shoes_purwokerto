@@ -47,6 +47,7 @@ return [
     [
         'label' => 'Pengelolaan',
         'items' => [
+            ['label' => 'Super Admin Control Center', 'route' => 'admin.control-center', 'ability' => 'manage-settings', 'super_admin_only' => true, 'icon' => 'bb6026095dad04ff.svg', 'matches' => ['admin.control-center']],
             ['label' => 'Laporan', 'route' => 'admin.reports.index', 'ability' => 'view-order-reports', 'icon' => '3950f02efc49b0ce.svg', 'matches' => ['admin.reports.*']],
             ['label' => 'Backup & Restore', 'route' => 'admin.backups.index', 'ability' => 'view-backups', 'icon' => '6e77f9a0c4f0845c.svg', 'matches' => ['admin.backups.*']],
             ['label' => 'Pengaturan', 'route' => 'admin.settings.index', 'ability' => 'manage-settings', 'icon' => 'bb6026095dad04ff.svg', 'matches' => ['admin.settings.*'], 'fallback' => ['route' => 'admin.settings.activity', 'ability' => 'view-order-logs']],

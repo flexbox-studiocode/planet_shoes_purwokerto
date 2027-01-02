@@ -194,6 +194,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('reports/export', [ReportController::class, 'export'])->name('reports.export');
         });
         Route::middleware('admin:manage-settings')->group(function () {
+            Route::get('control-center', [OperationsController::class, 'controlCenter'])->name('control-center');
             Route::get('payment-methods', [PaymentMethodController::class, 'index'])->name('payment-methods.index');
             Route::get('payment-methods/{paymentMethod}/edit', [PaymentMethodController::class, 'edit'])->name('payment-methods.edit');
             Route::put('payment-methods/{paymentMethod}', [PaymentMethodController::class, 'update'])->name('payment-methods.update');

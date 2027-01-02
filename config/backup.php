@@ -106,5 +106,8 @@ return [
     | When true and QUEUE_CONNECTION is not sync, heavy exports/imports are
     | dispatched to the background queue.
     */
-    'use_queue' => (bool) env('BACKUP_USE_QUEUE', false),
+    'use_queue' => (bool) env('BACKUP_USE_QUEUE', true),
+    'queue_name' => env('BACKUP_QUEUE_NAME', 'backups'),
+    'sync_max_estimated_bytes' => (int) env('BACKUP_SYNC_MAX_ESTIMATED_BYTES', 50 * 1024 * 1024),
+    'progress_media_batch' => (int) env('BACKUP_PROGRESS_MEDIA_BATCH', 50),
 ];
