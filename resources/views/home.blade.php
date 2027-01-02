@@ -13,10 +13,10 @@
     <nav class="mobile-shopping-start wrap" aria-label="Mulai belanja">
       <div class="mobile-shopping-heading"><div><p>PILIH SESUAI AKTIVITASMU</p><h2>Mau cari apa?</h2></div><a href="/katalog">Semua produk <span aria-hidden="true">↗</span></a></div>
       <div class="mobile-shopping-categories">
-        <a href="/katalog?category=Sepatu%20Running"><span class="mobile-shopping-media"><img class="is-loaded" src="/assets/d29a61c785f8acb7.webp" data-asset="d29a61c785f8acb7.png" alt="" width="160" height="141" loading="lazy" decoding="async"></span><span class="mobile-shopping-label">Running</span></a>
-        <a href="/katalog?category=Sepatu%20Futsal"><span class="mobile-shopping-media"><img class="is-loaded" src="/assets/c5e751cc96e980dd.webp" data-asset="c5e751cc96e980dd.png" alt="" width="160" height="141" loading="lazy" decoding="async"></span><span class="mobile-shopping-label">Futsal</span></a>
-        <a href="/katalog?category=Sepatu%20Bola"><span class="mobile-shopping-media"><img class="is-loaded" src="/assets/533897aa1596aabd.webp" data-asset="533897aa1596aabd.png" alt="" width="160" height="141" loading="lazy" decoding="async"></span><span class="mobile-shopping-label">Sepak bola</span></a>
-        <a href="/katalog?category=Sepatu%20Lifestyle"><span class="mobile-shopping-media"><img class="is-loaded" src="/assets/75d8fe35848a11ce.webp" data-asset="75d8fe35848a11ce.png" alt="" width="160" height="141" loading="lazy" decoding="async"></span><span class="mobile-shopping-label">Lifestyle</span></a>
+        <a href="/katalog?category=Sepatu%20Running"><span class="mobile-shopping-media"><img class="is-loaded" src="/assets/d29a61c785f8acb7.webp" data-asset="d29a61c785f8acb7.png" alt="" width="160" height="141" decoding="async"></span><span class="mobile-shopping-label">Running</span></a>
+        <a href="/katalog?category=Sepatu%20Futsal"><span class="mobile-shopping-media"><img class="is-loaded" src="/assets/c5e751cc96e980dd.webp" data-asset="c5e751cc96e980dd.png" alt="" width="160" height="141" decoding="async"></span><span class="mobile-shopping-label">Futsal</span></a>
+        <a href="/katalog?category=Sepatu%20Bola"><span class="mobile-shopping-media"><img class="is-loaded" src="/assets/533897aa1596aabd.webp" data-asset="533897aa1596aabd.png" alt="" width="160" height="141" decoding="async"></span><span class="mobile-shopping-label">Sepak bola</span></a>
+        <a href="/katalog?category=Sepatu%20Lifestyle"><span class="mobile-shopping-media"><img class="is-loaded" src="/assets/75d8fe35848a11ce.webp" data-asset="75d8fe35848a11ce.png" alt="" width="160" height="141" decoding="async"></span><span class="mobile-shopping-label">Lifestyle</span></a>
       </div>
     </nav>
     <section class="hero-carousel home-banner-carousel" data-hero-carousel aria-label="Sorotan Planet Shoes" aria-roledescription="carousel">

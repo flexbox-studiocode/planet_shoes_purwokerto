@@ -548,16 +548,22 @@ export function initRailScrollbar(rail, scrollbar) {
     scrubFrame = requestAnimationFrame(animateScrub);
   };
   function sync() {
-    const limit = scrollLimit();
+    // Batch all layout reads before DOM writes to prevent forced reflows.
+    const railScrollWidth = rail.scrollWidth;
+    const railClientWidth = rail.clientWidth;
+    const railScrollLeft = rail.scrollLeft;
+    const limit = Math.max(0, railScrollWidth - railClientWidth);
     const isHidden = limit < 2;
+    const scrollbarWidth = !isHidden ? scrollbar.clientWidth : 0;
+
     if (bar) bar.hidden = isHidden;
     scrollbar.hidden = isHidden;
-    if (!pointerDown) scrollbar.value = limit ? String(Math.round(rail.scrollLeft / limit * 1000)) : '0';
+    if (!pointerDown) scrollbar.value = limit ? String(Math.round(railScrollLeft / limit * 1000)) : '0';
     if (!isHidden) {
-      const thumb = Math.min(scrollbar.clientWidth, Math.max(24, scrollbar.clientWidth * rail.clientWidth / rail.scrollWidth));
+      const thumb = Math.min(scrollbarWidth, Math.max(24, scrollbarWidth * railClientWidth / railScrollWidth));
       scrollbar.style.setProperty('--rail-thumb', thumb + 'px');
-      if (prevBtn) prevBtn.disabled = rail.scrollLeft <= 1;
-      if (nextBtn) nextBtn.disabled = rail.scrollLeft >= limit - 1;
+      if (prevBtn) prevBtn.disabled = railScrollLeft <= 1;
+      if (nextBtn) nextBtn.disabled = railScrollLeft >= limit - 1;
     } else {
       if (prevBtn) prevBtn.disabled = true;
       if (nextBtn) nextBtn.disabled = true;
@@ -628,5 +634,6 @@ export function initRailScrollbar(rail, scrollbar) {
   });
   const observer = new ResizeObserver(sync);
   observer.observe(rail);
-  sync();
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(sync);
+  else sync();
 }

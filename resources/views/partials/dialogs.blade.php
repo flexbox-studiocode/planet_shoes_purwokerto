@@ -76,7 +76,7 @@
 <dialog id="branch-dialog" class="branch-dialog" aria-labelledby="branch-dialog-title" aria-describedby="branch-dialog-desc">
   <div class="branch-dialog-intro">
     <h2 id="branch-dialog-title" tabindex="-1">Pilih cabang toko</h2>
-    <img class="branch-dialog-shoe" src="/assets/14d14f2678ff9b79.webp" alt="" width="319" height="132">
+    <img class="branch-dialog-shoe" src="/assets/14d14f2678ff9b79.webp" alt="" width="319" height="132" loading="lazy" decoding="async">
     <p id="branch-dialog-desc">Pilih lokasi toko untuk mulai belanja.</p>
     <p class="branch-picker-feedback" data-branch-feedback role="alert" hidden></p>
   </div>

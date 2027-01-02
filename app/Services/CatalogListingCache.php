@@ -58,15 +58,45 @@ class CatalogListingCache
     }
 
     /**
-     * Curated lightweight subset for the homepage (/): top featured/newest items,
-     * up to 8 items per home category tab, top 4 bestsellers, and top 4 deals.
+     * Lightweight homepage payload cached separately from the full branch catalog
+     * so GET / avoids loading and unserializing thousands of rows on every hit.
+     *
+     * @return array{items: Collection<int, Fluent<string, mixed>>, total: int}
+     */
+    public function forHomeSummary(?Branch $branch, SeoManager $seo): array
+    {
+        $branchId = $branch?->id;
+        $branchSlug = $seo->canonicalBranchSlug($branch);
+        $fingerprint = $this->fingerprint($branchId);
+        $homeKey = 'catalog:home:v4:'.($branchId ?? 'all').':'.($branchSlug ?? 'default').':'.$fingerprint;
+
+        $summary = Cache::remember($homeKey, self::CACHE_TTL_SECONDS, function () use ($branch, $seo): array {
+            $all = $this->forBranch($branch, $seo);
+            $subset = $this->forHome($all);
+
+            return [
+                'rows' => $subset->map(static fn (Fluent $item): array => self::dehydrateItem($item))->all(),
+                'total' => $all->count(),
+            ];
+        });
+
+        return [
+            'items' => collect($summary['rows'])->map(static fn (array $row): Fluent => self::hydrateItem($row)),
+            'total' => (int) ($summary['total'] ?? 0),
+        ];
+    }
+
+    /**
+     * Lean initial subset for the homepage (/): top 8 featured/in-stock items
+     * plus up to 4 bestsellers and 4 discounted items. Category tabs and pages
+     * beyond page 1 are served live from /api/beranda/produk.
      *
      * @param  Collection<int, Fluent<string, mixed>>  $catalog
      * @return Collection<int, Fluent<string, mixed>>
      */
     public function forHome(Collection $catalog): Collection
     {
-        if ($catalog->count() <= 48) {
+        if ($catalog->count() <= 16) {
             return $catalog;
         }
 
@@ -78,37 +108,17 @@ class CatalogListingCache
             }
         };
 
-        // 1. Default desktop grid (top 8 featured/newest) + buffer.
-        foreach ($catalog->take(12) as $item) {
+        // 1. Default desktop/mobile page 1 (top 8 featured & in-stock items).
+        foreach ($catalog->take(8) as $item) {
             $add($item);
         }
 
-        // 2. Default mobile grid (newest 8 by created_at).
-        foreach ($catalog->sortByDesc('created_at')->take(8) as $item) {
-            $add($item);
-        }
-
-        // 3. Up to 8 items per homepage category tab.
-        $tabCounts = array_fill_keys(self::HOME_TABS, 0);
-        foreach ($catalog as $item) {
-            $cat = strtolower((string) ($item->category?->name ?? ''));
-            foreach (self::HOME_TABS as $tab) {
-                if ($tabCounts[$tab] >= 8) {
-                    continue;
-                }
-                if (self::matchesHomeTab($cat, $tab)) {
-                    $add($item);
-                    $tabCounts[$tab]++;
-                }
-            }
-        }
-
-        // 4. Top 4 bestsellers.
+        // 2. Top 4 bestsellers.
         foreach ($catalog->filter(static fn (Fluent $item): bool => (int) $item->sold_units > 0)->sortByDesc('sold_units')->take(4) as $item) {
             $add($item);
         }
 
-        // 5. Top 4 discounted products.
+        // 3. Top 4 discounted products.
         foreach ($catalog->filter(static fn (Fluent $item): bool => (float) $item->oldPrice > (float) $item->price && (float) $item->price > 0)->take(4) as $item) {
             $add($item);
         }
@@ -189,31 +199,35 @@ class CatalogListingCache
 
     private function fingerprint(?int $branchId): string
     {
-        $prodStats = DB::table('products')
-            ->whereNull('deleted_at')
-            ->where('status', ProductStatus::Active->value)
-            ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
-            ->selectRaw('count(*) as cnt, max(updated_at) as max_u, max(id) as max_id')
-            ->first();
+        $fpKey = 'catalog:fp:v1:'.($branchId ?? 'all');
 
-        $invMax = DB::table('inventories')
-            ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
-            ->max('updated_at');
+        return Cache::remember($fpKey, 30, static function () use ($branchId): string {
+            $prodStats = DB::table('products')
+                ->whereNull('deleted_at')
+                ->where('status', ProductStatus::Active->value)
+                ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
+                ->selectRaw('count(*) as cnt, max(updated_at) as max_u, max(id) as max_id')
+                ->first();
 
-        $varMax = DB::table('product_variants')
-            ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
-            ->max('updated_at');
+            $invMax = DB::table('inventories')
+                ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
+                ->max('updated_at');
 
-        $imgMax = DB::table('product_images')->max('updated_at');
+            $varMax = DB::table('product_variants')
+                ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
+                ->max('updated_at');
 
-        return substr(md5(implode('|', [
-            (string) ($prodStats->cnt ?? 0),
-            (string) ($prodStats->max_u ?? ''),
-            (string) ($prodStats->max_id ?? 0),
-            (string) ($invMax ?? ''),
-            (string) ($varMax ?? ''),
-            (string) ($imgMax ?? ''),
-        ])), 0, 16);
+            $imgMax = DB::table('product_images')->max('updated_at');
+
+            return substr(md5(implode('|', [
+                (string) ($prodStats->cnt ?? 0),
+                (string) ($prodStats->max_u ?? ''),
+                (string) ($prodStats->max_id ?? 0),
+                (string) ($invMax ?? ''),
+                (string) ($varMax ?? ''),
+                (string) ($imgMax ?? ''),
+            ])), 0, 16);
+        });
     }
 
     /** @return list<array<string, mixed>> */
@@ -456,6 +470,19 @@ class CatalogListingCache
         });
 
         return $out;
+    }
+
+    private static function dehydrateItem(Fluent $item): array
+    {
+        $row = $item->toArray();
+        if ($row['brand'] instanceof Fluent) {
+            $row['brand'] = $row['brand']->toArray();
+        }
+        if ($row['category'] instanceof Fluent) {
+            $row['category'] = $row['category']->toArray();
+        }
+
+        return $row;
     }
 
     /**
