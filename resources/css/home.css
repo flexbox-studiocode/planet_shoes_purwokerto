@@ -293,6 +293,13 @@
 .admin-published-banner-copy h2 { font-size: clamp(24px, 4vw, 46px); }
 .admin-published-banner-copy .button { margin-top: 12px; color: #111; }
 
+.hero-carousel.home-banner-carousel {
+  --home-banner-border: #e5e5df;
+  width: calc(100% - 32px);
+  max-width: 1440px;
+  margin: 12px auto 0;
+}
+
 .hero-carousel.home-banner-carousel .hero-slide[data-hero-slide] {
   aspect-ratio: 1281 / 474;
   height: auto;
@@ -308,33 +315,37 @@
 .home-banner-art { display: block; height: 100%; overflow: hidden; }
 .home-banner-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
-.home-banner-controls {
+.home-banner-stage {
   position: relative;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 12px;
-  min-height: 56px;
-  background: #fff;
 }
-.home-banner-controls .hero-arrow {
-  position: static;
-  transform: none;
+.home-banner-viewport {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid var(--home-banner-border);
+  border-radius: 16px;
+}
+.home-banner-carousel .home-banner-stage .hero-arrow {
+  top: 50%;
   width: 44px;
   height: 44px;
+  border: 1px solid var(--home-banner-border);
+  background: #f4f4f0;
 }
-.home-banner-controls .hero-arrow:hover { background: #f4f4f0; }
-.home-banner-controls .hero-arrow:active { transform: scale(.95); }
-.home-banner-counter {
-  min-width: 44px;
-  margin: 0;
-  text-align: center;
-  font-size: 12px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+@media (hover: hover) and (pointer: fine) {
+  .home-banner-carousel .home-banner-stage .hero-arrow:hover { background: #e6e6de; }
 }
-
-@media (min-width: 761px) {
+@media (width > 760px) {
+  .home-banner-stage {
+    --home-banner-side: 52px;
+    padding-inline: var(--home-banner-side);
+  }
+  .home-banner-carousel .home-banner-stage .hero-prev {
+    left: calc((var(--home-banner-side) - 44px) / 2);
+  }
+  .home-banner-carousel .home-banner-stage .hero-next {
+    right: calc((var(--home-banner-side) - 44px) / 2);
+  }
   .home-banner-copy {
     position: absolute;
     width: 1px;
@@ -348,8 +359,8 @@
   [data-page="home"] .hero-carousel.home-banner-carousel {
     height: auto;
     container-type: inline-size;
-    background: #151515;
   }
+  .home-banner-viewport { background: #151515; }
   [data-page="home"] .hero-carousel.home-banner-carousel .hero-slide {
     height: calc(75cqw + 112px);
     aspect-ratio: auto;
@@ -391,6 +402,4 @@
     font-size: 12px;
     font-weight: 700;
   }
-  .home-banner-controls { background: #f4f4f0; }
-  .home-banner-controls .hero-arrow:hover { background: #e9e9e3; }
 }
