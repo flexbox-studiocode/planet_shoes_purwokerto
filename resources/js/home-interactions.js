@@ -275,7 +275,7 @@ export function initHomeInteractions({ autoplayIntervalMs = HERO_AUTOPLAY_INTERV
   if (bannerData) {
     try {
       const banners = JSON.parse(bannerData.textContent);
-      const before = carousel.querySelector('[data-hero-controls]');
+      const before = carousel.querySelector('[data-hero-prev]');
       for (const banner of banners) {
         if (!banner.image_path || !banner.title) continue;
         const slide = document.createElement('div');
@@ -311,7 +311,7 @@ export function initHomeInteractions({ autoplayIntervalMs = HERO_AUTOPLAY_INTERV
           }
         }
         slide.append(image, copy);
-        carousel.insertBefore(slide, before);
+        before?.before(slide);
       }
     } catch { /* Preserve the original carousel when content cannot be parsed. */ }
   }

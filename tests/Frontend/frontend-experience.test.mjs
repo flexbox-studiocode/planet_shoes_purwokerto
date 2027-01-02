@@ -185,16 +185,19 @@ test('mobile quick category strip renders 4 visual sneaker tiles without 01-04 n
   assert.doesNotMatch(mobileCss, /transition\s*:\s*all\b/i);
 });
 
-test('home banner arrows and counter sit below the artwork with 44px controls', async () => {
-  const [homeBlade, homeCss] = await Promise.all([
+test('home banner arrows overlay the left and right edges with 44px controls', async () => {
+  const [homeBlade, homeCss, interactionsCss] = await Promise.all([
     readFile(path.join(root, 'resources/views/home.blade.php'), 'utf8'),
     readFile(path.join(root, 'resources/css/home.css'), 'utf8'),
+    readFile(path.join(root, 'resources/css/interactions.css'), 'utf8'),
   ]);
-  assert.match(homeBlade, /<\/picture>[\s\S]*?<div class="home-banner-controls" data-hero-controls>/);
-  assert.match(homeBlade, /data-hero-prev[\s\S]*?data-hero-counter[\s\S]*?data-hero-next/);
+  assert.match(homeBlade, /<div class="home-banner-stage">[\s\S]*?data-hero-slide[\s\S]*?data-hero-prev[\s\S]*?data-hero-next[\s\S]*?<\/button>\s*<\/div>\s*<p class="home-banner-counter"/);
   assert.match(homeBlade, /data-hero-prev[^>]*>\s*<img class="hero-arrow-disc" src="\/assets\/a23206a75f43421d\.svg"/);
   assert.match(homeBlade, /data-hero-next[^>]*>\s*<img class="hero-arrow-disc" src="\/assets\/4e365035d4d7ba50\.svg"/);
-  assert.match(homeCss, /\.home-banner-controls \.hero-arrow\s*\{[^}]*position: relative;[^}]*inset: auto;[^}]*width: 44px;[^}]*height: 44px;/);
+  assert.match(homeCss, /\.home-banner-stage\s*\{[^}]*position: relative;/);
+  assert.match(homeCss, /\.home-banner-stage \.hero-arrow\s*\{[^}]*top: 50%;[^}]*min-width: 44px;[^}]*min-height: 44px;/);
+  assert.match(interactionsCss, /\.hero-arrow\{[^}]*position:absolute;[^}]*transform:translateY\(-50%\)/);
+  assert.match(interactionsCss, /\.hero-prev\{left:13px;right:auto\}\.hero-next\{right:13px;left:auto\}/);
 });
 
 test('storefront product names use bold font weight (700) across cards, PDP, cart, and chatbot', async () => {

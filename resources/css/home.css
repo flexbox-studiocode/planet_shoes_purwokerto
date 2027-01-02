@@ -308,32 +308,19 @@
 .home-banner-art { display: block; height: 100%; overflow: hidden; }
 .home-banner-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
-.home-banner-controls {
+.home-banner-stage {
   position: relative;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 12px;
-  min-height: 56px;
-  background: #fff;
+  isolation: isolate;
 }
-.home-banner-carousel .home-banner-controls .hero-arrow {
-  position: relative;
-  inset: auto;
-  transform: none;
-  width: 44px;
-  height: 44px;
-  background: #e9e9e3;
-}
-@media (hover: hover) and (pointer: fine) {
-  .home-banner-carousel .home-banner-controls .hero-arrow:hover { background: #deded7; }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .home-banner-carousel .home-banner-controls .hero-arrow:active { transform: scale(.95); }
+.home-banner-carousel .home-banner-stage .hero-arrow {
+  top: 50%;
+  min-width: 44px;
+  min-height: 44px;
 }
 .home-banner-counter {
-  min-width: 44px;
   margin: 0;
+  padding: 8px 0;
+  background: #fff;
   text-align: center;
   font-size: 12px;
   font-weight: 600;
@@ -397,5 +384,5 @@
     font-size: 12px;
     font-weight: 700;
   }
-  .home-banner-controls { background: #f4f4f0; }
+  .home-banner-counter { background: #f4f4f0; }
 }
