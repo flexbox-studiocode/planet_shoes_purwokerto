@@ -298,9 +298,6 @@
   width: calc(100% - 32px);
   max-width: 1440px;
   margin: 12px auto 0;
-  border: 1px solid var(--home-banner-border);
-  border-radius: 16px;
-  background: #fafaf8;
 }
 
 .hero-carousel.home-banner-carousel .hero-slide[data-hero-slide] {
@@ -325,6 +322,8 @@
   position: relative;
   overflow: hidden;
   isolation: isolate;
+  border: 1px solid var(--home-banner-border);
+  border-radius: 16px;
 }
 .home-banner-carousel .home-banner-stage .hero-arrow {
   top: 50%;

@@ -185,7 +185,7 @@ test('mobile quick category strip renders 4 visual sneaker tiles without 01-04 n
   assert.doesNotMatch(mobileCss, /transition\s*:\s*all\b/i);
 });
 
-test('home banner arrows sit beside the desktop artwork inside a bordered carousel', async () => {
+test('home banner arrows sit beside the bordered artwork', async () => {
   const [homeBlade, homeCss, interactionsCss] = await Promise.all([
     readFile(path.join(root, 'resources/views/home.blade.php'), 'utf8'),
     readFile(path.join(root, 'resources/css/home.css'), 'utf8'),
@@ -195,7 +195,8 @@ test('home banner arrows sit beside the desktop artwork inside a bordered carous
   assert.doesNotMatch(homeBlade, /data-hero-counter/);
   assert.match(homeBlade, /data-hero-prev[^>]*>\s*<img class="hero-arrow-disc" src="\/assets\/a23206a75f43421d\.svg"/);
   assert.match(homeBlade, /data-hero-next[^>]*>\s*<img class="hero-arrow-disc" src="\/assets\/4e365035d4d7ba50\.svg"/);
-  assert.match(homeCss, /\.hero-carousel\.home-banner-carousel\s*\{[^}]*border: 1px solid var\(--home-banner-border\);[^}]*border-radius: 16px;/);
+  assert.match(homeCss, /\.home-banner-viewport\s*\{[^}]*border: 1px solid var\(--home-banner-border\);[^}]*border-radius: 16px;/);
+  assert.doesNotMatch(homeCss, /\.hero-carousel\.home-banner-carousel\s*\{[^}]*(?:^|\s)(?:background|border):/);
   assert.match(homeCss, /\.home-banner-stage\s*\{[^}]*padding-inline: var\(--home-banner-side\);/);
   assert.match(homeCss, /\.home-banner-stage \.hero-arrow\s*\{[^}]*top: 50%;[^}]*width: 44px;[^}]*height: 44px;/);
   assert.match(interactionsCss, /\.hero-arrow\{[^}]*position:absolute;[^}]*transform:translateY\(-50%\)/);
