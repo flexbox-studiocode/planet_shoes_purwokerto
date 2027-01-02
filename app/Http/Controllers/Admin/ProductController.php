@@ -89,7 +89,7 @@ class ProductController extends Controller
         });
 
         if ($paths === null) {
-            return $redirect->with('error', 'Produk pernah dipesan. Gunakan Arsipkan untuk menjaga riwayat pesanan.');
+            return $redirect->with('error', 'Produk pernah dipesan. Hapus permanen diblokir untuk menjaga riwayat pesanan. Gunakan Hapus untuk memindahkan ke Sampah.');
         }
 
         // Only remove unshared uploads once the database transaction has succeeded.
@@ -110,12 +110,12 @@ class ProductController extends Controller
             $locked = Product::lockForUpdate()->findOrFail($product->id);
             $locked->variants()->lockForUpdate()->pluck('id');
 
-            return ! $locked->variants()->has('orderItems')->exists() && $locked->delete();
+            return $locked->delete();
         });
 
         return $deleted
             ? redirect()->route('admin.products.index')->with('success', 'Produk dipindahkan ke Sampah. Kamu bisa memulihkannya di sana.')
-            : redirect()->route('admin.products.index')->with('error', 'Produk pernah dipesan. Gunakan Arsipkan untuk menjaga riwayat pesanan.');
+            : redirect()->route('admin.products.index')->with('error', 'Produk gagal dipindahkan ke Sampah.');
     }
 
     public function recover(Product $product): RedirectResponse
