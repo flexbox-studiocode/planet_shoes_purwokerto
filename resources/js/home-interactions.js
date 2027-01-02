@@ -320,7 +320,6 @@ export function initHomeInteractions({ autoplayIntervalMs = HERO_AUTOPLAY_INTERV
     prevSelector: '[data-hero-prev]',
     nextSelector: '[data-hero-next]',
     statusSelector: '[data-hero-status]',
-    counterSelector: '[data-hero-counter]',
     autoplayIntervalMs,
   });
 }

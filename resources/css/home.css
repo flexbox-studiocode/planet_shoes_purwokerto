@@ -336,16 +336,6 @@
 @media (hover: hover) and (pointer: fine) {
   .home-banner-carousel .home-banner-stage .hero-arrow:hover { background: #e6e6de; }
 }
-.home-banner-counter {
-  margin: 0;
-  padding: 8px 0;
-  border-top: 1px solid var(--home-banner-border);
-  text-align: center;
-  font-size: 12px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
 @media (width > 760px) {
   .home-banner-stage {
     --home-banner-side: 52px;

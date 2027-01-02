@@ -191,7 +191,8 @@ test('home banner arrows sit beside the desktop artwork inside a bordered carous
     readFile(path.join(root, 'resources/css/home.css'), 'utf8'),
     readFile(path.join(root, 'resources/css/interactions.css'), 'utf8'),
   ]);
-  assert.match(homeBlade, /<div class="home-banner-stage">\s*<div class="home-banner-viewport" data-hero-viewport>[\s\S]*?data-hero-slide[\s\S]*?<\/div>\s*<button[^>]*data-hero-prev[\s\S]*?data-hero-next[\s\S]*?<\/button>\s*<\/div>\s*<p class="home-banner-counter"/);
+  assert.match(homeBlade, /<div class="home-banner-stage">\s*<div class="home-banner-viewport" data-hero-viewport>[\s\S]*?data-hero-slide[\s\S]*?<\/div>\s*<button[^>]*data-hero-prev[\s\S]*?data-hero-next[\s\S]*?<\/button>\s*<\/div>\s*<p class="sr-only" data-hero-status/);
+  assert.doesNotMatch(homeBlade, /data-hero-counter/);
   assert.match(homeBlade, /data-hero-prev[^>]*>\s*<img class="hero-arrow-disc" src="\/assets\/a23206a75f43421d\.svg"/);
   assert.match(homeBlade, /data-hero-next[^>]*>\s*<img class="hero-arrow-disc" src="\/assets\/4e365035d4d7ba50\.svg"/);
   assert.match(homeCss, /\.hero-carousel\.home-banner-carousel\s*\{[^}]*border: 1px solid var\(--home-banner-border\);[^}]*border-radius: 16px;/);

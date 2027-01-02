@@ -116,7 +116,6 @@
           <img class="hero-arrow-icon" src="/assets/6e9b461beb92d822.svg" alt="" width="24" height="24" decoding="async">
         </button>
       </div>
-      <p class="home-banner-counter" data-hero-counter aria-hidden="true">1 / 7</p>
       <p class="sr-only" data-hero-status aria-live="polite" aria-atomic="true"></p>
     </section>
     <div class="section-one-benefits home-revised"><div class="wrap">
