@@ -309,27 +309,112 @@ class OperationsController extends Controller
         $provider = config('shipping.provider');
         $doit = app(DoitPaymentGateway::class);
         $doitWebhook = $this->doitWebhookStatus();
+        $shippingBranches = Branch::query()
+            ->whereIn('slug', [Branch::PURWOKERTO, Branch::PURBALINGGA])
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
 
         return view('admin.operations.integrations', [
             'manualAvailable' => $payments->manualConfigured(),
             'shippingProvider' => $provider,
+            'shippingBranches' => $shippingBranches,
             'origin' => config('shipping.origin'),
+            'biteshipApiKeyConfigured' => filled(config('shipping.biteship.api_key')),
             'biteshipConfigured' => filled(config('shipping.biteship.api_key'))
-                && filled(config('shipping.origin.latitude'))
-                && filled(config('shipping.origin.longitude')),
+                && $shippingBranches->contains(fn (Branch $b) => $b->latitude !== null && $b->longitude !== null),
             'instantEnabled' => (bool) config('shipping.instant.enabled'),
-            'instantBranch' => Branch::query()
-                ->where('slug', Branch::PURWOKERTO)
-                ->where('instant_delivery_enabled', true)
-                ->whereNotNull('latitude')
-                ->whereNotNull('longitude')
-                ->first(),
+            'instantBranch' => $shippingBranches->first(
+                fn (Branch $b) => $b->slug === Branch::PURWOKERTO
+                    && $b->instant_delivery_enabled
+                    && $b->latitude !== null
+                    && $b->longitude !== null
+            ),
             'doitConfigured' => $doit->isConfigured(),
             'doitWebhookSecret' => $doit->hasWebhookSecret(),
             'doitEnvironment' => DoitPaymentGateway::environmentFromKey((string) config('payment.doit.api_key')),
             'doitHealth' => $this->doitHealth(),
             'doitWebhook' => $doitWebhook,
         ]);
+    }
+
+    public function updateBranchShipping(Request $request, Branch $branch, AuditLogService $audit): RedirectResponse
+    {
+        abort_unless($request->user()?->isSuperAdmin(), 403);
+        abort_unless(in_array($branch->slug, [Branch::PURWOKERTO, Branch::PURBALINGGA], true), 404);
+
+        $isPurwokerto = $branch->slug === Branch::PURWOKERTO;
+        $rules = [
+            'name' => ['required', 'string', 'max:255'],
+            'phone' => ['nullable', 'string', 'max:32'],
+            'address' => ['nullable', 'string', 'max:255'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_with:longitude'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:latitude'],
+        ];
+
+        if ($isPurwokerto) {
+            $rules['instant_delivery_enabled'] = ['nullable', 'boolean'];
+            $rules['instant_delivery_radius_km'] = ['nullable', 'integer', 'min:1', 'max:15'];
+        }
+
+        $data = $request->validateWithBag('shipping_'.$branch->slug, $rules);
+
+        $old = [
+            'name' => $branch->name,
+            'phone' => $branch->phone,
+            'address' => $branch->address,
+            'latitude' => $branch->latitude,
+            'longitude' => $branch->longitude,
+            'instant_delivery_enabled' => $branch->instant_delivery_enabled,
+            'instant_delivery_radius_km' => $branch->instant_delivery_radius_km,
+        ];
+
+        $updates = [
+            'name' => trim((string) $data['name']),
+            'phone' => isset($data['phone']) && trim((string) $data['phone']) !== '' ? trim((string) $data['phone']) : null,
+            'address' => isset($data['address']) && trim((string) $data['address']) !== '' ? trim((string) $data['address']) : null,
+            'latitude' => isset($data['latitude']) && $data['latitude'] !== '' ? (float) $data['latitude'] : null,
+            'longitude' => isset($data['longitude']) && $data['longitude'] !== '' ? (float) $data['longitude'] : null,
+        ];
+
+        if ($isPurwokerto) {
+            $newInstantEnabled = $request->boolean('instant_delivery_enabled');
+            $newRadius = isset($data['instant_delivery_radius_km']) && $data['instant_delivery_radius_km'] !== ''
+                ? (int) $data['instant_delivery_radius_km']
+                : ($branch->instant_delivery_radius_km ?: 15);
+            $updates['instant_delivery_enabled'] = $newInstantEnabled;
+            $updates['instant_delivery_radius_km'] = $newRadius;
+
+            if ($newInstantEnabled !== (bool) $branch->instant_delivery_enabled
+                || $newRadius !== (int) $branch->instant_delivery_radius_km) {
+                $updates['instant_config_version'] = (int) ($branch->instant_config_version ?: 1) + 1;
+            }
+        }
+
+        $branch->update($updates);
+        $branch->refresh();
+
+        $audit->record(
+            action: 'settings.integrations.shipping.updated',
+            auditable: $branch,
+            actor: $request->user(),
+            branchId: $branch->id,
+            source: 'admin_integrations',
+            oldValues: $old,
+            newValues: [
+                'name' => $branch->name,
+                'phone' => $branch->phone,
+                'address' => $branch->address,
+                'latitude' => $branch->latitude,
+                'longitude' => $branch->longitude,
+                'instant_delivery_enabled' => $branch->instant_delivery_enabled,
+                'instant_delivery_radius_km' => $branch->instant_delivery_radius_km,
+            ],
+        );
+
+        return redirect()
+            ->route('admin.settings.integrations')
+            ->with('success', 'Pengaturan pengiriman '.$branch->name.' berhasil disimpan.');
     }
 
     /**

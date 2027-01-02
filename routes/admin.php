@@ -205,6 +205,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('payment-methods/{paymentMethod}/qris', [PaymentMethodController::class, 'qrisPreview'])->name('payment-methods.qris');
             Route::get('settings', [OperationsController::class, 'settings'])->name('settings.index');
             Route::get('settings/integrations', [OperationsController::class, 'integrations'])->name('settings.integrations');
+            Route::put('settings/integrations/shipping/{branch}', [OperationsController::class, 'updateBranchShipping'])->name('settings.integrations.shipping.update');
             Route::post('settings/integrations/doit/test', [OperationsController::class, 'testDoitConnection'])->name('settings.integrations.doit.test');
             Route::post('settings/integrations/doit/webhook', [OperationsController::class, 'verifyDoitWebhook'])->name('settings.integrations.doit.webhook');
             Route::post('settings/integrations/doit/webhook-test', [OperationsController::class, 'testDoitWebhook'])->name('settings.integrations.doit.webhook_test');
