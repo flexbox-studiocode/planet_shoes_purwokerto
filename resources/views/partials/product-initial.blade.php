@@ -79,7 +79,7 @@
             @if($colors->count() > 1)
               <div class="detail-colors" role="group" aria-label="Pilih warna">
                 @foreach($colors as $color)
-                  <button type="button" class="detail-color-swatch" aria-label="Warna {{ $color['name'] }}" aria-pressed="{{ $color['name'] === $firstColor ? 'true' : 'false' }}" disabled><span style="--swatch:{{ $color['hex'] ?: '#171717' }}"></span>{{ $color['name'] }}</button>
+                  <button type="button" class="detail-color-swatch" aria-label="Warna {{ $color['name'] }}" aria-pressed="{{ $color['name'] === $firstColor ? 'true' : 'false' }}" disabled><span aria-hidden="true" style="--swatch:{{ \App\Support\ProductColor::background($color['name']) }}"></span>{{ $color['name'] }}</button>
                 @endforeach
               </div>
             @endif
@@ -179,7 +179,17 @@
   <div id="panel-description" class="detail-tab-panel" role="tabpanel" aria-labelledby="tab-description" tabindex="0">
     <div>
       <h2>Tentang produk</h2>
-      <p>{{ $product->description ?: 'Informasi produk tersedia melalui layanan pelanggan Planet Shoes.' }}</p>
+      <div class="product-description-copy">
+        @foreach(\App\Support\ProductDescription::blocks($product->description) as $block)
+          @if($block['type'] === 'heading')
+            <h3>{{ $block['text'] }}</h3>
+          @elseif($block['type'] === 'list')
+            <ul>@foreach($block['items'] as $item)<li>{{ $item }}</li>@endforeach</ul>
+          @else
+            <p>{{ $block['text'] }}</p>
+          @endif
+        @endforeach
+      </div>
     </div>
     <dl>
       <div><dt>Brand</dt><dd>{{ $product->brand?->name ?: '-' }}</dd></div>

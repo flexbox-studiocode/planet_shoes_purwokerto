@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\ProductColor;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class ProductVariant extends Model
 {
-    protected $appends = ['color_hex'];
+    protected $appends = ['color_hex', 'color_swatches'];
 
     public const COLORS = [
         'Hitam' => '#171717', 'Putih' => '#ffffff', 'Abu-abu' => '#9c9c9c',
@@ -39,20 +40,12 @@ class ProductVariant extends Model
 
     public function getColorHexAttribute(): ?string
     {
-        $color = trim((string) $this->color);
-        if (preg_match('/^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i', $color)) {
-            return $color;
-        }
+        return $this->color_swatches[0] ?? null;
+    }
 
-        $name = match (strtolower($color)) {
-            'black' => 'Hitam', 'white' => 'Putih', 'grey', 'gray' => 'Abu-abu',
-            'red' => 'Merah', 'blue' => 'Biru', 'biru tua' => 'Navy',
-            'green' => 'Hijau', 'yellow' => 'Kuning', 'orange' => 'Oranye',
-            'purple' => 'Ungu', 'merah muda' => 'Pink', 'coklat', 'brown' => 'Cokelat',
-            'cream', 'beige' => 'Krem',
-            default => ucfirst(strtolower($color)),
-        };
-        return self::COLORS[$name] ?? null;
+    public function getColorSwatchesAttribute(): array
+    {
+        return ProductColor::swatches($this->color);
     }
 
     public function product(): BelongsTo

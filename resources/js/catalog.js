@@ -74,7 +74,8 @@ function resolveColorOptions(raw, variants, swatches) {
       .filter(opt => opt && typeof opt === 'object' && typeof opt.name === 'string' && opt.name.trim() !== '')
       .map(opt => ({
         name: opt.name.trim(),
-        hex: typeof opt.hex === 'string' && /^#[0-9a-f]{3,8}$/i.test(opt.hex.trim()) ? opt.hex.trim() : '#171717',
+        hex: typeof opt.hex === 'string' && /^#[0-9a-f]{3,8}$/i.test(opt.hex.trim()) ? opt.hex.trim() : '',
+        swatches: Array.isArray(opt.swatches) ? opt.swatches.filter(hex => /^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(hex)) : [],
       }));
   }
   const fromVariants = [];
@@ -85,7 +86,7 @@ function resolveColorOptions(raw, variants, swatches) {
     const name = typeof variant.color_name === 'string' && variant.color_name.trim() !== '' ? variant.color_name.trim() : String(variant.color || '').trim();
     if (!name || seen.has(name.toLowerCase())) continue;
     seen.add(name.toLowerCase());
-    fromVariants.push({ name, hex: hex || '#171717' });
+    fromVariants.push({ name, hex, swatches: Array.isArray(variant.color_swatches) ? variant.color_swatches.filter(hex => /^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(hex)) : [] });
   }
   if (fromVariants.length > 0) return fromVariants;
   if (typeof raw.colorName === 'string' && raw.colorName.trim() !== '') {
@@ -208,6 +209,7 @@ export function normalizeProduct(raw) {
       ? Number(raw.rating_average ?? raw.rating) : null,
     soldOut,
     description: typeof raw.description === 'string' ? raw.description : '',
+    descriptionBlocks: Array.isArray(raw.description_blocks) ? raw.description_blocks : [],
     details: typeof raw.details === 'string' ? raw.details : '',
     shippingNote: typeof raw.shippingNote === 'string' ? raw.shippingNote : '',
     keywords: typeof raw.keywords === 'string' ? raw.keywords : '',
