@@ -442,7 +442,7 @@ export function initBranchSelection({ closeOverlays } = {}) {
     async function recoverBranch() {
       subtitle.textContent = 'Memeriksa cabang aktif…';
       const response = await fetch(form.dataset.statusUrl, {
-        headers: { Accept: 'application/json' },
+        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
         signal: AbortSignal.timeout(4000),
       });
       if (!response.ok || (await response.json()).branch !== branchId) return false;

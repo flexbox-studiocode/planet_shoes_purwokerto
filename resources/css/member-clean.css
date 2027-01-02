@@ -150,6 +150,7 @@
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
+  min-width: 0;
 }
 
 .ps-member-pill-badge {
@@ -193,6 +194,7 @@
 }
 
 .account-popover-stat {
+  min-width: 0;
   padding: 8px 10px;
   border-radius: 8px;
   background: #fafaf7;
@@ -355,7 +357,8 @@
     position: relative;
   }
 
-  .notif-menu-dropdown {
+  .notif-menu-dropdown,
+  .account-menu-dropdown {
     position: static;
   }
 
@@ -365,6 +368,15 @@
     margin-inline: auto;
     width: min(360px, 100%);
     max-height: min(460px, calc(100dvh - 90px));
+  }
+
+  .account-popover {
+    top: 100%;
+    inset-inline: 0;
+    margin-inline: auto;
+    width: min(340px, 100%);
+    max-width: 100%;
+    max-height: min(480px, calc(100dvh - 90px));
   }
 }
 
@@ -521,6 +533,7 @@
   right: 20px;
   z-index: 90;
   width: min(390px, calc(100vw - 24px));
+  box-sizing: border-box;
   background: #ffffff;
   color: #171717;
   border: 1px solid #e5e5e0;
@@ -531,6 +544,15 @@
   display: flex;
   align-items: flex-start;
   gap: 12px;
+}
+
+@media (max-width: 760px) {
+  .ps-notif-toast {
+    inset-inline: 12px;
+    width: auto;
+    max-width: 390px;
+    margin-inline: auto;
+  }
 }
 
 .ps-notif-toast[hidden] {

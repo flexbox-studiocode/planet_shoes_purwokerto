@@ -458,6 +458,10 @@ html.is-webkit .account-date-wrap[data-empty="true"]:not(:focus-within) .account
 .ps-date-dialog {
   width: min(376px, calc(100vw - 24px));
   max-width: 100%;
+  max-height: calc(100dvh - 24px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  box-sizing: border-box;
   padding: 0;
   border: 1px solid #e3e3e3;
   border-radius: 16px;
@@ -511,19 +515,23 @@ html.is-webkit .account-date-wrap[data-empty="true"]:not(:focus-within) .account
 
 .ps-date-controls {
   display: grid;
-  grid-template-columns: 36px 1fr 36px;
+  grid-template-columns: 36px minmax(0, 1fr) 36px;
   align-items: center;
   gap: 8px;
 }
 
 .ps-date-selects {
   display: grid;
-  grid-template-columns: 1.3fr 1fr;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
   gap: 8px;
+  min-width: 0;
 }
 
 .ps-date-select {
   height: 38px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   border: 1px solid #d4d4d4;
   border-radius: 8px;
   background: #fff;
@@ -795,8 +803,28 @@ html.is-webkit .account-date-wrap[data-empty="true"]:not(:focus-within) .account
   .ps-date-dialog {
     width: calc(100vw - 16px);
   }
+  .ps-date-dialog-shell {
+    padding: 14px;
+    gap: 10px;
+  }
+  .ps-date-controls {
+    grid-template-columns: 32px minmax(0, 1fr) 32px;
+    gap: 6px;
+  }
+  .ps-date-selects {
+    gap: 6px;
+  }
+  .ps-date-select {
+    height: 36px;
+    padding: 0 6px;
+    font-size: 12.5px;
+  }
+  .ps-date-nav-btn {
+    width: 32px;
+    height: 36px;
+  }
   .ps-date-day {
-    height: 40px;
+    height: 34px;
   }
   .ps-date-footer {
     flex-direction: column;

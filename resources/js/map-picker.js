@@ -265,7 +265,7 @@ export async function reverseGeocode(lat, lng, { signal, endpoint = null } = {})
     const response = await fetch(url, {
       signal,
       credentials: 'same-origin',
-      headers: { Accept: 'application/json' },
+      headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
     });
     if (!response.ok) return null;
     const payload = await response.json();
