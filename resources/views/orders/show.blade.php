@@ -67,7 +67,7 @@
         <h2>Peta pengiriman</h2>
         <div class="order-tracking-map">
           @if($trackingLink)
-            <p>Ikuti perkembangan paket melalui halaman pelacakan resmi kurir.</p><a class="button" href="{{ $trackingLink }}" target="_blank" rel="noopener noreferrer">Buka tracking kurir ↗</a>
+            <p>Ikuti perkembangan paket melalui halaman pelacakan resmi kurir.</p><a class="button" href="{{ $trackingLink }}" target="_blank" rel="noopener noreferrer">Buka tracking kurir <svg class="inline-arrow-icon" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M6 4.5h5.5V10"/></svg></a>
           @else
             <p>Peta pengiriman belum tersedia.</p><p class="muted">Lokasi paket akan ditampilkan oleh kurir setelah informasi pelacakan tersedia.</p>
           @endif

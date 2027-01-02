@@ -121,7 +121,7 @@
                 @if($phone)
                   <span>{{ $phone }}</span>
                   @if($waUrl)
-                    <small><a href="{{ $waUrl }}" target="_blank" rel="noopener noreferrer">Chat WhatsApp ↗</a></small>
+                    <small><a href="{{ $waUrl }}" target="_blank" rel="noopener noreferrer">Chat WhatsApp →</a></small>
                   @endif
                 @else
                   <span class="muted">Belum ada nomor</span>

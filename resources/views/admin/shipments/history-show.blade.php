@@ -71,7 +71,7 @@
         <p><strong>Alamat tujuan:</strong><br>{{ $order->recipient_name }} · {{ $order->recipient_phone }}<br>{{ $order->address }}@if($order->village), {{ $order->village }}@endif, {{ $order->district }}, {{ $order->city }}, {{ $order->province }} {{ $order->postal_code }}</p>
       @endif
       @if($shipment->tracking_link)
-        <p><a class="button" href="{{ $shipment->tracking_link }}" target="_blank" rel="noopener noreferrer">Buka tracking kurir ↗</a></p>
+        <p><a class="button" href="{{ $shipment->tracking_link }}" target="_blank" rel="noopener noreferrer">Buka tracking kurir →</a></p>
       @endif
       @if(! $isInstant && $shipment->creation_status === \App\Models\Shipment::CREATION_FAILED && auth()->user()?->canManage('manage-orders') && $order)
         <form method="post" action="{{ route('admin.orders.shipment.retry', $order) }}">
