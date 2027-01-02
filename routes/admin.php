@@ -262,6 +262,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
                 ->whereNumber('backup')
                 ->middleware(['signed', 'admin:download-backups', 'throttle:20,1,backup-download-signed'])
                 ->name('download-signed');
+            Route::delete('/bulk', [BackupController::class, 'bulkDestroy'])
+                ->middleware('admin:delete-backups')
+                ->name('bulk-destroy');
             Route::delete('/{backup}', [BackupController::class, 'destroy'])
                 ->whereNumber('backup')
                 ->middleware('admin:delete-backups')

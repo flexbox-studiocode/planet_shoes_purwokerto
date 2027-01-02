@@ -17,7 +17,11 @@ class RunBackupExportJob implements ShouldQueue
 
     public int $tries = 1;
 
-    public int $timeout = 300;
+    public int $timeout = 3600;
+
+    public int $tries = 2;
+
+    public array $backoff = [30, 120];
 
     public function __construct(
         public readonly int $backupId,
