@@ -294,13 +294,13 @@
 .admin-published-banner-copy .button { margin-top: 12px; color: #111; }
 
 .hero-carousel.home-banner-carousel {
-  --home-banner-border: #deded7;
+  --home-banner-border: #e5e5df;
   width: calc(100% - 32px);
   max-width: 1440px;
   margin: 12px auto 0;
   border: 1px solid var(--home-banner-border);
   border-radius: 16px;
-  background: #f4f4f0;
+  background: #fafaf8;
 }
 
 .hero-carousel.home-banner-carousel .hero-slide[data-hero-slide] {
@@ -330,7 +330,7 @@
   top: 50%;
   width: 44px;
   height: 44px;
-  border: 1px solid #c8c8bf;
+  border: 1px solid var(--home-banner-border);
   background: #f4f4f0;
 }
 @media (hover: hover) and (pointer: fine) {
@@ -348,11 +348,8 @@
 
 @media (width > 760px) {
   .home-banner-stage {
-    --home-banner-side: clamp(56px, 4.5vw, 68px);
+    --home-banner-side: 52px;
     padding-inline: var(--home-banner-side);
-  }
-  .home-banner-viewport {
-    border-inline: 1px solid var(--home-banner-border);
   }
   .home-banner-carousel .home-banner-stage .hero-prev {
     left: calc((var(--home-banner-side) - 44px) / 2);
