@@ -15,6 +15,9 @@
         Pulihkan
       </button>
     </form>
+    @if($product->has_order_history)
+      <small class="seller-delete-note">Riwayat pesanan tetap tersimpan.</small>
+    @endif
   @else
   <a href="{{ route($canEdit ? 'admin.products.edit' : 'admin.products.show', $product) }}"
     aria-label="{{ $editLabel }} produk {{ $product->name }}">
@@ -43,17 +46,16 @@
     </form>
     <form method="post" action="{{ route('admin.products.trash', $product) }}"
       data-confirm="Pindahkan “{{ $product->name }}” ke Sampah?"
-      data-confirm-message="Produk akan hilang dari toko. Foto, variasi, dan stok tetap tersimpan. Kamu bisa memulihkannya di tab Sampah."
+      data-confirm-message="{{ $product->has_order_history ? 'Produk pernah dipesan. Produk akan disembunyikan dari toko dan dipindahkan ke Sampah. Riwayat pesanan, variasi, dan stok tetap tersimpan.' : 'Produk akan hilang dari toko. Foto, variasi, dan stok tetap tersimpan. Kamu bisa memulihkannya di tab Sampah.' }}"
       data-confirm-label="Ya, hapus">
       @csrf
-      <button type="submit" class="seller-delete" aria-label="Hapus produk {{ $product->name }}"
-        @if($product->has_order_history) disabled title="Produk pernah dipesan. Riwayat pesanan harus tetap tersimpan." @endif>
+      <button type="submit" class="seller-delete" aria-label="Hapus produk {{ $product->name }}">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>
         Hapus
       </button>
     </form>
     @if($product->has_order_history)
-      <small class="seller-delete-note">Produk pernah dipesan. {{ $archived ? 'Riwayat tetap tersimpan.' : 'Gunakan Arsipkan.' }}</small>
+      <small class="seller-delete-note">Produk pernah dipesan. Hapus memindahkan ke Sampah (riwayat tetap tersimpan).</small>
     @endif
   @endif
   @endif

@@ -218,7 +218,7 @@ class AdminSellerProductTest extends TestCase
         Storage::disk('public')->assertExists($shared);
     }
 
-    public function test_order_history_blocks_deletion_even_for_an_inactive_variant(): void
+    public function test_order_history_blocks_force_delete_but_allows_soft_delete_to_trash(): void
     {
         $this->post(route('admin.products.store'), $this->payload())->assertSessionHasNoErrors();
         $product = Product::firstOrFail();
@@ -236,12 +236,37 @@ class AdminSellerProductTest extends TestCase
             'sku' => $variant->sku, 'variant_size' => '40', 'quantity' => 1,
             'unit_price' => 350000, 'line_total' => 350000,
         ]);
-        $this->get(route('admin.products.index'))->assertOk()->assertSee('Produk pernah dipesan. Gunakan Arsipkan.');
+
+        // Archived product with order history still exposes an enabled "Hapus" button (soft-delete to Sampah).
+        $product->update(['status' => 'inactive']);
+        $index = $this->get(route('admin.products.index'))->assertOk()
+            ->assertSee('Produk pernah dipesan. Hapus memindahkan ke Sampah (riwayat tetap tersimpan).')
+            ->assertDontSee('disabled title="Produk pernah dipesan', false);
+        $this->assertStringNotContainsString(
+            'aria-label="Hapus produk '.$product->name.'" disabled',
+            $index->getContent()
+        );
+
+        // Permanent deletion stays blocked to protect historical order_items references.
         $this->post(route('admin.products.force-destroy', $product))->assertSessionHas('error');
-        $this->post(route('admin.products.trash', $product))->assertSessionHas('error');
+        $this->assertDatabaseHas('products', ['id' => $product->id, 'deleted_at' => null]);
+
+        // Soft-delete (Sampah) succeeds while preserving order_items and variants.
+        $this->post(route('admin.products.trash', $product))
+            ->assertRedirect(route('admin.products.index'))
+            ->assertSessionHas('success');
+        $this->assertSoftDeleted('products', ['id' => $product->id]);
+        $this->assertDatabaseHas('order_items', ['product_variant_id' => $variant->id]);
+        $this->assertDatabaseHas('product_variants', ['id' => $variant->id]);
+
+        // Shown in Sampah and can be recovered cleanly.
+        $this->get(route('admin.products.index', ['status' => 'trash']))
+            ->assertOk()
+            ->assertSee($product->name)
+            ->assertSee('Riwayat pesanan tetap tersimpan.');
+        $this->post(route('admin.products.recover', $product))->assertSessionHas('success');
         $this->assertNotNull(Product::find($product->id));
         $this->assertDatabaseHas('order_items', ['product_variant_id' => $variant->id]);
-        $this->assertDatabaseHas('products', ['id' => $product->id]);
     }
 
     public function test_nine_photos_and_discount_survive_edit_and_duplicate_rejections(): void
