@@ -174,6 +174,7 @@ class CheckoutController extends Controller
             'cartTotals' => $totals,
             'checkoutToken' => $token,
             'shippingRates' => $shippingRates,
+            'instantEnabledForCart' => $cart && $this->shipping->instantAvailableFor($cart),
             'availableMethods' => $paymentService->availableMethods(),
             'manualPaymentCards' => $manualMethodGroups,
             'savedAddresses' => $savedAddresses,
