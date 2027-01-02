@@ -116,19 +116,37 @@
           <label>Kode pos<input name="postal_code" value="{{ old('postal_code', $prefill['postal_code'] ?? '') }}" maxlength="10" inputmode="numeric" autocomplete="postal-code"></label>
         </div>
         <label>Catatan untuk kurir (opsional)<textarea name="notes" maxlength="500">{{ old('notes', $prefill['notes'] ?? '') }}</textarea><span class="checkout-field-note">Contoh: warna pagar atau patokan rumah.</span></label>
-        <div class="checkout-location-bar" data-checkout-location-bar>
+        <section class="checkout-location-bar" data-checkout-location-bar aria-labelledby="checkout-location-title">
           <div class="checkout-location-head">
+            <span class="checkout-location-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+            </span>
             <div>
-              <strong>Titik lokasi rumah (GPS &amp; Peta)</strong>
-              <p class="checkout-field-note" id="checkout-location-status" role="status" aria-live="polite">Opsional untuk kurir reguler; wajib untuk Instant Planet Shoes (radius 15 km Purwokerto).</p>
+              <h3 id="checkout-location-title">Titik lokasi rumah</h3>
+              <p class="checkout-field-note" id="checkout-location-status" role="status">Belum ditentukan</p>
             </div>
-            <span class="checkout-location-pill" id="checkout-location-pill" hidden>Koordinat terisi</span>
           </div>
-          <div class="checkout-location-actions">
-            <button type="button" class="button section-one-outline" id="checkout-gps-btn">Gunakan Lokasi Saya</button>
-            <button type="button" class="button section-one-outline" id="checkout-map-btn">Pilih di Peta</button>
+          <button type="button" class="checkout-location-preview" id="checkout-map-btn" aria-haspopup="dialog">
+            <img src="{{ asset('assets/checkout-location-preview.webp') }}" alt="" width="720" height="270" decoding="async">
+            <span class="checkout-location-marker" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+            </span>
+            <span class="checkout-location-caption" aria-hidden="true">Ilustrasi peta</span>
+            <span class="checkout-location-cta">Pilih di peta <span aria-hidden="true">›</span></span>
+          </button>
+          <div class="checkout-location-footer">
+            <button type="button" class="checkout-location-gps" id="checkout-gps-btn" aria-haspopup="dialog">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
+              Gunakan GPS
+            </button>
+            <p class="checkout-field-note">
+              @if($instantEnabledForCart ?? false)
+                Wajib untuk Instant Planet Shoes (maks. 15 km dari toko Purwokerto).
+              @endif
+              Opsional untuk kurir reguler.
+            </p>
           </div>
-        </div>
+        </section>
       </fieldset>
       <fieldset class="section-one-shipping"><legend>Metode pengiriman</legend>
         <input type="hidden" name="shipping_service" value="">
@@ -142,6 +160,15 @@
           </span>
         </div>
         <p id="shipping-message" role="status" aria-live="polite"></p>
+        @if($instantEnabledForCart ?? false)
+          <div class="checkout-instant-prompt" data-checkout-instant-prompt hidden>
+            <div>
+              <strong>Instant Planet Shoes Purwokerto</strong>
+              <p class="checkout-field-note">Tentukan titik lokasi untuk cek jangkauan.</p>
+            </div>
+            <button type="button" class="checkout-instant-prompt-action" aria-haspopup="dialog">Tentukan titik lokasi</button>
+          </div>
+        @endif
         <div id="shipping-rates" class="checkout-shipping-list">
           @foreach($shippingRates as $rate)
             <label class="checkout-option-card checkout-shipping-card"><input type="radio" name="shipping_service" value="{{ $rate['service'] }}" data-cost="{{ $rate['cost_cents'] }}" data-provider="{{ $rate['provider'] ?? '' }}" @checked(old('shipping_service') === $rate['service'] && !empty($shippingRates))><span class="checkout-option-copy"><strong>{{ $rate['label'] }}</strong>@if($rate['is_mock'])<span>(MOCK DEVELOPMENT)</span>@endif @if(!empty($rate['etd']))<span class="checkout-option-etd">Estimasi {{ $rate['etd'] }}</span>@else<span class="checkout-option-etd">Estimasi belum tersedia dari kurir.</span>@endif @if(!empty($rate['service_description']))<span class="checkout-option-desc">{{ $rate['service_description'] }}</span>@endif</span><strong class="checkout-option-price">{{ \App\Support\Money::rupiah($rate['cost_cents']) }}</strong></label>
@@ -990,16 +1017,19 @@
   const checkoutGpsBtn = document.getElementById('checkout-gps-btn');
   const checkoutMapBtn = document.getElementById('checkout-map-btn');
   const checkoutLocStatus = document.getElementById('checkout-location-status');
-  const checkoutLocPill = document.getElementById('checkout-location-pill');
+  const instantPrompt = form.querySelector('[data-checkout-instant-prompt]');
 
-  function syncCheckoutLocationBadge() {
+  function hasCheckoutCoordinates() {
     const lat = latField?.value;
     const lng = lngField?.value;
-    const valid = lat !== '' && lng !== '' && Number.isFinite(Number(lat)) && Number.isFinite(Number(lng));
-    if (checkoutLocPill) {
-      checkoutLocPill.hidden = !valid;
-      if (valid) checkoutLocPill.textContent = `${Number(lat).toFixed(5)}, ${Number(lng).toFixed(5)}`;
-    }
+    return Boolean(lat?.trim() && lng?.trim() && Math.abs(Number(lat)) <= 90 && Math.abs(Number(lng)) <= 180);
+  }
+
+  function syncCheckoutLocationStatus() {
+    const hasCoordinates = hasCheckoutCoordinates();
+    if (checkoutLocStatus) checkoutLocStatus.textContent = hasCoordinates ? 'Titik lokasi tersimpan' : 'Belum ditentukan';
+    if (instantPrompt) instantPrompt.hidden = hasCoordinates;
+    if (!hasCoordinates) rates.querySelector('input[value="instant-planet-shoes"]')?.closest('label')?.remove();
   }
 
   function setCoordinates(latitude, longitude) {
@@ -1007,8 +1037,10 @@
     const lng = longitude === undefined || longitude === null || longitude === '' ? '' : Number(longitude);
     if (latField) latField.value = Number.isFinite(lat) ? String(lat) : '';
     if (lngField) lngField.value = Number.isFinite(lng) ? String(lng) : '';
-    syncCheckoutLocationBadge();
+    syncCheckoutLocationStatus();
   }
+
+  syncCheckoutLocationStatus();
 
   async function loadMapPickerModule() {
     if (window.__PLANET_SHOES_MAP_PICKER__) {
@@ -1043,29 +1075,30 @@
       triggerEl: checkoutGpsBtn,
       onConfirm: ({ latitude, longitude }) => {
         setCoordinates(latitude, longitude);
-        if (checkoutLocStatus) checkoutLocStatus.textContent = `Titik lokasi terkonfirmasi (${latitude.toFixed(5)}, ${longitude.toFixed(5)}).`;
         scheduleRateRefresh();
       },
     });
   });
 
-  checkoutMapBtn?.addEventListener('click', async () => {
+  async function openCheckoutMap(event) {
+    const triggerEl = event.currentTarget;
     const picker = await loadMapPickerModule();
     if (!picker) return;
-    const lat = latField?.value !== '' ? Number(latField.value) : null;
-    const lng = lngField?.value !== '' ? Number(lngField.value) : null;
+    const hasCoordinates = hasCheckoutCoordinates();
     picker.openMapLocationPicker({
-      latitude: Number.isFinite(lat) ? lat : null,
-      longitude: Number.isFinite(lng) ? lng : null,
+      latitude: hasCoordinates ? Number(latField.value) : null,
+      longitude: hasCoordinates ? Number(lngField.value) : null,
       source: 'map_pin',
-      triggerEl: checkoutMapBtn,
+      triggerEl,
       onConfirm: ({ latitude, longitude }) => {
         setCoordinates(latitude, longitude);
-        if (checkoutLocStatus) checkoutLocStatus.textContent = `Titik lokasi terkonfirmasi (${latitude.toFixed(5)}, ${longitude.toFixed(5)}).`;
+        if (triggerEl !== checkoutMapBtn && instantPrompt?.hidden) checkoutMapBtn?.focus();
         scheduleRateRefresh();
       },
     });
-  });
+  }
+  checkoutMapBtn?.addEventListener('click', openCheckoutMap);
+  instantPrompt?.querySelector('button')?.addEventListener('click', openCheckoutMap);
 
   async function applySavedAddress(option) {
     const assign = (name, value) => {
@@ -1322,9 +1355,10 @@
     rates.replaceChildren();
 
     // 1. Instant Planet Shoes (internal, free, distance-gated)
-    if (result.instant?.available) {
+    const hasInstant = hasCheckoutCoordinates() && !!result.instant?.available;
+    if (hasInstant) {
       rates.append(renderInstantCard(result.instant));
-    } else if (result.instant) {
+    } else if (result.instant && (!instantPrompt || instantPrompt.hidden)) {
       const note = document.createElement('p');
       note.className = 'checkout-field-note instant-note';
       note.textContent = 'Instant Planet Shoes: ' + (result.instant.reason || 'tidak tersedia untuk alamat ini.');
@@ -1349,7 +1383,6 @@
       rates.append(notice);
     }
 
-    const hasInstant = !!result.instant?.available;
     const flatRates = couriers.length === 0 && Array.isArray(result.rates)
       ? result.rates.filter(rate => rate.service !== 'instant-planet-shoes')
       : [];
