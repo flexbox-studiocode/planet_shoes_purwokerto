@@ -462,6 +462,64 @@ class BackupController extends Controller
             ->with('success', "File arsip {$backup->backup_uid} berhasil dihapus. Riwayat audit tetap dipertahankan.");
     }
 
+    public function bulkDestroy(Request $request): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user('web');
+        abort_unless($user->canManage('delete-backups'), 403);
+
+        $validated = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:100'],
+            'ids.*' => ['integer', 'distinct'],
+        ]);
+
+        $deleted = 0;
+        $failed = 0;
+        $freedBytes = 0;
+
+        foreach (Backup::query()->whereIn('id', $validated['ids'])->get() as $backup) {
+            if (! $backup->canDeleteArchive()) {
+                $failed++;
+
+                continue;
+            }
+
+            $disk = Storage::disk($backup->storage_disk ?: 'local');
+            $bytes = $backup->archive_size;
+
+            if ($backup->storage_path && $disk->exists($backup->storage_path) && ! $disk->delete($backup->storage_path)) {
+                $failed++;
+
+                continue;
+            }
+
+            $backup->update([
+                'storage_path' => null,
+                'deleted_archive_at' => now(),
+                'deleted_archive_by' => $user->id,
+            ]);
+            $deleted++;
+            $freedBytes += (int) $bytes;
+
+            $this->audit->record(
+                action: 'backup.archive_deleted',
+                auditable: $backup,
+                actor: $user,
+                branchId: $backup->branch_id,
+                metadata: ['backup_uid' => $backup->backup_uid, 'filename' => $backup->filename, 'bulk' => true],
+            );
+        }
+
+        $message = "{$deleted} arsip dihapus".($freedBytes > 0 ? ', '.Backup::formatBytes((int) $freedBytes).' dibebaskan' : '.');
+        if ($failed > 0) {
+            $message .= " {$failed} arsip dilewati karena sedang diproses, belum memenuhi retensi, atau tidak dapat dihapus.";
+        }
+
+        return redirect()
+            ->route('admin.backups.index', ['tab' => 'history'])
+            ->with($failed > 0 ? 'error' : 'success', $message);
+    }
+
     private function authorizeBackupRecord(User $user, Backup $backup): void
     {
         if ($user->isSuperAdmin()) {

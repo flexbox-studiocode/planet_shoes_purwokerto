@@ -7,6 +7,7 @@ use App\Enums\ProductStatus;
 use App\Http\Controllers\Admin\Concerns\HandlesBulkArchive;
 use App\Http\Controllers\Admin\Concerns\ManagesResourceActions;
 use App\Http\Controllers\Controller;
+use App\Models\Branch;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
@@ -187,6 +188,7 @@ class ProductController extends Controller
             'soldOutCount' => $catalog->when($request->filled('status'), $status)->whereSoldOut()->count(),
             'categories' => Category::query()->orderBy('name')->get(),
             'brands' => Brand::query()->orderBy('name')->get(),
+            'branches' => Branch::query()->ordered()->get(['id', 'name', 'slug']),
         ]);
     }
 
@@ -406,6 +408,7 @@ class ProductController extends Controller
     {
         $request->session()->flash('success', $message);
         $url = route('admin.products.edit', $product, false);
+
         return $request->expectsJson() ? response()->json(['redirect' => $url, 'message' => $message]) : redirect()->to($url);
     }
 

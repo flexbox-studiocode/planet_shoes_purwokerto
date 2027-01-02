@@ -33,6 +33,7 @@ use App\Models\StoreSetting;
 use App\Models\User;
 use App\Services\Shipping\InstantDeliveryProvider;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -74,13 +75,18 @@ class BackupSummaryService
         $allowed = BackupModuleRegistry::allowedForUser($user);
         $results = [];
 
-        foreach ($allowed as $key => $meta) {
-            $count = $this->countForModule($key, $effectiveBranchId, []);
-            $results[] = array_merge($meta, [
-                'count' => $count,
-                'can_export' => $this->canExportModule($user, $key, $effectiveBranchId),
-            ]);
-        }
+        $cacheKey = 'backup:module-counts:v2:'.($effectiveBranchId ?? 'all').':'.$user->id;
+        $results = Cache::remember($cacheKey, now()->addSeconds(30), function () use ($allowed, $effectiveBranchId, $user) {
+            $cached = [];
+            foreach ($allowed as $key => $meta) {
+                $cached[] = array_merge($meta, [
+                    'count' => $this->countForModule($key, $effectiveBranchId, []),
+                    'can_export' => $this->canExportModule($user, $key, $effectiveBranchId),
+                ]);
+            }
+
+            return $cached;
+        });
 
         return $results;
     }

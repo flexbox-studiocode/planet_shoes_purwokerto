@@ -14,6 +14,21 @@ $filterCount = collect(['category_id','brand_id','stock'])->filter(fn($key) => f
     <a class="button primary" href="{{ route('admin.products.create') }}">@if($drafts->containsStrict(null))Lanjutkan draf @else<span aria-hidden="true">+</span> Tambah produk @endif</a>
   @endif
 </header>
+@if(auth()->user()->isSuperAdmin())
+<form method="get" class="seller-product-filters" aria-label="Filter cabang produk">
+  @foreach(request()->except(['cabang','branch','page']) as $key=>$value)
+    @if(is_string($value))<input type="hidden" name="{{ $key }}" value="{{ $value }}">@endif
+  @endforeach
+  <label><span>Cabang</span>
+    <select name="cabang" onchange="this.form.submit()">
+      <option value="all" @selected(request('cabang') === 'all' || (!request('cabang') && !request('branch') && empty($adminActiveBranchId)))>Semua Cabang</option>
+      @foreach($branches as $branch)
+        <option value="{{ $branch->slug }}" @selected(request('cabang') === $branch->slug || request('branch') === $branch->slug || (!request('cabang') && !request('branch') && (int)($adminActiveBranchId ?? 0) === (int)$branch->id))>{{ $branch->name }}</option>
+      @endforeach
+    </select>
+  </label>
+</form>
+@endif
 <section class="admin-list seller-product-list" data-bulk-scope data-bulk-endpoint="{{ route('admin.products.bulk-archive') }}" data-bulk-resource="produk">
 <nav class="admin-tabs seller-tabs" aria-label="Status produk">
 @foreach([''=>'Semua','active'=>'Ditampilkan','draft'=>'Draft','inactive'=>'Arsip'] as $value=>$label)

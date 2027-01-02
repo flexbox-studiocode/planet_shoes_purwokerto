@@ -10,6 +10,17 @@ class AuditLog extends Model
 {
     public const UPDATED_AT = null;
 
+    protected static function booted(): void
+    {
+        static::updating(function (): bool {
+            throw new \LogicException('Audit log is append-only.');
+        });
+
+        static::deleting(function (): bool {
+            throw new \LogicException('Audit log is append-only.');
+        });
+    }
+
     protected $fillable = [
         'actor_type',
         'actor_id',

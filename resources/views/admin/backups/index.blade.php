@@ -456,9 +456,15 @@
       </form>
 
       <div class="admin-table-scroll">
+        @if($canDelete)
+          <form method="post" action="{{ route('admin.backups.bulk-destroy') }}" data-confirm="Hapus arsip terpilih?" data-confirm-message="File ZIP terpilih akan dihapus permanen. Riwayat dan audit log tetap dipertahankan." data-confirm-label="Hapus arsip">
+            @csrf
+            @method('delete')
+        @endif
         <table class="admin-table">
           <thead>
             <tr>
+              @if($canDelete)<th>Pilih</th>@endif
               <th>Backup ID</th>
               <th>Nama File</th>
               <th>Pembuat</th>
@@ -475,6 +481,15 @@
           <tbody>
             @forelse($backups as $b)
               <tr>
+                @if($canDelete)
+                  <td>
+                    @if($b->canDeleteArchive())
+                      <input type="checkbox" name="ids[]" value="{{ $b->id }}" aria-label="Pilih {{ $b->backup_uid }}">
+                    @else
+                      —
+                    @endif
+                  </td>
+                @endif
                 <td>
                   <strong class="backup-mono">{{ $b->backup_uid }}</strong>
                   <small>{{ $b->typeLabel() }}</small>
@@ -516,6 +531,12 @@
             @endforelse
           </tbody>
         </table>
+        @if($canDelete)
+            <div style="display:flex;justify-content:flex-end;margin-top:10px">
+              <button type="submit" class="backup-btn-danger">Hapus arsip terpilih</button>
+            </div>
+          </form>
+        @endif
       </div>
 
       @include('admin.partials.pagination', ['records' => $backups])
