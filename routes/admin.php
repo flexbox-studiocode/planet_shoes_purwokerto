@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\BrandController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\ChatbotSettingsController;
 use App\Http\Controllers\Admin\ComplaintController;
+use App\Http\Controllers\Admin\ControlCenterController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\EventController;
 use App\Http\Controllers\Admin\InstantDeliveryController;
@@ -194,6 +195,10 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('reports/export', [ReportController::class, 'export'])->name('reports.export');
         });
         Route::middleware('admin:manage-settings')->group(function () {
+            Route::get('control-center', [ControlCenterController::class, 'index'])->name('control-center');
+            Route::post('control-center/bulk-action', [ControlCenterController::class, 'bulkAction'])
+                ->middleware('throttle:30,1,control-center-bulk')
+                ->name('control-center.bulk-action');
             Route::get('payment-methods', [PaymentMethodController::class, 'index'])->name('payment-methods.index');
             Route::get('payment-methods/{paymentMethod}/edit', [PaymentMethodController::class, 'edit'])->name('payment-methods.edit');
             Route::put('payment-methods/{paymentMethod}', [PaymentMethodController::class, 'update'])->name('payment-methods.update');

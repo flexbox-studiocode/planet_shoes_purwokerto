@@ -197,11 +197,18 @@ class CatalogListingCache
         };
     }
 
+    public static function invalidate(): void
+    {
+        $next = ((int) Cache::get('catalog:fp-gen:v1', 1)) + 1;
+        Cache::forever('catalog:fp-gen:v1', $next);
+    }
+
     private function fingerprint(?int $branchId): string
     {
-        $fpKey = 'catalog:fp:v1:'.($branchId ?? 'all');
+        $gen = (int) Cache::get('catalog:fp-gen:v1', 1);
+        $fpKey = 'catalog:fp:v1:'.$gen.':'.($branchId ?? 'all');
 
-        return Cache::remember($fpKey, 30, static function () use ($branchId): string {
+        $compute = static function () use ($branchId): string {
             $prodStats = DB::table('products')
                 ->whereNull('deleted_at')
                 ->where('status', ProductStatus::Active->value)
@@ -219,6 +226,12 @@ class CatalogListingCache
 
             $imgMax = DB::table('product_images')->max('updated_at');
 
+            $reviewStats = DB::table('reviews')
+                ->whereNull('deleted_at')
+                ->where('is_approved', 1)
+                ->selectRaw('count(*) as cnt, max(updated_at) as max_u, max(id) as max_id')
+                ->first();
+
             return substr(md5(implode('|', [
                 (string) ($prodStats->cnt ?? 0),
                 (string) ($prodStats->max_u ?? ''),
@@ -226,8 +239,13 @@ class CatalogListingCache
                 (string) ($invMax ?? ''),
                 (string) ($varMax ?? ''),
                 (string) ($imgMax ?? ''),
+                (string) ($reviewStats->cnt ?? 0),
+                (string) ($reviewStats->max_u ?? ''),
+                (string) ($reviewStats->max_id ?? 0),
             ])), 0, 16);
-        });
+        };
+
+        return Cache::remember($fpKey, 30, $compute);
     }
 
     /** @return list<array<string, mixed>> */

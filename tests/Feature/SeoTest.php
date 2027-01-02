@@ -354,7 +354,7 @@ class SeoTest extends TestCase
         config(['app.env' => 'production', 'seo.canonical_url' => 'https://planetshoes.id', 'seo.indexable' => true]);
 
         $category = Category::create(['name' => 'Sepatu Futsal', 'slug' => 'sepatu-futsal', 'is_active' => true]);
-        for ($i = 1; $i <= 18; $i++) {
+        for ($i = 1; $i <= 26; $i++) {
             Product::create([
                 'category_id' => $category->id,
                 'name' => "Specs Futsal {$i}",

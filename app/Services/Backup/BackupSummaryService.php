@@ -525,7 +525,7 @@ class BackupSummaryService
                 continue;
             }
             $seen[$path] = true;
-            $info = $this->media->inspectStorageFile($disk, $path);
+            $info = $this->media->inspectStorageFile($disk, $path, withChecksum: false, verifyMime: false);
             if ($info !== null) {
                 $count++;
                 $bytes += $info['size'];

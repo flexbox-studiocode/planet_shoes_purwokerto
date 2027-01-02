@@ -45,6 +45,9 @@ class BackupController extends Controller
         /** @var User $user */
         $user = $request->user('web');
         $effectiveBranchId = $this->summary->effectiveBranchId($user);
+        $activeTab = in_array($request->query('tab'), ['dashboard', 'export', 'import', 'history'], true)
+            ? (string) $request->query('tab')
+            : 'dashboard';
 
         // Dashboard statistics strictly calculated from DB within actor's scope.
         $statsBase = Backup::query()->forBranch($effectiveBranchId);
@@ -63,7 +66,10 @@ class BackupController extends Controller
         $lastBackup = (clone $statsBase)->latest('id')->first();
 
         // Module list with real counts per actor permission & branch scope.
-        $modules = $this->summary->moduleCounts($user, $effectiveBranchId);
+        // Needed on both Dashboard (summary grid) and Export tab (JS tab switching).
+        $modules = in_array($activeTab, ['dashboard', 'export'], true)
+            ? $this->summary->moduleCounts($user, $effectiveBranchId)
+            : [];
         $groups = BackupModuleRegistry::groups();
         $groupedModules = collect($modules)->groupBy('group');
 
@@ -111,10 +117,6 @@ class BackupController extends Controller
             ->latest('id')
             ->limit(10)
             ->get();
-
-        $activeTab = in_array($request->query('tab'), ['dashboard', 'export', 'import', 'history'], true)
-            ? (string) $request->query('tab')
-            : 'dashboard';
 
         return view('admin.backups.index', [
             'activeTab' => $activeTab,
@@ -198,10 +200,17 @@ class BackupController extends Controller
         $dependencyMode = (string) ($validated['dependency_mode'] ?? 'include');
 
         try {
-            $backup = $this->exporter->createExportRecord($user, $validated['modules'], $filters, $dependencyMode);
+            $preview = $this->summary->exportPreview($user, $validated['modules'], $filters, $dependencyMode);
+            $queueAvailable = config('backup.use_queue', true) && config('queue.default') !== 'sync';
+            $syncThreshold = (int) config('backup.sync_max_estimated_bytes', 50 * 1024 * 1024);
+            if (! $queueAvailable && (int) $preview['estimated_archive_bytes'] > $syncThreshold) {
+                throw new RuntimeException('Backup ini terlalu besar untuk diproses langsung. Aktifkan database/Redis queue dan worker backup terlebih dahulu.');
+            }
 
-            if (config('backup.use_queue', false) && config('queue.default') !== 'sync') {
-                RunBackupExportJob::dispatch($backup->id, $user->id);
+            $backup = $this->exporter->createExportRecord($user, $validated['modules'], $filters, $dependencyMode, $preview);
+
+            if ($queueAvailable) {
+                RunBackupExportJob::dispatch($backup->id, $user->id)->onQueue((string) config('backup.queue_name', 'backups'));
 
                 return redirect()
                     ->route('admin.backups.show', $backup)
@@ -291,14 +300,14 @@ class BackupController extends Controller
         ]);
 
         try {
-            if (config('backup.use_queue', false) && config('queue.default') !== 'sync') {
+            if (config('backup.use_queue', true) && config('queue.default') !== 'sync') {
                 RunBackupImportJob::dispatch(
                     $staging->id,
                     $user->id,
                     $validated['modules'],
                     (string) $validated['conflict_policy'],
                     (string) ($validated['dependency_mode'] ?? 'existing'),
-                );
+                )->onQueue((string) config('backup.queue_name', 'backups'));
 
                 return redirect()
                     ->route('admin.backups.index', ['tab' => 'history'])
@@ -383,8 +392,16 @@ class BackupController extends Controller
             'progress' => (int) $backup->progress,
             'current_step' => $backup->current_step,
             'total_records' => (int) $backup->total_records,
-            'total_files' => (int) $backup->total_files,
+            'estimated_total_records' => (int) ($backup->summary['total_records'] ?? 0),
+            'processed_records' => (int) $backup->processed_records,
+            'total_files' => (int) ($backup->summary['total_files'] ?? $backup->total_files),
+            'processed_files' => (int) $backup->processed_files,
             'archive_size' => (int) $backup->archive_size,
+            'temp_archive_size' => (int) $backup->temp_archive_size,
+            'temp_archive_size_human' => Backup::formatBytes((int) $backup->temp_archive_size),
+            'started_at' => $backup->started_at?->toIso8601String(),
+            'completed_at' => $backup->completed_at?->toIso8601String(),
+            'processing_duration_ms' => (int) $backup->processing_duration_ms,
             'archive_size_human' => $backup->formattedSize(),
             'error_message' => $backup->error_message,
         ]);

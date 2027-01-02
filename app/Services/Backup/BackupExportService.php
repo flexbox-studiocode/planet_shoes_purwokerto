@@ -36,6 +36,7 @@ use App\Models\StockReservation;
 use App\Models\StoreSetting;
 use App\Models\User;
 use App\Services\Audit\AuditLogService;
+use App\Services\Audit\SystemActivityLogService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -49,11 +50,44 @@ use ZipArchive;
  */
 class BackupExportService
 {
+    private static ?\WeakReference $listenerDispatcher = null;
+
+    private static ?self $activeInstance = null;
+
+    private bool $measureQueries = false;
+
+    private int $queryCount = 0;
+
+    private float $queryDurationMs = 0.0;
+
+    /** @var list<string> */
+    private array $jsonTempFiles = [];
+
     public function __construct(
         private readonly BackupSummaryService $summary,
         private readonly BackupMediaService $media,
         private readonly AuditLogService $audit,
-    ) {}
+        private readonly SystemActivityLogService $systemLog,
+    ) {
+        $this->ensureQueryListener();
+    }
+
+    private function ensureQueryListener(): void
+    {
+        $dispatcher = DB::connection()->getEventDispatcher();
+        if ($dispatcher === null || self::$listenerDispatcher?->get() === $dispatcher) {
+            return;
+        }
+
+        self::$listenerDispatcher = \WeakReference::create($dispatcher);
+        DB::listen(static function ($event): void {
+            $instance = self::$activeInstance;
+            if ($instance !== null && $instance->measureQueries) {
+                $instance->queryCount++;
+                $instance->queryDurationMs += (float) $event->time;
+            }
+        });
+    }
 
     /**
      * Create a Backup record and immediately run the export (or let a queue job call runExport()).
@@ -66,12 +100,13 @@ class BackupExportService
         array $selectedModules,
         array $filters = [],
         string $dependencyMode = 'include',
+        ?array $preview = null,
     ): Backup {
         if (! $actor->canManage('export-backups')) {
             abort(403, 'Anda tidak memiliki izin untuk mengekspor backup.');
         }
 
-        $preview = $this->summary->exportPreview($actor, $selectedModules, $filters, $dependencyMode);
+        $preview ??= $this->summary->exportPreview($actor, $selectedModules, $filters, $dependencyMode);
 
         if ($preview['resolved_modules'] === []) {
             throw new RuntimeException('Pilih minimal satu modul yang diizinkan untuk diekspor.');
@@ -124,6 +159,14 @@ class BackupExportService
      */
     public function runExport(Backup $backup, User $actor): Backup
     {
+        $startedAt = microtime(true);
+        $this->ensureQueryListener();
+        $this->queryCount = 0;
+        $this->queryDurationMs = 0.0;
+        $this->measureQueries = true;
+        self::$activeInstance = $this;
+        $this->jsonTempFiles = [];
+        $this->media->resetExportInspectionCache();
         $diskName = $backup->storage_disk ?: 'local';
         $storageDir = trim((string) config('backup.storage_directory', 'backups'), '/');
         $relativeArchivePath = $storageDir.'/'.$backup->filename;
@@ -134,6 +177,11 @@ class BackupExportService
                 'status' => Backup::STATUS_PROCESSING,
                 'progress' => 5,
                 'current_step' => 'Menyiapkan arsip backup',
+                'started_at' => now(),
+                'processed_records' => 0,
+                'processed_files' => 0,
+                'temp_archive_size' => 0,
+                'processing_duration_ms' => null,
             ]);
 
             $branchId = $this->summary->effectiveBranchId($actor, $backup->branch_id ? (int) $backup->branch_id : null);
@@ -151,12 +199,44 @@ class BackupExportService
             if ($opened !== true) {
                 throw new RuntimeException('Gagal membuat arsip ZIP sementara.');
             }
-
             $fileChecksums = [];
             $mediaEntries = [];
             $seenMedia = [];
             $moduleRecordCounts = [];
             $moduleBreakdowns = [];
+            $processedRecords = 0;
+            $processedFiles = 0;
+            $processedMediaBytes = 0;
+            $progressBatch = max(1, (int) config('backup.progress_media_batch', 50));
+            $expectedRecords = max(0, (int) ($backup->summary['total_records'] ?? 0));
+            $expectedFiles = max(0, (int) ($backup->summary['total_files'] ?? 0));
+            $onMediaAdded = function (int $bytes) use (
+                &$processedRecords,
+                &$processedFiles,
+                &$processedMediaBytes,
+                $progressBatch,
+                $expectedRecords,
+                $expectedFiles,
+                $backup,
+                $tmpFile,
+            ): void {
+                $processedFiles++;
+                $processedMediaBytes += $bytes;
+                if ($processedFiles % $progressBatch !== 0) {
+                    return;
+                }
+
+                $ratio = ($expectedRecords + $expectedFiles) > 0
+                    ? (($processedRecords + $processedFiles) / ($expectedRecords + $expectedFiles))
+                    : 0.1;
+                $backup->update([
+                    'progress' => min(94, max(5, (int) round(10 + 80 * $ratio))),
+                    'processed_files' => $processedFiles,
+                    'temp_archive_size' => is_file($tmpFile) ? (int) filesize($tmpFile) : 0,
+                    'current_step' => 'Mengemas media ('.number_format($processedFiles, 0, ',', '.').' file, '.Backup::formatBytes($processedMediaBytes).' sumber)',
+                ]);
+            };
+            $this->media->setProgressCallback($onMediaAdded);
             $branchLookup = Branch::query()->get()->keyBy('id');
             $branchSlugs = $branchLookup->mapWithKeys(fn (Branch $b) => [$b->id => $b->slug])->all();
 
@@ -179,6 +259,7 @@ class BackupExportService
 
             $totalSteps = max(1, count($modules));
             $step = 0;
+            $moduleExportStarted = microtime(true);
 
             foreach ($modules as $moduleKey) {
                 if (! $this->summary->canExportModule($actor, $moduleKey, $branchId)) {
@@ -205,7 +286,16 @@ class BackupExportService
 
                 $moduleRecordCounts[$moduleKey] = $exportResult['counts'];
                 $moduleBreakdowns[$moduleKey] = $exportResult['total'];
+                $processedRecords += $exportResult['total'];
+                $backup->update([
+                    'processed_records' => $processedRecords,
+                    'processed_files' => $processedFiles,
+                    'temp_archive_size' => is_file($tmpFile) ? (int) filesize($tmpFile) : 0,
+                    'progress' => min(94, (int) round(10 + (80 * $step / $totalSteps))),
+                    'current_step' => 'Selesai '.(BackupModuleRegistry::get($moduleKey)['label'] ?? $moduleKey),
+                ]);
             }
+            $moduleExportMs = (int) round((microtime(true) - $moduleExportStarted) * 1000);
 
             // Write media manifest inside archive.
             $this->addJson($zip, 'backup/media-manifest.json', $mediaEntries, $fileChecksums);
@@ -262,29 +352,34 @@ class BackupExportService
                     'doit_gateway_preserved_disabled' => true,
                 ],
             ];
-            $manifestJson = json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-            if ($manifestJson === false) {
-                throw new RuntimeException('Gagal mengodekan manifest JSON.');
-            }
-            $zip->addFromString('backup/manifest.json', $manifestJson);
+            $manifestChecksumSink = [];
+            $this->addJson($zip, 'backup/manifest.json', $manifest, $manifestChecksumSink);
 
+            $zipFinalizeStarted = microtime(true);
             if (! $zip->close()) {
                 throw new RuntimeException('Gagal menutup arsip ZIP backup.');
             }
+            $this->cleanupJsonTempFiles();
+            $zipFinalizeMs = (int) round((microtime(true) - $zipFinalizeStarted) * 1000);
 
             $archiveSize = (int) filesize($tmpFile);
+            $backup->update(['temp_archive_size' => $archiveSize, 'current_step' => 'Memverifikasi checksum SHA-256 arsip']);
+            $checksumStarted = microtime(true);
             $archiveChecksum = hash_file('sha256', $tmpFile);
             if ($archiveChecksum === false) {
                 throw new RuntimeException('Gagal menghitung checksum arsip.');
             }
+            $checksumMs = (int) round((microtime(true) - $checksumStarted) * 1000);
 
             // Persist safely to private storage disk.
             $stream = fopen($tmpFile, 'rb');
             if ($stream === false) {
                 throw new RuntimeException('Gagal membaca arsip sementara untuk penyimpanan.');
             }
+            $storageCopyStarted = microtime(true);
             $written = Storage::disk($diskName)->put($relativeArchivePath, $stream);
             fclose($stream);
+            $storageCopyMs = (int) round((microtime(true) - $storageCopyStarted) * 1000);
 
             if (! $written) {
                 throw new RuntimeException('Gagal menyimpan arsip backup ke private storage.');
@@ -303,6 +398,10 @@ class BackupExportService
                 'archive_size' => $archiveSize,
                 'checksum_sha256' => $archiveChecksum,
                 'completed_at' => now(),
+                'processed_records' => array_sum($moduleBreakdowns),
+                'processed_files' => count($mediaEntries),
+                'temp_archive_size' => $archiveSize,
+                'processing_duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
                 'report' => [
                     'status' => 'completed',
                     'modules' => $modules,
@@ -311,8 +410,24 @@ class BackupExportService
                     'media_count' => count($mediaEntries),
                     'archive_size' => $archiveSize,
                     'archive_checksum_sha256' => $archiveChecksum,
+                    'performance' => [
+                        'module_export_ms' => $moduleExportMs,
+                        'zip_finalize_ms' => $zipFinalizeMs,
+                        'archive_checksum_ms' => $checksumMs,
+                        'media_checksum_ms' => $this->media->checksumMetrics()['duration_ms'],
+                        'media_checksum_bytes' => $this->media->checksumMetrics()['bytes'],
+                        'storage_copy_ms' => $storageCopyMs,
+                        'total_ms' => (int) round((microtime(true) - $startedAt) * 1000),
+                        'database_query_count' => $this->queryCount,
+                        'database_query_ms' => (int) round($this->queryDurationMs),
+                        'peak_memory_bytes' => memory_get_peak_usage(true),
+                        'media_source_bytes' => $processedMediaBytes,
+                    ],
                 ],
             ]);
+            $this->measureQueries = false;
+            self::$activeInstance = null;
+            $this->media->resetExportInspectionCache();
 
             $this->audit->record(
                 action: 'backup.exported',
@@ -327,9 +442,24 @@ class BackupExportService
                     'archive_size' => $archiveSize,
                 ],
             );
+            $this->systemLog->record(
+                severity: 'info',
+                component: 'backup.export',
+                event: 'backup.export_completed',
+                message: 'Ekspor backup selesai dan checksum arsip terverifikasi.',
+                result: 'success',
+                executionId: $backup->backup_uid,
+                related: $backup,
+                durationMs: $backup->processing_duration_ms,
+                context: $backup->report['performance'] ?? [],
+            );
 
             return $backup->fresh();
         } catch (Throwable $e) {
+            $this->measureQueries = false;
+            self::$activeInstance = null;
+            $this->media->resetExportInspectionCache();
+            $this->cleanupJsonTempFiles();
             if ($tmpFile !== null && is_file($tmpFile)) {
                 @unlink($tmpFile);
             }
@@ -355,6 +485,17 @@ class BackupExportService
                     'backup_uid' => $backup->backup_uid,
                     'error' => $safeMessage,
                 ],
+            );
+            $this->systemLog->record(
+                severity: 'error',
+                component: 'backup.export',
+                event: 'backup.export_failed',
+                message: $safeMessage,
+                result: 'failed',
+                executionId: $backup->backup_uid,
+                related: $backup,
+                durationMs: (int) round((microtime(true) - $startedAt) * 1000),
+                context: ['exception_class' => $e::class],
             );
 
             throw new RuntimeException($safeMessage, 0, $e);
@@ -1569,13 +1710,91 @@ class BackupExportService
      */
     private function addJson(ZipArchive $zip, string $entryPath, mixed $payload, array &$fileChecksums): void
     {
-        $json = json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-        if ($json === false) {
-            throw new RuntimeException('Gagal mengodekan JSON untuk '.$entryPath);
+        $tmpPath = tempnam(sys_get_temp_dir(), 'planet-backup-json-');
+        if ($tmpPath === false) {
+            throw new RuntimeException('Gagal membuat file sementara untuk '.$entryPath);
         }
 
-        $zip->addFromString($entryPath, $json);
-        $fileChecksums[$entryPath] = hash('sha256', $json);
+        $this->jsonTempFiles[] = $tmpPath;
+        $stream = fopen($tmpPath, 'wb');
+        if ($stream === false) {
+            throw new RuntimeException('Gagal menulis file sementara untuk '.$entryPath);
+        }
+
+        $hash = hash_init('sha256');
+        $write = static function (string $contents) use ($stream, $hash, $entryPath): void {
+            $length = strlen($contents);
+            $written = 0;
+            while ($written < $length) {
+                $chunk = substr($contents, $written, 1024 * 1024);
+                $result = fwrite($stream, $chunk);
+                if ($result === false || $result === 0) {
+                    throw new RuntimeException('Gagal menulis JSON sementara untuk '.$entryPath);
+                }
+                hash_update($hash, substr($chunk, 0, $result));
+                $written += $result;
+            }
+        };
+        $flags = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE;
+
+        try {
+            if (is_array($payload) && array_is_list($payload)) {
+                $write('[');
+                foreach ($payload as $index => $value) {
+                    if ($index > 0) {
+                        $write(',');
+                    }
+                    $encoded = json_encode($value, $flags);
+                    if ($encoded === false) {
+                        throw new RuntimeException('Gagal mengodekan JSON untuk '.$entryPath);
+                    }
+                    $write($encoded);
+                }
+                $write(']');
+            } elseif (is_array($payload)) {
+                $write('{');
+                $first = true;
+                foreach ($payload as $key => $value) {
+                    $encodedKey = json_encode((string) $key, $flags);
+                    $encodedValue = json_encode($value, $flags);
+                    if ($encodedKey === false || $encodedValue === false) {
+                        throw new RuntimeException('Gagal mengodekan JSON untuk '.$entryPath);
+                    }
+                    if (! $first) {
+                        $write(',');
+                    }
+                    $write($encodedKey.':'.$encodedValue);
+                    $first = false;
+                }
+                $write('}');
+            } else {
+                $encoded = json_encode($payload, $flags);
+                if ($encoded === false) {
+                    throw new RuntimeException('Gagal mengodekan JSON untuk '.$entryPath);
+                }
+                $write($encoded);
+            }
+        } finally {
+            fclose($stream);
+        }
+
+        if (! $zip->addFile($tmpPath, $entryPath)) {
+            throw new RuntimeException('Gagal menambahkan JSON ke arsip: '.$entryPath);
+        }
+        if (! $zip->setCompressionName($entryPath, ZipArchive::CM_DEFLATE, 1)) {
+            throw new RuntimeException('Gagal mengatur kompresi JSON: '.$entryPath);
+        }
+        $fileChecksums[$entryPath] = hash_final($hash);
+    }
+
+    private function cleanupJsonTempFiles(): void
+    {
+        foreach ($this->jsonTempFiles as $path) {
+            if (is_file($path)) {
+                @unlink($path);
+            }
+        }
+        $this->jsonTempFiles = [];
     }
 
     /**

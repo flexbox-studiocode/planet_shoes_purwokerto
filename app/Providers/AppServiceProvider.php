@@ -4,10 +4,20 @@ namespace App\Providers;
 
 use App\Enums\OrderStatus;
 use App\Http\Controllers\Admin\ChatbotSettingsController;
+use App\Http\Controllers\Storefront\HomeController;
+use App\Models\Banner;
+use App\Models\Brand;
+use App\Models\Category;
 use App\Models\ChatbotSetting;
+use App\Models\Inventory;
 use App\Models\Order;
+use App\Models\Product;
+use App\Models\ProductImage;
+use App\Models\ProductVariant;
+use App\Models\Review;
 use App\Services\Branch\BranchContext;
 use App\Services\Branch\BranchScope;
+use App\Services\CatalogListingCache;
 use App\Services\Maps\MapConfigService;
 use App\Services\Notifications\CustomerNotificationService;
 use App\Services\SeoManager;
@@ -32,6 +42,29 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $invalidateCatalog = static function (): void {
+            CatalogListingCache::invalidate();
+        };
+        $invalidateChrome = static function (): void {
+            HomeController::invalidateChromeCache();
+        };
+
+        foreach ([Product::class, ProductVariant::class, ProductImage::class, Inventory::class, Review::class] as $model) {
+            $model::saved($invalidateCatalog);
+            $model::deleted($invalidateCatalog);
+            if (method_exists($model, 'restored')) {
+                $model::restored($invalidateCatalog);
+            }
+        }
+        foreach ([Banner::class, Category::class, Brand::class] as $model) {
+            $model::saved($invalidateChrome);
+            $model::deleted($invalidateChrome);
+        }
+        foreach ([Category::class, Brand::class] as $model) {
+            $model::saved($invalidateCatalog);
+            $model::deleted($invalidateCatalog);
+        }
+
         View::composer('admin.layout', function ($view): void {
             $user = auth('web')->user();
             $branchId = $user ? app(BranchScope::class)->activeBranchId(request(), $user) : null;

@@ -160,13 +160,13 @@ final class ProductColor
             return [];
         }
 
+        if (preg_match('/^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i', $raw)) {
+            return [strtolower($raw)];
+        }
+
         // Split camelCase boundaries (e.g. "BlueLight" -> "Blue Light") before lowercasing.
         $spaced = preg_replace('/([a-z])([A-Z])/u', '$1 $2', $raw) ?? $raw;
         $name = strtolower(trim(preg_replace('/\s+/u', ' ', $spaced) ?? $spaced));
-
-        if (preg_match('/^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i', $name)) {
-            return [$name];
-        }
 
         if (isset(self::COLORS[$name])) {
             return self::normalizeEntry(self::COLORS[$name]);
