@@ -221,23 +221,29 @@ export function initNavigation() {
   let accountPositionFrame = 0;
   const ACCOUNT_GAP = 12;
 
-  // Keep the popover right-aligned to the trigger, clamped inside the viewport
-  // so it never causes horizontal scrolling or gets cut off on small screens.
+  const mobilePopoverQuery = matchMedia('(max-width: 940px)');
+
+  // Keep the popover right-aligned to the trigger on desktop via CSS right:0,
+  // clamping only if it would pass the left margin; on <=940px CSS anchors it
+  // cleanly inside .header-inner without inline offsets.
   function positionAccountPanel() {
     if (!accountTrigger || !accountPanel || accountPanel.hidden) return;
-    const viewportWidth = document.documentElement.clientWidth;
+    accountPanel.style.left = '';
+    accountPanel.style.right = '';
+    if (mobilePopoverQuery.matches) {
+      accountPanel.style.maxHeight = '';
+      return;
+    }
     const triggerRect = accountTrigger.getBoundingClientRect();
-    const anchorRect = (accountDropdown || accountTrigger).getBoundingClientRect();
-    const panelWidth = accountPanel.offsetWidth;
-    // Prefer right-aligning to the trigger; when that would overflow the left
-    // edge, shift the panel to hug the viewport's right margin instead.
-    let leftEdge = triggerRect.right - panelWidth;
-    if (leftEdge < ACCOUNT_GAP) leftEdge = viewportWidth - panelWidth - ACCOUNT_GAP;
-    leftEdge = Math.max(ACCOUNT_GAP, leftEdge);
-    accountPanel.style.left = `${Math.round(leftEdge - anchorRect.left)}px`;
-    accountPanel.style.right = 'auto';
     const availableHeight = window.innerHeight - triggerRect.bottom - 2 * ACCOUNT_GAP;
     accountPanel.style.maxHeight = `${Math.round(Math.max(120, Math.min(480, availableHeight)))}px`;
+    const panelRect = accountPanel.getBoundingClientRect();
+    if (panelRect.left < ACCOUNT_GAP) {
+      const anchorRect = (accountDropdown || accountTrigger).getBoundingClientRect();
+      const clampedLeft = Math.max(ACCOUNT_GAP, document.documentElement.clientWidth - panelRect.width - ACCOUNT_GAP);
+      accountPanel.style.left = `${Math.round(clampedLeft - anchorRect.left)}px`;
+      accountPanel.style.right = 'auto';
+    }
   }
   function scheduleAccountPosition() {
     if (accountPositionFrame) return;
@@ -286,6 +292,8 @@ export function initNavigation() {
     }
   }
   if (accountTrigger && accountPanel) {
+    addEventListener('resize', scheduleAccountPosition, { passive: true });
+    mobilePopoverQuery.addEventListener('change', scheduleAccountPosition);
     accountTrigger.addEventListener('click', () => {
       const open = accountTrigger.getAttribute('aria-expanded') !== 'true';
       close();
