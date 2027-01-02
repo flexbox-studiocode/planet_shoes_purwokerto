@@ -79,7 +79,7 @@
             @if($colors->count() > 1)
               <div class="detail-colors" role="group" aria-label="Pilih warna">
                 @foreach($colors as $color)
-                  @php($swatchBg = \App\Support\ProductColor::background($color['name']))
+                  @php $swatchBg = \App\Support\ProductColor::background($color['name']); @endphp
                   <button type="button" class="detail-color-swatch" aria-label="Warna {{ $color['name'] }}" aria-pressed="{{ $color['name'] === $firstColor ? 'true' : 'false' }}" disabled>@if($swatchBg !== 'transparent')<span aria-hidden="true" style="--swatch:{{ $swatchBg }}"></span>@endif{{ $color['name'] }}</button>
                 @endforeach
               </div>
