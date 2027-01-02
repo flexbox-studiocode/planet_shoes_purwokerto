@@ -1,12 +1,16 @@
 @inject('catalogSeo', 'App\Services\SeoManager')
-@php($catalogBranchSlug = $catalogSeo->canonicalBranchSlug($activeBranch ?? null))
+@php
+  $catalogBranchSlug = $catalogSeo->canonicalBranchSlug($activeBranch ?? null);
+@endphp
 @foreach($products as $item)
-  @php($productPath = $catalogSeo->productPath($item->slug, $catalogBranchSlug))
-  @php($buyPath = $productPath.(str_contains($productPath, '?') ? '&' : '?').'action=buy')
-  @php($photo = $item->storefront_image)
-  @php($price = (float) $item->starting_price)
-  @php($oldPrice = (float) $item->starting_compare_at_price)
-  @php $swatches = $item->variants->pluck('color')->filter()->unique()->map(fn ($c) => \App\Support\ProductColor::background($c))->filter(fn ($bg) => $bg !== 'transparent')->unique()->take(6); @endphp
+  @php
+    $productPath = $catalogSeo->productPath($item->slug, $catalogBranchSlug);
+    $buyPath = $productPath.(str_contains($productPath, '?') ? '&' : '?').'action=buy';
+    $photo = $item->storefront_image;
+    $price = (float) $item->starting_price;
+    $oldPrice = (float) $item->starting_compare_at_price;
+    $swatches = $item->variants->pluck('color')->filter()->unique()->map(fn ($c) => \App\Support\ProductColor::background($c))->filter(fn ($bg) => $bg !== 'transparent')->unique()->take(6);
+  @endphp
   <article class="product-card {{ $item->is_sold_out ? 'sold-out' : '' }}" data-product="{{ $item->id }}">
     <div class="product-media">
       @if($photo)<img class="is-loaded" src="{{ $photo['src'] }}" @if($photo['srcset']) srcset="{{ $photo['srcset'] }}" sizes="{{ \App\Services\ProductImageDelivery::CARD_SIZES }}" @endif alt="{{ $photo['alt'] ?? $item->name }}" width="{{ $photo['width'] ?? 640 }}" height="{{ $photo['height'] ?? 640 }}" loading="lazy" decoding="async">@else @include('partials.product-placeholder')@endif
