@@ -21,89 +21,91 @@
     </nav>
     <section class="hero-carousel home-banner-carousel" data-hero-carousel aria-label="Sorotan Planet Shoes" aria-roledescription="carousel">
       <div class="home-banner-stage">
-        <div class="hero-slide home-banner-slide home-banner-store" data-hero-slide data-title="Planet Shoes Purwokerto &amp; Purbalingga" role="group" aria-roledescription="slide" aria-label="1 dari 7">
-          <a class="home-banner-link" href="/cabang" data-hero-branch-link>
-            <picture class="home-banner-art">
-              <source media="(max-width: 760px)" srcset="/assets/28666f20069ebe6b.webp" width="960" height="355">
-              <img src="/assets/0b7cccd73f176122.webp" alt="" width="1281" height="474" fetchpriority="high" decoding="async">
-            </picture>
-            <div class="home-banner-copy">
-              <h1>Planet Shoes Purwokerto &amp; Purbalingga</h1>
-              <span class="home-banner-cta">Lihat cabang <span aria-hidden="true">&rarr;</span></span>
-            </div>
-          </a>
-        </div>
-        <div class="hero-slide home-banner-slide home-banner-shipping" data-hero-slide data-title="Gratis ongkir ke seluruh Indonesia" role="group" aria-roledescription="slide" aria-label="2 dari 7" hidden inert>
-          <a class="home-banner-link" href="/katalog">
-            <picture class="home-banner-art">
-              <source media="(max-width: 760px)" srcset="/assets/1f8c8c9003e7a2b6.webp" width="960" height="355">
-              <img src="/assets/c6d4ff9857bb8769.webp" alt="" width="1281" height="474" loading="lazy" decoding="async">
-            </picture>
-            <div class="home-banner-copy">
-              <h2>Gratis ongkir ke seluruh Indonesia</h2>
-              <span class="home-banner-cta">Belanja sekarang <span aria-hidden="true">&rarr;</span></span>
-            </div>
-          </a>
-        </div>
-        <div class="hero-slide home-banner-slide" data-hero-slide data-title="Koleksi terbaru" role="group" aria-roledescription="slide" aria-label="3 dari 7" hidden inert>
-          <a class="home-banner-link" href="/katalog?sort=newest">
-            <picture class="home-banner-art">
-              <source media="(max-width: 760px)" srcset="/assets/6e856619807845fe.webp" width="960" height="355">
-              <img src="/assets/c32fab9aad0a79db.webp" alt="" width="1281" height="474" loading="lazy" decoding="async">
-            </picture>
-            <div class="home-banner-copy">
-              <h2>Koleksi terbaru</h2>
-              <span class="home-banner-cta">Lihat koleksi <span aria-hidden="true">&rarr;</span></span>
-            </div>
-          </a>
-        </div>
-        <div class="hero-slide home-banner-slide" data-hero-slide data-title="Mills Astro Spartan M2 Elite" role="group" aria-roledescription="slide" aria-label="4 dari 7" hidden inert>
-          <a class="home-banner-link" href="/katalog?q=Astro%20Spartan%20M2%20Elite">
-            <picture class="home-banner-art">
-              <source media="(max-width: 760px)" srcset="/assets/eb941c00ed538a82.webp" width="960" height="355">
-              <img src="/assets/69c541fb5f0d8170.webp" alt="" width="1281" height="474" loading="lazy" decoding="async">
-            </picture>
-            <div class="home-banner-copy">
-              <h2>Mills Astro Spartan M2 Elite</h2>
-              <span class="home-banner-cta">Cari produk <span aria-hidden="true">&rarr;</span></span>
-            </div>
-          </a>
-        </div>
-        <div class="hero-slide home-banner-slide" data-hero-slide data-title="Specs Accelerator Alpha Fury Pro" role="group" aria-roledescription="slide" aria-label="5 dari 7" hidden inert>
-          <a class="home-banner-link" href="/katalog?q=Accelerator%20Alpha%20Fury%20Pro">
-            <picture class="home-banner-art">
-              <source media="(max-width: 760px)" srcset="/assets/a35cad934814f725.webp" width="960" height="355">
-              <img src="/assets/204e6624a1e6146a.webp" alt="" width="1281" height="474" loading="lazy" decoding="async">
-            </picture>
-            <div class="home-banner-copy">
-              <h2>Specs Accelerator Alpha Fury Pro</h2>
-              <span class="home-banner-cta">Cari produk <span aria-hidden="true">&rarr;</span></span>
-            </div>
-          </a>
-        </div>
-        <div class="hero-slide home-banner-slide" data-hero-slide data-title="Ortuseight Hypersonic Pikachu" role="group" aria-roledescription="slide" aria-label="6 dari 7" hidden inert>
-          <a class="home-banner-link" href="/katalog?q=Hypersonic%20Pikachu">
-            <picture class="home-banner-art">
-              <source media="(max-width: 760px)" srcset="/assets/b9765163333a5693.webp" width="960" height="355">
-              <img src="/assets/55477a426361450d.webp" alt="" width="1281" height="474" loading="lazy" decoding="async">
-            </picture>
-            <div class="home-banner-copy">
-              <h2>Ortuseight Hypersonic Pikachu</h2>
-              <span class="home-banner-cta">Cari produk <span aria-hidden="true">&rarr;</span></span>
-            </div>
-          </a>
-        </div>
-        <div class="hero-slide home-banner-slide" data-hero-slide data-title="Nike Vapor 17 Academy" role="group" aria-roledescription="slide" aria-label="7 dari 7" hidden inert>
-          <a class="home-banner-link" href="/katalog?q=Vapor%2017%20Academy">
-            <picture class="home-banner-art">
-              <source media="(max-width: 760px)" srcset="/assets/0a4dcfdfe98bb34d.webp" width="960" height="355">
-              <img src="/assets/236797bd1d710234.webp" alt="" width="1281" height="474" loading="lazy" decoding="async">
-            </picture>
-            <div class="home-banner-copy">
-              <h2>Nike Vapor 17 Academy</h2>
-              <span class="home-banner-cta">Cari produk <span aria-hidden="true">&rarr;</span></span>
-            </div>
-          </a>
+        <div class="home-banner-viewport" data-hero-viewport>
+          <div class="hero-slide home-banner-slide home-banner-store" data-hero-slide data-title="Planet Shoes Purwokerto &amp; Purbalingga" role="group" aria-roledescription="slide" aria-label="1 dari 7">
+            <a class="home-banner-link" href="/cabang" data-hero-branch-link>
+              <picture class="home-banner-art">
+                <source media="(max-width: 760px)" srcset="/assets/28666f20069ebe6b.webp" width="960" height="355">
+                <img src="/assets/0b7cccd73f176122.webp" alt="" width="1281" height="474" fetchpriority="high" decoding="async">
+              </picture>
+              <div class="home-banner-copy">
+                <h1>Planet Shoes Purwokerto &amp; Purbalingga</h1>
+                <span class="home-banner-cta">Lihat cabang <span aria-hidden="true">&rarr;</span></span>
+              </div>
+            </a>
+          </div>
+          <div class="hero-slide home-banner-slide home-banner-shipping" data-hero-slide data-title="Gratis ongkir ke seluruh Indonesia" role="group" aria-roledescription="slide" aria-label="2 dari 7" hidden inert>
+            <a class="home-banner-link" href="/katalog">
+              <picture class="home-banner-art">
+                <source media="(max-width: 760px)" srcset="/assets/1f8c8c9003e7a2b6.webp" width="960" height="355">
+                <img src="/assets/c6d4ff9857bb8769.webp" alt="" width="1281" height="474" loading="lazy" decoding="async">
+              </picture>
+              <div class="home-banner-copy">
+                <h2>Gratis ongkir ke seluruh Indonesia</h2>
+                <span class="home-banner-cta">Belanja sekarang <span aria-hidden="true">&rarr;</span></span>
+              </div>
+            </a>
+          </div>
+          <div class="hero-slide home-banner-slide" data-hero-slide data-title="Koleksi terbaru" role="group" aria-roledescription="slide" aria-label="3 dari 7" hidden inert>
+            <a class="home-banner-link" href="/katalog?sort=newest">
+              <picture class="home-banner-art">
+                <source media="(max-width: 760px)" srcset="/assets/6e856619807845fe.webp" width="960" height="355">
+                <img src="/assets/c32fab9aad0a79db.webp" alt="" width="1281" height="474" loading="lazy" decoding="async">
+              </picture>
+              <div class="home-banner-copy">
+                <h2>Koleksi terbaru</h2>
+                <span class="home-banner-cta">Lihat koleksi <span aria-hidden="true">&rarr;</span></span>
+              </div>
+            </a>
+          </div>
+          <div class="hero-slide home-banner-slide" data-hero-slide data-title="Mills Astro Spartan M2 Elite" role="group" aria-roledescription="slide" aria-label="4 dari 7" hidden inert>
+            <a class="home-banner-link" href="/katalog?q=Astro%20Spartan%20M2%20Elite">
+              <picture class="home-banner-art">
+                <source media="(max-width: 760px)" srcset="/assets/eb941c00ed538a82.webp" width="960" height="355">
+                <img src="/assets/69c541fb5f0d8170.webp" alt="" width="1281" height="474" loading="lazy" decoding="async">
+              </picture>
+              <div class="home-banner-copy">
+                <h2>Mills Astro Spartan M2 Elite</h2>
+                <span class="home-banner-cta">Cari produk <span aria-hidden="true">&rarr;</span></span>
+              </div>
+            </a>
+          </div>
+          <div class="hero-slide home-banner-slide" data-hero-slide data-title="Specs Accelerator Alpha Fury Pro" role="group" aria-roledescription="slide" aria-label="5 dari 7" hidden inert>
+            <a class="home-banner-link" href="/katalog?q=Accelerator%20Alpha%20Fury%20Pro">
+              <picture class="home-banner-art">
+                <source media="(max-width: 760px)" srcset="/assets/a35cad934814f725.webp" width="960" height="355">
+                <img src="/assets/204e6624a1e6146a.webp" alt="" width="1281" height="474" loading="lazy" decoding="async">
+              </picture>
+              <div class="home-banner-copy">
+                <h2>Specs Accelerator Alpha Fury Pro</h2>
+                <span class="home-banner-cta">Cari produk <span aria-hidden="true">&rarr;</span></span>
+              </div>
+            </a>
+          </div>
+          <div class="hero-slide home-banner-slide" data-hero-slide data-title="Ortuseight Hypersonic Pikachu" role="group" aria-roledescription="slide" aria-label="6 dari 7" hidden inert>
+            <a class="home-banner-link" href="/katalog?q=Hypersonic%20Pikachu">
+              <picture class="home-banner-art">
+                <source media="(max-width: 760px)" srcset="/assets/b9765163333a5693.webp" width="960" height="355">
+                <img src="/assets/55477a426361450d.webp" alt="" width="1281" height="474" loading="lazy" decoding="async">
+              </picture>
+              <div class="home-banner-copy">
+                <h2>Ortuseight Hypersonic Pikachu</h2>
+                <span class="home-banner-cta">Cari produk <span aria-hidden="true">&rarr;</span></span>
+              </div>
+            </a>
+          </div>
+          <div class="hero-slide home-banner-slide" data-hero-slide data-title="Nike Vapor 17 Academy" role="group" aria-roledescription="slide" aria-label="7 dari 7" hidden inert>
+            <a class="home-banner-link" href="/katalog?q=Vapor%2017%20Academy">
+              <picture class="home-banner-art">
+                <source media="(max-width: 760px)" srcset="/assets/0a4dcfdfe98bb34d.webp" width="960" height="355">
+                <img src="/assets/236797bd1d710234.webp" alt="" width="1281" height="474" loading="lazy" decoding="async">
+              </picture>
+              <div class="home-banner-copy">
+                <h2>Nike Vapor 17 Academy</h2>
+                <span class="home-banner-cta">Cari produk <span aria-hidden="true">&rarr;</span></span>
+              </div>
+            </a>
+          </div>
         </div>
         <button class="hero-arrow hero-prev" type="button" data-hero-prev aria-label="Banner sebelumnya">
           <img class="hero-arrow-disc" src="/assets/a23206a75f43421d.svg" alt="" width="55" height="55" decoding="async">

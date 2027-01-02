@@ -293,6 +293,16 @@
 .admin-published-banner-copy h2 { font-size: clamp(24px, 4vw, 46px); }
 .admin-published-banner-copy .button { margin-top: 12px; color: #111; }
 
+.hero-carousel.home-banner-carousel {
+  --home-banner-border: #deded7;
+  width: calc(100% - 32px);
+  max-width: 1440px;
+  margin: 12px auto 0;
+  border: 1px solid var(--home-banner-border);
+  border-radius: 16px;
+  background: #f4f4f0;
+}
+
 .hero-carousel.home-banner-carousel .hero-slide[data-hero-slide] {
   aspect-ratio: 1281 / 474;
   height: auto;
@@ -310,24 +320,46 @@
 
 .home-banner-stage {
   position: relative;
+}
+.home-banner-viewport {
+  position: relative;
+  overflow: hidden;
   isolation: isolate;
 }
 .home-banner-carousel .home-banner-stage .hero-arrow {
   top: 50%;
-  min-width: 44px;
-  min-height: 44px;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #c8c8bf;
+  background: #f4f4f0;
+}
+@media (hover: hover) and (pointer: fine) {
+  .home-banner-carousel .home-banner-stage .hero-arrow:hover { background: #e6e6de; }
 }
 .home-banner-counter {
   margin: 0;
   padding: 8px 0;
-  background: #fff;
+  border-top: 1px solid var(--home-banner-border);
   text-align: center;
   font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
-@media (min-width: 761px) {
+@media (width > 760px) {
+  .home-banner-stage {
+    --home-banner-side: clamp(56px, 4.5vw, 68px);
+    padding-inline: var(--home-banner-side);
+  }
+  .home-banner-viewport {
+    border-inline: 1px solid var(--home-banner-border);
+  }
+  .home-banner-carousel .home-banner-stage .hero-prev {
+    left: calc((var(--home-banner-side) - 44px) / 2);
+  }
+  .home-banner-carousel .home-banner-stage .hero-next {
+    right: calc((var(--home-banner-side) - 44px) / 2);
+  }
   .home-banner-copy {
     position: absolute;
     width: 1px;
@@ -341,8 +373,8 @@
   [data-page="home"] .hero-carousel.home-banner-carousel {
     height: auto;
     container-type: inline-size;
-    background: #151515;
   }
+  .home-banner-viewport { background: #151515; }
   [data-page="home"] .hero-carousel.home-banner-carousel .hero-slide {
     height: calc(75cqw + 112px);
     aspect-ratio: auto;
@@ -384,5 +416,4 @@
     font-size: 12px;
     font-weight: 700;
   }
-  .home-banner-counter { background: #f4f4f0; }
 }
