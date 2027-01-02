@@ -42,10 +42,14 @@ export function createProductVariantSelector(product, options = {}) {
         swatchBtn.setAttribute('aria-label', 'Warna ' + color.name);
         swatchBtn.setAttribute('aria-pressed', String(color === selectedColor));
         swatchBtn.title = color.name;
-        const dot = document.createElement('span');
-        dot.setAttribute('aria-hidden', 'true');
-        dot.style.setProperty('--swatch', swatchBackground(color));
-        swatchBtn.append(dot, color.name);
+        const bg = swatchBackground(color);
+        if (bg !== 'transparent') {
+          const dot = document.createElement('span');
+          dot.setAttribute('aria-hidden', 'true');
+          dot.style.setProperty('--swatch', bg);
+          swatchBtn.append(dot);
+        }
+        swatchBtn.append(color.name);
         swatchBtn.addEventListener('click', () => {
           selectedColor = color;
           colorLabelEl.textContent = 'Warna · ' + color.name;

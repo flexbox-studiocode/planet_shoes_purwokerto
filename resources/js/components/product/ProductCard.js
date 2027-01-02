@@ -1,4 +1,5 @@
 import { createProductPlaceholder } from './ProductPlaceholder.js';
+import { swatchBackground } from './ProductDescription.js';
 
 const CART_ICON_SVG = '<svg class="button-icon" viewBox="0 0 15 14.5" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 2.5H14.5L13 9H4M13 11H4.5L2 0.5H0.5"/><circle cx="12" cy="13" r="1"/><circle cx="5.5" cy="13" r="1"/></svg>';
 
@@ -90,14 +91,26 @@ export function createProductCard(product, options = {}) {
   metaText.textContent = detailed || searchResult ? product.brand : [product.brand, product.category].filter(Boolean).join(' · ');
   meta.append(metaText);
 
-  if (Array.isArray(product.swatches) && product.swatches.length > 0) {
+  const cardSwatchBgs = [];
+  if (Array.isArray(product.colorOptions) && product.colorOptions.length > 0) {
+    for (const opt of product.colorOptions) {
+      const bg = swatchBackground(opt);
+      if (bg && bg !== 'transparent' && !cardSwatchBgs.includes(bg)) cardSwatchBgs.push(bg);
+    }
+  } else if (Array.isArray(product.swatches) && product.swatches.length > 0) {
+    for (const color of product.swatches) {
+      if (typeof color === 'string' && /^#[0-9a-f]{3,8}$/i.test(color.trim()) && !cardSwatchBgs.includes(color.trim())) {
+        cardSwatchBgs.push(color.trim());
+      }
+    }
+  }
+  if (cardSwatchBgs.length > 0) {
     const swatches = document.createElement('div');
     swatches.className = 'swatches';
     swatches.setAttribute('aria-hidden', 'true');
-    for (const color of product.swatches) {
-      if (typeof color !== 'string' || !/^#[0-9a-f]{3,8}$/i.test(color.trim())) continue;
+    for (const bg of cardSwatchBgs.slice(0, 6)) {
       const dot = document.createElement('span');
-      dot.style.setProperty('--swatch', color);
+      dot.style.setProperty('--swatch', bg);
       swatches.append(dot);
     }
     if (swatches.childElementCount > 0) meta.append(swatches);
