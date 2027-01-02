@@ -12,6 +12,7 @@
   </div>
   <section id="brand-products" class="brand-products" aria-label="Produk brand">
     <div id="brand-product-grid" class="product-grid">@include('partials.catalog-initial')</div>
+    <nav id="brand-pagination" class="catalog-pagination" aria-label="Halaman produk brand" hidden></nav>
     <div id="brand-products-empty" class="empty"@if($products->isNotEmpty()) hidden @endif><h2>Produk belum tersedia</h2><p>Jelajahi koleksi brand lainnya.</p><a class="button" href="/brand">Lihat semua brand</a></div>
   </section>
   <section class="brand-directory-section" aria-labelledby="brand-directory-title"><div class="brand-directory-heading"><h2 id="brand-directory-title">Daftar Brand</h2><label><span class="sr-only">Cari merek</span><input id="brand-directory-query" type="search" placeholder="Cari merek..." autocomplete="off"></label></div><p id="brand-directory-count" class="muted" role="status"></p><div id="brand-directory" class="brand-directory">{!! $seoBrandDirectory !!}</div><p id="brand-directory-empty" class="empty" hidden>Merek tidak ditemukan.</p></section>
