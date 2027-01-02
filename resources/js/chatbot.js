@@ -31,22 +31,6 @@ export function initChatbot() {
   const widget = document.querySelector('[data-chatbot-widget]');
   if (!widget) return;
 
-  // Keep the mobile launcher in the reading flow, outside cards and switches.
-  const trail = document.querySelector(
-    ':is(.catalog-page, [data-page="product"] main) > .breadcrumbs',
-  );
-  if (trail) {
-    const anchor = document.createComment('chat launcher');
-    widget.before(anchor);
-    const mobile = window.matchMedia('(max-width: 760px)');
-    const placeLauncher = () => {
-      if (mobile.matches) trail.append(widget);
-      else anchor.after(widget);
-    };
-    placeLauncher();
-    mobile.addEventListener('change', placeLauncher);
-  }
-
   const panel = widget.querySelector('#chatbot-panel');
   const toggleBtn = widget.querySelector('[data-chatbot-toggle]');
   const cart = document.getElementById('cart-page');
@@ -354,7 +338,7 @@ export function initChatbot() {
     if (!historyUrl || hasLocalMessages) return;
     historyLoad ??= fetch(historyUrl, {
       credentials: 'same-origin',
-      headers: { Accept: 'application/json' },
+      headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
       signal: AbortSignal.timeout(5000),
     }).then(async response => {
       if (!response.ok) throw new Error('Chat history unavailable');

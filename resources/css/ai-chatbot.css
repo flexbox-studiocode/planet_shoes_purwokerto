@@ -553,26 +553,6 @@
 }
 
 @media (max-width: 760px) {
-  :is(.breadcrumbs, .account-hub-breadcrumb):has(> .chatbot-widget) {
-    align-items: center;
-    margin-bottom: 12px;
-  }
-  :is(.breadcrumbs, .account-hub-breadcrumb) > .chatbot-widget {
-    position: static;
-    margin-inline-start: auto;
-    color: #171717;
-  }
-  :is(.breadcrumbs, .account-hub-breadcrumb) .chatbot-fab {
-    width: 44px;
-    height: 44px;
-    box-shadow: none;
-  }
-  :is(.breadcrumbs, .account-hub-breadcrumb) .chatbot-panel {
-    position: fixed;
-    right: 16px;
-    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-    z-index: 60;
-  }
   .chatbot-widget {
     right: 16px;
     bottom: calc(80px + env(safe-area-inset-bottom, 0px));
@@ -606,6 +586,7 @@
 body:has(#branch-dialog[open]) .chatbot-widget,
 body:has(#cookie-banner:not([hidden])) .chatbot-widget,
 body:has(#cookie-dialog[open]) .chatbot-widget,
+body:has(#delete-account-modal:not([hidden])) .chatbot-widget,
 body:has(:is(.account-popover, .notif-popover):not([hidden])) .chatbot-widget,
 .chatbot-widget.is-overlapping-cart:has(.chatbot-panel[hidden]),
 body:has(dialog[open]) .chatbot-widget {
