@@ -192,7 +192,9 @@ test('home banner arrows and counter sit below the artwork with 44px controls', 
   ]);
   assert.match(homeBlade, /<\/picture>[\s\S]*?<div class="home-banner-controls" data-hero-controls>/);
   assert.match(homeBlade, /data-hero-prev[\s\S]*?data-hero-counter[\s\S]*?data-hero-next/);
-  assert.match(homeCss, /\.home-banner-controls \.hero-arrow\s*\{[^}]*position: static;[^}]*width: 44px;[^}]*height: 44px;/);
+  assert.match(homeBlade, /data-hero-prev[^>]*>\s*<img class="hero-arrow-disc" src="\/assets\/a23206a75f43421d\.svg"/);
+  assert.match(homeBlade, /data-hero-next[^>]*>\s*<img class="hero-arrow-disc" src="\/assets\/4e365035d4d7ba50\.svg"/);
+  assert.match(homeCss, /\.home-banner-controls \.hero-arrow\s*\{[^}]*position: relative;[^}]*inset: auto;[^}]*width: 44px;[^}]*height: 44px;/);
 });
 
 test('storefront product names use bold font weight (700) across cards, PDP, cart, and chatbot', async () => {

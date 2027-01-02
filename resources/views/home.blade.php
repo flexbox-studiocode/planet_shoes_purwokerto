@@ -105,9 +105,15 @@
         </a>
       </div>
       <div class="home-banner-controls" data-hero-controls>
-        <button class="hero-arrow hero-prev" type="button" data-hero-prev aria-label="Banner sebelumnya"><img class="hero-arrow-icon" src="/assets/6e9b461beb92d822.svg" alt="" width="24" height="24" decoding="async"></button>
+        <button class="hero-arrow hero-prev" type="button" data-hero-prev aria-label="Banner sebelumnya">
+          <img class="hero-arrow-disc" src="/assets/a23206a75f43421d.svg" alt="" width="55" height="55" decoding="async">
+          <img class="hero-arrow-icon" src="/assets/484f1131466584c9.svg" alt="" width="24" height="24" decoding="async">
+        </button>
         <p class="home-banner-counter" data-hero-counter aria-hidden="true">1 / 7</p>
-        <button class="hero-arrow hero-next" type="button" data-hero-next aria-label="Banner berikutnya"><img class="hero-arrow-icon" src="/assets/6e9b461beb92d822.svg" alt="" width="24" height="24" decoding="async"></button>
+        <button class="hero-arrow hero-next" type="button" data-hero-next aria-label="Banner berikutnya">
+          <img class="hero-arrow-disc" src="/assets/4e365035d4d7ba50.svg" alt="" width="55" height="55" decoding="async">
+          <img class="hero-arrow-icon" src="/assets/6e9b461beb92d822.svg" alt="" width="24" height="24" decoding="async">
+        </button>
       </div>
       <p class="sr-only" data-hero-status aria-live="polite" aria-atomic="true"></p>
     </section>
