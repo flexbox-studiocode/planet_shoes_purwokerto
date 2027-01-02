@@ -9,7 +9,15 @@
     $photo = $item->storefront_image;
     $price = (float) $item->starting_price;
     $oldPrice = (float) $item->starting_compare_at_price;
-    $swatches = $item->variants->pluck('color')->filter()->unique()->map(fn ($c) => \App\Support\ProductColor::background($c))->filter(fn ($bg) => $bg !== 'transparent')->unique()->take(6);
+    $swatches = isset($item->card_swatches)
+      ? collect($item->card_swatches)
+      : $item->variants->pluck('color')->filter()->unique()->map(fn ($c) => \App\Support\ProductColor::background($c))->filter(fn ($bg) => $bg !== 'transparent')->unique()->take(6);
+    $colorText = isset($item->color_summary)
+      ? (string) $item->color_summary
+      : $item->variants->pluck('color')->filter()->unique()->implode(' / ');
+    $sizeText = is_array($item->sizes ?? null)
+      ? implode(' · ', $item->sizes)
+      : $item->variants->pluck('size')->unique()->implode(' · ');
   @endphp
   <article class="product-card {{ $item->is_sold_out ? 'sold-out' : '' }}" data-product="{{ $item->id }}">
     <div class="product-media">
@@ -20,8 +28,8 @@
     <div class="product-body">
       <div class="product-meta"><p>{{ $item->brand?->name }}@if(request()->routeIs('home') && $item->category) · {{ $item->category->name }}@endif</p>@if($swatches->isNotEmpty())<div class="swatches" aria-hidden="true">@foreach($swatches as $color)<span style="--swatch:{{ $color }}"></span>@endforeach</div>@endif</div>
       <h3><a href="{{ url($productPath) }}">{{ $item->name }}</a></h3>
-      <p class="product-card-detail muted">{{ collect([$item->category?->name, $item->variants->pluck('color')->filter()->unique()->implode(' / ')])->filter()->implode(' · ') }}</p>
-      <p class="product-card-detail muted">Ukuran {{ $item->variants->pluck('size')->unique()->implode(' · ') }}</p>
+      <p class="product-card-detail muted">{{ collect([$item->category?->name, $colorText])->filter()->implode(' · ') }}</p>
+      <p class="product-card-detail muted">Ukuran {{ $sizeText }}</p>
       <div class="product-price-row">
         <p class="prices">@if($oldPrice > $price)<del>Rp{{ number_format($oldPrice, 0, ',', '.') }}</del>@endif<strong>Rp{{ number_format($price, 0, ',', '.') }}</strong></p>
         <div class="product-metrics"><span class="product-sales">Terjual {{ number_format((int) $item->sold_units, 0, ',', '.') }}</span>@if($item->rating_average !== null)<span class="product-rating" aria-label="Rating {{ number_format((float) $item->rating_average, 1, '.', '') }} / 5"><img class="is-loaded" src="/assets/aff6a3b94c2387d9.png" width="9" height="9" alt="" loading="lazy">{{ number_format((float) $item->rating_average, 1, '.', '') }}</span>@endif</div>

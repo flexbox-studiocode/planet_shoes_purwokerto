@@ -13,6 +13,7 @@ import {
   cleanupLegacyPreviewStorage,
 } from './catalog.js';
 import { renderProductGrid } from './components/product/ProductGrid.js';
+import { renderPagination } from './components/product/Pagination.js';
 import { createProductPlaceholder } from './components/product/ProductPlaceholder.js';
 
 const byId = id => document.getElementById(id);
@@ -818,8 +819,9 @@ if (byId('product-grid')) {
   function renderHome() {
     const sort = byId('sort').value;
     const isFiltered = Boolean(homeState.category || homeState.brand || homeState.query || sort === 'low' || sort === 'high');
+    const homeLimit = originalHome.matches && !document.body.classList.contains('section-six-compact-home') ? 8 : 4;
     const found = isFiltered
-      ? filterProducts({ ...homeState, sort }, resolved.items)
+      ? filterProducts({ ...homeState, sort }, resolved.items).slice(0, homeLimit)
       : originalHome.matches && !document.body.classList.contains('section-six-compact-home')
         ? resolved.items.slice(0, 8)
         : [...resolved.items].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 4);
@@ -968,8 +970,11 @@ if (byId('catalog-grid')) {
     renderCatalog();
   }
 
+  const CATALOG_PER_PAGE = 24;
+  let currentCatalogPage = Math.max(1, parseInt(params.get('page') || '1', 10) || 1);
   let initialCatalogRender = true;
-  function renderCatalog() {
+  function renderCatalog({ resetPage = false, scrollToGrid = false } = {}) {
+    if (resetPage) currentCatalogPage = 1;
     const fields = new FormData(form);
     const query = byId('catalog-query').value.trim();
     const category = fields.get('category') || '';
@@ -999,17 +1004,35 @@ if (byId('catalog-grid')) {
     }
 
     const found = filterProducts({ category, brand, size, color, query, minimum, maximum, sort }, items);
+    const totalPages = Math.max(1, Math.ceil(found.length / CATALOG_PER_PAGE));
+    if (currentCatalogPage > totalPages) currentCatalogPage = totalPages;
+    const startIdx = (currentCatalogPage - 1) * CATALOG_PER_PAGE;
+    const pageItems = found.slice(startIdx, startIdx + CATALOG_PER_PAGE);
+
     catalogPage.classList.toggle('is-search-empty', Boolean(query && !found.length));
-    renderProductGrid(byId('catalog-grid'), found, {
+    renderProductGrid(byId('catalog-grid'), pageItems, {
       createImage: createProductImage,
       formatPrice: money,
       onQuickView: previewProductPhoto,
       detailed: true,
       searchResult: Boolean(query),
     });
+    renderPagination(byId('catalog-pagination'), {
+      page: currentCatalogPage,
+      totalPages,
+      totalItems: found.length,
+      perPage: CATALOG_PER_PAGE,
+      onPageChange: nextPage => {
+        currentCatalogPage = nextPage;
+        renderCatalog({ scrollToGrid: true });
+      },
+    });
     document.dispatchEvent(new Event('storefront:products-rendered'));
     byId('catalog-count').textContent = found.length + ' produk';
-    byId('catalog-result-count').textContent = query ? found.length + ' hasil untuk “' + query + '”' : 'Menampilkan ' + found.length + ' produk';
+    const rangeLabel = found.length > CATALOG_PER_PAGE
+      ? `Menampilkan ${startIdx + 1}–${startIdx + pageItems.length} dari ${found.length} produk`
+      : 'Menampilkan ' + found.length + ' produk';
+    byId('catalog-result-count').textContent = query ? found.length + ' hasil untuk “' + query + '”' : rangeLabel;
 
     const emptyEl = byId('catalog-empty');
     emptyEl.hidden = found.length > 0;
@@ -1044,18 +1067,19 @@ if (byId('catalog-grid')) {
     }
     chips.hidden = !chips.childElementCount;
     const next = new URLSearchParams([...params].filter(([key]) => key.startsWith('utm_') || ['gclid', 'fbclid', 'msclkid'].includes(key)));
-    for (const [key, value] of Object.entries({ ...active, q: query, sort: sort === 'featured' ? '' : sort })) {
+    for (const [key, value] of Object.entries({ ...active, q: query, sort: sort === 'featured' ? '' : sort, page: currentCatalogPage > 1 ? String(currentCatalogPage) : '' })) {
       if (value !== '') next.set(key, value);
     }
     if (!initialCatalogRender && location.protocol !== 'file:') history.replaceState(null, '', '/katalog' + (next.size ? '?' + next : ''));
     initialCatalogRender = false;
+    if (scrollToGrid) byId('catalog-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     document.dispatchEvent(new CustomEvent('storefront:catalog-updated'));
   }
-  form.addEventListener('change', renderCatalog);
-  byId('catalog-sort').addEventListener('change', renderCatalog);
-  byId('catalog-search').addEventListener('submit', event => { event.preventDefault(); renderCatalog(); });
-  byId('catalog-query').addEventListener('search', renderCatalog);
-  byId('catalog-clear-query').addEventListener('click', () => { byId('catalog-query').value = ''; renderCatalog(); });
+  form.addEventListener('change', () => renderCatalog({ resetPage: true }));
+  byId('catalog-sort').addEventListener('change', () => renderCatalog({ resetPage: true }));
+  byId('catalog-search').addEventListener('submit', event => { event.preventDefault(); renderCatalog({ resetPage: true }); });
+  byId('catalog-query').addEventListener('search', () => renderCatalog({ resetPage: true }));
+  byId('catalog-clear-query').addEventListener('click', () => { byId('catalog-query').value = ''; renderCatalog({ resetPage: true }); });
   form.addEventListener('reset', event => {
     event.preventDefault();
     for (const input of form.querySelectorAll('input[type="radio"]')) input.checked = input.value === '';
@@ -1063,7 +1087,7 @@ if (byId('catalog-grid')) {
     form.elements.maximum.value = '';
     byId('catalog-query').value = '';
     byId('catalog-sort').value = 'featured';
-    renderCatalog();
+    renderCatalog({ resetPage: true });
   });
   byId('catalog-reset').addEventListener('click', () => form.reset());
   renderCatalog();

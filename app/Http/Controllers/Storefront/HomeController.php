@@ -15,6 +15,7 @@ use App\Models\Event;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Services\Branch\BranchContext;
+use App\Services\CatalogListingCache;
 use App\Services\ReviewService;
 use App\Services\SeoManager;
 use Illuminate\Database\Eloquent\Builder;
@@ -29,17 +30,21 @@ class HomeController extends Controller
 {
     use RendersStorefrontPage;
 
-    public function __construct(private readonly BranchContext $branches) {}
+    public function __construct(
+        private readonly BranchContext $branches,
+        private readonly CatalogListingCache $listingCache,
+    ) {}
 
     public function __invoke(Request $request, SeoManager $seo): Response
     {
         $seo->overrideMetadata(['brands' => $this->activeBrandNames()]);
-        $catalogProducts = $this->catalogForBrowser($this->catalogQuery()->orderByDesc('is_featured'), $seo);
+        $allCatalog = $this->listingCache->forBranch($this->branches->current(), $seo);
+        $catalogProducts = $this->listingCache->forHome($allCatalog);
 
         return $this->renderStorefront('home', 'home', $request, [
             'catalogProducts' => $catalogProducts,
             'products' => $catalogProducts->take(8),
-            'featuredProducts' => $this->catalogQuery()->where('is_featured', true)->limit(8)->get(),
+            'featuredProducts' => $catalogProducts->where('is_featured', true)->take(8)->values(),
             'banners' => $this->scopedBanners(),
             'homeCategories' => Category::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->limit(10)->get(),
             'homeBrands' => Brand::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->limit(12)->get(),
@@ -96,16 +101,18 @@ class HomeController extends Controller
             default => $query->orderByDesc('is_featured')->latest(),
         };
 
-        $paginatedProducts = $query->paginate(16)->withQueryString();
+        $paginatedProducts = $query->paginate(24)->withQueryString();
+        $browserCatalog = $this->listingCache->forBranch($this->branches->current(), $seo);
+        $sizes = $browserCatalog->pluck('sizes')->flatten()->filter()->unique()->sort()->values();
 
         return $this->renderStorefront('catalog', 'catalog', $request, [
             // The catalog controls filter the public catalog in the browser, including
             // clearing filters originally applied through a direct URL.
-            'catalogProducts' => $this->catalogForBrowser($this->catalogQuery()->orderByDesc('is_featured')->latest(), $seo),
+            'catalogProducts' => $browserCatalog,
             'products' => $paginatedProducts,
             'categories' => Category::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get(),
             'brands' => Brand::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get(),
-            'sizes' => Product::query()->public()->join('product_variants', 'products.id', '=', 'product_variants.product_id')->where('product_variants.is_active', true)->distinct()->orderBy('product_variants.size')->pluck('product_variants.size'),
+            'sizes' => $sizes,
             'filters' => $filters,
         ], [
             'pagination' => [
@@ -123,26 +130,27 @@ class HomeController extends Controller
     public function brands(Request $request, SeoManager $seo): Response
     {
         $seo->overrideMetadata(['brands' => $this->activeBrandNames()]);
-        $catalogProducts = $this->catalogForBrowser($this->catalogQuery()->orderByDesc('is_featured')->latest(), $seo);
+        $catalogProducts = $this->listingCache->forBranch($this->branches->current(), $seo);
         $requestedBrand = (string) $request->query('brand', '');
         $requestedCategory = (string) $request->query('category', '');
         $brandNames = $catalogProducts->pluck('brand.name')->filter()->unique()->values()->all();
         $selectedBrand = in_array($requestedBrand, $brandNames, true) ? $requestedBrand : 'Adidas';
-        $brandProducts = $catalogProducts->filter(function (Product $item) use ($selectedBrand, $requestedCategory) {
+        $allBrandProducts = $catalogProducts->filter(function ($item) use ($selectedBrand, $requestedCategory) {
             if ($item->brand?->name !== $selectedBrand) {
                 return false;
             }
 
             return $requestedCategory === '' || $item->category?->name === $requestedCategory;
         })->values();
+        $brandProducts = $allBrandProducts->take(24)->values();
 
         return $this->renderStorefront('brands', 'brands', $request, [
             'seoBrandDirectory' => $seo->renderBrandDirectoryHtml(),
             'catalogProducts' => $catalogProducts,
             'products' => $brandProducts,
         ], [
-            'brandCategories' => $brandProducts->pluck('category.name')->filter()->unique()->values()->all(),
-            'items' => $brandProducts->take(16)->map(fn (Product $item): array => [
+            'brandCategories' => $allBrandProducts->pluck('category.name')->filter()->unique()->values()->all(),
+            'items' => $brandProducts->take(16)->map(fn ($item): array => [
                 'name' => $item->name,
                 'slug' => $item->slug,
             ])->all(),

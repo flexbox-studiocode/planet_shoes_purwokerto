@@ -1,0 +1,405 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\OrderStatus;
+use App\Enums\PaymentStatus;
+use App\Enums\ProductStatus;
+use App\Models\Branch;
+use App\Models\ProductImage;
+use App\Support\ProductColor;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Fluent;
+
+/**
+ * Builds and caches a lightweight branch-scoped storefront catalog summary.
+ *
+ * Avoids hydrating tens of thousands of ProductVariant/Inventory/ProductImage
+ * Eloquent models and re-reading image dimensions from disk on every storefront
+ * page view, while auto-invalidating immediately when catalog/stock data changes.
+ */
+class CatalogListingCache
+{
+    private const CACHE_TTL_SECONDS = 600;
+
+    /** Home category tab labels used on the landing page filter bar. */
+    private const HOME_TABS = [
+        'Lifestyle',
+        'Running',
+        'Aksesoris',
+        'Sepak Bola',
+        'Futsal',
+        'Mini Soccer',
+        'Voli',
+        'Basket',
+    ];
+
+    public function __construct(private readonly ProductImageDelivery $imageDelivery) {}
+
+    /**
+     * Full lightweight catalog summary for a branch (used on /katalog and /brand).
+     *
+     * @return Collection<int, Fluent<string, mixed>>
+     */
+    public function forBranch(?Branch $branch, SeoManager $seo): Collection
+    {
+        $branchId = $branch?->id;
+        $branchSlug = $seo->canonicalBranchSlug($branch);
+        $fingerprint = $this->fingerprint($branchId);
+        $cacheKey = 'catalog:listing:v2:'.($branchId ?? 'all').':'.($branchSlug ?? 'default').':'.$fingerprint;
+
+        $rows = Cache::remember($cacheKey, self::CACHE_TTL_SECONDS, function () use ($branchId, $branchSlug, $seo): array {
+            return $this->buildListingRows($branchId, $branchSlug, $seo);
+        });
+
+        return collect($rows)->map(static fn (array $row): Fluent => self::hydrateItem($row));
+    }
+
+    /**
+     * Curated lightweight subset for the homepage (/): top featured/newest items,
+     * up to 8 items per home category tab, top 4 bestsellers, and top 4 deals.
+     *
+     * @param  Collection<int, Fluent<string, mixed>>  $catalog
+     * @return Collection<int, Fluent<string, mixed>>
+     */
+    public function forHome(Collection $catalog): Collection
+    {
+        if ($catalog->count() <= 48) {
+            return $catalog;
+        }
+
+        $selected = [];
+        $add = static function (Fluent $item) use (&$selected): void {
+            $id = (int) $item->id;
+            if (! isset($selected[$id])) {
+                $selected[$id] = $item;
+            }
+        };
+
+        // 1. Default desktop grid (top 8 featured/newest) + buffer.
+        foreach ($catalog->take(12) as $item) {
+            $add($item);
+        }
+
+        // 2. Default mobile grid (newest 8 by created_at).
+        foreach ($catalog->sortByDesc('created_at')->take(8) as $item) {
+            $add($item);
+        }
+
+        // 3. Up to 8 items per homepage category tab.
+        $tabCounts = array_fill_keys(self::HOME_TABS, 0);
+        foreach ($catalog as $item) {
+            $cat = strtolower((string) ($item->category?->name ?? ''));
+            foreach (self::HOME_TABS as $tab) {
+                if ($tabCounts[$tab] >= 8) {
+                    continue;
+                }
+                if (self::matchesHomeTab($cat, $tab)) {
+                    $add($item);
+                    $tabCounts[$tab]++;
+                }
+            }
+        }
+
+        // 4. Top 4 bestsellers.
+        foreach ($catalog->filter(static fn (Fluent $item): bool => (int) $item->sold_units > 0)->sortByDesc('sold_units')->take(4) as $item) {
+            $add($item);
+        }
+
+        // 5. Top 4 discounted products.
+        foreach ($catalog->filter(static fn (Fluent $item): bool => (float) $item->oldPrice > (float) $item->price && (float) $item->price > 0)->take(4) as $item) {
+            $add($item);
+        }
+
+        return collect(array_values($selected));
+    }
+
+    private static function matchesHomeTab(string $categoryLower, string $tab): bool
+    {
+        if ($categoryLower === '') {
+            return false;
+        }
+
+        return match ($tab) {
+            'Lifestyle' => str_contains($categoryLower, 'lifestyle'),
+            'Running' => str_contains($categoryLower, 'running') || str_contains($categoryLower, 'trail'),
+            'Aksesoris' => str_contains($categoryLower, 'aksesoris') || str_contains($categoryLower, 'kaos kaki') || str_contains($categoryLower, 'tas') || str_contains($categoryLower, 'sarung') || str_contains($categoryLower, 'bola'),
+            'Sepak Bola' => str_contains($categoryLower, 'sepatu bola') || str_contains($categoryLower, 'sepak bola'),
+            'Futsal' => str_contains($categoryLower, 'futsal'),
+            'Mini Soccer' => str_contains($categoryLower, 'minisoccer') || str_contains($categoryLower, 'mini soccer'),
+            'Voli' => str_contains($categoryLower, 'voli') || str_contains($categoryLower, 'voly'),
+            'Basket' => str_contains($categoryLower, 'basket'),
+            default => str_contains($categoryLower, strtolower($tab)),
+        };
+    }
+
+    private function fingerprint(?int $branchId): string
+    {
+        $prodStats = DB::table('products')
+            ->whereNull('deleted_at')
+            ->where('status', ProductStatus::Active->value)
+            ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
+            ->selectRaw('count(*) as cnt, max(updated_at) as max_u, max(id) as max_id')
+            ->first();
+
+        $invMax = DB::table('inventories')
+            ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
+            ->max('updated_at');
+
+        $varMax = DB::table('product_variants')
+            ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
+            ->max('updated_at');
+
+        $imgMax = DB::table('product_images')->max('updated_at');
+
+        return substr(md5(implode('|', [
+            (string) ($prodStats->cnt ?? 0),
+            (string) ($prodStats->max_u ?? ''),
+            (string) ($prodStats->max_id ?? 0),
+            (string) ($invMax ?? ''),
+            (string) ($varMax ?? ''),
+            (string) ($imgMax ?? ''),
+        ])), 0, 16);
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function buildListingRows(?int $branchId, ?string $branchSlug, SeoManager $seo): array
+    {
+        $products = DB::table('products')
+            ->join('categories', function ($join) {
+                $join->on('categories.id', '=', 'products.category_id')
+                    ->where('categories.is_active', '=', 1);
+            })
+            ->leftJoin('brands', 'brands.id', '=', 'products.brand_id')
+            ->whereNull('products.deleted_at')
+            ->where('products.status', ProductStatus::Active->value)
+            ->when($branchId !== null, fn ($q) => $q->where('products.branch_id', $branchId))
+            ->orderByDesc('products.is_featured')
+            ->orderByDesc('products.created_at')
+            ->orderByDesc('products.id')
+            ->get([
+                'products.id',
+                'products.name',
+                'products.slug',
+                'products.is_featured',
+                'products.created_at',
+                'categories.id as category_id',
+                'categories.name as category_name',
+                'categories.slug as category_slug',
+                'brands.id as brand_id',
+                'brands.name as brand_name',
+                'brands.slug as brand_slug',
+            ]);
+
+        if ($products->isEmpty()) {
+            return [];
+        }
+
+        $productIds = $products->pluck('id')->all();
+
+        // 1. Aggregate active variants + inventories in one lean query.
+        $variantRows = DB::table('product_variants as pv')
+            ->leftJoin('inventories as inv', 'inv.product_variant_id', '=', 'pv.id')
+            ->whereIn('pv.product_id', $productIds)
+            ->where('pv.is_active', 1)
+            ->orderBy('pv.sort_order')
+            ->orderBy('pv.id')
+            ->get([
+                'pv.product_id',
+                'pv.size',
+                'pv.color',
+                'pv.price',
+                'pv.compare_at_price',
+                'inv.quantity_on_hand',
+            ]);
+
+        $swatchMemo = [];
+        $variantsByProduct = [];
+        foreach ($variantRows as $v) {
+            $pid = (int) $v->product_id;
+            if (! isset($variantsByProduct[$pid])) {
+                $variantsByProduct[$pid] = [
+                    'min_price' => null,
+                    'min_compare' => null,
+                    'stock' => 0,
+                    'has_inventory' => false,
+                    'sizes' => [],
+                    'colors' => [],
+                    'color_options' => [],
+                    'swatches' => [],
+                    'card_swatches' => [],
+                ];
+            }
+            $bucket = &$variantsByProduct[$pid];
+            $price = (float) $v->price;
+            if ($bucket['min_price'] === null || $price < $bucket['min_price']) {
+                $bucket['min_price'] = $price;
+            }
+            if ($v->compare_at_price !== null && (float) $v->compare_at_price > 0) {
+                $cmp = (float) $v->compare_at_price;
+                if ($bucket['min_compare'] === null || $cmp < $bucket['min_compare']) {
+                    $bucket['min_compare'] = $cmp;
+                }
+            }
+            if ($v->quantity_on_hand !== null) {
+                $bucket['has_inventory'] = true;
+                $bucket['stock'] += max(0, (int) $v->quantity_on_hand);
+            }
+            $size = trim((string) ($v->size ?? ''));
+            if ($size !== '' && ! isset($bucket['sizes'][$size])) {
+                $bucket['sizes'][$size] = true;
+            }
+            $color = trim((string) ($v->color ?? ''));
+            if ($color !== '') {
+                $colorKey = mb_strtolower($color);
+                if (! isset($bucket['colors'][$colorKey])) {
+                    $bucket['colors'][$colorKey] = $color;
+                    if (! array_key_exists($colorKey, $swatchMemo)) {
+                        $swatchMemo[$colorKey] = [
+                            'swatches' => ProductColor::swatches($color),
+                            'bg' => ProductColor::background($color),
+                        ];
+                    }
+                    $resolved = $swatchMemo[$colorKey];
+                    $hex = $resolved['swatches'][0] ?? '';
+                    $bucket['color_options'][] = [
+                        'name' => $color,
+                        'hex' => $hex,
+                        'swatches' => $resolved['swatches'],
+                    ];
+                    if ($hex !== '' && ! isset($bucket['swatches'][$hex])) {
+                        $bucket['swatches'][$hex] = true;
+                    }
+                    if ($resolved['bg'] !== 'transparent' && ! isset($bucket['card_swatches'][$resolved['bg']])) {
+                        $bucket['card_swatches'][$resolved['bg']] = true;
+                    }
+                }
+            }
+            unset($bucket);
+        }
+
+        // 2. Fetch primary active image per product (single query).
+        $imageRows = DB::table('product_images')
+            ->whereIn('product_id', $productIds)
+            ->where('is_active', 1)
+            ->orderByDesc('is_primary')
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get(['id', 'product_id', 'path', 'alt', 'is_active', 'updated_at']);
+
+        $primaryImageByProduct = [];
+        foreach ($imageRows as $img) {
+            $pid = (int) $img->product_id;
+            if (! isset($primaryImageByProduct[$pid])) {
+                $primaryImageByProduct[$pid] = $img;
+            }
+        }
+
+        // 3. Sold units per product.
+        $soldByProduct = DB::table('order_items')
+            ->join('orders', 'orders.id', '=', 'order_items.order_id')
+            ->join('product_variants', 'product_variants.id', '=', 'order_items.product_variant_id')
+            ->whereIn('product_variants.product_id', $productIds)
+            ->where('orders.payment_status', PaymentStatus::Paid->value)
+            ->where('orders.order_status', '!=', OrderStatus::Cancelled->value)
+            ->groupBy('product_variants.product_id')
+            ->pluck(DB::raw('COALESCE(SUM(order_items.quantity), 0)'), 'product_variants.product_id')
+            ->all();
+
+        // 4. Approved ratings average per product.
+        $ratingByProduct = DB::table('reviews')
+            ->whereIn('product_id', $productIds)
+            ->where('is_approved', 1)
+            ->whereNull('deleted_at')
+            ->groupBy('product_id')
+            ->pluck(DB::raw('AVG(rating)'), 'product_id')
+            ->all();
+
+        $out = [];
+        foreach ($products as $p) {
+            $pid = (int) $p->id;
+            $vStats = $variantsByProduct[$pid] ?? null;
+            $price = $vStats && $vStats['min_price'] !== null ? $vStats['min_price'] : 0.0;
+            $compare = $vStats ? $vStats['min_compare'] : null;
+            $soldOut = $vStats ? ($vStats['has_inventory'] && $vStats['stock'] < 1) : true;
+
+            $imgRow = $primaryImageByProduct[$pid] ?? null;
+            $primaryPath = $imgRow?->path;
+            $storefrontImage = null;
+            if ($imgRow) {
+                $imgModel = new ProductImage;
+                $imgModel->forceFill([
+                    'id' => (int) $imgRow->id,
+                    'path' => (string) $imgRow->path,
+                    'alt' => $imgRow->alt,
+                    'is_active' => true,
+                    'updated_at' => $imgRow->updated_at,
+                ]);
+                $imgModel->exists = true;
+                $photo = $this->imageDelivery->presentation($imgModel);
+                if ($photo) {
+                    $alt = trim((string) ($imgRow->alt ?? ''));
+                    if ($alt === '' || $alt === $p->name) {
+                        $terms = array_filter([$p->name, $p->brand_name, $p->category_name]);
+                        $alt = implode(' — ', array_unique($terms));
+                    }
+                    $storefrontImage = $photo + ['alt' => $alt];
+                }
+            }
+
+            $out[] = [
+                'id' => $pid,
+                'slug' => (string) $p->slug,
+                'name' => (string) $p->name,
+                'is_featured' => (bool) $p->is_featured,
+                'created_at' => (string) $p->created_at,
+                'brand' => $p->brand_id ? [
+                    'id' => (int) $p->brand_id,
+                    'name' => (string) $p->brand_name,
+                    'slug' => (string) $p->brand_slug,
+                ] : null,
+                'category' => [
+                    'id' => (int) $p->category_id,
+                    'name' => (string) $p->category_name,
+                    'slug' => (string) $p->category_slug,
+                ],
+                'price' => $price,
+                'oldPrice' => ($compare !== null && $compare > $price) ? $compare : null,
+                'starting_price' => number_format($price, 2, '.', ''),
+                'starting_compare_at_price' => $compare !== null ? number_format($compare, 2, '.', '') : null,
+                'soldOut' => $soldOut,
+                'is_sold_out' => $soldOut,
+                'sizes' => $vStats ? array_keys($vStats['sizes']) : [],
+                'colorOptions' => $vStats ? $vStats['color_options'] : [],
+                'swatches' => $vStats ? array_keys($vStats['swatches']) : [],
+                'card_swatches' => $vStats ? array_slice(array_keys($vStats['card_swatches']), 0, 6) : [],
+                'color_summary' => $vStats ? implode(' / ', array_values($vStats['colors'])) : '',
+                'primary_image' => $primaryPath,
+                'storefront_image' => $storefrontImage,
+                'storefront_url' => $seo->productPath((string) $p->slug, $branchSlug),
+                'sold_units' => (int) ($soldByProduct[$pid] ?? 0),
+                'rating_average' => isset($ratingByProduct[$pid]) ? round((float) $ratingByProduct[$pid], 2) : null,
+            ];
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     * @return Fluent<string, mixed>
+     */
+    private static function hydrateItem(array $row): Fluent
+    {
+        if (is_array($row['brand'] ?? null)) {
+            $row['brand'] = new Fluent($row['brand']);
+        }
+        if (is_array($row['category'] ?? null)) {
+            $row['category'] = new Fluent($row['category']);
+        }
+
+        return new Fluent($row);
+    }
+}

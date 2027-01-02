@@ -3,6 +3,7 @@ import { additionalBrandLogos, brandLogoDimensions, croppedBrandLogos, createBra
 import { readBrandLogoMap, isManagedLogo, brandInitials } from './brand-logo-map.js';
 import { filterProducts } from './catalog.js';
 import { renderProductGrid } from './components/product/ProductGrid.js';
+import { renderPagination } from './components/product/Pagination.js';
 
 // Reuse the verified logo files and the same crop wrappers as the home brand rail.
 export function initBrands({ image, brands, catalog = [], createProductImage, formatPrice, onQuickView }) {
@@ -73,15 +74,38 @@ export function initBrands({ image, brands, catalog = [], createProductImage, fo
   }));
   const sort = document.getElementById('brand-sort');
   if ([...sort.options].some(option => option.value === params.get('sort'))) sort.value = params.get('sort');
-  function renderCollection() {
+  const BRAND_PER_PAGE = 24;
+  let brandPage = Math.max(1, parseInt(params.get('page') || '1', 10) || 1);
+  function renderCollection({ scrollToGrid = false } = {}) {
     const found = filterProducts({ category: selectedCategory, sort: sort.value }, listing);
-    renderProductGrid(document.getElementById('brand-product-grid'), found, { createImage: createProductImage, formatPrice, detailed: true, onQuickView });
+    const totalPages = Math.max(1, Math.ceil(found.length / BRAND_PER_PAGE));
+    if (brandPage > totalPages) brandPage = totalPages;
+    const startIdx = (brandPage - 1) * BRAND_PER_PAGE;
+    const pageItems = found.slice(startIdx, startIdx + BRAND_PER_PAGE);
+    const grid = document.getElementById('brand-product-grid');
+    renderProductGrid(grid, pageItems, { createImage: createProductImage, formatPrice, detailed: true, onQuickView });
+    renderPagination(document.getElementById('brand-pagination'), {
+      page: brandPage,
+      totalPages,
+      totalItems: found.length,
+      perPage: BRAND_PER_PAGE,
+      onPageChange: nextPage => {
+        brandPage = nextPage;
+        const next = new URLSearchParams(location.search);
+        if (brandPage <= 1) next.delete('page'); else next.set('page', String(brandPage));
+        history.replaceState(null, '', '/brand' + (next.size ? '?' + next : ''));
+        renderCollection({ scrollToGrid: true });
+      },
+    });
     document.getElementById('brand-products-empty').hidden = found.length > 0;
+    if (scrollToGrid) grid?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     document.dispatchEvent(new Event('storefront:products-rendered'));
   }
   sort.addEventListener('change', () => {
+    brandPage = 1;
     const next = new URLSearchParams(location.search);
     if (sort.value === 'featured') next.delete('sort'); else next.set('sort', sort.value);
+    next.delete('page');
     history.replaceState(null, '', '/brand' + (next.size ? '?' + next : ''));
     renderCollection();
   });
