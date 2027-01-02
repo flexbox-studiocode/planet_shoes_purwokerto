@@ -832,6 +832,8 @@ dialog.buy-now-dialog[open]{animation:success-modal-in .22s cubic-bezier(.2,.8,.
 .ps-confirm-dialog-desc{margin:0;font-size:13.5px;color:#525252;line-height:1.5}
 .ps-confirm-dialog-actions{display:flex;justify-content:flex-end;gap:10px;padding-top:6px}
 .ps-confirm-dialog-actions .ps-map-btn-primary{flex:0 0 auto}
+.ps-gps-permission-dialog .ps-confirm-dialog-actions{display:grid;grid-template-columns:auto minmax(0,1fr)}
+.ps-gps-permission-dialog .ps-map-btn{min-width:0;min-height:44px;height:auto;padding:8px 12px;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
 .ps-date-icon-btn{width:34px;height:34px;border-radius:999px;border:1px solid #e3e3e3;background:#fff;color:#171717;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 @media (max-width:520px){.ps-map-dialog{width:calc(100vw - 16px);border-radius:18px}.ps-map-stage{height:min(488px,calc(100dvh - 20px))}.ps-map-float-card{left:10px;right:10px;bottom:10px;padding:12px 14px}.ps-map-coords-row{grid-template-columns:1fr}.ps-map-footer .ps-map-btn-outline{padding:0 14px}}
 
