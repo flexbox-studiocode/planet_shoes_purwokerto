@@ -199,6 +199,8 @@ test('home banner arrows sit beside the bordered artwork', async () => {
   assert.doesNotMatch(homeCss, /\.hero-carousel\.home-banner-carousel\s*\{[^}]*(?:^|\s)(?:background|border):/);
   assert.match(homeCss, /\.home-banner-stage\s*\{[^}]*padding-inline: var\(--home-banner-side\);/);
   assert.match(homeCss, /\.home-banner-stage \.hero-arrow\s*\{[^}]*top: 50%;[^}]*width: 44px;[^}]*height: 44px;/);
+  assert.match(homeCss, /\.home-banner-art img\s*\{[^}]*object-fit: contain;/);
+  assert.match(homeBlade, /<\/picture>\s*<div class="sr-only">\s*<h1>Planet Shoes Purwokerto &amp; Purbalingga<\/h1>/);
   assert.match(interactionsCss, /\.hero-arrow\{[^}]*position:absolute;[^}]*transform:translateY\(-50%\)/);
   assert.match(interactionsCss, /\.hero-prev\{left:13px;right:auto\}\.hero-next\{right:13px;left:auto\}/);
 });
