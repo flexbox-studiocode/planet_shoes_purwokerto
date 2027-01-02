@@ -25,6 +25,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class HomeController extends Controller
@@ -38,18 +39,25 @@ class HomeController extends Controller
 
     public function __invoke(Request $request, SeoManager $seo): Response
     {
+        $branch = $this->branches->current();
         $seo->overrideMetadata(['brands' => $this->activeBrandNames()]);
-        $allCatalog = $this->listingCache->forBranch($this->branches->current(), $seo);
-        $catalogProducts = $this->listingCache->forHome($allCatalog);
+        $homeSummary = $this->listingCache->forHomeSummary($branch, $seo);
+        $catalogProducts = $homeSummary['items'];
 
-        return $this->renderStorefront('home', 'home', $request, [
-            'catalogProducts' => $catalogProducts,
-            'homeCatalogTotal' => $allCatalog->count(),
-            'products' => $catalogProducts->take(8),
-            'featuredProducts' => $catalogProducts->where('is_featured', true)->take(8)->values(),
+        $homeChrome = Cache::remember('storefront:home-chrome:v1:'.($branch?->id ?? 'all'), 60, fn (): array => [
             'banners' => $this->scopedBanners(),
             'homeCategories' => Category::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->limit(10)->get(),
             'homeBrands' => Brand::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->limit(12)->get(),
+        ]);
+
+        return $this->renderStorefront('home', 'home', $request, [
+            'catalogProducts' => $catalogProducts,
+            'homeCatalogTotal' => $homeSummary['total'],
+            'products' => $catalogProducts->take(8),
+            'featuredProducts' => $catalogProducts->where('is_featured', true)->take(8)->values(),
+            'banners' => $homeChrome['banners'],
+            'homeCategories' => $homeChrome['homeCategories'],
+            'homeBrands' => $homeChrome['homeBrands'],
         ]);
     }
 
@@ -424,9 +432,10 @@ class HomeController extends Controller
      */
     private function activeBrandNames(): array
     {
-        return Brand::query()->where('is_active', true)
+        return Cache::remember('storefront:active-brand-names:v1', 60, static fn (): array => Brand::query()
+            ->where('is_active', true)
             ->orderBy('sort_order')->orderBy('name')
-            ->pluck('name')->all();
+            ->pluck('name')->all());
     }
 
     /**

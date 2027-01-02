@@ -681,118 +681,148 @@ const extraCategoryArtwork = {
   Bola: ['70c406f6d1347ef0.png', 'BALLS'],
 };
 
+function whenNearOrIdle(el, task, fallbackMs = 1800) {
+  let ran = false;
+  const run = () => {
+    if (ran) return;
+    ran = true;
+    task();
+  };
+  if (!el || document.body.dataset.page !== 'home' || !('IntersectionObserver' in window)) {
+    run();
+    return;
+  }
+  const io = new IntersectionObserver(entries => {
+    if (entries.some(e => e.isIntersecting)) {
+      io.disconnect();
+      run();
+    }
+  }, { rootMargin: '450px 0px' });
+  io.observe(el);
+  if ('requestIdleCallback' in window) {
+    requestIdleCallback(() => { io.disconnect(); run(); }, { timeout: fallbackMs });
+  } else {
+    setTimeout(() => { io.disconnect(); run(); }, fallbackMs);
+  }
+}
+
 if (byId('brand-list') || byId('brand-directory')) {
-  import('./brand-logos.js').then(({ additionalBrandLogos, brandLogoDimensions, croppedBrandLogos, createBrandWordmark }) => {
-    const brands = buildBrandsList(additionalBrandLogos);
-    const brandList = byId('brand-list');
-    if (brandList) {
-      const fragment = document.createDocumentFragment();
-      for (const [index, [brand, file]] of brands.entries()) {
-        const link = document.createElement('a');
-        link.href = '/brand?brand=' + encodeURIComponent(brand);
-        link.className = 'brand-tile brand-' + brand.toLowerCase().replaceAll(' ', '-');
-        link.setAttribute('aria-label', 'Lihat koleksi ' + brand);
-        if (file) {
-          const dims = brandLogoDimensions[brand];
-          let logo;
-          if (isManagedLogo(file)) {
-            logo = document.createElement('img');
-            logo.alt = brand;
-            logo.className = 'brand-logo brand-logo--managed';
-            logo.loading = index < 12 ? 'eager' : 'lazy';
-            logo.decoding = 'async';
-            logo.src = file;
-            markLoadedOnReady(logo);
+  const brandTarget = byId('brand-list') || byId('brand-directory');
+  whenNearOrIdle(brandTarget, () => {
+    import('./brand-logos.js').then(({ additionalBrandLogos, brandLogoDimensions, croppedBrandLogos, createBrandWordmark }) => {
+      const brands = buildBrandsList(additionalBrandLogos);
+      const brandList = byId('brand-list');
+      if (brandList) {
+        const fragment = document.createDocumentFragment();
+        for (const [index, [brand, file]] of brands.entries()) {
+          const link = document.createElement('a');
+          link.href = '/brand?brand=' + encodeURIComponent(brand);
+          link.className = 'brand-tile brand-' + brand.toLowerCase().replaceAll(' ', '-');
+          link.setAttribute('aria-label', 'Lihat koleksi ' + brand);
+          if (file) {
+            const dims = brandLogoDimensions[brand];
+            let logo;
+            if (isManagedLogo(file)) {
+              logo = document.createElement('img');
+              logo.alt = brand;
+              logo.className = 'brand-logo brand-logo--managed';
+              logo.loading = index < 12 ? 'eager' : 'lazy';
+              logo.decoding = 'async';
+              logo.src = file;
+              markLoadedOnReady(logo);
+            } else {
+              logo = image(file, brand, additionalBrandLogos[brand] ? 'brand-logo' : '', { eager: index < 12, ...(dims ? { width: dims[0], height: dims[1] } : {}) });
+            }
+            if (croppedBrandLogos.includes(brand)) {
+              const logoWindow = document.createElement('span');
+              logoWindow.className = 'brand-logo-window';
+              logoWindow.append(logo);
+              link.append(logoWindow);
+            } else link.append(logo);
           } else {
-            logo = image(file, brand, additionalBrandLogos[brand] ? 'brand-logo' : '', { eager: index < 12, ...(dims ? { width: dims[0], height: dims[1] } : {}) });
+            link.append(createBrandWordmark(brand));
           }
-          if (croppedBrandLogos.includes(brand)) {
-            const logoWindow = document.createElement('span');
-            logoWindow.className = 'brand-logo-window';
-            logoWindow.append(logo);
-            link.append(logoWindow);
-          } else link.append(logo);
-        } else {
-          link.append(createBrandWordmark(brand));
+          fragment.append(link);
         }
-        fragment.append(link);
+        brandList.replaceChildren(fragment);
+        initBrandRail(brandList);
+        initRailScrollbar(brandList, byId('brand-scrollbar'));
       }
-      brandList.replaceChildren(fragment);
-      initBrandRail(brandList);
-      initRailScrollbar(brandList, byId('brand-scrollbar'));
-    }
-    if (byId('brand-directory')) {
-      import('./brands.js').then(({ initBrands }) => initBrands({ image, brands, catalog: getRealCatalog(), createProductImage, formatPrice: money, onQuickView: previewProductPhoto }));
-    }
-  });
+      if (byId('brand-directory')) {
+        import('./brands.js').then(({ initBrands }) => initBrands({ image, brands, catalog: getRealCatalog(), createProductImage, formatPrice: money, onQuickView: previewProductPhoto }));
+      }
+    });
+  }, 2200);
 }
 
 if (byId('category-grid')) {
-  const tileScales = new WeakMap();
-  const categoryResize = new ResizeObserver(entries => {
-    for (const entry of entries) {
-      const scale = String(Math.round(Math.min(1, entry.contentRect.width / 220) * 1000) / 1000);
-      if (tileScales.get(entry.target) === scale) continue;
-      tileScales.set(entry.target, scale);
-      entry.target.style.setProperty('--category-scale', scale);
-    }
-  });
   const grid = byId('category-grid');
-  const fragment = document.createDocumentFragment();
-  function appendCategoryTile(label, category, file, title, extra = false) {
-    const link = document.createElement('a');
-    if (extra) link.className = 'category-extra';
-    link.href = '/katalog?category=' + encodeURIComponent(category);
-    const tile = document.createElement('div');
-    if (file) {
-      tile.className = 'category-image';
-      tile.append(image(file));
-      const panel = document.createElement('span');
-      panel.className = 'category-glass';
-      panel.append(image('9c9ab18ddae9b115.svg'));
-      const text = document.createElement('strong');
-      text.textContent = title;
-      panel.append(text);
-      tile.append(panel);
-      categoryResize.observe(tile);
+  whenNearOrIdle(grid, () => {
+    const tileScales = new WeakMap();
+    const categoryResize = new ResizeObserver(entries => {
+      for (const entry of entries) {
+        const scale = String(Math.round(Math.min(1, entry.contentRect.width / 220) * 1000) / 1000);
+        if (tileScales.get(entry.target) === scale) continue;
+        tileScales.set(entry.target, scale);
+        entry.target.style.setProperty('--category-scale', scale);
+      }
+    });
+    const fragment = document.createDocumentFragment();
+    function appendCategoryTile(label, category, file, title, extra = false) {
+      const link = document.createElement('a');
+      if (extra) link.className = 'category-extra';
+      link.href = '/katalog?category=' + encodeURIComponent(category);
+      const tile = document.createElement('div');
+      if (file) {
+        tile.className = 'category-image';
+        tile.append(image(file));
+        const panel = document.createElement('span');
+        panel.className = 'category-glass';
+        panel.append(image('9c9ab18ddae9b115.svg'));
+        const text = document.createElement('strong');
+        text.textContent = title;
+        panel.append(text);
+        tile.append(panel);
+        categoryResize.observe(tile);
+      } else {
+        tile.className = 'category-image category-image-text';
+        tile.textContent = label;
+      }
+      const caption = document.createElement('span');
+      caption.textContent = label;
+      link.append(tile, caption);
+      fragment.append(link);
+    }
+    for (const [label, category, file, title] of categories) {
+      appendCategoryTile(label, category, file, title, false);
+    }
+    const illustrated = new Set(categories.map(([, value]) => value));
+    const remaining = navigationCategories.filter(item => !illustrated.has(item.value));
+    if (document.body.dataset.page === 'home') {
+      // Preserve the ten illustrated Figma tiles, then expose the remaining categories.
+      for (const category of remaining) {
+        const [file, title] = extraCategoryArtwork[category.value] || [];
+        appendCategoryTile(category.label, category.value, file, title, true);
+      }
     } else {
-      tile.className = 'category-image category-image-text';
-      tile.textContent = label;
+      for (const category of remaining.filter(item => extraCategoryArtwork[item.value])) {
+        const [file, title] = extraCategoryArtwork[category.value];
+        appendCategoryTile(category.label, category.value, file, title, false);
+      }
     }
-    const caption = document.createElement('span');
-    caption.textContent = label;
-    link.append(tile, caption);
-    fragment.append(link);
-  }
-  for (const [label, category, file, title] of categories) {
-    appendCategoryTile(label, category, file, title, false);
-  }
-  const illustrated = new Set(categories.map(([, value]) => value));
-  const remaining = navigationCategories.filter(item => !illustrated.has(item.value));
-  if (document.body.dataset.page === 'home') {
-    // Preserve the ten illustrated Figma tiles, then expose the remaining categories.
-    for (const category of remaining) {
-      const [file, title] = extraCategoryArtwork[category.value] || [];
-      appendCategoryTile(category.label, category.value, file, title, true);
-    }
-  } else {
-    for (const category of remaining.filter(item => extraCategoryArtwork[item.value])) {
-      const [file, title] = extraCategoryArtwork[category.value];
-      appendCategoryTile(category.label, category.value, file, title, false);
-    }
-  }
-  [...fragment.children].forEach((link, index) => {
-    const column = index < 10 ? index % 5 + 1 : 6 + Math.floor((index - 10) / 2);
-    const row = index < 10 ? Math.floor(index / 5) + 1 : (index - 10) % 2 + 1;
-    link.style.setProperty('--category-column', column);
-    link.style.setProperty('--category-row', row);
-  });
-  grid.replaceChildren(fragment);
+    [...fragment.children].forEach((link, index) => {
+      const column = index < 10 ? index % 5 + 1 : 6 + Math.floor((index - 10) / 2);
+      const row = index < 10 ? Math.floor(index / 5) + 1 : (index - 10) % 2 + 1;
+      link.style.setProperty('--category-column', column);
+      link.style.setProperty('--category-row', row);
+    });
+    grid.replaceChildren(fragment);
+    import('./category-rail.js').then(({ initCategoryRail }) => initCategoryRail());
+  }, 2000);
 }
 
-if (byId('category-grid') || byId('category-directory-groups')) {
-  import('./category-rail.js').then(({ initCategoryRail, initCategoryDirectory }) => {
-    initCategoryRail();
+if (byId('category-directory-groups')) {
+  import('./category-rail.js').then(({ initCategoryDirectory }) => {
     initCategoryDirectory();
   });
 }
@@ -824,13 +854,19 @@ if (byId('product-grid')) {
   const homeApiCache = new Map();
   let homeRequestSeq = 0;
 
-  function paintHomeGrid(found, totalItems, perPage, scrollToGrid = false) {
+  const productGridEl = byId('product-grid');
+  let homeSsrHydrated = false;
+
+  function paintHomeGrid(found, totalItems, perPage, scrollToGrid = false, { reuseSsr = false } = {}) {
     const totalPages = Math.max(1, Math.ceil(totalItems / perPage));
-    renderProductGrid(byId('product-grid'), found, {
-      createImage: createProductImage,
-      formatPrice: money,
-      onQuickView: previewProductPhoto,
-    });
+    if (!reuseSsr) {
+      renderProductGrid(productGridEl, found, {
+        createImage: createProductImage,
+        formatPrice: money,
+        onQuickView: previewProductPhoto,
+      });
+    }
+    productGridEl.removeAttribute('aria-busy');
     renderPagination(byId('home-pagination'), {
       page: homeState.page,
       totalPages,
@@ -843,7 +879,7 @@ if (byId('product-grid')) {
     });
     const moreWrap = byId('home-products-more');
     if (moreWrap) moreWrap.hidden = found.length === 0;
-    document.dispatchEvent(new Event('storefront:products-rendered'));
+    if (!reuseSsr) document.dispatchEvent(new Event('storefront:products-rendered'));
     const emptyEl = byId('product-empty');
     emptyEl.hidden = found.length > 0;
     emptyEl.classList.toggle('is-catalog-error', resolved.source === 'error');
@@ -867,14 +903,18 @@ if (byId('product-grid')) {
     if (scrollToGrid) byId('produk')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  function renderHomeLocal(sort, perPage, scrollToGrid = false) {
+  function renderHomeLocal(sort, perPage, scrollToGrid = false, { allowSsrReuse = false } = {}) {
     const isFiltered = Boolean(homeState.category || homeState.brand || homeState.query || sort === 'low' || sort === 'high');
     const allMatched = isFiltered
       ? filterProducts({ ...homeState, sort }, resolved.items)
       : (perPage >= 8 ? resolved.items : [...resolved.items].sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
     const totalItems = isFiltered ? allMatched.length : Math.max(homeTotalInitial, allMatched.length);
     const startIdx = (homeState.page - 1) * perPage;
-    paintHomeGrid(allMatched.slice(startIdx, startIdx + perPage), totalItems, perPage, scrollToGrid);
+    const pageSlice = allMatched.slice(startIdx, startIdx + perPage);
+    const reuseSsr = allowSsrReuse && !homeSsrHydrated && !isFiltered && perPage === 8
+      && pageSlice.length > 0 && productGridEl.querySelectorAll('.product-card').length === pageSlice.length;
+    if (reuseSsr) homeSsrHydrated = true;
+    paintHomeGrid(pageSlice, totalItems, perPage, scrollToGrid, { reuseSsr });
   }
 
   async function renderHome({ scrollToGrid = false } = {}) {
@@ -884,7 +924,7 @@ if (byId('product-grid')) {
     const isInitialDefault = !homeState.category && !homeState.brand && !homeState.query && sort === 'featured' && homeState.page === 1;
 
     if (isInitialDefault || location.protocol === 'file:' || resolved.items.length === 0) {
-      renderHomeLocal(sort, perPage, scrollToGrid);
+      renderHomeLocal(sort, perPage, scrollToGrid, { allowSsrReuse: isInitialDefault && !isCompact });
       return;
     }
 
@@ -902,7 +942,10 @@ if (byId('product-grid')) {
       return;
     }
 
-    if (homeState.page === 1) renderHomeLocal(sort, perPage, false);
+    for (const button of filtersEl.children) button.setAttribute('aria-pressed', String(button.dataset.filter === homeState.category));
+    byId('active-filter').hidden = !homeState.category && !homeState.query;
+    byId('filter-text').textContent = [homeState.category, homeState.query].filter(Boolean).join(' · ');
+    productGridEl.setAttribute('aria-busy', 'true');
 
     const reqId = ++homeRequestSeq;
     try {
@@ -1724,7 +1767,9 @@ if (document.querySelector('[data-password-policy]') && !document.querySelector(
   import('./password-policy.js').then(({ initPasswordPolicy }) => initPasswordPolicy());
 }
 if (document.querySelector('[data-chatbot-widget]')) {
-  import('./chatbot.js').then(({ initChatbot }) => initChatbot());
+  const loadChatbot = () => import('./chatbot.js').then(({ initChatbot }) => initChatbot());
+  if ('requestIdleCallback' in window) requestIdleCallback(loadChatbot, { timeout: 1500 });
+  else setTimeout(loadChatbot, 800);
 }
 if (document.querySelector('[data-verify-resend]')) {
   import('./verify-otp.js').then(({ initVerifyResend }) => initVerifyResend());
@@ -1777,7 +1822,11 @@ if (byId('branch-dialog')) {
   }, 0);
 }
 
-initMotion();
+if ('requestIdleCallback' in window) {
+  requestIdleCallback(() => initMotion(), { timeout: 400 });
+} else {
+  setTimeout(() => initMotion(), 120);
+}
 
 if (document.body.dataset.page === 'checkout') {
   window.__PLANET_SHOES_MAP_PICKER__ = () => import('./map-picker.js');
