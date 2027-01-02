@@ -53,10 +53,11 @@ RUN { \
       echo 'opcache.max_accelerated_files=20000'; \
       echo 'opcache.validate_timestamps=0'; \
       echo 'opcache.save_comments=1'; \
-      echo 'memory_limit=256M'; \
+      echo 'memory_limit=512M'; \
       echo 'upload_max_filesize=100M'; \
       echo 'post_max_size=112M'; \
       echo 'max_input_time=300'; \
+      echo 'max_execution_time=300'; \
       echo 'expose_php=Off'; \
       echo 'date.timezone=Asia/Jakarta'; \
     } > /usr/local/etc/php/conf.d/99-planetshoes.ini
