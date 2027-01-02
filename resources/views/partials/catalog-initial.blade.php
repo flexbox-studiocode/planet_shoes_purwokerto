@@ -6,7 +6,7 @@
   @php($photo = $item->storefront_image)
   @php($price = (float) $item->starting_price)
   @php($oldPrice = (float) $item->starting_compare_at_price)
-  @php($swatches = $item->variants->pluck('color_hex')->filter()->unique())
+  @php($swatches = $item->variants->pluck('color')->filter()->unique()->map(fn ($c) => \App\Support\ProductColor::background($c))->filter(fn ($bg) => $bg !== 'transparent')->unique()->take(6))
   <article class="product-card {{ $item->is_sold_out ? 'sold-out' : '' }}" data-product="{{ $item->id }}">
     <div class="product-media">
       @if($photo)<img class="is-loaded" src="{{ $photo['src'] }}" @if($photo['srcset']) srcset="{{ $photo['srcset'] }}" sizes="{{ \App\Services\ProductImageDelivery::CARD_SIZES }}" @endif alt="{{ $photo['alt'] ?? $item->name }}" width="{{ $photo['width'] ?? 640 }}" height="{{ $photo['height'] ?? 640 }}" loading="lazy" decoding="async">@else @include('partials.product-placeholder')@endif
