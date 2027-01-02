@@ -305,7 +305,8 @@ class CatalogListingCache
             ->where('orders.payment_status', PaymentStatus::Paid->value)
             ->where('orders.order_status', '!=', OrderStatus::Cancelled->value)
             ->groupBy('product_variants.product_id')
-            ->pluck(DB::raw('COALESCE(SUM(order_items.quantity), 0)'), 'product_variants.product_id')
+            ->selectRaw('product_variants.product_id as pid, COALESCE(SUM(order_items.quantity), 0) as sold_units')
+            ->pluck('sold_units', 'pid')
             ->all();
 
         // 4. Approved ratings average per product.
@@ -314,7 +315,8 @@ class CatalogListingCache
             ->where('is_approved', 1)
             ->whereNull('deleted_at')
             ->groupBy('product_id')
-            ->pluck(DB::raw('AVG(rating)'), 'product_id')
+            ->selectRaw('product_id as pid, AVG(rating) as avg_rating')
+            ->pluck('avg_rating', 'pid')
             ->all();
 
         $out = [];
