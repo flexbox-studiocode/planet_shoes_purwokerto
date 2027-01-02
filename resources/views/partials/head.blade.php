@@ -6,9 +6,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png?v=2">
 <meta name="theme-color" content="#111111">
 <meta name="csrf-token" content="{{ csrf_token() }}">
-@if(request()->routeIs('home'))
-  @vite(['resources/css/home-app.css', 'resources/js/app.js'])
-@elseif(request()->routeIs('customer.profile'))
+@if(request()->routeIs('customer.profile'))
   @vite(['resources/css/profile.css', 'resources/js/app.js'])
 @else
   @vite(['resources/css/app.css', 'resources/js/app.js'])
