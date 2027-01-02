@@ -47,7 +47,7 @@
     "policies.privacy": {
       "path": "/kebijakan-privasi",
       "title": "Kebijakan Privasi — Planet Shoes",
-      "description": "Kontak privasi dan perubahan kebijakan Planet Shoes.",
+      "description": "Hubungi Planet Shoes lewat WhatsApp jika kamu punya pertanyaan atau permintaan soal data pribadi.",
       "robots": "index, follow, max-image-preview:large",
       "ogType": "website",
       "indexable": true,
