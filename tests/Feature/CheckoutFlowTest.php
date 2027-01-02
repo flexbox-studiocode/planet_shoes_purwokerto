@@ -525,6 +525,45 @@ class CheckoutFlowTest extends TestCase
             ->assertSee('<dt>Diskon produk</dt>', false);
     }
 
+    public function test_checkout_validation_error_after_ajax_region_lookup_redirects_to_checkout_not_region_json(): void
+    {
+        $customer = Customer::create([
+            'name' => 'Pembeli Wilayah',
+            'email' => 'pembeli-wilayah@example.test',
+            'password' => 'Password123!',
+            'is_active' => true,
+            'email_verified_at' => now(),
+        ]);
+
+        $cart = Cart::create(['token' => 'wilayah-cart', 'expires_at' => now()->addDay()]);
+        CartItem::create(['cart_id' => $cart->id, 'product_variant_id' => $this->variant->id, 'quantity' => 1]);
+
+        $this->actingAs($customer, 'customer')
+            ->withSession(['guest_cart_token' => $cart->token]);
+
+        $this->get(route('checkout.show'))->assertOk();
+
+        $district = \App\Models\District::query()->firstOrFail();
+        $this->getJson(route('regions.villages', ['district_id' => $district->id]), [
+            'X-Requested-With' => 'XMLHttpRequest',
+        ])->assertOk();
+
+        $this->post(route('checkout.store'), [
+            'checkout_token' => session('checkout_token'),
+            'terms' => '1',
+            'recipient_name' => 'Pembeli Wilayah',
+            'recipient_phone' => 'invalid-phone',
+            'address' => 'Jalan Uji 1',
+            'province' => 'Jawa Tengah',
+            'city' => 'Purwokerto',
+            'district' => 'Baturraden',
+            'village' => 'Purwokerto Kulon',
+            'shipping_service' => 'mock-reg',
+        ])
+            ->assertRedirect(route('checkout.show'))
+            ->assertSessionHasErrors('recipient_phone');
+    }
+
     private function paidReadyOrder(): Order
     {
         $order = Order::create([

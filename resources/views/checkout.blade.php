@@ -531,7 +531,7 @@
     try {
       const response = await fetch(@json(route('checkout.promotion-quote')), {
         method: 'POST', credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken, 'X-Requested-With': 'XMLHttpRequest' },
         body: JSON.stringify({ code, shipping_service: selectedOption?.service || '' }),
       });
       const result = await response.json();
@@ -847,7 +847,7 @@
     setRegionStatus(name, 'Memuat…', 'loading');
     setRegionDisabled(name, true);
     try {
-      const response = await fetch(url, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+      const response = await fetch(url, { credentials: 'same-origin', headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
       if (!response.ok) throw new Error('Gagal memuat data wilayah.');
       const payload = await response.json();
       const items = Array.isArray(payload?.data) ? payload.data : [];
@@ -1414,7 +1414,7 @@
         method: 'POST',
         credentials: 'same-origin',
         signal: controller.signal,
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken, 'X-Requested-With': 'XMLHttpRequest' },
         body: JSON.stringify(payload),
       });
       const result = await response.json();

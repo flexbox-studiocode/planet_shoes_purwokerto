@@ -365,6 +365,7 @@ export function initAccountHub() {
         ...options,
         headers: {
           Accept: 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
           'X-CSRF-TOKEN': csrfToken,
           ...(options.body ? { 'Content-Type': 'application/json' } : {}),
           ...(options.headers || {}),
@@ -1803,7 +1804,7 @@ export function initAccountHub() {
       const fetchList = async (url, params = {}) => {
         const qs = new URLSearchParams(params).toString();
         const full = qs ? url + (url.includes('?') ? '&' : '?') + qs : url;
-        const res = await fetch(full, { headers: { Accept: 'application/json' } });
+        const res = await fetch(full, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const json = await res.json();
         return Array.isArray(json?.data) ? json.data : [];
@@ -1897,7 +1898,7 @@ export function initAccountHub() {
       if (!btn || !regionEndpoints.addresses) return;
 
       try {
-        const res = await fetch(regionEndpoints.addresses, { headers: { Accept: 'application/json' } });
+        const res = await fetch(regionEndpoints.addresses, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
         if (!res.ok) return;
         const json = await res.json();
         const addresses = Array.isArray(json?.data) ? json.data : [];

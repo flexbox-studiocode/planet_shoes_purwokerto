@@ -436,7 +436,7 @@ class CheckoutController extends Controller
         // Guest checkouts that include a saved_address_id are rejected silently (validation
         // above already prevents; this block is a safety net).
         if (! $request->user('customer') && array_key_exists('saved_address_id', $finalData) && $finalData['saved_address_id'] !== null) {
-            return back()->withErrors(['saved_address_id' => 'Alamat tersimpan hanya untuk pelanggan yang sudah login.'])->withInput();
+            return redirect()->route('checkout.show')->withErrors(['saved_address_id' => 'Alamat tersimpan hanya untuk pelanggan yang sudah login.'])->withInput();
         }
 
         // The final address (manual entry or saved-address override) must resolve
@@ -444,14 +444,14 @@ class CheckoutController extends Controller
         // never trusted on their own.
         $regionChain = $this->resolveRegionChain($finalData);
         if ($regionChain === null) {
-            return back()->withErrors(['province' => 'Wilayah yang dipilih tidak dikenali. Pilih ulang provinsi, kota/kabupaten, kecamatan, dan kelurahan.'])->withInput();
+            return redirect()->route('checkout.show')->withErrors(['province' => 'Wilayah yang dipilih tidak dikenali. Pilih ulang provinsi, kota/kabupaten, kecamatan, dan kelurahan.'])->withInput();
         }
         if (blank($finalData['postal_code'] ?? null) && filled($regionChain['village']?->postal_code ?? null)) {
             $finalData['postal_code'] = $regionChain['village']->postal_code;
         }
 
         if (! hash_equals((string) session('checkout_token'), $finalData['checkout_token'])) {
-            return back()->withErrors(['checkout' => 'Sesi checkout tidak valid. Muat ulang halaman checkout.'])->withInput();
+            return redirect()->route('checkout.show')->withErrors(['checkout' => 'Sesi checkout tidak valid. Muat ulang halaman checkout.'])->withInput();
         }
 
         // The shipping rate cached in the session is bound to the address that was
@@ -463,7 +463,7 @@ class CheckoutController extends Controller
         // never be accepted.
         $ratesAddress = session('checkout_rates_address');
         if ($ratesAddress !== null && ! hash_equals((string) $ratesAddress, $this->addressFingerprint($finalData))) {
-            return back()->withErrors([
+            return redirect()->route('checkout.show')->withErrors([
                 'shipping_service' => 'Alamat berubah. Hitung ulang ongkir sebelum membuat pesanan.',
             ])->withInput();
         }
@@ -473,7 +473,7 @@ class CheckoutController extends Controller
             $this->validateAvailability();
             $order = app(CheckoutService::class)->placeOrder($finalData);
         } catch (\DomainException $exception) {
-            return back()->withErrors(['checkout' => $exception->getMessage()])->withInput();
+            return redirect()->route('checkout.show')->withErrors(['checkout' => $exception->getMessage()])->withInput();
         }
 
         session()->forget(['checkout_token', 'checkout_rates', 'checkout_rates_address']);
