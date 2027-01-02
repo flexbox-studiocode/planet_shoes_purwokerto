@@ -25,7 +25,7 @@
           <div class="hero-slide home-banner-slide home-banner-store" data-hero-slide data-title="Planet Shoes Purwokerto &amp; Purbalingga" role="group" aria-roledescription="slide" aria-label="1 dari 7">
             <a class="home-banner-link" href="/cabang" data-hero-branch-link>
               <picture class="home-banner-art">
-                <source media="(max-width: 760px)" srcset="/assets/28666f20069ebe6b.webp" width="960" height="355">
+                <source media="(max-width: 760px)" srcset="/assets/28666f20069ebe6b.webp" width="760" height="281">
                 <img src="/assets/0b7cccd73f176122.webp" alt="" width="1281" height="474" fetchpriority="high" decoding="async">
               </picture>
               <div class="home-banner-copy">
