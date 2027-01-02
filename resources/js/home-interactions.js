@@ -9,8 +9,6 @@ export function initSlideCarousel(carousel, {
   statusSelector = '[data-carousel-status]',
   counterSelector = '[data-carousel-counter]',
   autoplayIntervalMs = CAROUSEL_AUTOPLAY_INTERVAL_MS,
-  getInitialIndex = () => 0,
-  syncOnLayoutChange = false,
 } = {}) {
   if (!carousel) return null;
   const slides = [...carousel.querySelectorAll(slideSelector)];
@@ -23,8 +21,7 @@ export function initSlideCarousel(carousel, {
   const nextBtn = carousel.querySelector(nextSelector);
   const preference = matchMedia('(prefers-reduced-motion: reduce)');
   const animations = new Set();
-  const originalHome = syncOnLayoutChange ? matchMedia('(max-width: 760px), (min-width: 1280px)') : null;
-  let current = Math.max(0, Math.min(slides.length - 1, getInitialIndex(slides, originalHome)));
+  let current = 0;
   let sequence = 0;
   const intervalMs = Number.isFinite(autoplayIntervalMs) && autoplayIntervalMs > 0 ? autoplayIntervalMs : CAROUSEL_AUTOPLAY_INTERVAL_MS;
   let autoplayTimer = null;
@@ -114,17 +111,6 @@ export function initSlideCarousel(carousel, {
     }, intervalMs);
   };
   resetSlides();
-  if (syncOnLayoutChange && originalHome) {
-    const syncLayoutSlide = () => {
-      if (current < 2) {
-        current = Math.max(0, getInitialIndex(slides, originalHome));
-        resetSlides();
-      }
-      startAutoplay();
-    };
-    originalHome.addEventListener('change', syncLayoutSlide);
-    document.addEventListener('storefront:home-layout-changed', syncLayoutSlide);
-  }
   preference.addEventListener('change', () => {
     if (preference.matches) {
       stopAutoplay();
@@ -289,7 +275,7 @@ export function initHomeInteractions({ autoplayIntervalMs = HERO_AUTOPLAY_INTERV
   if (bannerData) {
     try {
       const banners = JSON.parse(bannerData.textContent);
-      const before = carousel.querySelector('[data-hero-prev]');
+      const before = carousel.querySelector('[data-hero-controls]');
       for (const banner of banners) {
         if (!banner.image_path || !banner.title) continue;
         const slide = document.createElement('div');
@@ -334,13 +320,8 @@ export function initHomeInteractions({ autoplayIntervalMs = HERO_AUTOPLAY_INTERV
     prevSelector: '[data-hero-prev]',
     nextSelector: '[data-hero-next]',
     statusSelector: '[data-hero-status]',
+    counterSelector: '[data-hero-counter]',
     autoplayIntervalMs,
-    syncOnLayoutChange: true,
-    getInitialIndex: (slides, originalHome) => (
-      originalHome?.matches && !document.body.classList.contains('section-six-compact-home')
-        ? slides.findIndex(slide => slide.classList.contains('hero'))
-        : 0
-    ),
   });
 }
 

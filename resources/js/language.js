@@ -228,6 +228,7 @@ export const english = {
   'Sorotan Planet Shoes': 'Planet Shoes highlights', 'Dua cabang, satu tujuan': 'Two stores, one goal', 'DUA CABANG.': 'TWO STORES.', 'SATU TUJUAN.': 'ONE GOAL.',
   'Temukan sepatu untuk aktivitasmu.': 'Find shoes for your next move.', 'Lihat cabang': 'Explore stores', 'Lihat Cabang >': 'Explore stores >',
   'Lihat cabang Planet Shoes': 'Explore Planet Shoes stores', 'Koleksi sepatu hitam': 'Black shoe collection', 'PLANET SHOES / KOLEKSI': 'PLANET SHOES / COLLECTION',
+  'Gratis ongkir ke seluruh Indonesia': 'Free shipping across Indonesia', 'Belanja sekarang': 'Shop now', 'Koleksi terbaru': 'New arrivals',
   'SEPATU': 'BLACK', 'HITAM.': 'SHOES.', 'Pilihan lifestyle dan running dalam satu katalog. Temukan koleksi untuk langkahmu.': 'Lifestyle and running, all in one collection. Find your next pair.',
   'Belanja sepatu': 'Shop shoes', 'Sepatu hitam dalam koleksi Planet Shoes': 'Black shoes from the Planet Shoes collection',
   'Cari produk di toko': 'Search the store', 'Cari produk atau brand': 'Search products or brands',

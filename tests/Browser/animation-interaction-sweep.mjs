@@ -762,7 +762,7 @@ try {
 
   await checkHeroCarousel(mPage, 'mobile-390');
   // The mobile hero opens the branch section, whose change button opens the picker.
-  const heroMobCta = mPage.locator('.hero-mobile-cta');
+  const heroMobCta = mPage.locator('[data-hero-branch-link]');
   if (await heroMobCta.isVisible().catch(() => false)) {
     await heroMobCta.click();
     const branchGroup = mPage.locator('#mobile-nav-dialog[open] .mobile-nav-branch-block');

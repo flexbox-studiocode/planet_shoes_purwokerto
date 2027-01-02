@@ -6,6 +6,9 @@
 <script>window.__PLANET_SHOES_CATALOG__ = @json($catalogProducts);</script>
 <script id="home-taxonomy-data" type="application/json">@json(['brandNames' => $homeBrands->pluck('name')->all(), 'categories' => $homeCategories->pluck('name', 'slug')->all()])</script>
 <script id="home-banner-data" type="application/json">@json($banners)</script>
+<script>
+  document.body.classList.toggle('section-six-compact-home', matchMedia('(max-width: 760px)').matches && new URLSearchParams(location.search).get('tampilan') === 'ringkas');
+</script>
 <main id="main" tabindex="-1">
     <nav class="mobile-shopping-start wrap" aria-label="Mulai belanja">
       <div class="mobile-shopping-heading"><div><p>PILIH SESUAI AKTIVITASMU</p><h2>Mau cari apa?</h2></div><a href="/katalog">Semua produk <span aria-hidden="true">↗</span></a></div>
@@ -16,34 +19,97 @@
         <a href="/katalog?category=Sepatu%20Lifestyle"><span class="mobile-shopping-media"><img class="is-loaded" src="/assets/75d8fe35848a11ce.webp" data-asset="75d8fe35848a11ce.png" alt="" width="160" height="141" loading="lazy" decoding="async"></span><span class="mobile-shopping-label">Lifestyle</span></a>
       </div>
     </nav>
-    <section class="hero-carousel" data-hero-carousel aria-label="Sorotan Planet Shoes" aria-roledescription="carousel">
-    <div class="hero-slide hero-collection" data-hero-slide data-title="Koleksi sepatu hitam" role="group" aria-roledescription="slide" aria-label="1 dari 2">
-      <div class="collection-copy"><p class="eyebrow">PLANET SHOES / KOLEKSI</p><h1>SEPATU<br>HITAM.</h1><p>Pilihan lifestyle dan running dalam satu katalog. Temukan koleksi untuk langkahmu.</p><a class="button" href="/katalog">Belanja sepatu</a></div>
-      <div class="collection-art"><img class="collection-backdrop" src="/assets/81b47f3775978d62.webp" data-asset="81b47f3775978d62.png" alt="" width="720" height="732" loading="lazy" decoding="async"><img class="collection-shoe" src="/assets/14d14f2678ff9b79.webp" data-asset="14d14f2678ff9b79.png" alt="Sepatu hitam dalam koleksi Planet Shoes Purwokerto" width="720" height="360" loading="lazy" decoding="async"></div>
-    </div>
-    <div class="hero hero-slide" data-hero-slide data-title="Dua cabang, satu tujuan" role="group" aria-roledescription="slide" aria-label="2 dari 2" hidden inert>
-      <div class="wrap hero-copy"><p>BANYUMAS &middot; PURBALINGGA</p><h2 id="hero-title">DUA CABANG.<br>SATU TUJUAN.</h2><p>Temukan sepatu untuk aktivitasmu.</p><a class="button dark" href="/cabang">Lihat cabang</a></div>
-      <picture class="hero-art"><source media="(max-width: 650px)" srcset="/assets/3a00c57e38c5087c.webp"><source media="(min-width: 651px)" srcset="/assets/6f5515a5e2a7de21-1280.webp 1280w, /assets/6f5515a5e2a7de21.webp 1920w" sizes="100vw"><img src="/assets/6f5515a5e2a7de21.webp" data-asset="6f5515a5e2a7de21.png" data-asset-mobile="3a00c57e38c5087c.png" alt="Planet Shoes Purwokerto dan Purbalingga — Dua Cabang Satu Tujuan" width="2060" height="763" fetchpriority="high" decoding="sync"></picture>
-      <a class="hero-mobile-cta button" href="/cabang">Lihat Cabang ›</a>
-      <a class="hero-link" href="/cabang" aria-label="Lihat cabang Planet Shoes"></a>
-    </div>
-    <script>
-      // Select the existing responsive default before the first paint.
-      (() => {
-        const compact = matchMedia('(max-width: 760px)').matches && new URLSearchParams(location.search).get('tampilan') === 'ringkas';
-        document.body.classList.toggle('section-six-compact-home', compact);
-        const original = !compact && matchMedia('(max-width: 760px), (min-width: 1280px)').matches;
-        document.querySelectorAll('[data-hero-slide]').forEach((slide, index) => {
-          slide.hidden = slide.inert = index !== (original ? 1 : 0);
-          if (index === 0 && !slide.hidden) {
-            slide.querySelectorAll('.collection-art img').forEach(img => { img.loading = 'eager'; img.fetchPriority = 'high'; });
-          }
-        });
-      })();
-    </script>
-    <button class="hero-arrow hero-prev" type="button" data-hero-prev aria-label="Banner sebelumnya"><img class="hero-arrow-disc" src="/assets/a23206a75f43421d.svg" data-asset="a23206a75f43421d.svg" alt="" width="55" height="55" decoding="async"><img class="hero-arrow-icon" src="/assets/484f1131466584c9.svg" data-asset="484f1131466584c9.svg" alt="" width="24" height="24" decoding="async"></button>
-    <button class="hero-arrow hero-next" type="button" data-hero-next aria-label="Banner berikutnya"><img class="hero-arrow-disc" src="/assets/4e365035d4d7ba50.svg" data-asset="4e365035d4d7ba50.svg" alt="" width="55" height="55" decoding="async"><img class="hero-arrow-icon" src="/assets/6e9b461beb92d822.svg" data-asset="6e9b461beb92d822.svg" alt="" width="24" height="24" decoding="async"></button>
-    <p class="sr-only" data-hero-status aria-live="polite" aria-atomic="true"></p>
+    <section class="hero-carousel home-banner-carousel" data-hero-carousel aria-label="Sorotan Planet Shoes" aria-roledescription="carousel">
+      <div class="hero-slide home-banner-slide home-banner-store" data-hero-slide data-title="Planet Shoes Purwokerto &amp; Purbalingga" role="group" aria-roledescription="slide" aria-label="1 dari 7">
+        <a class="home-banner-link" href="/cabang" data-hero-branch-link>
+          <picture class="home-banner-art">
+            <source media="(max-width: 760px)" srcset="/assets/28666f20069ebe6b.webp" width="960" height="355">
+            <img src="/assets/0b7cccd73f176122.webp" alt="" width="1281" height="474" fetchpriority="high" decoding="async">
+          </picture>
+          <div class="home-banner-copy">
+            <h1>Planet Shoes Purwokerto &amp; Purbalingga</h1>
+            <span class="home-banner-cta">Lihat cabang <span aria-hidden="true">&rarr;</span></span>
+          </div>
+        </a>
+      </div>
+      <div class="hero-slide home-banner-slide home-banner-shipping" data-hero-slide data-title="Gratis ongkir ke seluruh Indonesia" role="group" aria-roledescription="slide" aria-label="2 dari 7" hidden inert>
+        <a class="home-banner-link" href="/katalog">
+          <picture class="home-banner-art">
+            <source media="(max-width: 760px)" srcset="/assets/1f8c8c9003e7a2b6.webp" width="960" height="355">
+            <img src="/assets/c6d4ff9857bb8769.webp" alt="" width="1281" height="474" loading="lazy" decoding="async">
+          </picture>
+          <div class="home-banner-copy">
+            <h2>Gratis ongkir ke seluruh Indonesia</h2>
+            <span class="home-banner-cta">Belanja sekarang <span aria-hidden="true">&rarr;</span></span>
+          </div>
+        </a>
+      </div>
+      <div class="hero-slide home-banner-slide" data-hero-slide data-title="Koleksi terbaru" role="group" aria-roledescription="slide" aria-label="3 dari 7" hidden inert>
+        <a class="home-banner-link" href="/katalog?sort=newest">
+          <picture class="home-banner-art">
+            <source media="(max-width: 760px)" srcset="/assets/6e856619807845fe.webp" width="960" height="355">
+            <img src="/assets/c32fab9aad0a79db.webp" alt="" width="1281" height="474" loading="lazy" decoding="async">
+          </picture>
+          <div class="home-banner-copy">
+            <h2>Koleksi terbaru</h2>
+            <span class="home-banner-cta">Lihat koleksi <span aria-hidden="true">&rarr;</span></span>
+          </div>
+        </a>
+      </div>
+      <div class="hero-slide home-banner-slide" data-hero-slide data-title="Mills Astro Spartan M2 Elite" role="group" aria-roledescription="slide" aria-label="4 dari 7" hidden inert>
+        <a class="home-banner-link" href="/katalog?q=Astro%20Spartan%20M2%20Elite">
+          <picture class="home-banner-art">
+            <source media="(max-width: 760px)" srcset="/assets/eb941c00ed538a82.webp" width="960" height="355">
+            <img src="/assets/69c541fb5f0d8170.webp" alt="" width="1281" height="474" loading="lazy" decoding="async">
+          </picture>
+          <div class="home-banner-copy">
+            <h2>Mills Astro Spartan M2 Elite</h2>
+            <span class="home-banner-cta">Cari produk <span aria-hidden="true">&rarr;</span></span>
+          </div>
+        </a>
+      </div>
+      <div class="hero-slide home-banner-slide" data-hero-slide data-title="Specs Accelerator Alpha Fury Pro" role="group" aria-roledescription="slide" aria-label="5 dari 7" hidden inert>
+        <a class="home-banner-link" href="/katalog?q=Accelerator%20Alpha%20Fury%20Pro">
+          <picture class="home-banner-art">
+            <source media="(max-width: 760px)" srcset="/assets/a35cad934814f725.webp" width="960" height="355">
+            <img src="/assets/204e6624a1e6146a.webp" alt="" width="1281" height="474" loading="lazy" decoding="async">
+          </picture>
+          <div class="home-banner-copy">
+            <h2>Specs Accelerator Alpha Fury Pro</h2>
+            <span class="home-banner-cta">Cari produk <span aria-hidden="true">&rarr;</span></span>
+          </div>
+        </a>
+      </div>
+      <div class="hero-slide home-banner-slide" data-hero-slide data-title="Ortuseight Hypersonic Pikachu" role="group" aria-roledescription="slide" aria-label="6 dari 7" hidden inert>
+        <a class="home-banner-link" href="/katalog?q=Hypersonic%20Pikachu">
+          <picture class="home-banner-art">
+            <source media="(max-width: 760px)" srcset="/assets/b9765163333a5693.webp" width="960" height="355">
+            <img src="/assets/55477a426361450d.webp" alt="" width="1281" height="474" loading="lazy" decoding="async">
+          </picture>
+          <div class="home-banner-copy">
+            <h2>Ortuseight Hypersonic Pikachu</h2>
+            <span class="home-banner-cta">Cari produk <span aria-hidden="true">&rarr;</span></span>
+          </div>
+        </a>
+      </div>
+      <div class="hero-slide home-banner-slide" data-hero-slide data-title="Nike Vapor 17 Academy" role="group" aria-roledescription="slide" aria-label="7 dari 7" hidden inert>
+        <a class="home-banner-link" href="/katalog?q=Vapor%2017%20Academy">
+          <picture class="home-banner-art">
+            <source media="(max-width: 760px)" srcset="/assets/0a4dcfdfe98bb34d.webp" width="960" height="355">
+            <img src="/assets/236797bd1d710234.webp" alt="" width="1281" height="474" loading="lazy" decoding="async">
+          </picture>
+          <div class="home-banner-copy">
+            <h2>Nike Vapor 17 Academy</h2>
+            <span class="home-banner-cta">Cari produk <span aria-hidden="true">&rarr;</span></span>
+          </div>
+        </a>
+      </div>
+      <div class="home-banner-controls" data-hero-controls>
+        <button class="hero-arrow hero-prev" type="button" data-hero-prev aria-label="Banner sebelumnya"><img class="hero-arrow-icon" src="/assets/6e9b461beb92d822.svg" alt="" width="24" height="24" decoding="async"></button>
+        <p class="home-banner-counter" data-hero-counter aria-hidden="true">1 / 7</p>
+        <button class="hero-arrow hero-next" type="button" data-hero-next aria-label="Banner berikutnya"><img class="hero-arrow-icon" src="/assets/6e9b461beb92d822.svg" alt="" width="24" height="24" decoding="async"></button>
+      </div>
+      <p class="sr-only" data-hero-status aria-live="polite" aria-atomic="true"></p>
     </section>
     <div class="section-one-benefits home-revised"><div class="wrap">
       <button type="button" data-size-guide><img src="/assets/f884b662e8bc9929.svg" data-asset="f884b662e8bc9929.svg" alt="" width="22" height="22" loading="lazy" decoding="async">Detail produk &amp; panduan ukuran</button>

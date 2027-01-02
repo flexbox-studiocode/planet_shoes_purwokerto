@@ -1280,8 +1280,8 @@ class SeoManager
         }
 
         if ($data['page'] === 'home') {
-            $lines[] = '<link rel="preload" as="image" href="/assets/6f5515a5e2a7de21.webp" imagesrcset="/assets/6f5515a5e2a7de21-1280.webp 1280w, /assets/6f5515a5e2a7de21.webp 1920w" imagesizes="100vw" media="(min-width: 651px)" fetchpriority="high">';
-            $lines[] = '<link rel="preload" as="image" href="/assets/3a00c57e38c5087c.webp" media="(max-width: 650px)" fetchpriority="high">';
+            $lines[] = '<link rel="preload" as="image" href="/assets/0b7cccd73f176122.webp" media="(width > 760px)" fetchpriority="high">';
+            $lines[] = '<link rel="preload" as="image" href="/assets/28666f20069ebe6b.webp" media="(max-width: 760px)" fetchpriority="high">';
         } elseif ($data['page'] === 'product' && is_array($productMeta['storefrontImage'] ?? null) && ! empty($productMeta['storefrontImage']['src'])) {
             $preloadAttrs = 'rel="preload" as="image" href="'.$e((string) $productMeta['storefrontImage']['src']).'"';
             if (! empty($productMeta['storefrontImage']['srcset'])) {

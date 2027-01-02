@@ -108,14 +108,14 @@ async function fillShipping() {
 
 try {
   await go('/');
-  await page.locator('.hero.hero-slide:not([hidden])').waitFor();
+  await page.locator('[data-hero-slide][aria-label="1 dari 7"]:not([hidden])').waitFor();
   await page.locator('#product-grid .product-card').first().waitFor();
   assert.equal(await page.locator('[data-mobile-section=home]').getAttribute('aria-current'), 'page');
   await audit('home-30');
   await page.locator('.hero-prev').click();
-  await page.locator('.hero-collection:not([hidden])').waitFor();
+  await page.locator('[data-hero-slide][aria-label="7 dari 7"]:not([hidden])').waitFor();
   await page.locator('.hero-next').click();
-  await page.locator('.hero.hero-slide:not([hidden])').waitFor();
+  await page.locator('[data-hero-slide][aria-label="1 dari 7"]:not([hidden])').waitFor();
   await page.locator('.navigation > summary').click();
   await page.locator('#mobile-nav-dialog[open]').waitFor();
   await page.locator('[data-mobile-language=en]').click();
@@ -125,7 +125,7 @@ try {
   await page.locator('.section-six-layout-link:not([hidden])').click();
   await page.waitForURL('**/?tampilan=ringkas');
   await page.locator('.section-one-benefits').waitFor();
-  await page.locator('.hero-collection:not([hidden])').waitFor();
+  await page.locator('[data-hero-slide][aria-label="1 dari 7"]:not([hidden])').waitFor();
   await audit('home-01-compact');
   await page.locator('.navigation > summary').click();
   await page.locator('.section-six-layout-link:not([hidden])').click();
