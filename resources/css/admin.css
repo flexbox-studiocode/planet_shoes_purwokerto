@@ -252,9 +252,13 @@ input[type=checkbox] { accent-color: var(--ink); width: 15px; height: 15px; }
 .admin-badge.blue { background: #e7eef8; color: #1f4b7a; }
 .admin-badge.purple { background: #efe7f8; color: #5b2a86; }
 .admin-badge.grey { background: #f0f0ee; color: #5a5a55; }
-.admin-pagination { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 15px 20px; color: var(--muted); font-size: 11px; }
-.admin-pagination a, .admin-pagination span[aria-current] { padding: 4px 7px; margin: 0 2px; text-decoration: none; }
-.admin-pagination span[aria-current] { color: #fff; background: #111; }
+.admin-pagination { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 15px 20px; color: var(--muted); font-size: 11px; }
+.admin-pagination nav { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.admin-pagination a, .admin-pagination span[aria-current] { padding: 5px 10px; margin: 0; text-decoration: none; border-radius: 6px; }
+.admin-pagination a { border: 1px solid var(--line); background: #fff; color: #111; font-weight: 600; }
+.admin-pagination a:hover { background: #f4f4f0; border-color: #bbb; }
+.admin-pagination span[aria-current] { color: #fff; background: #111; font-weight: 600; }
+.admin-page nav[role="navigation"] svg { width: 16px; height: 16px; max-width: 16px; max-height: 16px; }
 .admin-tabs { display: flex; align-items: center; flex-wrap: wrap; gap: 20px; padding: 0 20px; border-bottom: 1px solid var(--line); background: #fff; }
 .admin-tabs a { padding: 14px 0 12px; border-bottom: 2px solid transparent; text-decoration: none; color: var(--muted); font-size: 12px; }
 .admin-tabs a[aria-current] { color: #111; font-weight: 600; border-color: #111; }

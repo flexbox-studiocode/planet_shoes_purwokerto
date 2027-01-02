@@ -317,7 +317,7 @@
         </table>
       </div>
     @endif
-    {{ $orders->links() }}
+    @include('admin.partials.pagination', ['records' => $orders])
   </section>
 </div>
 
