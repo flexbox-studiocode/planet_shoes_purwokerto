@@ -27,6 +27,7 @@ class AdminMenuSmokeTest extends TestCase
             'admin.ai.conversations.index',
             'admin.ai.knowledge.index',
             'admin.ai.settings.index',
+            'admin.backups.index',
             'admin.banners.index',
             'admin.branches.index',
             'admin.brands.index',

@@ -226,8 +226,14 @@ class User extends Authenticatable
         }
 
         // Global system administration belongs exclusively to Super Admin.
-        if (in_array($ability, ['manage-branches', 'manage-settings', 'manage-ai', 'view-logs'], true)) {
+        if (in_array($ability, ['manage-branches', 'manage-settings', 'manage-ai', 'view-logs', 'delete-backups'], true)) {
             return $this->isSuperAdmin();
+        }
+
+        // Backup & Restore permissions: Super Admin has full access; Branch Admins
+        // are strictly limited to their own branch scope inside backup services.
+        if (in_array($ability, ['view-backups', 'export-backups', 'import-backups', 'download-backups', 'restore-backups'], true)) {
+            return $this->role === self::ROLE_ADMIN && ($this->isSuperAdmin() || $this->branch_id !== null);
         }
 
         // Instant Planet Shoes is strictly Purwokerto-only; Purbalingga admins
