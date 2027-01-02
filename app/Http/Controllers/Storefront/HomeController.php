@@ -20,6 +20,7 @@ use App\Services\ReviewService;
 use App\Services\SeoManager;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -43,12 +44,33 @@ class HomeController extends Controller
 
         return $this->renderStorefront('home', 'home', $request, [
             'catalogProducts' => $catalogProducts,
+            'homeCatalogTotal' => $allCatalog->count(),
             'products' => $catalogProducts->take(8),
             'featuredProducts' => $catalogProducts->where('is_featured', true)->take(8)->values(),
             'banners' => $this->scopedBanners(),
             'homeCategories' => Category::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->limit(10)->get(),
             'homeBrands' => Brand::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->limit(12)->get(),
         ]);
+    }
+
+    public function homeCatalogApi(Request $request, SeoManager $seo): JsonResponse
+    {
+        $validated = $request->validate([
+            'category' => ['nullable', 'string', 'max:80'],
+            'sort' => ['nullable', 'in:featured,low,high,newest'],
+            'page' => ['nullable', 'integer', 'min:1', 'max:500'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:24'],
+        ]);
+
+        $all = $this->listingCache->forBranch($this->branches->current(), $seo);
+
+        return response()->json($this->listingCache->paginateForHome(
+            $all,
+            (string) ($validated['category'] ?? ''),
+            (string) ($validated['sort'] ?? 'featured'),
+            (int) ($validated['page'] ?? 1),
+            (int) ($validated['per_page'] ?? 8),
+        ));
     }
 
     public function categories(Request $request, SeoManager $seo): Response

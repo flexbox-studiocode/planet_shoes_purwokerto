@@ -23,6 +23,7 @@ use App\Http\Controllers\Webhooks\ShippingWebhookController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
+Route::get('/api/beranda/produk', [HomeController::class, 'homeCatalogApi'])->middleware('throttle:120,1')->name('home.catalog.api');
 Route::get('/kategori', [HomeController::class, 'categories'])->name('categories');
 Route::get('/brand', [HomeController::class, 'brands'])->name('brands');
 Route::get('/tentang', [HomeController::class, 'about'])->name('about');

@@ -3,7 +3,7 @@
 <head>@include('partials.head')</head>
 <body id="beranda" class="antialiased customer-section-one" data-page="home" data-customer-authenticated="{{ auth('customer')->check() ? 'true' : 'false' }}">
 @include('partials.header')
-<script>window.__PLANET_SHOES_CATALOG__ = @json($catalogProducts);</script>
+<script>window.__PLANET_SHOES_CATALOG__ = @json($catalogProducts);window.__PLANET_SHOES_HOME_TOTAL__ = @json($homeCatalogTotal ?? 0);</script>
 <script id="home-taxonomy-data" type="application/json">@json(['brandNames' => $homeBrands->pluck('name')->all(), 'categories' => $homeCategories->pluck('name', 'slug')->all()])</script>
 <script id="home-banner-data" type="application/json">@json($banners)</script>
 <script>
@@ -135,7 +135,9 @@
       </div>
       <div id="active-filter" class="active-filter" hidden><span id="filter-text"></span><button id="clear-filter" type="button">Hapus filter</button></div>
       <div id="product-grid" class="product-grid">@include('partials.catalog-initial')</div>
-      <div id="product-empty" class="empty" hidden><span class="catalog-placeholder-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l1 13H5L6 7Z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg></span><h2>Katalog sedang disiapkan</h2><p>Foto, harga, varian, dan ketersediaan produk akan tampil setelah katalog terhubung ke database.</p><button type="button" class="button" id="reset-products">Lihat semua produk</button></div>
+      <nav id="home-pagination" class="catalog-pagination" aria-label="Halaman produk beranda" hidden></nav>
+      <div class="home-products-more" id="home-products-more"><a class="button" href="/kategori">Lihat semua produk</a></div>
+      <div id="product-empty" class="empty" hidden><span class="catalog-placeholder-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l1 13H5L6 7Z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg></span><h2>Katalog sedang disiapkan</h2><p>Foto, harga, varian, dan ketersediaan produk akan tampil setelah katalog terhubung ke database.</p><a class="button" id="reset-products" href="/kategori">Lihat semua produk</a></div>
     </section>
     <section class="wrap section-one-banner section-one-running-banner home-revised">
       <div><h2>Cari sepatu untuk lari</h2><p>Bandingkan pilihan sepatu running.</p></div><img src="/assets/52c3c0ba26f8b62e.png" data-asset="52c3c0ba26f8b62e.png" alt="" width="265" height="253" loading="lazy" decoding="async"><a class="button dark" href="/katalog?category=Sepatu%20Running">Lihat running</a>

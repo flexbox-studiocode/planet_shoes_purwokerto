@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { products, sanitizeCart as clean, cartTotals as totals, filterProducts as filter, cartKey } from '../../resources/js/catalog.js';
+import { products, sanitizeCart as clean, cartTotals as totals, filterProducts as filter, cartKey, matchesCategoryFilter } from '../../resources/js/catalog.js';
 import { catalogFixture } from '../Fixtures/catalog.mjs';
 const sanitizeCart = value => clean(value, catalogFixture);
 const cartTotals = value => totals(value, catalogFixture);
@@ -56,4 +56,20 @@ test('catalog sorts genuine sales, creation dates and discount ratios, and filte
   assert.deepEqual(filter({ sort: 'newest' }, items).map(p => p.id), ['b', 'a']);
   assert.deepEqual(filter({ sort: 'discount' }, items).map(p => p.id), ['a', 'b']);
   assert.deepEqual(filter({ size: '42', color: 'Red' }, items).map(p => p.id), ['b']);
+});
+
+test('home category tab aliases match database category names without cross-category leakage', () => {
+  assert.equal(matchesCategoryFilter('Sepatu Running', 'Running'), true);
+  assert.equal(matchesCategoryFilter('Sepatu Trail Run', 'Running'), true);
+  assert.equal(matchesCategoryFilter('Sepatu Lifestyle', 'Lifestyle'), true);
+  assert.equal(matchesCategoryFilter('Sepatu Bola', 'Sepak Bola'), true);
+  assert.equal(matchesCategoryFilter('Sepatu Futsal', 'Futsal'), true);
+  assert.equal(matchesCategoryFilter('Sepatu Minisoccer', 'Mini Soccer'), true);
+  assert.equal(matchesCategoryFilter('Sepatu Voli', 'Voli'), true);
+  assert.equal(matchesCategoryFilter('SEPATU VOLY', 'Voli'), true);
+  assert.equal(matchesCategoryFilter('Sepatu Basket', 'Basket'), true);
+  assert.equal(matchesCategoryFilter('Kaos Kaki', 'Aksesoris'), true);
+  assert.equal(matchesCategoryFilter('Bola Futsal', 'Aksesoris'), true);
+  assert.equal(matchesCategoryFilter('Sepatu Bola', 'Aksesoris'), false);
+  assert.equal(matchesCategoryFilter('Sepatu Running', 'Futsal'), false);
 });

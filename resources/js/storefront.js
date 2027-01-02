@@ -799,7 +799,7 @@ if (byId('category-grid') || byId('category-directory-groups')) {
 
 if (byId('product-grid')) {
   const originalHome = matchMedia('(max-width: 760px), (min-width: 1280px)');
-  const homeState = { category: '', brand: '', query: '' };
+  const homeState = { category: '', brand: '', query: '', page: 1 };
   const tabs = ['Semua Produk', 'Lifestyle', 'Running', 'Aksesoris', 'Sepak Bola', 'Futsal', 'Mini Soccer', 'Voli', 'Basket'];
   const filtersEl = byId('filters');
   const tabFragment = document.createDocumentFragment();
@@ -808,7 +808,11 @@ if (byId('product-grid')) {
     button.type = 'button';
     button.textContent = label;
     button.dataset.filter = index ? label : '';
-    button.addEventListener('click', () => { homeState.category = button.dataset.filter; renderHome(); });
+    button.addEventListener('click', () => {
+      homeState.category = button.dataset.filter;
+      homeState.page = 1;
+      renderHome();
+    });
     tabFragment.append(button);
   });
   filtersEl.append(tabFragment);
@@ -816,20 +820,29 @@ if (byId('product-grid')) {
     realProducts: readRealCatalogProducts(),
     realError: readRealCatalogError(),
   });
-  function renderHome() {
-    const sort = byId('sort').value;
-    const isFiltered = Boolean(homeState.category || homeState.brand || homeState.query || sort === 'low' || sort === 'high');
-    const homeLimit = originalHome.matches && !document.body.classList.contains('section-six-compact-home') ? 8 : 4;
-    const found = isFiltered
-      ? filterProducts({ ...homeState, sort }, resolved.items).slice(0, homeLimit)
-      : originalHome.matches && !document.body.classList.contains('section-six-compact-home')
-        ? resolved.items.slice(0, 8)
-        : [...resolved.items].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 4);
+  const homeTotalInitial = Number(window.__PLANET_SHOES_HOME_TOTAL__) || resolved.items.length;
+  const homeApiCache = new Map();
+  let homeRequestSeq = 0;
+
+  function paintHomeGrid(found, totalItems, perPage, scrollToGrid = false) {
+    const totalPages = Math.max(1, Math.ceil(totalItems / perPage));
     renderProductGrid(byId('product-grid'), found, {
       createImage: createProductImage,
       formatPrice: money,
       onQuickView: previewProductPhoto,
     });
+    renderPagination(byId('home-pagination'), {
+      page: homeState.page,
+      totalPages,
+      totalItems,
+      perPage,
+      onPageChange: nextPage => {
+        homeState.page = nextPage;
+        renderHome({ scrollToGrid: true });
+      },
+    });
+    const moreWrap = byId('home-products-more');
+    if (moreWrap) moreWrap.hidden = found.length === 0;
     document.dispatchEvent(new Event('storefront:products-rendered'));
     const emptyEl = byId('product-empty');
     emptyEl.hidden = found.length > 0;
@@ -841,20 +854,79 @@ if (byId('product-grid')) {
       if (emptyText) emptyText.textContent = 'Terjadi gangguan saat memuat data katalog. Muat ulang halaman untuk mencoba lagi.';
     } else if (resolved.items.length > 0 && found.length === 0) {
       if (emptyTitle) emptyTitle.textContent = 'Produk tidak ditemukan';
-      if (emptyText) emptyText.textContent = 'Coba pilih kategori lain atau reset filter untuk melihat produk yang tersedia.';
+      if (emptyText) emptyText.textContent = 'Coba pilih kategori lain atau jelajahi seluruh kategori yang tersedia.';
     } else {
       if (emptyTitle) emptyTitle.textContent = 'Katalog sedang disiapkan';
       if (emptyText) emptyText.textContent = 'Foto, harga, varian, dan ketersediaan produk akan tampil setelah katalog terhubung ke database.';
     }
-    byId('reset-products').hidden = resolved.items.length === 0;
+    const resetLink = byId('reset-products');
+    if (resetLink) resetLink.hidden = resolved.items.length === 0;
     for (const button of filtersEl.children) button.setAttribute('aria-pressed', String(button.dataset.filter === homeState.category));
     byId('active-filter').hidden = !homeState.category && !homeState.query;
     byId('filter-text').textContent = [homeState.category, homeState.query].filter(Boolean).join(' · ');
+    if (scrollToGrid) byId('produk')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
-  const resetHome = () => { Object.assign(homeState, { category: '', brand: '', query: '' }); byId('sort').value = 'featured'; renderHome(); };
+
+  function renderHomeLocal(sort, perPage, scrollToGrid = false) {
+    const isFiltered = Boolean(homeState.category || homeState.brand || homeState.query || sort === 'low' || sort === 'high');
+    const allMatched = isFiltered
+      ? filterProducts({ ...homeState, sort }, resolved.items)
+      : (perPage >= 8 ? resolved.items : [...resolved.items].sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
+    const totalItems = isFiltered ? allMatched.length : Math.max(homeTotalInitial, allMatched.length);
+    const startIdx = (homeState.page - 1) * perPage;
+    paintHomeGrid(allMatched.slice(startIdx, startIdx + perPage), totalItems, perPage, scrollToGrid);
+  }
+
+  async function renderHome({ scrollToGrid = false } = {}) {
+    const sort = byId('sort').value;
+    const isCompact = !originalHome.matches || document.body.classList.contains('section-six-compact-home');
+    const perPage = isCompact ? 4 : 8;
+    const isInitialDefault = !homeState.category && !homeState.brand && !homeState.query && sort === 'featured' && homeState.page === 1;
+
+    if (isInitialDefault || location.protocol === 'file:' || resolved.items.length === 0) {
+      renderHomeLocal(sort, perPage, scrollToGrid);
+      return;
+    }
+
+    const effectiveSort = sort === 'featured' && isCompact ? 'newest' : sort;
+    const qs = new URLSearchParams({
+      ...(homeState.category ? { category: homeState.category } : {}),
+      sort: effectiveSort,
+      page: String(homeState.page),
+      per_page: String(perPage),
+    }).toString();
+
+    if (homeApiCache.has(qs)) {
+      const cached = homeApiCache.get(qs);
+      paintHomeGrid(cached.items, cached.total, perPage, scrollToGrid);
+      return;
+    }
+
+    if (homeState.page === 1) renderHomeLocal(sort, perPage, false);
+
+    const reqId = ++homeRequestSeq;
+    try {
+      const res = await fetch('/api/beranda/produk?' + qs, { headers: { Accept: 'application/json' } });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const payload = await res.json();
+      const normalized = (Array.isArray(payload.items) ? payload.items : []).map(normalizeProduct).filter(Boolean);
+      const entry = { items: normalized, total: Number(payload.total) || normalized.length };
+      homeApiCache.set(qs, entry);
+      if (reqId === homeRequestSeq) {
+        paintHomeGrid(entry.items, entry.total, perPage, scrollToGrid);
+      }
+    } catch {
+      if (reqId === homeRequestSeq) renderHomeLocal(sort, perPage, scrollToGrid);
+    }
+  }
+
+  const resetHome = () => {
+    Object.assign(homeState, { category: '', brand: '', query: '', page: 1 });
+    byId('sort').value = 'featured';
+    renderHome();
+  };
   byId('clear-filter').addEventListener('click', resetHome);
-  byId('reset-products').addEventListener('click', resetHome);
-  byId('sort').addEventListener('change', renderHome);
+  byId('sort').addEventListener('change', () => { homeState.page = 1; renderHome(); });
   originalHome.addEventListener('change', resetHome);
   byId('quick-search').addEventListener('submit', event => {
     event.preventDefault();
